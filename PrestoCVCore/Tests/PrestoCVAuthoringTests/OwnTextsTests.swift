@@ -150,6 +150,89 @@ struct OwnTextsTests {
         #expect(undone && answered == cv)
     }
 
+    /// The line, what the person types for its text, the line then, and the text read on it.
+    private static let typedMarks: [(line: String, words: String, after: String, text: String)] = [
+        ("platz", "3. Platz al concorso", "3. Platz al concorso", "3. Platz al concorso"),
+        ("platz", "- - x", "- - x", "- - x"), ("platz", "• x", "• x", "• x"), ("platz", "1) x", "1) x", "1) x"),
+        ("platz", "2. x", "2. x", "2. x"), ("platz", "a) x", "a) x", "a) x"), ("a) platz", "a) x", "a) x", "a) x"),
+        // The line's own mark stays once
+        ("- platz", "x", "- x", "x"), ("- platz", "- x", "- x", "x"), ("• platz ", "•x", "• x ", "x"),
+        ("2. platz", "2. x", "2. x", "x"), ("- platz", "- - x", "- - x", "- x"),
+        // Another mark is a part of the text, and so is one the text had already
+        ("- platz", "3. Platz", "- 3. Platz", "3. Platz"), ("1. platz", "3. Platz", "1. 3. Platz", "3. Platz"),
+        ("- platz", "+ 20% di ordini", "- + 20% di ordini", "+ 20% di ordini"),
+        ("- - platz", "- x", "- - x", "- x"), ("••platz", "•x", "••x", "•x"),
+    ]
+
+    @Test("what the person types in place of a correction is kept whole, and the line's own mark stays once",
+          arguments: typedMarks)
+    func typedMark(line: String, words: String, after: String, text: String) throws {
+        let cv = try lucasCV(work: line + "\nScarico"), place = try cv.jobPlace
+        var edited = cv
+        let own = try #require(cv.texts.first { $0.place == place })
+        let made = try edited.answer(.edit(proposal: "Proposta", words: words), to: own), change = try #require(made)
+        #expect(edited.job == after + "\nScarico")
+        #expect(edited.decisions.map(\.text) == [text] && edited.saveCheck() == .ok)
+        let read = try #require(edited.texts.first { $0.place == place })
+        #expect(read.text == text && read.decision == edited.decisions.first)
+        #expect(change.isHeld(by: edited) && change.leaves(read))
+        var kept = edited
+        try kept.answer(.keep(proposal: "Proposta"), to: read)
+        #expect(kept.job == cv.job, "the text as written comes back with the mark it had")
+        var moved = edited, sections = edited.sections
+        sections.experiences[0].description = "Nuovo\n" + edited.job
+        moved.setSections(sections)
+        #expect(moved.texts.filter { $0.decision != nil }.map(\.line) == [1])
+        let undoneLater = moved.undo(change)
+        #expect(undoneLater && moved.job == "Nuovo\n" + cv.job && moved.decisions.isEmpty)
+        let undone = edited.undo(change)
+        #expect(undone && edited == cv)
+    }
+
+    @Test("the end the person types is kept whole too, and taken back with the mark it brought", arguments: typedMarks)
+    func completedWithAMark(line: String, words: String, after: String, text: String) throws {
+        let cv = try lucasCV(work: line + " con\nScarico"), place = try cv.jobPlace
+        var done = cv
+        let own = try #require(cv.texts.first { $0.place == place })
+        let made = try done.answer(.complete(words: words), to: own), change = try #require(made)
+        let whole = after.trimmingCharacters(in: .whitespaces)
+        #expect(done.job == whole + "\nScarico" && done.decisions.isEmpty && change.after == text)
+        let read = try #require(done.texts.first { $0.place == place })
+        #expect(change.isHeld(by: done) && change.leaves(read) && done.job.contains(read.text))
+        let undone = done.undo(change)
+        #expect(undone && done == cv)
+    }
+
+    @Test("a decision on a text with a typed mark goes once the person changes the mark, and an undo is refused then")
+    func typedMarkChangedSince() throws {
+        let cv = try lucasCV(work: "platz con")
+        func changed(_ answered: CV) -> CV {
+            var changed = answered, sections = answered.sections
+            sections.experiences[0].description = "4. Platz"
+            changed.setSections(sections)
+            return changed
+        }
+        for answer in [TextAnswer.edit(proposal: proposal, words: "3. Platz"), .complete(words: "3. Platz")] {
+            var answered = cv
+            let made = try answered.answer(answer, to: cv.text("platz con")), change = try #require(made)
+            var later = changed(answered)
+            #expect(later.decisions.isEmpty)
+            let undone = later.undo(change)
+            #expect(!undone && later.job == "4. Platz")
+        }
+    }
+
+    @Test("a profile takes a text whose end is meant as one that ends, also with a mark typed at its start")
+    func endMeantWithAMark() throws {
+        var cv = try lucasCV(summary: "lavoro con")
+        try cv.answer(.leaveAsItIs, to: cv.text("lavoro con"))
+        try cv.answer(.edit(proposal: "Lavoro con", words: "3. Platz con"), to: cv.text("lavoro con"))
+        let texts = ProfileTexts(oneYear: "", years: "{years} anni.", yearWords: ["anni"], ageBefore: [], ageAfter: [],
+                                 qualities: [:], and: "e")
+        let answers = ProfileAnswers(years: 5, yearsSlot: "years", qualities: [], aboutThem: nil)
+        #expect(cv.composedProfile(from: answers, texts: texts, isCutOff: isCutOff)?.leftOut == [])
+    }
+
     @Test("a cut-off text left as it is seems cut off no more, also once its correction is used")
     func leftAsItIs() throws {
         var cv = try lucasCV()

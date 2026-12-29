@@ -90,7 +90,8 @@ public enum TextAnswerError: Error, Equatable, Sendable {
 
 // MARK: - A text
 
-/// One line of the person's own, without the mark of a list before it.
+/// One line of the person's own, without the mark of a list before it, unless the person typed it as a part of the text
+/// they decided on.
 public struct OwnText: Hashable, Sendable {
     public let place: ValuePlace
     /// Its line in the text of `place`.
@@ -134,7 +135,9 @@ extension CV {
 
     /// Whether the person said that `text`, one of the summary, ends where they meant it to.
     func isEndMeant(ofSummaryText text: String) -> Bool {
-        draft?.decisions.contains { $0.place == .personal(.summary) && $0.text == text && $0.isEndMeant } ?? false
+        draft?.decisions.contains {
+            $0.place == .personal(.summary) && $0.isEndMeant && TextLines.isRead(text, on: $0.text)
+        } ?? false
     }
 
     private var ownTextPlaces: [ValuePlace] {
@@ -157,16 +160,21 @@ extension CV {
         guard let line = line(of: text) else { throw .textChanged }
         let before = line.decision, written = before?.written ?? text.text
         let isEndMeant = before?.isEndMeant ?? false
+        let raw = TextLines.lines(of: text.place.text(in: personal, sections) ?? "")[line.index]
+        func typed(_ words: String, over shown: String...) -> String {
+            TextLines.typed(words, over: [text.text] + shown, onLine: raw)
+        }
         let words: String, proposal: String?
         switch answer {
         case .use(let proposed): (words, proposal) = (LineID.trimmedLine(proposed), LineID.trimmedLine(proposed))
         case .edit(let proposed, let edited):
-            (words, proposal) = (TextLines.ownText(of: edited), LineID.trimmedLine(proposed))
+            (words, proposal) = (typed(edited, over: proposed), LineID.trimmedLine(proposed))
         case .keep(let proposed): (words, proposal) = (written, LineID.trimmedLine(proposed))
         case .leaveAsItIs: (words, proposal) = (text.text, before?.proposal)
-        case .complete(let completed): (words, proposal) = (TextLines.ownText(of: completed), nil)
+        case .complete(let completed): (words, proposal) = (typed(completed), nil)
         }
-        guard !words.isEmpty else { throw .emptyText }
+        // The mark of a list alone is no text
+        guard !TextLines.withoutListMark(words).isEmpty else { throw .emptyText }
         guard CVLimits.fits(words) else { throw .noRoom }
         var decision: TextDecision?
         if case .complete = answer {
@@ -178,15 +186,17 @@ extension CV {
             guard let decision else { throw .textChanged }
             guard decision != before else { return nil }
         }
+        let answered = TextLines.line(raw, with: words, insteadOf: text.text)
+        let textAfter = decision?.text ?? TextLines.ownText(of: answered)
         let hasTwin = ownLines(at: text.place).contains {
-            $0.index != line.index && $0.text == words && $0.decision.isSame(as: decision)
+            $0.index != line.index && $0.text == textAfter && $0.decision.isSame(as: decision)
         }
         let change = AnswerChange(
             place: text.place, line: line.index, before: text.text, after: words, decisionBefore: before,
             decision: decision, position: before.flatMap { draft?.decisions.firstIndex(of: $0) }, hasTwin: hasTwin,
             value: text.place.text(in: personal, sections) ?? "", origin: draft?.origins[text.place])
         var changed = self
-        changed.put(words, at: line.index, of: text.place, decision: decision, at: nil, insteadOf: before)
+        changed.put(answered, at: line.index, of: text.place, decision: decision, at: nil, insteadOf: before)
         guard change.isHeld(by: changed) else { throw .textChanged }
         guard changed.saveCheck() == .ok || saveCheck() != .ok else { throw .noRoom }
         self = changed
@@ -204,9 +214,15 @@ extension CV {
         // that was answered goes back
         let lines = TextLines.lines(of: change.place.text(in: personal, sections) ?? "")
         let isWhereItWas = line.decision == nil && lines.indices.contains(change.line)
-            && TextLines.ownText(of: lines[change.line]) == change.after
+            && TextLines.ownText(of: lines[change.line]) == change.textAfter
         let index = isWhereItWas ? change.line : line.index
-        put(change.before, at: index, of: change.place, decision: change.decisionBefore?.moved(to: index),
+        // A line as the answer left it goes back whole, with the mark it had. One whose mark the person changed since
+        // keeps that mark, unless they had typed the first one with the words: then it is another text
+        let isAsLeft = lines[index] == change.lineAfter
+        guard isAsLeft || change.textAfter == change.after else { return false }
+        let answered = isAsLeft ? change.lineBefore
+            : TextLines.line(lines[index], with: change.before, insteadOf: change.textAfter)
+        put(answered, at: index, of: change.place, decision: change.decisionBefore?.moved(to: index),
             at: change.position, insteadOf: line.decision)
         guard change.place.text(in: personal, sections) == change.value else { return true }
         let block = (draft ?? DraftBlock(origins: [:], notPlaced: [])).marking(change.place, as: change.origin)
@@ -220,15 +236,17 @@ extension CV {
         return same.first { $0.index == text.line } ?? (same.count == 1 ? same[0] : nil)
     }
 
-    /// Writes `words` as the text of line `index` at `place`, through the setters, with `decision` at `position` of the
-    /// decisions, the last by default, in place of `old`.
-    private mutating func put(_ words: String, at index: Int, of place: ValuePlace, decision: TextDecision?,
+    /// Writes `line` as line `index` at `place`, through the setters, with `decision` at `position` of the decisions,
+    /// the last by default, in place of `old`.
+    private mutating func put(_ line: String, at index: Int, of place: ValuePlace, decision: TextDecision?,
                               at position: Int?, insteadOf old: TextDecision?) {
         var decisions = draft?.decisions ?? []
         if let old, let found = decisions.firstIndex(of: old) { decisions.remove(at: found) }
         if let decision { decisions.insert(decision, at: min(position ?? decisions.count, decisions.count)) }
         let text = place.text(in: personal, sections) ?? ""
-        let changed = TextLines.replacingOwnText(ofLine: index, with: words, in: text)
+        var lines = TextLines.lines(of: text)
+        lines[index] = line
+        let changed = lines.joined(separator: "\n")
         if changed != text { setText(changed, at: place) }
         var block = (draft ?? DraftBlock(origins: [:], notPlaced: [])).changing(decisions: decisions)
         if changed != text, decisions.contains(where: { $0.place == place && $0.text != $0.written }) {
@@ -263,7 +281,7 @@ public struct AnswerChange: Hashable, Sendable {
     public let place: ValuePlace
     /// The line of the text when it was answered.
     public let line: Int
-    /// The text before the answer, and after it.
+    /// The text before the answer, and after it, with all that the person typed.
     public let before: String, after: String
     let decisionBefore: TextDecision?
     /// The text as the person wrote it, before any decision.
@@ -277,23 +295,30 @@ public struct AnswerChange: Hashable, Sendable {
     /// The whole value before, and its mark.
     let value: String, origin: ValueOrigin?
 
+    /// The whole line before the answer, and as the answer left it.
+    fileprivate var lineBefore: String { TextLines.lines(of: value)[line] }
+    fileprivate var lineAfter: String { TextLines.line(lineBefore, with: after, insteadOf: before) }
+    /// The text that is read on the line after the answer. With no decision that holds it whole, a mark typed at the
+    /// start of `after` is read as the mark of a list.
+    fileprivate var textAfter: String { decision?.text ?? TextLines.ownText(of: lineAfter) }
+
     /// Whether the CV has the text as the answer left it, with the decision the answer made.
     public func isHeld(by cv: CV) -> Bool { line(in: cv) != nil }
 
     /// Whether `text` is what this answer left.
     public func leaves(_ text: OwnText) -> Bool {
-        place == text.place && after == text.text && decision.isSame(as: text.decision)
+        place == text.place && textAfter == text.text && decision.isSame(as: text.decision)
     }
 
     /// Whether this answer was given to what `earlier` left.
     public func follows(_ earlier: AnswerChange) -> Bool {
-        place == earlier.place && before == earlier.after && decisionBefore.isSame(as: earlier.decision)
+        place == earlier.place && before == earlier.textAfter && decisionBefore.isSame(as: earlier.decision)
     }
 
     /// The line this answer left. One of equal lines is it only where it was, while the text has as many lines as
     /// then: after another edit it could be any of them.
     fileprivate func line(in cv: CV) -> OwnLine? {
-        let same = cv.ownLines(at: place).filter { $0.text == after && $0.decision.isSame(as: decision) }
+        let same = cv.ownLines(at: place).filter { $0.text == textAfter && $0.decision.isSame(as: decision) }
         guard hasTwin || same.count > 1 else { return same.first }
         let count = TextLines.lines(of: place.text(in: cv.personal, cv.sections) ?? "").count
         guard count == TextLines.lines(of: value).count else { return nil }
@@ -316,7 +341,7 @@ struct OwnLine {
         let all = TextLines.lines(of: place.text(in: personal, sections) ?? "")
         let decided = decisions.filter { decision in
             decision.place == place && all.indices.contains(decision.line)
-                && TextLines.ownText(of: all[decision.line]) == decision.text
+                && TextLines.isRead(decision.text, on: all[decision.line])
         }
         let decidedLines = Set(decided.map(\.line))
         var ticked: Set<Int> = []
@@ -329,9 +354,9 @@ struct OwnLine {
             }
         }
         return all.indices.filter { !ticked.contains($0) }.compactMap { index in
-            let text = TextLines.ownText(of: all[index])
-            guard !text.isEmpty else { return nil }
-            return OwnLine(index: index, text: text, decision: decided.first { $0.line == index })
+            let decision = decided.first { $0.line == index }
+            let text = decision?.text ?? TextLines.ownText(of: all[index])
+            return text.isEmpty ? nil : OwnLine(index: index, text: text, decision: decision)
         }
     }
 }
@@ -339,15 +364,19 @@ struct OwnLine {
 /// Where the lines of a text go when it changes, for the decisions on them. A line that could have gone to two places,
 /// or whose place another line could have taken, has none: its decision would be on a line it was not made on.
 private struct MovedLines {
+    /// The lines without their marks, by which they are compared.
     private let old: [String], new: [String]
+    private let oldLines: [String], newLines: [String]
     /// The person's own lines of the old text.
     private let own: [Int: OwnLine]
     /// How many lines are the same at the start and at the end.
     private let start: Int, end: Int
 
     init(from old: String, _ own: [OwnLine], to new: String) {
-        self.old = TextLines.lines(of: old).map(TextLines.ownText)
-        self.new = TextLines.lines(of: new).map(TextLines.ownText)
+        oldLines = TextLines.lines(of: old)
+        newLines = TextLines.lines(of: new)
+        self.old = oldLines.map(TextLines.ownText)
+        self.new = newLines.map(TextLines.ownText)
         self.own = Dictionary(uniqueKeysWithValues: own.map { ($0.index, $0) })
         start = zip(self.old, self.new).prefix { $0 == $1 }.count
         end = zip(self.old.reversed(), self.new.reversed()).prefix { $0 == $1 }.count
@@ -355,9 +384,16 @@ private struct MovedLines {
 
     /// The line `decision` is on in the new text; nil when its text is gone, or could be on more than one.
     func line(of decision: TextDecision) -> Int? {
-        let line = decision.line, text = decision.text, shift = new.count - old.count
-        guard old.indices.contains(line), old[line] == text else { return nil }
-        if shift == 0, new[line] == text { return line }
+        let line = decision.line
+        guard old.indices.contains(line), TextLines.isRead(decision.text, on: oldLines[line]) else { return nil }
+        if old.count == new.count, TextLines.isRead(decision.text, on: newLines[line]) { return line }
+        guard let place = place(ofLine: line, with: decision),
+              TextLines.isRead(decision.text, on: newLines[place]) else { return nil }
+        return place
+    }
+
+    private func place(ofLine line: Int, with decision: TextDecision) -> Int? {
+        let text = old[line], shift = new.count - old.count
         if let only = Self.only(text, in: old[...], new[...]) { return only }
         let places = Set([line < start ? line : nil, line >= old.count - end ? line + shift : nil].compactMap { $0 })
         guard let place = places.first else {
@@ -452,11 +488,26 @@ extension TextLines {
     /// The text of `line` without the mark of a list and the white space around it.
     fileprivate static func ownText(of line: String) -> String { withoutListMark(LineID.trimmedLine(line)) }
 
-    /// `text` with `words` in place of the own text of its line `index`; the mark of a list and the space around stay.
-    fileprivate static func replacingOwnText(ofLine index: Int, with words: String, in text: String) -> String {
-        var lines = lines(of: text)
-        guard let range = lines[index].ranges(of: ownText(of: lines[index])).last else { return text }
-        lines[index].replaceSubrange(range, with: words)
-        return lines.joined(separator: "\n")
+    /// Whether `text` is the text of `line`, without its mark or, as a person can have typed it, with it.
+    fileprivate static func isRead(_ text: String, on line: String) -> Bool {
+        LineID.trimmedLine(line) == text || ownText(of: line) == text
+    }
+
+    /// `line` with `words` in place of its `text`; the mark of a list before it and the space around stay.
+    fileprivate static func line(_ line: String, with words: String, insteadOf text: String) -> String {
+        let space = line.reversed().prefix(while: \.isWhitespace).count
+        let end = line.index(line.endIndex, offsetBy: -space)
+        guard line[..<end].hasSuffix(text) else { return line }
+        return line[..<end].dropLast(text.count) + words + line[end...]
+    }
+
+    /// What the person typed for `line`, all of it. Only the line's own mark, typed again, is left out, as the line
+    /// keeps it: not when one of the `shown` texts starts with that mark, which is then part of the text.
+    /// - Parameter shown: The text of the line, then the proposal the person changed.
+    fileprivate static func typed(_ words: String, over shown: [String], onLine line: String) -> String {
+        let words = LineID.trimmedLine(words), line = LineID.trimmedLine(line)
+        guard let mark = listMark(of: line), shown.first != line, listMark(of: words) == mark,
+              !shown.contains(where: { listMark(of: $0) == mark }) else { return words }
+        return withoutListMark(words)
     }
 }

@@ -352,6 +352,25 @@ struct CorrectionsViewModelTests {
         #expect(page.work == orders + "\n" + trucks)
     }
 
+    @Test("a place typed at the start of a correction stays, on the card, at the next visit and in the store")
+    func editWithANumber() async throws {
+        let page = try await CorrectionsPage(), words = "3. Platz al concorso"
+        page.page.startEditing(try page.item(orders))
+        page.page.editing?.words = words
+        await page.page.useEdited()
+        #expect(page.work == words + "\n" + trucks && page.page.problem == nil)
+        #expect(try page.item(orders).decision == CorrectionDecision(kind: .edited, text: words, action: .undo))
+        #expect(page.editor.exportSnapshot()?.corrections.corrections == 1, "only the other text waits")
+        await page.editor.saveNow()
+        #expect(try await page.inStore().draft?.decisions.map(\.text) == [words])
+        page.page.startVisit()
+        let before = try page.before(orders)
+        #expect(before.decision?.text == words)
+        await page.page.review(before)
+        page.page.startEditing(try page.before(orders))
+        #expect(page.page.editing?.words == words)
+    }
+
     @Test("a sentence completed can be corrected on a card of its own, and its end can be taken back")
     func complete() async throws {
         let page = try await CorrectionsPage()
