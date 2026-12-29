@@ -6,7 +6,7 @@ import PrestoCVWorkflowPorts
 
 /// The page of the ready lines beside an editor open on a stored CV with an old job, the latest one and a skill.
 @MainActor
-private struct Page {
+struct Page {
     let world = Editing()
     let bank = OfferingFake()
     let stored: CV

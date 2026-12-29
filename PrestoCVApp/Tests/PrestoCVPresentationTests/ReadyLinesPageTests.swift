@@ -1,0 +1,334 @@
+import Testing
+import PrestoCVDomain
+@testable import PrestoCVPresentation
+import PrestoCVWorkflowPorts
+
+/// What the card of the ready lines and their page show, and where the person goes from them (#720).
+@MainActor
+@Suite("#720 · the card and the page of the ready lines")
+struct ReadyLinesPageTests {
+    // MARK: The card
+
+    @Test("the card counts the lines, and says how many are in the CV and how many wait once one is ticked")
+    func card() async throws {
+        let page = try await Page()
+        #expect(page.page.card == ReadyLinesCard(offered: 3, progress: .noneTicked))
+        await page.page.tap(try page.id("p1"))
+        #expect(page.page.card == ReadyLinesCard(offered: 3, progress: .waiting(1)))
+        await page.page.tap(try page.id("k1"))
+        #expect(page.page.card == ReadyLinesCard(offered: 3, progress: .both(inTheCV: 1, waiting: 1)))
+        await page.page.tap(try page.id("p1"))
+        #expect(page.page.card == ReadyLinesCard(offered: 3, progress: .inTheCV(1)))
+    }
+
+    @Test("no card while the lines are read, nor for a trade with none; a question or a missing job gives no number")
+    func cardWithoutANumber() async throws {
+        let page = try await Page(jobs: [])
+        #expect(ReadyLinesViewModel(editor: page.editor, offering: page.bank).card == nil)
+        page.bank.offers { _, _ in .none }
+        await page.page.load()
+        #expect(page.page.card == nil && !page.page.isInTheMenu && page.page.showsNothing)
+        page.bank.offers { _, _ in .asks(qualification: "haccp", trade: "Cuoca") }
+        await page.page.load()
+        #expect(page.page.card == ReadyLinesCard(offered: nil, progress: .noneTicked))
+        #expect(page.page.qualificationQuestion == "coach.flag.haccp" && !page.page.showsNothing)
+        page.bank.offers { _, _ in CookLines.offer([LineProposal](), withoutAJob: 4) }
+        await page.page.load()
+        #expect(page.page.card == ReadyLinesCard(offered: nil, progress: .noneTicked))
+        page.bank.offers { _, _ in CookLines.offer([LineProposal]()) }
+        await page.page.load()
+        #expect(page.page.card == nil)
+    }
+
+    @Test("the closed card stays away, and the menu leads to the page from then on, while there is something to offer")
+    func closedCard() async throws {
+        let page = try await Page()
+        #expect(!page.page.isInTheMenu)
+        page.page.closeCard()
+        #expect(page.page.card == nil && page.page.isInTheMenu)
+        await page.page.load()
+        #expect(page.page.card == nil && page.page.isInTheMenu)
+        page.bank.offers { _, _ in .none }
+        await page.page.load()
+        #expect(!page.page.isInTheMenu)
+    }
+
+    @Test("the bar says where the save stands until all is stored, then how many lines are in the CV")
+    func barLine() async throws {
+        let page = try await Page()
+        #expect(page.page.barLine == .progress(.noneTicked))
+        await page.page.tick(try page.id("k1"))
+        #expect(page.page.barLine == .saving(page.editor.saveStatus))
+        await page.editor.saveNow()
+        #expect(page.page.barLine == .progress(.inTheCV(1)))
+    }
+
+    // MARK: The sections
+
+    @Test("each section shows a few lines first and counts the rest, until all are asked for")
+    func aFewFirst() async throws {
+        let page = try await Page()
+        page.bank.offers { job, _ in
+            CookLines.offer(CookLines.many(5, "s", in: .summary) + CookLines.duties(8, for: job)
+                + CookLines.many(7, "k", in: .skills))
+        }
+        await page.page.load()
+        #expect(page.page.sections.map(\.id) == [.summary, .experience, .skills] && !page.page.showsNothing)
+        #expect(page.page.sections.map(\.curated.count) == [3, 6, 6])
+        #expect(page.page.sections.map(\.more) == [2, 2, 1])
+        #expect(page.page.sections.map(\.total) == [5, 8, 7])
+        page.page.showAll(.experience)
+        #expect(page.page.sections.map(\.curated.count) == [3, 8, 6])
+        #expect(page.page.sections.map(\.more) == [2, 0, 1])
+        await page.page.tick(try page.id("s5"))
+        #expect(page.page.sections.map(\.inTheCV) == [1, 0, 0], "a ticked line counts while it is not shown")
+    }
+
+    @Test("the lines of the public databases come after the curated ones, under a heading only where both are")
+    func openLines() async throws {
+        let page = try await Page()
+        page.bank.offers { _, _ in
+            CookLines.offer(CookLines.many(2, "o", in: .summary).map { ($0, CookLines.onet) }
+                + CookLines.many(1, "s", in: .summary).map { ($0, CookLines.source) }
+                + CookLines.many(1, "k", in: .skills).map { ($0, CookLines.esco) })
+        }
+        await page.page.load()
+        let summary = try #require(page.page.sections.first), skills = try #require(page.page.sections.last)
+        #expect(summary.curated.map(\.id) == [try page.id("s1")])
+        #expect(summary.open.map(\.id) == [try page.id("o1"), try page.id("o2")])
+        #expect(summary.headsTheOpenLines && !skills.headsTheOpenLines)
+        #expect(page.page.hasCuratedLines && page.page.hasMachineTranslations)
+        #expect(page.page.credits == [.esco, .onet])
+    }
+
+    @Test("a ticked line that is offered no more stays in sight, before the many lines of the public databases")
+    func withdrawnLineStaysInSight() async throws {
+        let page = try await Page()
+        page.bank.offers { _, _ in CookLines.offer(CookLines.many(1, "s", in: .summary)) }
+        await page.page.load()
+        await page.page.tick(try page.id("s1"))
+        page.bank.offers { _, _ in CookLines.offer(CookLines.many(5, "o", in: .summary), from: CookLines.esco) }
+        await page.page.load()
+        let summary = try #require(page.page.sections.first)
+        #expect(page.page.rows.last?.id == (try page.id("s1")), "the CV lists it last")
+        #expect(summary.curated.map(\.id) == [try page.id("s1")])
+        #expect(summary.open.count == 2 && summary.more == 3)
+    }
+
+    @Test("a trade with open lines only shows fewer at first")
+    func openLinesOnly() async throws {
+        let page = try await Page()
+        page.bank.offers { job, _ in
+            CookLines.offer(CookLines.duties(8, for: job) + CookLines.many(5, "k", in: .skills),
+                            from: CookLines.esco)
+        }
+        await page.page.load()
+        #expect(page.page.sections.map(\.open.count) == [4, 3])
+        #expect(!page.page.hasCuratedLines && !page.page.hasMachineTranslations)
+    }
+
+    @Test("curated lines alone credit no database")
+    func noCredits() async throws {
+        #expect(try await Page().page.credits.isEmpty)
+    }
+
+    // MARK: The jobs
+
+    @Test("with no job the section of the jobs asks for one, and adding it goes back to the form with the new job")
+    func addAJob() async throws {
+        let page = try await Page(jobs: [])
+        let section = try #require(page.page.sections.first { $0.id == .experience })
+        #expect(page.page.needsAJob && section.total == 0)
+        page.page.open()
+        #expect(page.editor.pages == [.readyLines])
+        let before = page.page.occasion
+        page.page.addJob()
+        #expect(page.editor.pages.isEmpty && page.editor.content.experiences.count == 1)
+        #expect(page.page.occasion != before, "the lines are read again for the job")
+        await page.page.load()
+        #expect(!page.page.needsAJob)
+    }
+
+    @Test("a job goes by its company, with the role where two share it, or by the role alone")
+    func jobNames() async throws {
+        let jobs = [Experience(role: "Aiuto cuoca", company: "Mensa"), Experience(role: "Cuoca", company: "Mensa"),
+                    Experience(role: "Cameriera", company: ""), Experience(role: "Cuoca", company: "Trattoria")]
+        let page = try await Page(jobs: jobs)
+        #expect(page.page.jobs.map(\.name) == ["Aiuto cuoca, Mensa", "Cuoca, Mensa", "Cameriera", "Trattoria"])
+        page.editor.addRow(to: .experiences)
+        #expect(page.page.jobs.first?.name == nil)
+    }
+
+    @Test("a line in the CV under another job than the picked one says which, and a tap still takes it out")
+    func otherJob() async throws {
+        let page = try await Page()
+        let jobs = page.page.jobs.map(\.id), duty = try page.id("d1")
+        #expect(page.page.job == jobs[1])
+        await page.page.tick(duty)
+        #expect(try page.page.otherJob(of: page.row("d1")) == nil, "it is under the picked job")
+        await page.page.pickJob(jobs[0])
+        #expect(try page.page.otherJob(of: page.row("d1"))?.title == ["Cuoca", "Trattoria"])
+        #expect(try page.page.otherJob(of: page.row("p1")) == nil, "the summary is of no job")
+        await page.page.tap(duty)
+        #expect(try page.row("d1").standing == .offered && page.page.otherJob(of: page.row("d1")) == nil)
+        #expect(page.editor.content.experiences.map(\.description) == ["", "Primi piatti."])
+    }
+
+    @Test("a duty that waits for its value is in no job yet, whichever is picked")
+    func waitingDutyIsInNoJob() async throws {
+        let page = try await Page()
+        let first = page.page.jobs[0].id
+        page.bank.offers { job, _ in CookLines.offer(job.map { [CookLines.gappedDuty(job: $0)] } ?? []) }
+        await page.page.load()
+        await page.page.tap(try page.id("d2"))
+        page.bank.offers { _, _ in CookLines.offer([LineProposal]()) }
+        await page.page.pickJob(first)
+        let duty = try page.row("d2")
+        #expect(duty.standing == .waitsForValue && duty.place != .job(first))
+        #expect(page.page.otherJob(of: duty) == nil)
+    }
+
+    // MARK: A line with a gap
+
+    @Test("a line with a gap goes in the CV once its value is written, as one change that undo takes back")
+    func fillTheGap() async throws {
+        let page = try await Page()
+        let line = try page.id("p1")
+        await page.page.tap(line)
+        #expect(try page.row("p1").fields
+            == [ReadyLineField(token: "years")] && page.row("p1").standing == .waitsForValue)
+        #expect(!page.page.canPutIn(line))
+        await page.page.putIn(line)
+        #expect(try page.row("p1").standing == .waitsForValue, "without a value nothing goes in")
+        for value in ["  ", "molti", "0", "1000", "4 5"] {
+            page.page.type(value, in: "years", of: line)
+            #expect(!page.page.canPutIn(line), "\(value) is no number of years")
+            await page.page.putIn(line)
+            #expect(try page.row("p1").standing == .waitsForValue && page.editor.content.summary.isEmpty,
+                    "\(value) goes nowhere")
+        }
+        page.page.type(" 4", in: "years", of: line)
+        #expect(page.page.canPutIn(line))
+        await page.page.putIn(line)
+        #expect(page.editor.content.summary == "Cucina da 4 anni." && page.page.undoable == .ticked)
+        #expect(!page.page.canPutIn(line))
+        await page.page.undo()
+        #expect(page.editor.content.summary.isEmpty)
+        #expect(try page.row("p1").standing == .waitsForValue && page.page.typed("years", of: line) == " 4")
+    }
+
+    @Test("a line with two gaps waits for both, each asked with its own question")
+    func twoGaps() async throws {
+        let page = try await Page()
+        page.bank.offers { _, _ in CookLines.offer([CookLines.twoGaps]) }
+        await page.page.load()
+        let line = try page.id("p2")
+        await page.page.tap(line)
+        #expect(try page.row("p2").fields.map(\.question) == ["coach.question.years", "coach.question.employer"])
+        #expect(try page.row("p2").fields.map(\.isNumber) == [true, false])
+        page.page.type("1", in: "years", of: line)
+        #expect(!page.page.canPutIn(line))
+        page.page.type("Osteria", in: "employer", of: line)
+        await page.page.putIn(line)
+        #expect(page.editor.content.summary == "Da 1 anno presso Osteria.")
+    }
+
+    @Test("what is written for a line stays with it: another line that asks the same shows its own")
+    func typedByLine() async throws {
+        let page = try await Page()
+        page.bank.offers { job, _ in CookLines.offer(CookLines.all(job: job) + [CookLines.twoGaps]) }
+        await page.page.load()
+        let first = try page.id("p1"), second = try page.id("p2")
+        page.page.type("4", in: "years", of: first)
+        #expect(page.page.typed("years", of: second).isEmpty)
+        page.page.type("7", in: "years", of: second)
+        #expect(page.page.typed("years", of: first) == "4")
+    }
+
+    @Test("after an undo VoiceOver goes to the line that changed where it is on the screen, else to the title")
+    func spotAfterUndo() async throws {
+        let page = try await Page()
+        page.bank.offers { _, _ in CookLines.offer(CookLines.many(5, "s", in: .summary)) }
+        await page.page.load()
+        let shown = try page.id("s1"), behind = try page.id("s5")
+        await page.page.tick(shown)
+        let undone = await page.page.undo()
+        #expect(undone == [shown])
+        #expect(page.page.spot(afterUndoing: undone, onScreen: [shown]) == .line(shown))
+        #expect(page.page.spot(afterUndoing: undone, onScreen: [behind]) == .title, "it is scrolled away")
+        #expect(page.page.spot(afterUndoing: [behind], onScreen: [behind]) == .title, "the page does not list it")
+        #expect(page.page.spot(afterUndoing: [behind, shown], onScreen: [behind, shown]) == .line(shown))
+        let nothing = await page.page.undo()
+        #expect(nothing.isEmpty)
+    }
+
+    @Test("only a skill with no value to write shows as a chip")
+    func chips() async throws {
+        let page = try await Page()
+        #expect(try page.row("k1").showsAsAChip)
+        #expect(try !page.row("p1").showsAsAChip)
+        page.bank.offers { _, _ in CookLines.offer([CookLines.gappedSkill]) }
+        await page.page.load()
+        #expect(page.page.rows.count == 1 && !page.page.rows[0].showsAsAChip)
+    }
+
+    @Test("the gap of a number keeps the noun that follows the number, so that the line reads as it will in the CV")
+    func nounOfANumber() async throws {
+        let page = try await Page()
+        #expect(try page.row("p1").pieces == [.text("Cucina da "), .gap(token: "years", noun: "anni"), .text(".")])
+    }
+
+    @Test("a gap that is a trade's own has no question of its own")
+    func ownQuestion() {
+        #expect(ReadyLineField(token: "meals").question == nil)
+    }
+
+    @Test("a tap on a line in the CV takes it out")
+    func tapTwice() async throws {
+        let page = try await Page()
+        await page.page.tap(try page.id("k1"))
+        #expect(page.skills == ["HACCP", "Gestione delle scorte"])
+        await page.page.tap(try page.id("k1"))
+        #expect(page.skills == ["HACCP"])
+    }
+
+    // MARK: The page over the form
+
+    @Test("the page takes the place of any other, and Back closes it")
+    func pages() async throws {
+        let page = try await Page()
+        page.editor.openDetails()
+        page.page.open()
+        #expect(page.editor.pages == [.readyLines] && page.editor.showsAPage)
+        page.editor.pagesChanged(to: [])
+        #expect(page.editor.pages.isEmpty)
+    }
+
+    @Test("the export's notice closes the sheet and leads to the first line that waits, in a section shown whole")
+    func review() async throws {
+        let bank = OfferingFake()
+        bank.offers { _, _ in
+            CookLines.offer(CookLines.many(4, "s", in: .summary) + [CookLines.twoGaps, CookLines.gappedSkill])
+        }
+        let world = Editing()
+        let shell = world.shell(bank: bank)
+        #expect(shell.readyLines == nil)
+        _ = shell.open(.stored(CVReference(id: try await world.storedCV().id)))
+        let editor = try #require(shell.editor), lines = try #require(shell.readyLines)
+        await editor.load()
+        await lines.load()
+        let line = ReadyLineID(line: try #require(LineID("p2")))
+        await lines.tap(ReadyLineID(line: try #require(LineID("k9"))))
+        await lines.tap(line)
+        shell.openExport()
+        #expect(shell.exportSheet != nil && editor.exportSnapshot()?.linesWaiting == 2)
+        shell.reviewReadyLines()
+        #expect(shell.exportSheet == nil && editor.pages == [.readyLines])
+        #expect(lines.lineToShow == line)
+        #expect(lines.sections.first?.curated.contains { $0.id == line } == true)
+        lines.lineWasShown()
+        #expect(lines.lineToShow == nil)
+        _ = shell.deselect()
+        #expect(shell.readyLines == nil)
+    }
+}

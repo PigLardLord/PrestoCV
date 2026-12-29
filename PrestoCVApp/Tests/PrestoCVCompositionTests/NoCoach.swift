@@ -32,10 +32,12 @@ struct NoCoach: CoachInterviewing {
     func cvStored(_ id: CVID) async {}
     func isLeftHalfway() async throws(CoachSessionFailure) -> Bool { false }
     func discard() async throws(CoachSessionFailure) {}
+    func refreshLines(for language: DocumentLanguage, market: Market?) async -> Bool { false }
 }
 
 /// A search of the trades that has none, for the same factory.
 struct NoTrades: TradeFinding {
     func find(_ words: String?) async -> TradesFound { .nothingToSearch }
     func trade(_ id: String) async -> TradeEntry? { nil }
+    func readAgain() async {}
 }

@@ -71,6 +71,9 @@ import PrestoCVWorkflowPorts
 /// - `-PrestoCVNextStartInCV <identity>`: once the shell shows, it opens the stored CV of that identity, as a tap on
 ///   its row does, so that a UI test of the editor does not wait for the list first. It needs one of the two storage
 ///   arguments, as the seed does: a CV of the device's own store is the person's to open.
+/// - `-PrestoCVNextReadyLines <curated|open|both|asks>`: the ready lines offered for the person's trade are invented
+///   (`InventedReadyLines`): written for the bank, of the public databases only, both, or after the question on the
+///   trade's qualification (#720). It writes nothing, so it needs no folder.
 /// - `-PrestoCVNextReadyDesigns`: the bundled designs are accepted without the renders that check them (`AcceptedDesigns`),
 ///   so that a UI test that is not about the designs or the first launch does not wait for those renders when it exports
 ///   soon after a launch of an empty folder: the app opens before the check, and an export waits for its design (#566). The sync, its validator and the design store stay the real ones. It needs one of the two storage
@@ -183,6 +186,7 @@ struct LaunchFixtures: Equatable, Sendable {
         case unreadablePickedArchive
         case unreadableTrades
         case unreadablePasteboard
+        case unreadableReadyLines
         case unreadableStartingCV
         case startingCVWithoutFolder
         case traceRunsWithoutFolder
@@ -212,6 +216,7 @@ struct LaunchFixtures: Equatable, Sendable {
     static let tradesArgument = "-PrestoCVNextTrades"
     static let pasteboardArgument = "-PrestoCVNextPasteboard"
     static let startingCVArgument = "-PrestoCVNextStartInCV"
+    static let readyLinesArgument = "-PrestoCVNextReadyLines"
     static let traceRunsArgument = "-PrestoCVNextTraceRuns"
     static let readyDesignsArgument = "-PrestoCVNextReadyDesigns"
     private static let prefix = "-PrestoCVNext"
@@ -254,6 +259,8 @@ struct LaunchFixtures: Equatable, Sendable {
     var pasteboardText: String?
     /// The identity of the stored CV the shell opens once it shows, nil when it shows the list
     var startingCV: UUID?
+    /// The invented ready lines offered, nil when the app offers its own
+    var readyLines: InventedReadyLines.Bank?
     /// Two invented runs of the diagnostics are stored before the app starts
     var storesTraceRuns = false
     /// The bundled designs are accepted without the renders that check them
@@ -350,6 +357,10 @@ struct LaunchFixtures: Equatable, Sendable {
                     throw .unreadableStartingCV
                 }
                 fixtures.startingCV = identity
+            case readyLinesArgument:
+                let name = try value(after: argument, in: arguments, at: &index)
+                guard let bank = InventedReadyLines.Bank(rawValue: name) else { throw .unreadableReadyLines }
+                fixtures.readyLines = bank
             case readyDesignsArgument:
                 fixtures.acceptsBundledDesigns = true
             case _ where argument.hasPrefix(prefix):
@@ -474,6 +485,11 @@ struct LaunchFixtures: Equatable, Sendable {
     /// The stored CV the shell opens once it shows: the one of the argument.
     func startingCVFixture() -> StartingCVFixture? {
         startingCV.map { StartingCVFixture(cv: CVReference(identity: $0)) }
+    }
+
+    /// The ready lines the app offers: the ones it is given, or with the fixture invented ones.
+    func readyLinesOffering(_ offering: any ReadyLinesOffering) -> any ReadyLinesOffering {
+        readyLines.map(InventedReadyLines.init(bank:)) ?? offering
     }
 
     /// What checks a bundled design before the sync saves it: the gate it is given, or with the fixture one that accepts

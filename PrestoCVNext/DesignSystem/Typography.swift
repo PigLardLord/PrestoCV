@@ -22,6 +22,8 @@ extension Font {
     static var note: Font { .footnote }
     /// Small print that must stand out: a small label over a value, a small symbol
     static var noteStrong: Font { .footnote.weight(.semibold) }
+    /// The mark in front of something the person can take, such as a phrase for the CV
+    static var rowMark: Font { .title3 }
     /// Text a person may read out or copy letter by letter: an error code, a file for support
     static var code: Font { .footnote.monospaced() }
     /// The title of a bar that shows a line under it, such as the open CV's name over its save status

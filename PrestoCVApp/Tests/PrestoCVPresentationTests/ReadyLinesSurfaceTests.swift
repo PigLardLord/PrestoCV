@@ -21,6 +21,31 @@ func useEveryPublicMember(of page: ReadyLinesViewModel, job: RowID) async {
     let _: ReadyLineID? = page.problem?.line
     let _: ReadyLineProblem.Code? = page.problem?.code
     let _: ReadyLineID? = page.firstWaiting
+    let card: ReadyLinesCard? = page.card
+    let bar: ReadyLinesBarLine = page.barLine
+    let _: Int? = card?.offered
+    let _: ReadyLinesProgress? = card?.progress
+    let _: ReadyLinesProgress = page.progress
+    let _: [Bool] = [page.isCardClosed, page.isInTheMenu, page.needsAJob, page.hasCuratedLines]
+    let _: [Bool] = [page.hasMachineTranslations, page.showsNothing]
+    let _: String? = page.qualificationQuestion
+    let _: [ReadyLineRow.Source.Origin] = page.credits
+    let _: ReadyLinesOccasion = page.occasion
+    for choice in page.jobs as [ReadyLinesJob] {
+        let _: RowID = choice.id
+        let _: String? = choice.name
+    }
+    for section in page.sections as [ReadyLinesSection] {
+        let _: [[ReadyLineRow]] = [section.curated, section.open]
+        let _: [Int] = [section.more, section.inTheCV, section.total]
+        let _: Bool = section.headsTheOpenLines
+        page.showAll(section.id as ReadyLinesSection.Kind)
+    }
+    page.closeCard()
+    page.open()
+    page.review()
+    let _: ReadyLineID? = page.lineToShow
+    page.lineWasShown()
     await page.load()
     await page.answer("haccp", holds: true)
     await page.pickJob(job)
@@ -29,16 +54,28 @@ func useEveryPublicMember(of page: ReadyLinesViewModel, job: RowID) async {
         let _: ReadyLineRow.Standing = row.standing
         let _: ReadyLineRow.Basis = row.basis
         let _: [ReadyLineRow.Piece] = row.pieces
-        let _: Bool = row.hasGap
+        let _: [Bool] = [row.hasGap, row.showsAsAChip]
         let source: ReadyLineRow.Source? = row.source
         let _: ReadyLineRow.Source.Origin? = source?.origin
         let _: [Bool?] = [source?.isCurated, source?.isMachineTranslated]
+        for field in row.fields as [ReadyLineField] {
+            let _: [String] = [field.id, field.question ?? ""]
+            let _: Bool = field.isNumber
+            page.type("", in: field.id, of: row.id)
+            let _: String = page.typed(field.id, of: row.id)
+        }
+        let _: Bool = page.canPutIn(row.id)
+        let _: [String]? = page.otherJob(of: row)?.title
+        await page.putIn(row.id)
+        await page.tap(row.id)
+        await page.tap(row.id)
         await page.tick(row.id)
         await page.fill("years", of: row.id, with: "4")
         await page.edit(row.id, as: "Cucina")
         await page.untick(row.id)
         await page.remove(row.id)
-        await page.undo()
+        let undone: [ReadyLineID] = await page.undo()
+        let _: ReadyLinesSpot = page.spot(afterUndoing: undone, onScreen: [row.id])
     }
 }
 

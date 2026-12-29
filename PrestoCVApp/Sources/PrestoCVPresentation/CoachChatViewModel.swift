@@ -164,6 +164,8 @@ public final class CoachChatViewModel {
     private var leftJob: LeftJob?
     /// Whether the person picked the language of a new chat's CV.
     private var hasPickedLanguage = false
+    /// The refresh of the ready lines that a start of the chat asks for.
+    @ObservationIgnored let lines: CoachLinesRefresh
     /// The options and the maximum of the multiple pick asked.
     @ObservationIgnored private var options: [Choice] = []
     @ObservationIgnored private var mostPicks: Int?
@@ -217,6 +219,7 @@ public final class CoachChatViewModel {
         ready: @escaping @MainActor () async -> Void
     ) {
         self.coach = coach
+        lines = CoachLinesRefresh(coach: coach)
         self.language = language
         appLanguage = language
         questionsLanguage = language
@@ -254,6 +257,7 @@ public final class CoachChatViewModel {
     private func goOn(with kept: PendingCoachSession) {
         show(kept)
         if kept.session.script.trade == nil { readTrades() }
+        refreshLines(market: kept.market)
     }
 
     private var hasStarted: Bool { pending != nil || trades != nil || isChoosingALanguage }
@@ -426,6 +430,12 @@ public final class CoachChatViewModel {
         write { [coach] in await coach.cvStored(id) }
     }
 
+    /// The app came to the front, or left it: the ready lines are asked for only while it is there.
+    func sceneChanged(isActive: Bool) { lines.sceneChanged(isActive: isActive) }
+
+    /// The chat left the screen: it asks for no ready line any more.
+    func closed() { lines.end() }
+
     /// Waits until every answer given so far was kept, or could not be.
     func settled() async { await writes?.value }
 
@@ -507,6 +517,8 @@ public final class CoachChatViewModel {
     // MARK: The trade
 
     private func chooseTrade() {
+        // Where there is no trade too: a refresh brings a language its first ones
+        refreshLines(market: nil)
         if pending == nil, hasTrades[language] == false { return begin(from: .noTrade(searchedFor: "")) }
         let searched = language
         trades = TradeSearchViewModel(
@@ -543,6 +555,25 @@ public final class CoachChatViewModel {
             learn(found)
             decideOnTheTrade()
         }
+    }
+
+    private func refreshLines(market: Market?) {
+        lines.begin(in: language, market: market) { [weak self] in await self?.readTheTradesAgain() }
+    }
+
+    /// The bank may have other trades after a refresh. Those shown stay as they are, so that no row moves under a
+    /// finger: the next search finds the new ones, and the next question says whether there is a search to go to. A
+    /// chat with a trade that never read the bank does not read it now: `changeTrade()` looks.
+    private func readTheTradesAgain() async {
+        let refreshed = language
+        guard let finder = pending?.session.script.trade == nil ? finderInUse() : finder else {
+            hasTrades[refreshed] = nil
+            return
+        }
+        await finder.readAgain()
+        guard pending != nil else { return }
+        let found = await finder.find(nil)
+        if refreshed == language { learn(found) }
     }
 
     private func decideOnTheTrade() {
@@ -624,6 +655,7 @@ public final class CoachChatViewModel {
             ? before.flatMap { Self.job(of: $0.session.script) } ?? leftJob : nil
         if !next.session.history.isEmpty { keep(next) }
         show(next)
+        if changesLanguage { refreshLines(market: next.market) }
         if changesLanguage, asksQuestionsLanguage, status == .asking {
             _ = leaveTheQuestion()
             isChanging = false

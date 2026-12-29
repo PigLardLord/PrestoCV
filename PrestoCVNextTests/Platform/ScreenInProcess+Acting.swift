@@ -3,8 +3,8 @@ import SwiftUI
 import Testing
 import UIKit
 
-/// What a person does on a screen shown in process besides tapping a row: types in a field, takes an action of
-/// VoiceOver's rotor, answers a question the system shows.
+/// What a person does on a screen shown in process besides tapping a row: types in a field, chooses in a menu, takes an
+/// action of VoiceOver's rotor, answers a question the system shows.
 extension ScreenInProcess {
     typealias TextInput = UIView & UITextInput
 
@@ -139,6 +139,45 @@ extension ScreenInProcess {
     private static func inputs(under view: UIView) -> [any TextInput] {
         if let input = view as? any TextInput { return [input] }
         return view.subviews.flatMap(inputs(under:))
+    }
+
+    // MARK: Menus
+
+    /// Opens the menu whose name starts with `start`, and chooses `option` in it. A menu that opens takes the keyboard
+    /// away, as a sheet does, so the test has the trait `.keyboardToItself`. The system draws the open menu where
+    /// VoiceOver's tree of this window does not reach: its items are asked of the menu itself.
+    func choose(
+        _ option: String, in start: String, sourceLocation: SourceLocation = #_sourceLocation
+    ) async throws {
+        let button = try #require(
+            element(start) as? UIControl, "\(start) is a menu; the screen reads \(names)",
+            sourceLocation: sourceLocation)
+        let menu = try #require(
+            button.contextMenuInteraction, "\(start) opens a menu", sourceLocation: sourceLocation)
+        button.performPrimaryAction()
+        var offered: [UIAction] = []
+        try await wait(
+            "\(start) offers \(option) among \(offered.map(\.title))", sourceLocation: sourceLocation
+        ) {
+            menu.updateVisibleMenu { visible in
+                offered = Self.actions(of: visible)
+                return visible
+            }
+            return offered.contains { $0.title == option }
+        }
+        let action = try #require(offered.first { $0.title == option }, sourceLocation: sourceLocation)
+        menu.dismissMenu()
+        try await wait("The menu closes", sourceLocation: sourceLocation) {
+            self.window.rootViewController?.presentedViewController == nil
+        }
+        action.performWithSender(button, target: nil)
+    }
+
+    /// The actions of `menu`, those of its sections and submenus too.
+    private static func actions(of menu: UIMenu) -> [UIAction] {
+        menu.children.flatMap { child in
+            (child as? UIAction).map { [$0] } ?? (child as? UIMenu).map(actions(of:)) ?? []
+        }
     }
 
     // MARK: Actions

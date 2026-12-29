@@ -21,8 +21,13 @@ import SwiftUI
 /// the field's name; the text in grey, the person's own word, at the trailing edge; as wide as its text or its prompt,
 /// at least a tap target wide and tall, and a tap on it puts the cursor in it. It keeps to one line at every text size.
 ///
+/// Its boxed form (`init(boxed:text:focus:as:beside:)`) is a field inside a row that says something else, such as the
+/// value a phrase waits for (#720): the text stands in a grey box, which shows where to write, under the label. The
+/// label takes the whole width; what `beside` gives, such as the button that takes the value, stands beside the box,
+/// and under it at the accessibility text sizes. An identifier goes on that button itself, not on this form.
+///
 /// The keyboard, the corrections and what the return key does come from the modifiers around it.
-struct LabeledField<Focus: Hashable>: View {
+struct LabeledField<Focus: Hashable, Beside: View>: View {
     private let label: LocalizedStringResource
     @Binding private var text: String
     private let focus: FieldFocus<Focus>
@@ -31,6 +36,10 @@ struct LabeledField<Focus: Hashable>: View {
     private let refreshed: Int
     /// The words shown in grey while the field is empty, in the row-value form; nil in the form with a label above.
     private var prompt: LocalizedStringResource?
+    /// Whether the text stands in a grey box, inside a row that says something else.
+    private let isBoxed: Bool
+    /// What stands beside the box; nothing in the other forms.
+    private let beside: Beside
     /// The way to the field's text input, for a tap on the field beside its text (see
     /// `focusingOnTap(_:as:reaching:)`).
     @State private var textInput = TextInputReach()
@@ -46,13 +55,15 @@ struct LabeledField<Focus: Hashable>: View {
     init(
         _ label: LocalizedStringResource, text: Binding<String>, focus: FieldFocus<Focus>, as name: Focus,
         note: LocalizedStringResource? = nil, refreshed: Int = 0
-    ) {
+    ) where Beside == EmptyView {
         self.label = label
         _text = text
         self.focus = focus
         self.name = name
         self.note = note
         self.refreshed = refreshed
+        isBoxed = false
+        beside = EmptyView()
     }
 
     /// The row-value form: a short value at the trailing side of a row whose name says what it is.
@@ -62,7 +73,7 @@ struct LabeledField<Focus: Hashable>: View {
     init(
         rowValue label: LocalizedStringResource, prompt: LocalizedStringResource, text: Binding<String>,
         focus: FieldFocus<Focus>, as name: Focus
-    ) {
+    ) where Beside == EmptyView {
         self.label = label
         _text = text
         self.focus = focus
@@ -70,6 +81,23 @@ struct LabeledField<Focus: Hashable>: View {
         note = nil
         refreshed = 0
         self.prompt = prompt
+        isBoxed = false
+        beside = EmptyView()
+    }
+
+    /// The boxed form: a field under its label inside a row that says something else, with `beside` next to its box.
+    init(
+        boxed label: LocalizedStringResource, text: Binding<String>, focus: FieldFocus<Focus>, as name: Focus,
+        @ViewBuilder beside: () -> Beside
+    ) {
+        self.label = label
+        _text = text
+        self.focus = focus
+        self.name = name
+        note = nil
+        refreshed = 0
+        isBoxed = true
+        self.beside = beside()
     }
 
     var body: some View {
@@ -96,30 +124,46 @@ struct LabeledField<Focus: Hashable>: View {
     private var labeled: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             FieldLabel(label)
-            TextField(
-                text: $text, prompt: Text(verbatim: ""), axis: dynamicTypeSize.isAccessibilitySize ? .vertical : .horizontal
-            ) { Text(label) }
-                .labelsHidden()
-                // An empty prompt leaves the field with no name of its own
-                .accessibilityLabel(Text(label))
-                .accessibilityCustomContent(
-                    AccessibilityCustomContentKey("field.note", id: "field.note"), note.map { Text($0) }, importance: .high
-                )
-                .wrappedTextNeverScrolls(dynamicTypeSize.isAccessibilitySize)
-                .frame(minHeight: TapTarget.minimumHeight)
-                .focused(focus.keyboard, equals: name)
-                .accessibilityFocused(focus.voiceOver, equals: name)
-                .id(refreshed)
+            if isBoxed {
+                SideBySide(.fieldAndButton) {
+                    field
+                        .padding(.horizontal, FieldBox.inset)
+                        .background(Color.chipFill, in: .rect(cornerRadius: CornerRadius.control))
+                    beside
+                }
+            } else {
+                field
+            }
             if let note {
                 FieldNote(note)
             }
         }
         .focusingOnTap(focus.keyboard, as: name, reaching: textInput)
     }
+
+    private var field: some View {
+        TextField(
+            text: $text, prompt: Text(verbatim: ""), axis: dynamicTypeSize.isAccessibilitySize ? .vertical : .horizontal
+        ) { Text(label) }
+            .labelsHidden()
+            // An empty prompt leaves the field with no name of its own
+            .accessibilityLabel(Text(label))
+            .accessibilityCustomContent(
+                AccessibilityCustomContentKey("field.note", id: "field.note"), note.map { Text($0) }, importance: .high
+            )
+            .wrappedTextNeverScrolls(dynamicTypeSize.isAccessibilitySize)
+            .frame(minHeight: TapTarget.minimumHeight)
+            .focused(focus.keyboard, equals: name)
+            .accessibilityFocused(focus.voiceOver, equals: name)
+            .id(refreshed)
+    }
 }
 
 /// The label above a field: for the eye only, since the field carries it for VoiceOver. A tap on it goes through to the
 /// field's own tap area behind it.
+///
+/// The label takes the height its lines need, as `FieldNote` does: in a form row with a field of several lines, which
+/// is what the field is at the accessibility text sizes, the form cut the last line of a long question.
 struct FieldLabel: View {
     private let label: LocalizedStringResource
 
@@ -131,6 +175,7 @@ struct FieldLabel: View {
         WholeWordsText(label)
             .font(.detail)
             .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityHidden(true)
             .allowsHitTesting(false)
     }

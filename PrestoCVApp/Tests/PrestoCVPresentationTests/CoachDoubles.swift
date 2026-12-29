@@ -36,6 +36,20 @@ final class CoachFake: CoachInterviewing {
     let offerGate = Gate()
     /// Holds the answer of `isLeftHalfway()`, once it is known.
     let halfwayGate = Gate()
+    /// Each refresh of the lines asked for, in order.
+    let refreshes = Mutex<[LinesRefresh]>([])
+    /// How many of them ended with their task cancelled.
+    let cutShort = Mutex(0)
+    /// Whether the bank has updates to ask for.
+    let hasUpdates = Mutex(true)
+    /// Holds each refresh of the lines.
+    let refreshGate = Gate()
+
+    struct LinesRefresh: Equatable {
+        let language: String
+        let market: Market?
+    }
+
     /// Holds each `keep(_:)` before it writes.
     let keepGate = Gate()
 
@@ -126,6 +140,13 @@ final class CoachFake: CoachInterviewing {
         kept.withLock { $0 = nil }
     }
 
+    func refreshLines(for language: DocumentLanguage, market: Market?) async -> Bool {
+        refreshes.withLock { $0.append(LinesRefresh(language: language.tag, market: market)) }
+        await refreshGate.pass()
+        if Task.isCancelled { cutShort.withLock { $0 += 1 } }
+        return hasUpdates.withLock { $0 }
+    }
+
     static func session(
         over script: Script?, language: DocumentLanguage = .english, questions: DocumentLanguage = .english
     ) -> PendingCoachSession {
@@ -151,29 +172,42 @@ final class CoachFake: CoachInterviewing {
 /// The search of the trades on the core's own index, with a gate that holds each search. It remembers what it was
 /// asked.
 final class TradesFake: TradeFinding {
-    private let index: TradeSearch
+    private let index: Mutex<TradeSearch>
+    /// What the next reading of the bank gives; nil when that changes nothing.
+    private let next = Mutex<TradeSearch?>(nil)
     let gate = Gate()
     let asked = Mutex<[String?]>([])
+    /// How many times it was told to read the bank again.
+    let readings = Mutex(0)
 
     /// Whether the bank cannot be read.
     private let isUnreadable: Bool
 
     init(_ entries: [TradeEntry], isUnreadable: Bool = false) {
-        index = TradeSearch(entries)
+        index = Mutex(TradeSearch(entries))
         self.isUnreadable = isUnreadable
     }
+
+    /// The bank has other trades from its next reading on, as after a refresh.
+    func give(_ entries: [TradeEntry]) { next.withLock { $0 = TradeSearch(entries) } }
 
     func find(_ words: String?) async -> TradesFound {
         asked.withLock { $0.append(words) }
         await gate.pass()
         if isUnreadable { return .unreadable }
+        let index = index.withLock { $0 }
         if index.count == 0 { return .nothingToSearch }
         return words.map { .matches(index.results(for: $0)) } ?? .common(index.common)
     }
 
     func trade(_ id: String) async -> TradeEntry? {
         await gate.pass()
-        return index.trade(id)
+        return index.withLock { $0 }.trade(id)
+    }
+
+    func readAgain() async {
+        if let given = next.withLock({ $0 }) { index.withLock { $0 = given } }
+        readings.withLock { $0 += 1 }
     }
 }
 

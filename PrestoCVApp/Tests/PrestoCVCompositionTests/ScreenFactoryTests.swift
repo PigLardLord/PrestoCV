@@ -354,6 +354,7 @@ struct ScreenFactoryTests {
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
+            readyLines: NoReadyLines(),
             wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
@@ -385,6 +386,7 @@ struct ScreenFactoryTests {
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
+            readyLines: NoReadyLines(),
             wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
@@ -422,6 +424,7 @@ struct ScreenFactoryTests {
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
+            readyLines: NoReadyLines(),
             wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
@@ -455,6 +458,7 @@ struct ScreenFactoryTests {
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
+            readyLines: NoReadyLines(),
             wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()

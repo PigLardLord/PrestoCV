@@ -9,15 +9,17 @@ import TradeCoach
 /// not know is one the person does not hold.
 public struct ReadyLinesWorkflow: ReadyLinesOffering {
     private let bank: any PhraseBankReading
-    private let market: Market
+    private let market: Market?
     private let answers: TradeAnswers
     private let refused: Set<String>
     private let kinds: TokenKinds
 
     /// - Parameters:
+    ///   - market: The market of the coach's session; with none, when no market speaks the CV's language, there are no
+    ///     lines to offer.
     ///   - answers: The person's trade, and what they told the coach; its flags are the qualifications they hold.
     ///   - refused: The qualifications they said they do not hold.
-    public init(bank: any PhraseBankReading, market: Market, answers: TradeAnswers, refused: Set<String>,
+    public init(bank: any PhraseBankReading, market: Market?, answers: TradeAnswers, refused: Set<String>,
                 kinds: TokenKinds) {
         self.bank = bank
         self.market = market
@@ -29,6 +31,7 @@ public struct ReadyLinesWorkflow: ReadyLinesOffering {
     @concurrent public func offer(
         for cv: CVID, job: EntryID?, qualifications: [String: Bool]
     ) async -> ReadyLinesOffer {
+        guard let market else { return .none }
         let named = await bank.files(of: market)
         let files = named.map(\.file)
         let yes = Set(qualifications.filter(\.value).keys), no = Set(qualifications.filter { !$0.value }.keys)

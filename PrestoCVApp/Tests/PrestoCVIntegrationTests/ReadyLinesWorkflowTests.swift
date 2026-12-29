@@ -57,7 +57,7 @@ struct ReadyLinesWorkflowTests {
     private let job = EntryID(1)!
 
     private func offer(_ trade: String, holding flags: Set<String> = [], refused: Set<String> = [],
-                       slots: [String: String] = [:], market: Market = .italy, job: EntryID?,
+                       slots: [String: String] = [:], market: Market? = .italy, job: EntryID?,
                        told: [String: Bool] = [:]) async throws -> ReadyLinesOffer {
         let answers = TradeAnswers(trade: trade, gender: nil, band: nil, slots: slots, flags: flags, roles: [],
                                    employerTypes: [], goals: [], qualities: [])
@@ -84,6 +84,11 @@ struct ReadyLinesWorkflowTests {
         #expect(offered.lines.allSatisfy { $0.state == .open })
         #expect(offered.trade == "Autista" && offered.missing == nil && offered.unanswered.isEmpty)
         #expect(offered.dutiesWithoutAJob == 0)
+    }
+
+    @Test("a session with no market is offered no line")
+    func noMarket() async throws {
+        #expect(try await offer("driver", holding: ["driving-licence"], market: nil, job: job) == .none)
     }
 
     @Test("a line says where it comes from, and whether a machine translated it")

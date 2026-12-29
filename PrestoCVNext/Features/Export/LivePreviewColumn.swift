@@ -9,14 +9,20 @@ import SwiftUI
 struct LivePreviewColumn: View {
     let preview: LivePreviewViewModel
     let editor: EditorViewModel
+    /// How many phrases wait for a value of the person's, so that the PDF does not hold them (#720).
+    let linesWaiting: Int
+    /// Opens the page of the phrases at the first that waits.
+    let review: () -> Void
 
     var body: some View {
         let sheet = preview.sheet
         VStack(spacing: Spacing.medium) {
             ExportedPage(sheet: sheet, place: PagePreviewPlace.column, dimsReplaced: false)
             PageCountLine(pages: sheet.preview.shownPDF?.pages)
-            // Right under the page, not after the look: a tap on Export that sends nothing is answered in view
+            // Right under the page, not after the look: a tap on Export that sends nothing is answered in view,
+            // and what the PDF will not hold is seen before it is sent
             ExportLines(sheet: sheet, saysItRuns: false)
+            ReadyLinesExportNotice(waiting: linesWaiting, review: review)
             ExportChoices(sheet: sheet)
         }
         .onChange(of: editor.content) { preview.contentChanged() }
@@ -45,7 +51,10 @@ struct LivePreviewBesideTheForm: ViewModifier {
                     isShown: shell.showsPreview, roomChanged: { shell.previewRoomChanged(to: $0) }
                 ) {
                     if let preview = shell.preview, let editor = shell.editor {
-                        LivePreviewColumn(preview: preview, editor: editor)
+                        LivePreviewColumn(
+                            preview: preview, editor: editor, linesWaiting: shell.readyLines?.count.waiting ?? 0,
+                            review: { shell.reviewReadyLines() }
+                        )
                             .id(ObjectIdentifier(preview))
                     }
                 }

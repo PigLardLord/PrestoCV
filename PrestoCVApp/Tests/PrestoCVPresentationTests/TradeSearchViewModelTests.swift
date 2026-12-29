@@ -44,20 +44,20 @@ struct TradeSearchViewModelTests {
         #expect(search.ownWords == nil)
     }
 
-    @Test("a chat left halfway never shows the search, nor reads the trades")
+    @Test("a chat left halfway never shows the search, also once its trades are read")
     func resumed() async throws {
         let coach = CoachFake(trades: finder)
         let first = coach.chat()
         await first.loadToTheQuestions()
         first.write("Marta Galli")
         await first.settled()
-        finder.asked.withLock { $0 = [] }
 
         let next = coach.chat()
         await next.load()
 
         #expect(next.status == .asking && next.trades == nil)
-        #expect(finder.asked.withLock { $0.isEmpty })
+        await next.reading?.value
+        #expect(next.status == .asking && next.trades == nil)
     }
 
     @Test("a chat that starts again after an unreadable session starts at the search")

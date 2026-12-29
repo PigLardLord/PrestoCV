@@ -40,6 +40,9 @@ struct AppPaths: Equatable, Sendable {
     }
     /// The coach's session closed halfway and its quarantine (#874), made by its store at the first save
     var coach: URL { root.appendingPathComponent("Coach", isDirectory: true) }
+    /// The signed messages and the files of the phrase bank that came from our site (ADR 0048), made by their
+    /// stores at the first write, which only a refresh does
+    var phraseBank: URL { root.appendingPathComponent("PhraseBank", isDirectory: true) }
     /// The runs of the trace, made by its store on the first run the gate lets through
     var trace: URL { root.appendingPathComponent("Diagnostics", isDirectory: true) }
     /// The copies of a run made to share

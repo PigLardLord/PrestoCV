@@ -1,17 +1,15 @@
 import Foundation
+import PhraseBankUpdates
 import TradeCVs
 
 // MARK: - The bundled files of the phrase bank
 
 /// The files of the phrase bank that ship with the app (ADR 0048), read from the resource folder `Bank`, with no
 /// network: one `<market>.<part>.json` per market and part. The reading is off the main actor (R19). A file larger than
-/// the limit is refused unparsed; one that cannot be read is a typed error that names it, and the market's other files
-/// are still given. Until the signed manifest takes its place (#868), `approved.json` beside them lists the files the
-/// owner approved, which the tests hold them to.
+/// `BankLimits.file` is refused unparsed; one that cannot be read is a typed error that names it, and the market's
+/// other files are still given. Until the signed manifest takes its place (#868), `approved.json` beside them lists the
+/// files the owner approved, which the tests hold them to.
 public struct BundledPhraseBanks: Sendable {
-    /// The most bytes a bundled file may have: 1 MiB. The first one, Italy's curated part, has 232,090.
-    public static let fileLimit = 1_048_576
-
     /// The folder of the files.
     public let root: URL
 
@@ -68,7 +66,7 @@ public struct BundledPhraseBanks: Sendable {
     }
 
     /// Throws when the folder is not there: a bundle that lost it is a fault, never an app that ships no file.
-    private func checkRoot() throws(BundledBankError) {
+    func checkRoot() throws(BundledBankError) {
         var isFolder: ObjCBool = false
         guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isFolder), isFolder.boolValue else {
             throw BundledBankError(file: root.lastPathComponent, reason: .unreadable("no such folder"))
@@ -81,22 +79,27 @@ public struct BundledPhraseBanks: Sendable {
         return error.domain + " " + String(error.code)
     }
 
-    private func bytes(of part: PhraseBankFile.Part, in market: Market) throws(BundledBankError) -> Data? {
-        try checkRoot()
+    /// The bytes of a market's part, refused when it is over the limit; nil when the app ships none.
+    func bytes(of part: PhraseBankFile.Part, in market: Market) throws(BundledBankError) -> Data? {
         let name = Self.name(of: part, in: market)
+        guard let bytes = try bytes(named: name, limit: BankLimits.file) else { return nil }
+        guard bytes.count <= BankLimits.file else { throw BundledBankError(file: name, reason: .tooLarge) }
+        return bytes
+    }
+
+    /// At most `limit` bytes and one more of a file of the folder: the one past the limit says that the file is larger,
+    /// without taking it whole. Nil when there is no such file.
+    func bytes(named name: String, limit: Int) throws(BundledBankError) -> Data? {
+        try checkRoot()
         let url = root.appendingPathComponent(name)
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        let bytes: Data
         do {
             let file = try FileHandle(forReadingFrom: url)
             defer { file.closeFile() }
-            // One byte past the limit says that the file is larger, without taking it whole
-            bytes = try file.read(upToCount: Self.fileLimit + 1) ?? Data()
+            return try file.read(upToCount: limit + 1) ?? Data()
         } catch {
             throw BundledBankError(file: name, reason: .unreadable(Self.code(of: error)))
         }
-        guard bytes.count <= Self.fileLimit else { throw BundledBankError(file: name, reason: .tooLarge) }
-        return bytes
     }
 
     private static func decoded(
@@ -135,7 +138,7 @@ public struct BundledBankError: Error, Sendable, Equatable {
     public enum Reason: Sendable, Equatable {
         /// The file or the folder cannot be read; the system's code, or `no such folder`.
         case unreadable(String)
-        /// The file has more bytes than `BundledPhraseBanks.fileLimit`.
+        /// The file has more bytes than `BankLimits.file`.
         case tooLarge
         /// The file is not one of this version's schema, as `PhraseBankFile.decoded(from:)` reads it.
         case invalid(FormError)

@@ -382,6 +382,21 @@ struct ReleaseHygieneTests {
         }
     }
 
+    /// The tests of the ready lines read invented ones (#720); no Release build may offer a person lines that are in no
+    /// bank.
+    @Test("The invented ready lines are read and offered only by Debug builds")
+    func theInventedReadyLinesAreReadOnlyInDebugBuilds() {
+        let names = ["readyLinesArgument", "InventedReadyLines", "fixtures.readyLines", "readyLinesOffering"]
+        let lines = Self.shippedLines()
+
+        for name in names {
+            let reads = lines.filter { $0.code.contains(name) }
+            let offenders = reads.filter { !$0.isDebugOnly }
+            #expect(!reads.isEmpty, "The scan no longer finds \(name): update it with the code")
+            #expect(offenders.isEmpty, "\(name) outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
+        }
+    }
+
     /// A UI test scans through a stand-in of the camera, which hands over a scan of the corpus, as the simulator has no
     /// camera (#167); no Release build may offer a camera the device lacks, or import pages the person did not scan.
     @Test("The fixture and the stand-in of the camera are read, passed on and shown only by Debug builds")

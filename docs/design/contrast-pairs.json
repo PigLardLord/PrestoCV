@@ -156,7 +156,13 @@
     { "name": "removalBorderedLabelInRow", "foreground": "RemovalLabelText", "background": "borderedFillInRow", "floor": 4.5,
       "where": "the label of a destructive ActionButton inside a row of a list" },
     { "name": "removalBorderedLabelOnBar", "foreground": "RemovalLabelText", "background": "borderedFillOnBar", "floor": 4.5,
-      "where": "the button that removes the old copies, in the bar of the report of the old app's data (LegacyImportReportView.swift)" }
+      "where": "the button that removes the old copies, in the bar of the report of the old app's data (LegacyImportReportView.swift)" },
+    { "name": "gapWord", "foreground": "PhraseGapText", "background": "PhraseGapGround", "floor": 4.5, "role": "gapInk",
+      "where": "the word in the gap of a phrase, such as \"how many?\" (ProposalRow.swift)" },
+    { "name": "gapWordStandsOut", "foreground": "PhraseGapText", "background": "PhraseGapGround", "floor": 3, "role": "gapFill",
+      "where": "the gap of a phrase, whose word shows where the value goes (ProposalRow.swift)" },
+    { "name": "savedMarkOnRow", "foreground": "PositiveMarkColor", "background": "row", "floor": 3,
+      "where": "the tick of a phrase that is in the CV, on a row (StateMark.swift)" }
   ],
   "pending": []
 }

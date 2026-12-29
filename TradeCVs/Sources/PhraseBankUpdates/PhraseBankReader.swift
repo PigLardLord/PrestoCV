@@ -39,6 +39,8 @@ struct HeldBankFiles: Sendable {
 
 /// The files of a market's bank that this version of the app may use now.
 public struct MarketBank: Sendable, Equatable {
+    /// Whether the device has a list it trusts. Without one no file is there, and which markets have some is not known.
+    public let hasList: Bool
     /// One for each part that gives lines, the curated one first.
     public let files: [UsableBankFile]
     /// The files on the device that were refused on the way to them, for the log. The next refresh sets them aside, or
@@ -83,7 +85,8 @@ public struct PhraseBankReader: Sendable {
             if let used = choice?.used { files.append(used) }
             refused += choice?.refused ?? []
         }
-        return MarketBank(files: files, refused: refused, faults: report.faults)
+        return MarketBank(
+            hasList: report.trust.list != nil, files: files, refused: refused, faults: report.faults)
     }
 
     /// Nil when the current list names no file for the part.

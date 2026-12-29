@@ -26,14 +26,16 @@ struct CoachNoTradesTests {
 
     private let coach = CoachFake()
 
+    private let dutchTrades = TradesFake([])
+
     private func newChat(italian trades: TradesFake = TradesFake([nurse])) -> CoachChatViewModel {
         CoachChatViewModel(
             coach: coach, language: Self.italian.language, languages: [Self.italian, Self.english, Self.dutch],
-            makeTrades: { language in
+            makeTrades: { [dutchTrades] language in
                 switch language.tag {
                 case "it": trades
                 case "en": TradesFake([Self.englishNurse])
-                default: TradesFake([])
+                default: dutchTrades
                 }
             }, words: { "\($1.tag)<\($0)>" }, ready: {})
     }
@@ -281,6 +283,97 @@ struct CoachNoTradesTests {
         try await change(next, to: Self.italian)
         #expect(next.trade == .key("coach.trades.notListed"))
         #expect(next.reply(to: Self.job) == .texts([.words("Verpleegkundige")]))
+    }
+
+    // MARK: The trades a refresh brings or takes
+
+    private static let baker = TradeEntry(
+        trade: "baker", names: TradeNames(shown: "Bakker", aliases: []), isCurated: true)
+
+    /// Lets the refresh held end, and waits until its trades were read.
+    private func refresh(_ chat: CoachChatViewModel) async throws {
+        let refresh = try #require(chat.lines.running)
+        await coach.refreshGate.open()
+        await refresh.value
+    }
+
+    @Test("A new chat with no trade refreshes its lines, and those that come open the way from the next question")
+    func firstTradesArrive() async throws {
+        await coach.refreshGate.close()
+        let chat = try await dutchChat()
+        chat.text = "Marta"
+        let question = chat.question
+        dutchTrades.give([Self.baker])
+        try await refresh(chat)
+        #expect(coach.refreshes.withLock { $0 } == [CoachFake.LinesRefresh(language: "nl", market: nil)])
+        #expect(!chat.showsTrade, "Nothing moves over the question the person is at")
+        #expect(chat.status == .asking && chat.question == question && chat.text == "Marta")
+
+        chat.sendText()
+        #expect(chat.showsTrade)
+        chat.changeTrade()
+        try await #require(chat.looking).value
+        let search = try #require(chat.trades)
+        await waitUntil("the trades") { search.state == .common }
+        #expect(search.rows.map(\.name) == ["Bakker"])
+    }
+
+    @Test("A chat taken up again with no trade gets the first trades of a refresh too")
+    func arriveInAChatTakenUp() async throws {
+        let first = try await dutchChat()
+        first.write("Marta Galli")
+        await first.settled()
+        await coach.refreshGate.close()
+        let chat = newChat()
+        await chat.load()
+        await chat.reading?.value
+        #expect(!chat.showsTrade)
+        dutchTrades.give([Self.baker])
+        try await refresh(chat)
+        chat.write("Kok")
+        #expect(chat.showsTrade)
+    }
+
+    @Test("A refresh that takes the trades away leaves the trade picked, whose tap opens the job")
+    func tradesTakenAway() async throws {
+        await coach.refreshGate.close()
+        let trades = TradesFake([Self.nurse])
+        let chat = newChat(italian: trades)
+        await chat.load()
+        chat.pick(Self.italian)
+        let search = try #require(chat.trades)
+        await waitUntil("the trades") { search.state == .common }
+        search.pick(try #require(search.rows.first))
+        chat.write("Marta Galli")
+        try pickTheFirstName(in: chat)
+        trades.give([])
+        try await refresh(chat)
+        chat.changeTrade()
+        #expect(chat.trades == nil)
+        try await #require(chat.looking).value
+        #expect(chat.isChanging && chat.question?.key == "coach.question.roleForm")
+    }
+
+    @Test("A search open while its trades go away closes on the job, at the next letter typed")
+    func takenAwayDuringASearch() async throws {
+        await coach.refreshGate.close()
+        let trades = TradesFake([Self.nurse])
+        let chat = newChat(italian: trades)
+        await chat.load()
+        chat.pick(Self.italian)
+        chat.trades?.goOnWithoutATrade()
+        chat.write("Marta Galli")
+        chat.write("Giostraia")
+        chat.changeTrade()
+        try await #require(chat.looking).value
+        let search = try #require(chat.trades)
+        await waitUntil("the trades") { search.state == .common }
+        trades.give([])
+        try await refresh(chat)
+        #expect(chat.status == .choosingTrade && search.state == .common, "The rows shown stay")
+        search.query = "i"
+        await waitUntil("the job") { chat.status == .asking }
+        #expect(chat.trades == nil && chat.isChanging && chat.text == "Giostraia")
     }
 
     // MARK: The count of the answers left out

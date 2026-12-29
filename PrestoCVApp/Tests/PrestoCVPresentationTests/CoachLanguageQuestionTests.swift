@@ -272,6 +272,7 @@ struct CoachLanguageQuestionTests {
         chat.changeAnyway()
         chat.pickForQuestions(Self.english)
         chat.changeTrade()
+        await chat.looking?.value
         let search = try #require(chat.trades)
         await waitUntil("the trades") { search.state == .common }
         #expect(search.rows.map(\.name) == ["Nurse"])

@@ -3,16 +3,16 @@
     {
       "market": "en-GB",
       "part": "curated",
-      "sha256": "59a13adf2474d045b0d1741a3aa18875ea56031741d3179b1f7e274ec531969d",
+      "sha256": "99610b42e08dfe856b6b1c7f27277ec3a77d907054a0aa63213c92f51efb92c2",
       "date": "2026-12-29",
-      "givenAt": "PigLardLord/PrestoCV-data, pull request 5"
+      "givenAt": "PigLardLord/PrestoCV-data, pull request 6"
     },
     {
       "market": "en-IE",
       "part": "curated",
-      "sha256": "b3f7c66a2184d2e09d9a8a50c6213f19cb508eb4a3b0395779b38e079d8467e2",
+      "sha256": "10d4bda32ef2f27902ddace61daf662f23f38bdf8324dc833c9a48460766934a",
       "date": "2026-12-29",
-      "givenAt": "PigLardLord/PrestoCV-data, pull request 5"
+      "givenAt": "PigLardLord/PrestoCV-data, pull request 6"
     },
     {
       "market": "it-IT",
