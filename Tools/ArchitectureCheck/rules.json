@@ -901,6 +901,7 @@
    "name": "CVDrafting",
    "path": "CVGeneratorAI/Sources/CVDrafting",
    "allowedImports": [
+    "DiagnosticLogging",
     "Foundation"
    ],
    "rules": [
@@ -915,6 +916,34 @@
     "R17",
     "R18"
    ]
+  },
+  {
+   "name": "CVDraftingTests",
+   "path": "CVGeneratorAI/Tests/CVDraftingTests",
+   "allowedImports": [
+    "Testing",
+    "CVDrafting",
+    "DiagnosticLogging",
+    "DiagnosticLoggingTestSupport"
+   ],
+   "rules": [
+    "R16"
+   ],
+   "kind": "test"
+  },
+  {
+   "name": "CVDraftingFoundationModelsTests",
+   "path": "CVGeneratorAI/Tests/CVDraftingFoundationModelsTests",
+   "allowedImports": [
+    "Testing",
+    "CVDrafting",
+    "CVDraftingFoundationModels",
+    "FoundationModels"
+   ],
+   "rules": [
+    "R16"
+   ],
+   "kind": "test"
   },
   {
    "name": "CVDraftingFoundationModels",
