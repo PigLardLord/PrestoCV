@@ -2,11 +2,11 @@ import SwiftUI
 import Testing
 @testable import PrestoCV
 
-/// The colours the system draws white on, and the ink on the accent, as the app resolves them in light and in dark
-/// (#704). In dark mode the accent is a bright mint, and white on it reaches about 1.8:1: the fill of a swipe action
-/// that does not remove is the deep teal in both modes, and the tick on the accent is a deep ink in dark mode. In light
-/// mode both look as they did before. `ContrastPairsTests` computes the same pairs from the colour sets on Linux; this
-/// test reads the roles as the app draws them, through the bundle's catalogue.
+/// The colours the system draws white on, and the mark of the chosen design, as the app resolves them in light and in
+/// dark (#704, #748). In dark mode the accent is a bright mint, and white on it reaches about 1.8:1: the fill of a
+/// swipe action that does not remove is the deep teal in both modes, and so is the circle of the chosen design, with a
+/// white tick. In light mode both look as they did before. `ContrastPairsTests` computes the same pairs from the colour
+/// sets on Linux; this test reads the roles as the app draws them, through the bundle's catalogue.
 @MainActor
 @Suite("ColourRole")
 struct ColourRoleTests {
@@ -27,11 +27,17 @@ struct ColourRoleTests {
         #expect(fill == Self.hex(Self.resolved(Self.accent, in: .light)), "The swipe fill is \(fill) in light mode")
     }
 
-    @Test("The tick on the accent reaches 3:1", arguments: [ColorScheme.light, .dark])
-    func tickReads(scheme: ColorScheme) {
-        let ratio = Self.contrast(Self.resolved(.accentInk, in: scheme), Self.resolved(Self.accent, in: scheme))
+    @Test(
+        "The circle of the chosen design reaches 3:1 on the white page, and its white tick on the circle",
+        arguments: [ColorScheme.light, .dark]
+    )
+    func chosenBadgeReads(scheme: ColorScheme) {
+        let circle = Self.resolved(.filledControl, in: scheme)
+        let onPage = Self.contrast(circle, Self.resolved(.paper, in: scheme))
+        let tick = Self.contrast(Self.resolved(.tileSymbol, in: scheme), circle)
 
-        #expect(ratio >= 3, "The ink on the accent reaches \(ratio):1 in \(scheme)")
+        #expect(onPage >= 3, "The circle reaches \(onPage):1 on the page in \(scheme)")
+        #expect(tick >= 3, "The tick reaches \(tick):1 on the circle in \(scheme)")
     }
 
     /// The dark cases above pass in light mode too, so they mean something only if the scheme reaches the catalogue.
@@ -42,13 +48,6 @@ struct ColourRoleTests {
         let dark = Self.hex(Self.resolved(Self.accent, in: .dark))
 
         #expect(dark != light, "The accent is \(dark) in dark mode and \(light) in light mode")
-    }
-
-    @Test("In light mode the tick on the accent stays white")
-    func tickInLightIsWhite() {
-        let tick = Self.hex(Self.resolved(.accentInk, in: .light))
-
-        #expect(tick == Self.hex(Self.white), "The tick is \(tick) in light mode")
     }
 
     // MARK: - Resolving and measuring

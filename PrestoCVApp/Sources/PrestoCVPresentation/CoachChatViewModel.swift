@@ -1,6 +1,7 @@
 import Observation
 internal import PrestoCVDomain
 import PrestoCVWorkflowPorts
+internal import TradeCVs
 internal import TradeCoach
 
 /// Where the chat is.
@@ -28,8 +29,9 @@ public struct CoachPick: Hashable, Sendable, Identifiable {
 
 /// The coach's chat (#719): the questions answered, the one asked and what the person is writing. It asks one question
 /// at a time and sends each answer to the session, which decides the path and what an answer may be; every answer taken
-/// is kept at once, so closing the chat loses none. It holds no words of its own (R13). Once no question is left it makes
-/// the CV, which the shell opens in the editor.
+/// is kept at once, so closing the chat loses none. An answer given can be changed (`change(_:)`): the others stay, and
+/// the chat goes back to the question it was at, with what was half written there. It holds no words of its own (R13).
+/// Once no question is left it makes the CV, which the shell opens in the editor.
 @MainActor
 @Observable
 public final class CoachChatViewModel {
@@ -47,19 +49,32 @@ public final class CoachChatViewModel {
     public private(set) var isNotKept = false
     /// The items of a multiple pick, the question's options first, then the person's own words.
     public private(set) var picks: [CoachPick] = []
+    /// Whether the question asked is one already answered or skipped, opened again to change its answer.
+    public private(set) var isChanging = false
+    /// The answer being changed, for a yes or no or a single choice to show the one given; nil while none is.
+    public private(set) var given: CoachReply?
+    /// How many answers already given the change would leave out of the CV, since their questions would no longer be
+    /// asked. The change waits for the person's word: `changeAnyway()` or `cancelChange()`. Nil while none waits.
+    public private(set) var leavesOut: Int?
 
     /// What the bar's field holds.
     public var text = "" {
         didSet {
-            if text != oldValue { problem = nil }
+            if text != oldValue { answerEdited() }
         }
     }
 
-    /// Whether the field holds something to send.
-    public var canSendText: Bool { text.contains { !$0.isWhitespace } }
+    /// Whether the field holds something to send. An answer being changed can be emptied, which leaves the question as
+    /// skipped.
+    public var canSendText: Bool {
+        if isChanging, case .field = question?.input { return true }
+        return hasWords
+    }
 
-    /// Whether some item of the multiple pick is chosen, to send.
-    public var canSendPicks: Bool { picks.contains(where: \.isChosen) }
+    /// Whether there is a choice of the multiple pick to send: some item chosen, or none in place of the ones given.
+    public var canSendPicks: Bool { isChanging || picks.contains(where: \.isChosen) }
+
+    private var hasWords: Bool { text.contains { !$0.isWhitespace } }
 
     /// The CV of a finished chat, for the shell to open.
     @ObservationIgnored private(set) var result: CVDraft?
@@ -71,12 +86,24 @@ public final class CoachChatViewModel {
     /// The options and the maximum of the multiple pick asked.
     @ObservationIgnored private var options: [Choice] = []
     @ObservationIgnored private var mostPicks: Int?
+    /// What the person had not sent in each question left to change an answer, by question, until it is asked again: a
+    /// change can open a second question before the chat is back at the first.
+    @ObservationIgnored private var unsent: [String: Unsent] = [:]
+    /// The session with the change that waits for the person's word (`leavesOut`).
+    @ObservationIgnored private var proposed: PendingCoachSession?
     /// The writes asked for, each after the one before.
     @ObservationIgnored private var writes: Task<Void, Never>?
 
+    /// What was written and chosen in a question, and not sent.
+    private struct Unsent {
+        let text: String
+        let picks: [CoachPick]
+    }
+
     /// - Parameters:
     ///   - words: The app's words for a key of the catalog: an option picked goes into the CV as the person read it.
-    ///   - ready: What to wait for before the session kept is read: the answers and the CV another chat may still store.
+    ///   - ready: What to wait for before the session kept is read: the answers and the CV another chat may still
+    /// store.
     public init(
         coach: any CoachInterviewing, words: @escaping @MainActor (String) -> String,
         ready: @escaping @MainActor () async -> Void
@@ -116,7 +143,7 @@ public final class CoachChatViewModel {
         guard canSendText else { return }
         switch question?.input {
         case .field: send(.answer(.text(text)))
-        case .picks: addOwnWords()
+        case .picks: if hasWords { addOwnWords() }
         case .yesNo, .pick, nil: break
         }
     }
@@ -136,14 +163,14 @@ public final class CoachChatViewModel {
         guard let index = picks.firstIndex(where: { $0.id == pick.id }) else { return }
         let chosen = !picks[index].isChosen
         if chosen, isFull() { return }
-        problem = nil
+        answerEdited()
         picks[index] = CoachPick(id: pick.id, text: picks[index].text, isChosen: chosen)
     }
 
     /// Sends the items chosen, and with them the words still in the field.
     public func sendPicks() {
         guard question?.input == .picks else { return }
-        if canSendText {
+        if hasWords {
             addOwnWords()
             if problem != nil { return }
         }
@@ -154,8 +181,36 @@ public final class CoachChatViewModel {
         })))
     }
 
-    /// "Salta": leaves the question empty.
-    public func skip() { send(.skip) }
+    /// "Salta": leaves the question empty. While an answer is changed it does nothing: the way out is `cancelChange()`.
+    public func skip() {
+        guard !isChanging else { return }
+        send(.skip)
+    }
+
+    // MARK: Changing an answer
+
+    /// Opens the question of a turn again, with the answer given. What is half written in the question asked waits for
+    /// it. Another change that was open is left as `cancelChange()` leaves it.
+    /// The answer being changed already stays open, with what is written in it.
+    public func change(_ turn: CoachTurn) {
+        guard status == .asking, let pending, !(isChanging && turn.id == question?.id) else { return }
+        let ids = pending.session.history.map(\.question.id)
+        guard let id = ids.first(where: { String(describing: $0) == turn.id }) else { return }
+        if !isChanging, let question { unsent[question.id] = Unsent(text: text, picks: picks) }
+        apply(.edit(id), to: pending)
+    }
+
+    /// "Annulla": leaves the answer as it was, and goes back to the question the chat was at.
+    public func cancelChange() {
+        guard isChanging, let pending else { return }
+        apply(.cancelEdit, to: pending)
+    }
+
+    /// Takes the change that leaves other answers out of the CV (`leavesOut`), once the person was told.
+    public func changeAnyway() {
+        guard let proposed else { return }
+        take(proposed)
+    }
 
     /// Makes the CV again, when it could not be made.
     public func makeAgain() {
@@ -180,11 +235,46 @@ public final class CoachChatViewModel {
         guard status == .asking, let pending else { return }
         do {
             let next = try coach.applying(event, to: pending)
-            keep(next)
-            show(next)
+            let left = Self.answers(of: pending, leftOutBy: next)
+            guard left == 0 else {
+                problem = nil
+                proposed = next
+                leavesOut = left
+                return
+            }
+            take(next)
         } catch {
             problem = if case .invalid(let reason) = error { CoachProblem(reason) } else { .notTaken }
         }
+    }
+
+    /// Opens or closes a change, which is no answer: there is nothing to keep.
+    private func apply(_ event: CoachSession.Event, to pending: PendingCoachSession) {
+        do {
+            show(try coach.applying(event, to: pending))
+        } catch {
+            problem = .notTaken
+        }
+    }
+
+    private func take(_ next: PendingCoachSession) {
+        keep(next)
+        show(next)
+    }
+
+    /// The answers given in `before` whose questions `after` no longer asks. The session hides them and brings them
+    /// back with their questions, but neither the CV nor a chat taken up again has them. A question skipped is no
+    /// answer.
+    private static func answers(of before: PendingCoachSession, leftOutBy after: PendingCoachSession) -> Int {
+        let asked = Set(after.session.path.map(\.id))
+        return before.session.history.count { $0.outcome != .skipped && !asked.contains($0.question.id) }
+    }
+
+    /// The person changed what they are about to send: what was said of it no longer holds.
+    private func answerEdited() {
+        problem = nil
+        leavesOut = nil
+        proposed = nil
     }
 
     private func show(_ next: PendingCoachSession) {
@@ -195,17 +285,24 @@ public final class CoachChatViewModel {
             return CoachTurn(
                 question: CoachQuestion($0.question, names: names), reply: CoachReply($0.outcome, names: names))
         }
-        problem = nil
+        answerEdited()
         switch next.session.state {
         case .asking(let asked, let place, let count):
+            isChanging = false
+            given = nil
             position = place
             total = count
             ask(asked, in: next)
+            takeUpUnsent()
             status = .asking
         case .editing(let asked):
+            isChanging = true
             ask(asked, in: next)
+            given = turns.first { $0.id == question?.id }?.reply
             status = .asking
         case .finished(let result):
+            isChanging = false
+            given = nil
             question = nil
             status = .finishing
             Task { await makeCV(of: result, in: next) }
@@ -223,12 +320,37 @@ public final class CoachChatViewModel {
         case .multiPick(let choices, let max, _):
             options = choices
             mostPicks = max
-            picks = choices.enumerated().map {
-                CoachPick(id: $0.offset, text: CoachText($0.element, names: names), isChosen: false)
-            }
+            var given: [Pick] = []
+            if case .picks(let items) = session.session.answer(for: asked.id) { given = items }
+            picks = Self.picks(of: choices, given: given, names: names)
         case .open, .number, .year, .yesNo: break
         }
         question = CoachQuestion(asked, names: names)
+    }
+
+    /// The options, those of the answer given chosen, then the person's own words in it.
+    private static func picks(of choices: [Choice], given: [Pick], names: TradeNames?) -> [CoachPick] {
+        var chosen: Set<Choice> = []
+        var own: [String] = []
+        for item in given {
+            switch item {
+            case .option(let choice, _): chosen.insert(choice)
+            case .ownWords(let words): own.append(words)
+            }
+        }
+        let options = choices.enumerated().map {
+            CoachPick(id: $0.offset, text: CoachText($0.element, names: names), isChosen: chosen.contains($0.element))
+        }
+        return options + own.enumerated().map {
+            CoachPick(id: choices.count + $0.offset, text: .words($0.element), isChosen: true)
+        }
+    }
+
+    /// Puts back what was half written in the question asked, when the person left it to change an answer.
+    private func takeUpUnsent() {
+        guard let question, let left = unsent.removeValue(forKey: question.id) else { return }
+        text = left.text
+        picks = left.picks
     }
 
     private func makeCV(of finished: CoachResult, in session: PendingCoachSession) async {

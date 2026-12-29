@@ -194,7 +194,7 @@ public final class ScreenFactory {
             LivePreviewViewModel(sheet: sheet, clock: self.editorClock, pause: Self.previewPause)
         }, makeImporter: { self.makeImport(support: support) }, makeCoach: { ready in
             CoachChatViewModel(coach: self.coach, words: coachWords, ready: ready)
-        }, files: importFiles, backgroundTime: backgroundTime)
+        }, reminder: CoachReminderViewModel(coach: coach), files: importFiles, backgroundTime: backgroundTime)
     }
 
     /// The first run and the ways to start another CV, the import first and, where the device's camera scans, the scan
