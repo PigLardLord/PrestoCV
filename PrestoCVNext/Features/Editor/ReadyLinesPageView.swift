@@ -161,6 +161,7 @@ private struct QualificationSection: View {
     let qualification: String
     /// The coach's own question on it, as the catalogue's key
     let question: String
+    @Environment(\.locale) private var locale
 
     var body: some View {
         Section {
@@ -171,9 +172,9 @@ private struct QualificationSection: View {
                     .font(.detail)
                     .foregroundStyle(.secondary)
                 FlowLayout {
-                    QuickPick(verbatim: CoachReply.yes.shown, ground: .row) { answer(holds: true) }
+                    QuickPick(verbatim: CoachReply.yes.shown(in: locale), ground: .row) { answer(holds: true) }
                         .accessibilityIdentifier("readyLines.qualification.yes")
-                    QuickPick(verbatim: CoachReply.no.shown, ground: .row) { answer(holds: false) }
+                    QuickPick(verbatim: CoachReply.no.shown(in: locale), ground: .row) { answer(holds: false) }
                         .accessibilityIdentifier("readyLines.qualification.no")
                 }
             }
