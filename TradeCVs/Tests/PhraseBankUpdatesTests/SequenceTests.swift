@@ -42,6 +42,11 @@ private struct Run {
     var lastFile = 2
     /// The highest place the keeper has taken, whether or not it could write it.
     var taken = Place(epoch: 1, version: 5)
+    /// The highest place this launch has tried to write.
+    var attempted = Place(epoch: 1, version: 5)
+    /// Whether this launch has read or written the floor, and whether it has offered lines without one.
+    var knowsTheFloor = false
+    var hasTakenAManifest = false
 
     init(seed: UInt64) throws {
         device = try Device()
@@ -76,13 +81,18 @@ private struct Run {
         device.site.serve(root: newest.epoch, message)
     }
 
+    /// The key after a stop, with its first manifest.
+    mutating func restart() {
+        newest.epoch += 1
+        device.serveKey(epoch: newest.epoch)
+        publish()
+    }
+
     mutating func publishSomething() {
-        if signs, random.oneIn(3), newest.epoch < 7 {
+        if signs, random.oneIn(3), newest.epoch < 6 {
             stop()
-        } else if !signs, newest.epoch < 7 {
-            newest.epoch += 1
-            device.serveKey(epoch: newest.epoch)
-            publish()
+        } else if !signs {
+            restart()
         } else if signs {
             publish()
         }
@@ -102,6 +112,12 @@ private struct Run {
         let unreadable = (state: random.oneIn(4), floor: random.oneIn(12))
         device.states.failure.withLock { $0 = unreadable.state ? Broken() : nil }
         device.floors.failure.withLock { $0 = unreadable.floor ? Broken() : nil }
+        if random.oneIn(15) {
+            let hasFloor = device.floors.kept.withLock { $0 != nil }
+            device.floors.isDamaged.withLock { $0 = $0 || hasFloor }
+            // A floor that this launch has not read yet is lost to it.
+            if hasFloor, !knowsTheFloor { taken = attempted }
+        }
         if random.oneIn(10) { device.loseState() }
         if random.oneIn(10) {
             device.states.copies.withLock { if !$0.isEmpty { $0[0] = .unreadable } }
@@ -130,28 +146,58 @@ private struct Run {
             return attempts
         }) {
             let messages = state.rootMessages + [state.manifest].compactMap { $0 }
-            taken = max(taken, messages.compactMap { places[$0] }.max() ?? taken)
+            attempted = max(attempted, messages.compactMap { places[$0] }.max() ?? attempted)
         }
-        if let floor = device.floors.kept.withLock({ $0?.floor }) {
+        taken = max(taken, attempted)
+        if !floorIsDamaged, let floor = device.floors.kept.withLock({ $0?.floor }) {
             taken = max(taken, Place(epoch: floor.epoch, version: floor.version))
         }
+    }
+
+    var floorIsDamaged: Bool { device.floors.isDamaged.withLock { $0 } }
+
+    /// The place of a state that verifies.
+    func place(of state: StoredBankState) -> Place? {
+        (state.rootMessages + [state.manifest].compactMap { $0 }).compactMap { places[$0] }.max()
     }
 
     /// A new launch of the app, which knows only what was written.
     mutating func relaunch() {
         keeper = device.keeper
-        taken = Place(epoch: 1, version: 5)
+        knowsTheFloor = false
+        hasTakenAManifest = false
+        attempted = Place(epoch: 1, version: 5)
+        taken = attempted
         noteTaken()
     }
 
+    /// With the floor lost, all that a launch can know is the newest state it can read, and it offers nothing before
+    /// the site has given a manifest.
+    mutating func checkLostFloor(_ report: BankTrustReport, refreshed: Bool, wasDamaged: Bool, onDisk: Place?) {
+        guard wasDamaged, !knowsTheFloor else { return }
+        if report.files != nil { #expect(refreshed || hasTakenAManifest) }
+        hasTakenAManifest = hasTakenAManifest || report.files != nil
+        let place = Place(epoch: report.trust.floor.epoch, version: report.trust.floor.version)
+        if let onDisk, !report.faults.contains(.stateUnreadable) { #expect(place >= onDisk) }
+    }
+
     mutating func call() async throws {
-        let refreshes = random.oneIn(2)
+        let refreshes = random.oneIn(2), wasDamaged = floorIsDamaged
+        let onDisk = device.states.copies.withLock { copies in
+            copies.compactMap { copy in if case .state(let state) = copy { place(of: state) } else { nil } }.max()
+        }
+        // A call that a write then ends has read the floor all the same.
+        let readsTheFloor = !wasDamaged && device.floors.failure.withLock { $0 == nil }
+        defer { knowsTheFloor = knowsTheFloor || readsTheFloor || wasDamaged && !floorIsDamaged }
         do {
             let report = try await refreshes ? keeper.refresh() : keeper.load()
             noteTaken()
             check(report)
+            checkLostFloor(report, refreshed: refreshes, wasDamaged: wasDamaged, onDisk: onDisk)
         } catch is CancellationError {
             noteTaken()
+            // It may have taken a manifest before it ended.
+            if refreshes { hasTakenAManifest = true }
         } catch BankTrustError.floorUnreadable {
             noteTaken()
         }
@@ -189,10 +235,19 @@ struct SequenceTests {
             run.heal()
             // By the keeper that went through it, or by a new launch.
             if run.random.oneIn(2) { run.relaunch() }
+            // A lost floor waits for a manifest, which a site that ends with a stop does not have yet.
+            if run.floorIsDamaged, !run.signs {
+                _ = try await run.keeper.refresh()
+                if run.floorIsDamaged {
+                    #expect(try await run.device.load().files == nil)
+                    run.restart()
+                }
+            }
             run.checkRecovered(try await run.keeper.refresh())
             let next = try await run.device.load()
             run.checkRecovered(next)
-            #expect(next.faults.isEmpty)
+            // A copy that does not read stays until the next save, and the other one is enough.
+            #expect(next.faults.allSatisfy { $0 == .stateUnreadable })
         }
     }
 }

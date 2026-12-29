@@ -14,6 +14,8 @@ public enum BankTrustFault: Sendable, Equatable {
     case stateUnreadable
     /// A copy of the state broke a rule, and was not used.
     case stateRefused(BankRefusal)
+    /// The floor on the device is there and does not read. Without a list, the device waits for a manifest of the site.
+    case floorDamaged
     /// The newest state is not on the disk. The keeper holds it and tries again at each call, with this fault until a
     /// save succeeds: a refresh that has it is not a successful one.
     case stateNotSaved
@@ -33,7 +35,8 @@ public enum BankTrustError: Error, Sendable, Equatable {
     /// The bundled manifest is not there, breaks a rule (nil when it does not read), or is not of the release's epoch.
     /// The release's check refuses such a build.
     case bundle(BankRefusal?)
-    /// There may be a floor, and it cannot be read: going on without it could take the device back.
+    /// There may be a floor, and it cannot be read now, or it is damaged and the state cannot be read now either: going
+    /// on without it could take the device back.
     case floorUnreadable
     /// The floor is of a later generation of the recovery key than this version knows.
     case laterGeneration
@@ -51,7 +54,8 @@ public enum BankTrustError: Error, Sendable, Equatable {
 ///
 /// **The guards of a refresh, in order.** The first two are those of a load.
 /// 1. The device: the bundled manifest reads strictly and is of the release's epoch; the floor reads, and is not of a
-///    later generation. Otherwise the call throws. An earlier generation's floor and copies are dropped.
+///    later generation. Otherwise the call throws. An earlier generation's floor and copies are dropped. A damaged floor
+///    is the one this process last knew, or else it is lost (below).
 /// 2. The state: the newest copy of this generation of which every envelope verifies and which does not stand below the
 ///    floor, else the bundle under the same floor. What an earlier call took and could not write whole
 ///    comes before both, unless it is below them.
@@ -69,6 +73,11 @@ public enum BankTrustError: Error, Sendable, Equatable {
 /// **A state that cannot be written still raises the floor.** The next launch then finds an old state below the floor
 /// and offers no line, where it would bring back what a `stop` or a newer manifest withdrew. That lasts until a
 /// refresh: the site's messages lead to that same floor, or above it, so it locks no device out.
+///
+/// **A lost floor** gives no line until a refresh takes a manifest, over a chain of root messages none of which was
+/// refused. The guards are the same, with the newest state that verifies, or else the bundle, for a floor: the manifest
+/// is that one or above it, and becomes the new floor. A `stop` is taken and kept, and ends nothing. No floor is written
+/// before that, so that the next launch waits too.
 public actor BankTrustKeeper {
     private let pins: BankPins
     private let fileLimit: Int
@@ -87,6 +96,8 @@ public actor BankTrustKeeper {
     private var latest: BankTrustReport?
     /// What the keeper has taken, until both its state and its floor are written.
     private var held: BankTrust?
+    /// The floor this process last read or wrote.
+    private var known: BankFloor?
 
     /// `fileLimit` is the most bytes a file of the bank may have.
     public init(
@@ -163,10 +174,15 @@ public actor BankTrustKeeper {
 
     private func loaded() async throws -> Progress {
         let bundled = try await bundledManifest()
-        let kept = try await keptFloor()
-        var faults: [BankTrustFault] = []
+        let floor = try await storedFloor()
+        let kept = floor.isDamaged ? known : floor.kept
+        let isLost = floor.isDamaged && known == nil
+        var faults: [BankTrustFault] = floor.isDamaged ? [.floorDamaged] : []
         var restored: BankTrust?
-        for copy in try await copies(&faults) {
+        let copies = try await copies(&faults)
+        // With neither, nothing says how far the device had come. The state may read at a later call.
+        guard !isLost || !faults.contains(.stateUnreadable) else { throw BankTrustError.floorUnreadable }
+        for copy in copies {
             guard restored == nil else { break }
             guard case .state(let state) = copy else {
                 faults.append(.stateUnreadable)
@@ -178,17 +194,20 @@ public actor BankTrustKeeper {
                 // Nothing in the copy proves the number, so it refuses the copy and not the bundle.
                 guard state.generation == pins.generation else { throw .generation }
                 let trust = try BankTrust(
-                    restoring: state, pins: pins, bundled: bundled, kept: kept, fileLimit: fileLimit,
-                    cryptography: cryptography)
-                guard trust.list != nil else { throw .belowFloor }
+                    restoring: state, pins: pins, bundled: bundled, kept: kept, floorIsLost: isLost,
+                    fileLimit: fileLimit, cryptography: cryptography)
+                guard trust.standsAtFloor else { throw .belowFloor }
                 restored = trust
             } catch {
                 faults.append(.stateRefused(error))
             }
         }
         var progress = Progress(
-            trust: restored ?? BankTrust(pins: pins, bundled: bundled, kept: kept), kept: kept, faults: faults)
-        if let held, !held.floor.isBelow(progress.trust.floor) { progress.trust = held }
+            trust: restored ?? BankTrust(pins: pins, bundled: bundled, kept: kept, floorIsLost: isLost),
+            kept: floor.kept, faults: faults)
+        if let held, !held.floor.isBelow(progress.trust.floor) {
+            progress.trust = isLost ? held : held.withFloorRead()
+        }
         // The release alone is no state to write: it could push out a copy that is only unreadable now.
         let stored = progress.trust.stored
         let isRelease = stored.rootMessages.isEmpty && stored.manifest == nil
@@ -230,6 +249,9 @@ public actor BankTrustKeeper {
                 try await keep(&progress)
             }
         }
+        // With the floor lost, a broken chain could hide a `stop` that the device had taken.
+        let isChainRefused = progress.faults.contains { if case .rootMessageRefused = $0 { true } else { false } }
+        guard !progress.trust.awaitsManifest || !isChainRefused else { return finish(progress) }
         // After a stop no key signs, so there is no manifest to ask for until the next `key`.
         let key: BankKey? = if case .key(let key) = keys.last?.action { key } else { progress.trust.signingKey }
         guard let key else { return finish(progress) }
@@ -250,9 +272,11 @@ public actor BankTrustKeeper {
         } catch {
             return finish(progress, .manifestRefused(error))
         }
-        if updated.stored != progress.trust.stored {
+        if updated != progress.trust {
+            // A lost floor may come back with the manifest that the disk already has.
+            let isStateKept = updated.stored == progress.trust.stored && !progress.faults.contains(.stateNotSaved)
             progress.trust = updated
-            try await keep(&progress)
+            try await keep(&progress, stateIsKept: isStateKept)
         }
         return finish(progress)
     }
@@ -268,13 +292,14 @@ public actor BankTrustKeeper {
     /// Writes what the device lacks of the trust: the state, unless `stateIsKept`, and then the floor when it is above
     /// the one this call read, never otherwise. The keeper holds the trust from before the first write until both are
     /// done, so neither a failure nor a cancellation, nor a store that cannot be read next, makes this process go back.
+    /// While the floor is lost only the state is written, and the keeper goes on holding the trust.
     private func keep(_ progress: inout Progress, stateIsKept: Bool = false) async throws {
         // What stands below the floor would be refused at the next load, and would push a good copy out.
-        guard progress.trust.list != nil else { return }
+        guard progress.trust.standsAtFloor else { return }
         let trust = progress.trust
         held = trust
         progress.faults.removeAll { $0 == .stateNotSaved || $0 == .floorNotSaved }
-        let floorIsKept = progress.kept.map { !$0.isBelow(trust.floor) } ?? false
+        let floorIsKept = trust.awaitsManifest || progress.kept.map { !$0.isBelow(trust.floor) } ?? false
         // Until a write succeeds it is a fault, whatever ends it.
         if !stateIsKept { progress.faults.append(.stateNotSaved) }
         if !floorIsKept { progress.faults.append(.floorNotSaved) }
@@ -286,9 +311,11 @@ public actor BankTrustKeeper {
         let floor = KeptBankFloor(generation: pins.generation, floor: trust.floor)
         if !floorIsKept, try await succeeds({ try await floors.save(floor) }) {
             progress.kept = trust.floor
+            known = trust.floor
             progress.faults.removeAll { $0 == .floorNotSaved }
             latest = progress.report
         }
+        guard !trust.awaitsManifest else { return }
         if !progress.faults.contains(.stateNotSaved), !progress.faults.contains(.floorNotSaved) { held = nil }
     }
 
@@ -323,19 +350,26 @@ public actor BankTrustKeeper {
         }
     }
 
-    /// The floor of this generation. That of an earlier one is dropped (row 8).
-    private func keptFloor() async throws -> BankFloor? {
-        let kept: KeptBankFloor?
+    /// The floor of this generation, if any, and whether the device has one that does not read. That of an earlier
+    /// generation is dropped (row 8).
+    private func storedFloor() async throws -> (kept: BankFloor?, isDamaged: Bool) {
+        let stored: StoredBankFloor?
         do {
-            kept = try await floors.load()
+            stored = try await floors.load()
         } catch let cancellation as CancellationError {
             throw cancellation
         } catch {
             throw BankTrustError.floorUnreadable
         }
-        guard let kept else { return nil }
-        guard kept.generation <= pins.generation else { throw BankTrustError.laterGeneration }
-        return kept.generation == pins.generation ? kept.floor : nil
+        switch stored {
+        case nil: return (nil, false)
+        case .damaged: return (nil, true)
+        case .kept(let kept):
+            guard kept.generation <= pins.generation else { throw BankTrustError.laterGeneration }
+            guard kept.generation == pins.generation else { return (nil, false) }
+            known = kept.floor
+            return (kept.floor, false)
+        }
     }
 
     private func copies(_ faults: inout [BankTrustFault]) async throws -> [StoredBankCopy] {

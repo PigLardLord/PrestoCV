@@ -71,15 +71,21 @@ public struct KeptBankFloor: Sendable, Equatable {
     }
 }
 
+/// The floor as the store finds it.
+public enum StoredBankFloor: Sendable, Equatable {
+    case kept(KeptBankFloor)
+    /// It is there and does not read as a floor, and no later call will read it. What it was is not known.
+    case damaged
+}
+
 /// The floor, kept apart from the state so that it outlives it. A `CancellationError` passes through, but a write that
 /// has started ignores the cancellation and ends.
-///
-/// For the adapter: it must tell a floor that is locked now, which a later call reads, from one that is there and does
-/// not read, which no call will. Both throw today, and the second leaves the device without lines for good: what it
-/// gives is an open point of ADR 0048 (section 6), for the pull request that brings the keychain.
 public protocol BankFloorStore: Sendable {
-    /// Nil only when none was ever kept: a floor that cannot be read throws, or the device could go back.
-    func load() async throws -> KeptBankFloor?
+    /// Nil only when none was ever kept, and `damaged` only when no later call could read it. One that is locked now,
+    /// or that a newer version of the app wrote, throws, or the device could go back.
+    func load() async throws -> StoredBankFloor?
+    /// Writes the floor in place of the one there, a damaged one too, or leaves it as it is. One that `load` throws for
+    /// is never written over.
     func save(_ floor: KeptBankFloor) async throws
 }
 

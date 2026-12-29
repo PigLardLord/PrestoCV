@@ -262,6 +262,7 @@ struct DiskTests {
     func otherNames(name: String) async throws {
         try scratch.put(#"{"schemaVersion":1,"generation":1,"rootMessages":[]}"#, name)
         #expect(try await scratch.states.load().isEmpty)
+        #expect(BankStateFileV1.number(inName: name) == nil)
     }
 
     @Test("A state with the last number, or near it, stops no later save", arguments: [
@@ -600,7 +601,7 @@ private struct MortalStates: BankStateStore {
 private struct MortalFloors: BankFloorStore {
     let store: any BankFloorStore
     let lifetime: Lifetime
-    func load() async throws -> KeptBankFloor? { try await store.load() }
+    func load() async throws -> StoredBankFloor? { try await store.load() }
     func save(_ floor: KeptBankFloor) async throws {
         try lifetime.write()
         try await store.save(floor)
