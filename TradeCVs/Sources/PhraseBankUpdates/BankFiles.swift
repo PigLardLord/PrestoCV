@@ -14,10 +14,15 @@ public enum BankFileRefusal: Error, Sendable, Equatable {
 }
 
 extension BankEntry {
+    /// Whether the bytes are those the entry names, by their length and hash.
+    func names(_ bytes: Data, _ cryptography: some BankCryptography) -> Bool {
+        bytes.count == self.bytes && BankHash(of: bytes, by: cryptography) == hash
+    }
+
     /// The file of this entry, checked in the order of ADR 0048, section 5: its length and hash before it is read. A
     /// `minimumBuild` above the app's refuses nothing here: the file waits for the version that can use it.
     func file(from bytes: Data, cryptography: some BankCryptography) throws(BankFileRefusal) -> PhraseBankFile {
-        guard bytes.count == self.bytes, BankHash(of: bytes, by: cryptography) == hash else { throw .notReceived }
+        guard names(bytes, cryptography) else { throw .notReceived }
         let file: PhraseBankFile
         do throws(FormError) {
             file = try PhraseBankFile.decoded(from: bytes)

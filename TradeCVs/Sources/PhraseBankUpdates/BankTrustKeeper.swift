@@ -47,7 +47,7 @@ public enum BankTrustError: Error, Sendable, Equatable {
 /// **One call at a time.** Each `load` and `refresh` runs alone, in the order they came, so none works on a state that
 /// another is replacing. A cancelled call that is still waiting ends without touching anything, once the one before it
 /// ends. Only a `load` made during a refresh never waits for the site: it answers with the state the keeper has already
-/// verified, and behind the first refresh it waits for that refresh's own load step.
+/// verified, and until it has verified one it waits for the load step of each refresh in turn.
 ///
 /// **The guards of a refresh, in order.** The first two are those of a load.
 /// 1. The device: the bundled manifest reads strictly and is of the release's epoch; the floor reads, and is not of a
@@ -105,8 +105,12 @@ public actor BankTrustKeeper {
     /// The state the device is in, without the site. Throws `BankTrustError` or a cancellation.
     public func load() async throws -> BankTrustReport {
         if !openings.isEmpty {
-            for (_, opening) in openings.sorted(by: { $0.key < $1.key }) where latest == nil {
+            // Looked up again after each wait: another refresh may have come meanwhile, and this call's own load step
+            // would wait behind the whole of it.
+            var awaited = 0
+            while latest == nil, let next = openings.keys.filter({ $0 > awaited }).min(), let opening = openings[next] {
                 await opening.value
+                awaited = next
             }
             try Task.checkCancellation()
             // Nil when no refresh got past its load step: this call then does its own.

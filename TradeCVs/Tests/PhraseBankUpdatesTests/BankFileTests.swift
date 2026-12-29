@@ -5,18 +5,6 @@ import TradeCVs
 
 private let cryptography = StandInCryptography()
 
-/// A small file of the bank, told apart by its text.
-private func bankFile(
-    _ text: String = "Preparazione dei piatti", market: String = "it-IT", part: String = "curated", build: Int = 7
-) -> Data {
-    Data("""
-        {"schema":1,"market":"\(market)","part":"\(part)","minimumBuild":\(build),
-         "trades":[{"id":"cook","names":{"shown":"Cuoco/a","aliases":[]},"occupations":[],"qualifications":[],
-          "lines":["l1"]}],
-         "lines":[{"id":"l1","section":"duty","texts":["\(text)"],"source":"prestocv"}]}
-        """.utf8)
-}
-
 /// Holds the bytes of the files by revision, as a store on an actor does.
 private actor HeldFiles {
     let held: [Int: Data]

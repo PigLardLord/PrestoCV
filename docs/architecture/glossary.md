@@ -22,6 +22,8 @@ One word, one meaning, in code, UI copy, tickets and translations. Today "templa
 | **Generation** | The number of the recovery key. A new one starts a new path on the site and a new chain of root messages, and drops what the old one left on a device. | Epoch | Phrase bank |
 | **Floor** | The highest epoch and version a device accepted, with that manifest's fingerprint (`BankFloor`). Kept apart from the state, it only rises within a generation: a device takes nothing below it. | — | Phrase bank |
 | **Current list** | The files a device may use, and nothing else (`BankList`): those of the newest of the bundled manifest, the accepted one and the last `stop`. There is none while all of them are below the floor. | Approved list (what a manifest is made from) | Phrase bank |
+| **Check of the site** | Reading the root messages and the manifest, once a day or an hour after a failure (`BankRefreshRecord`). A refresh makes one when it is due, and then takes the files the device lacks. | Refresh (the whole), check of a file | Phrase bank |
+| **Set aside** | Of a file of the bank: it matches its hash and breaks a rule, so this build of the app does not use it nor ask for it again. | Not received (asked for again), quarantined | Phrase bank |
 | **Text not imported** | The text of an imported document that fits no field. It is shown to the user, ready to copy, never dropped. | — | Import |
 | **Unsaved CV** | A CV created in the editor that has never been saved (revision 0): a blank CV or an example until its first change, which the editor stores by itself (`Autosave`). In code: `NewCV`. | Draft | Authoring |
 | **Design** | The visual look of an exported CV: layout, CSS, typography. What the UI calls it. | Sample CV | Design Catalog |

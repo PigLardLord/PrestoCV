@@ -109,3 +109,17 @@ enum Payload {
         return "{\"format\":1,\"epoch\":\(epoch),\"action\":\"stop\",\"approved\":[\(hashes)]}"
     }
 }
+
+// MARK: - Files
+
+/// A small file of the bank, told apart by its text.
+func bankFile(
+    _ text: String = "Preparazione dei piatti", market: String = "it-IT", part: String = "curated", build: Int = 7
+) -> Data {
+    Data("""
+        {"schema":1,"market":"\(market)","part":"\(part)","minimumBuild":\(build),
+         "trades":[{"id":"cook","names":{"shown":"Cuoco/a","aliases":[]},"occupations":[],"qualifications":[],
+          "lines":["l1"]}],
+         "lines":[{"id":"l1","section":"duty","texts":["\(text)"],"source":"prestocv"}]}
+        """.utf8)
+}
