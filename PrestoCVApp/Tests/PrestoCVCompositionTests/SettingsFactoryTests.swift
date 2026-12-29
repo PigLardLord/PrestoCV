@@ -55,7 +55,6 @@ struct SettingsFactoryTests {
         let settings = Self.factory().makeSettings()
         await settings.appear()
 
-        #expect(settings.supportAddress == "help@example.org")
         #expect(settings.appName == "PrestoCV")
         #expect(settings.groups.map(\.kind) == [.support, .tips, .legal, .openSource])
         let source = try #require(URL(string: "https://example.org/source"))

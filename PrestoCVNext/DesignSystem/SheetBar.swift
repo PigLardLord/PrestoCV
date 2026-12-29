@@ -41,6 +41,9 @@ extension View {
                         Button(action: action) {
                             Label(words, symbol: .confirm)
                         }
+                        // The system fills this button with its tint: the deep fill, on which its white words read
+                        // in dark mode too, where the accent is bright (#748)
+                        .tint(.filledControl)
                         .accessibilityIdentifier(actionIdentifier)
                     case .closeMark:
                         Button(action: action) {

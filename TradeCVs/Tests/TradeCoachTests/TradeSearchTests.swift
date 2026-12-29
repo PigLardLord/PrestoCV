@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import TradeCVs
 import TradeCoach
@@ -5,7 +6,7 @@ import TradeCoach
 @Suite("Searching the list of trades")
 struct TradeSearchTests {
     func found(_ query: String, in list: [TradeEntry] = CoachFixtures.italianList) -> [String] {
-        TradeSearch.results(for: query, in: list).map(\.trade)
+        TradeSearch(list).results(for: query).map(\.entry.trade)
     }
 
     @Test("The start of a word finds the trade: cuoc finds the cook, and only the cook")
@@ -87,6 +88,30 @@ struct TradeSearchTests {
         #expect(found("a") == ["cook", "warehouse-worker", "maintenance-technician", "hairdresser"])
     }
 
+    @Test("A trade found by its own name comes before one found by another name, whatever the alphabet says")
+    func ownNamesFirst() {
+        let list = [
+            ("a", "Addetto alla cucina", ["Cuoco di mensa"]), ("c", "Cuoco/a", []), ("p", "Pizzaiolo", ["Cuoco"]),
+        ].map { TradeEntry(trade: $0.0, names: TradeNames(shown: $0.1, aliases: $0.2)) }
+        #expect(found("cuoco", in: list) == ["c", "a", "p"])
+        #expect(found("cuoco mensa", in: list) == ["a"])
+        #expect(found("", in: list) == ["a", "c", "p"])
+    }
+
+    @Test("A match names the other name that found it, and none when the trade's own names hold the search")
+    func otherName() {
+        let cook = TradeEntry(trade: "cook", names: TradeNames(
+            shown: "Cuoco/a", gendered: GenderedName(masculine: "Cuoco", feminine: "Cuoca"),
+            aliases: ["Cuoco capo", "Addetto cucina", "Chef di partita", "Chef de cuisine"]))
+        func other(_ query: String) -> [String?] { TradeSearch([cook]).results(for: query).map(\.otherName) }
+        #expect(other("cuoca") == [nil])
+        #expect(other("") == [nil])
+        #expect(other("chef") == ["Chef di partita"])
+        #expect(other("chef cuis") == ["Chef de cuisine"])
+        #expect(other("cuoco partita") == ["Chef di partita"])
+        #expect(other("cuoco gelato").isEmpty)
+    }
+
     @Test("The order ignores accents: Électricien sorts among the E, before Pâtissier")
     func alphabeticalIgnoresAccents() {
         #expect(found("", in: CoachFixtures.frenchList) == ["cook", "electrician", "pastry-cook"])
@@ -104,5 +129,115 @@ struct TradeSearchTests {
         let entry = TradeEntry(CoachFixtures.cook)
         #expect(entry.trade == "cook")
         #expect(entry.names == CoachFixtures.cook.names)
+    }
+}
+
+@Suite("The list of trades from the files of a market")
+struct TradeEntriesTests {
+    private static let nurse = "http://data.europa.eu/esco/occupation/5dbb9cf0-b226-402c-a295-2f42ef05ff8b"
+
+    private func file(_ part: String, _ trades: String) throws -> PhraseBankFile {
+        try .decoded(from: Data("""
+            {"schema": 1, "market": "it-IT", "part": "\(part)", "minimumBuild": 1, "trades": [\(trades)],
+             "lines": [{"id": "l", "section": "duty", "texts": ["Lavoro."], "source": "29-1141.00"}]}
+            """.utf8))
+    }
+
+    private func files() throws -> [PhraseBankFile] {
+        let curated = try file("curated", """
+            {"id": "nurse", "names": {"shown": "Infermiere/a", "masculine": "Infermiere", "feminine": "Infermiera",
+             "aliases": ["Infermiere professionale"]}, "occupations": ["\(Self.nurse)"], "needs": "degree",
+             "qualifications": ["degree"], "lines": ["l"]}
+            """)
+        let open = try file("open", """
+            {"id": "o.florist", "names": {"shown": "Fiorista", "aliases": ["Fioraio"]}, "occupations": [],
+             "qualifications": [], "lines": ["l"]},
+            {"id": "o.nurse", "names": {"shown": "Infermiere generico", "masculine": "Curante", "feminine": "Curatrice",
+             "aliases": ["infermiere professionale", "Infermiera", "Caposala"]}, "occupations": ["\(Self.nurse)"],
+             "needs": "register", "qualifications": ["register"], "lines": ["l"]}
+            """)
+        return [open, curated]
+    }
+
+    @Test("A trade of both files is one entry, with the curated id and names, and every name of the other as an alias")
+    func oneEntry() throws {
+        let entries = try files().entries()
+        #expect(entries.map(\.trade) == ["nurse", "o.florist"])
+        #expect(entries.first?.names.shown == "Infermiere/a")
+        #expect(entries.first?.names.gendered?.feminine == "Infermiera")
+        #expect(entries.first?.names.aliases
+            == ["Infermiere professionale", "Infermiere generico", "Curante", "Curatrice", "Caposala"])
+        #expect(entries.last?.names.aliases == ["Fioraio"])
+    }
+
+    @Test("Any name of either file finds the trade, and its id is one the offer takes")
+    func foundAndOffered() throws {
+        let files = try files()
+        let search = TradeSearch(files.entries())
+        for name in ["infermiera", "caposala", "generico", "curatrice"] {
+            #expect(search.results(for: name).map(\.entry.trade) == ["nurse"])
+        }
+        let answers = TradeAnswers(
+            trade: "nurse", gender: nil, band: nil, slots: [:], flags: ["degree", "register"], roles: [],
+            employerTypes: [], goals: [], qualities: [])
+        #expect(files.offer(to: answers, seed: "a", knowing: [])?.trade.id == "nurse")
+    }
+
+    @Test("The same id is one trade with no occupation in common, and a trade that joins two gives its names to both")
+    func joined() throws {
+        func trade(_ id: String, _ name: String, _ occupations: [String]) -> String {
+            let addresses = occupations.map {
+                #""http://data.europa.eu/esco/occupation/\#($0)-b226-402c-a295-2f42ef05ff8b""#
+            }
+            return """
+                {"id": "\(id)", "names": {"shown": "\(name)", "aliases": []}, "qualifications": [], "lines": ["l"],
+                 "occupations": [\(addresses.joined(separator: ", "))]}
+                """
+        }
+        let curated = [trade("baker", "Panettiere", ["1dbb9cf0"]), trade("pastry", "Pasticciere", ["2dbb9cf0"])]
+        let open = [trade("o.both", "Fornaio", ["1dbb9cf0", "2dbb9cf0"]), trade("baker", "Panificatore", [])]
+        let entries = try [file("curated", curated.joined(separator: ",")), file("open", open.joined(separator: ","))]
+            .entries()
+        #expect(entries.map(\.trade) == ["baker", "pastry"])
+        #expect(entries.map(\.names.aliases) == [["Fornaio", "Panificatore"], ["Fornaio"]])
+    }
+
+    @Test("An entry says whether it has curated lines, and every qualification any file asks for it")
+    func curatedAndRegulated() throws {
+        let entries = try files().entries()
+        #expect(entries.map(\.isCurated) == [true, false])
+        #expect(entries.map(\.needs) == [["degree", "register"], []])
+    }
+
+    @Test("A qualification both files ask for is named once")
+    func sharedNeed() throws {
+        let nurses = try ["curated", "open"].map { part in
+            try file(part, """
+                {"id": "\(part)-nurse", "names": {"shown": "Infermiere", "aliases": []}, "needs": "degree",
+                 "occupations": ["\(Self.nurse)"], "qualifications": ["degree"], "lines": ["l"]}
+                """)
+        }
+        #expect(nurses.entries().map(\.needs) == [["degree"]])
+    }
+
+    @Test("The common trades come in the order of the list, whatever the order of the file")
+    func commonInOrder() {
+        let names = ["Saldatore", "Cuoco", "Muratore"]
+        let search = TradeSearch(names.map {
+            TradeEntry(trade: $0, names: TradeNames(shown: $0, aliases: []), isCurated: true)
+        })
+        #expect(search.common.map(\.trade) == ["Cuoco", "Muratore", "Saldatore"])
+    }
+
+    @Test("The search says how many trades there are, and which are the common ones")
+    func countAndCommon() throws {
+        let search = TradeSearch(try files().entries())
+        #expect(search.count == 2)
+        #expect(search.common.map(\.trade) == ["nurse"])
+    }
+
+    @Test("No file gives no trade")
+    func noFile() {
+        #expect([PhraseBankFile]().entries().isEmpty)
     }
 }

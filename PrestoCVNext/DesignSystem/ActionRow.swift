@@ -23,6 +23,7 @@ struct ActionRow<Label: View>: View {
     private let label: Label
     /// The form with a sign: the system's row gives it its height and its tap area.
     private var isInASystemRow = false
+    @Environment(\.isEnabled) private var isEnabled
 
     /// A row whose label changes with a state: the caller writes each state as words or as words with a symbol.
     init(action: @escaping () -> Void, @ViewBuilder label: () -> Label) {
@@ -34,12 +35,23 @@ struct ActionRow<Label: View>: View {
     var body: some View {
         Button(role: role, action: action) {
             if isInASystemRow {
-                label
+                words
             } else {
-                label
+                words
                     .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
                     .contentShape(Rectangle())
             }
+        }
+    }
+
+    /// The label, in the red that reads on a row when the row removes: the system's red does not (#730). A row that is
+    /// off keeps the system's grey, and a row without the role keeps its own colours.
+    @ViewBuilder
+    private var words: some View {
+        if role == .destructive && isEnabled {
+            label.foregroundStyle(Color.borderedRemovalLabel)
+        } else {
+            label
         }
     }
 }

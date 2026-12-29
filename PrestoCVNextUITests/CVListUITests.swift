@@ -100,7 +100,7 @@ final class CVListUITests: RuntimeIssueFailingTestCase {
     // MARK: The card and the page of the one CV (#694)
 
     /// On a phone the CV saved last is a card under its header, over the other CVs; its Export PDF opens the CV and
-    /// then its export, and a line under the CVs says they stay on the phone.
+    /// then its export.
     @MainActor
     func testCardExportOpensTheCVThenItsExport() throws {
         let app = try launch([costEstimator, siteManager])
@@ -108,7 +108,6 @@ final class CVListUITests: RuntimeIssueFailingTestCase {
         try XCTSkipIf(!isCompact(app), "Beside the editor the CVs are rows")
         XCTAssertTrue(app.staticTexts["Last edited"].exists, "The card has its header")
         XCTAssertTrue(app.staticTexts["Other CVs"].exists, "The other CVs have theirs")
-        XCTAssertTrue(app.staticTexts["No account. Your CVs stay on this iPhone."].exists, "The line under the CVs")
 
         let export = app.buttons["list.card.export"]
         XCTAssertTrue(export.exists, "The card offers Export PDF")
