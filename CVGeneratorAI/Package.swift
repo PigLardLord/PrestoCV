@@ -15,12 +15,17 @@ var targets: [Target] = [
 ]
 var dependencies: [Package.Dependency] = [.package(path: "../DiagnosticLogging")]
 
-// Apple-only adapter (the platform column of docs/architecture/modules.md): not part of a Linux build.
+// Apple-only adapters (the platform column of docs/architecture/modules.md): not part of a Linux build.
 #if !os(Linux)
 products.append(.library(name: "CVDraftingFoundationModels", targets: ["CVDraftingFoundationModels"]))
 targets.append(.target(name: "CVDraftingFoundationModels", dependencies: ["CVDrafting"]))
 targets.append(.testTarget(name: "CVDraftingFoundationModelsTests", dependencies: [
     "CVDraftingFoundationModels", "CVDrafting",
+]))
+products.append(.library(name: "CVDraftingSpellChecker", targets: ["CVDraftingSpellChecker"]))
+targets.append(.target(name: "CVDraftingSpellChecker", dependencies: ["CVDrafting"]))
+targets.append(.testTarget(name: "CVDraftingSpellCheckerTests", dependencies: [
+    "CVDraftingSpellChecker", "CVDrafting", "CVDraftingTestSupport",
 ]))
 #endif
 
