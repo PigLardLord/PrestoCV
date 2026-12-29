@@ -12,21 +12,45 @@ public enum CutOffText {
         let words = text.split { $0.isWhitespace }.map(String.init)
         // A word in capitals is an abbreviation or a grade ("patente E"). One with a hyphen ("check-in") is not in a
         // list.
-        guard let last = words.last, open(language).contains(last) else { return false }
+        guard let last = words.last?.replacing("’", with: "'") else { return false }
+        let previous = words.count > 1 ? CorrectionText.folded(words[words.count - 2]) : ""
+        if openPairs(language).contains(where: { $0.before.contains(previous) && $0.last.contains(last) }) {
+            return true
+        }
+        guard open(language).contains(last) else { return false }
         guard words.count > 1 else { return true }
-        let previous = CorrectionText.folded(words[words.count - 2])
         if last == "in", loanVerbs.contains(previous) { return false }
         // "Patente a", "patente c e": a letter that is a grade.
-        return last.count > 1 || !(previous.count == 1 || grades.contains(previous))
+        return last.count > 1 || !(previous.count == 1 || CorrectionWords.grades.contains(previous))
     }
 
     private static let loanVerbs: Set<String> = ["check", "log", "plug", "drop", "sign", "stand", "walk", "all"]
 
-    private static let grades: Set<String> = [
-        "patente", "patenti", "categoria", "livello", "classe", "gruppo", "serie", "tipo", "epatite", "vitamina",
-        "licence", "license", "category", "class", "level", "grade", "group", "type", "hepatitis", "vitamin", "plan",
-        "permis", "categorie", "niveau", "groupe", "carnet", "permiso", "nivel", "clase", "grupo", "carta",
-    ]
+    /// Last words that close a sentence after most words, and not after these: "la" can be "là", "un" can stand alone
+    /// ("j'en ai un"), "comme" can end a question. The words before are folded.
+    private static func openPairs(_ language: CorrectionLanguage) -> [(before: Set<String>, last: Set<String>)] {
+        switch language {
+        case .english: [(["work", "worked", "working", "experience", "job", "employed"], ["as"])]
+        case .italian: [
+            (["di", "con", "per", "in", "a", "da"], ["una", "uno"]),
+            (["lavoro", "lavorato", "lavoravo", "esperienza", "assunto", "assunta"], ["come"]),
+        ]
+        case .german: [(["mit", "in", "bei", "fur", "auf", "an", "von", "zu"],
+                        ["dem", "den", "einer", "eine", "einen", "meinem", "meiner"])]
+        case .french: [
+            (["de", "a", "dans", "pour", "avec", "chez"], ["la", "un", "une"]),
+            (["travaille", "travail", "travaillais", "experience", "embauche", "embauchee"], ["comme"]),
+        ]
+        case .spanish: [
+            (["de", "a", "en", "con", "por", "para"], ["una"]),
+            (["trabajo", "trabaje", "trabajaba", "trabajado", "experiencia"], ["como"]),
+        ]
+        case .portuguese: [
+            (["com", "para", "por", "em", "de"], ["um", "uma", "a", "o", "as", "os"]),
+            (["trabalho", "trabalhei", "trabalhava", "trabalhado", "experiencia"], ["como"]),
+        ]
+        }
+    }
 
     private static func open(_ language: CorrectionLanguage) -> Set<String> {
         switch language {
@@ -39,7 +63,8 @@ public enum CutOffText {
         ]
         case .german: ["der", "des", "einem", "für", "vom", "zum", "zur", "im", "am", "beim", "und", "oder", "sowie",
                        "als"]
-        case .french: ["le", "les", "de", "des", "du", "au", "aux", "en", "dans", "chez", "par", "à", "et", "mais"]
+        case .french: ["le", "les", "de", "des", "du", "au", "aux", "en", "dans", "chez", "par", "à", "et", "mais",
+                       "d'un", "d'une"]
         case .spanish: [
             "la", "los", "las", "un", "de", "del", "al", "a", "en", "con", "por", "desde", "hasta", "y", "o", "pero",
         ]
