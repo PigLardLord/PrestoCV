@@ -203,9 +203,11 @@ public final class ReadyLinesViewModel {
     }
 
     /// Undoes the last change, once: the line, and what the person wrote in it, are as they were before. Of several
-    /// lines let go together, each that can come back does, and `problem` tells the first that cannot.
-    public func undo() async {
-        guard let undoing else { return }
+    /// lines let go together, each that can come back does, and `problem` tells the first that cannot. Gives back the
+    /// lines of the change, in the order they changed; none when there was nothing to undo.
+    @discardableResult
+    public func undo() async -> [ReadyLineID] {
+        guard let undoing else { return [] }
         self.undoing = nil
         problem = nil
         let result = await editor.changeLines { cv throws(ProposalError) -> ReadyLineProblem? in
@@ -220,9 +222,12 @@ public final class ReadyLinesViewModel {
             return first
         }
         if case .success(let refused) = result { problem = refused }
-        guard undoing.reloads == editor.reloads, let refusal = undoing.refusal else { return }
-        qualifications[refusal.qualification] = refusal.before
-        await load()
+        guard undoing.reloads == editor.reloads else { return [] }
+        if let refusal = undoing.refusal {
+            qualifications[refusal.qualification] = refusal.before
+            await load()
+        }
+        return undoing.changes.map { ReadyLineID(line: $0.line) }
     }
 
     /// Runs `change` on the CV with the line kept as it is offered now, and remembers how to undo it. A change that

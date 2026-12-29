@@ -245,6 +245,23 @@ struct ReadyLinesPageTests {
         #expect(page.page.typed("years", of: first) == "4")
     }
 
+    @Test("after an undo VoiceOver goes to the line that changed where it is on the screen, else to the title")
+    func spotAfterUndo() async throws {
+        let page = try await Page()
+        page.bank.offers { _, _ in CookLines.offer(CookLines.many(5, "s", in: .summary)) }
+        await page.page.load()
+        let shown = try page.id("s1"), behind = try page.id("s5")
+        await page.page.tick(shown)
+        let undone = await page.page.undo()
+        #expect(undone == [shown])
+        #expect(page.page.spot(afterUndoing: undone, onScreen: [shown]) == .line(shown))
+        #expect(page.page.spot(afterUndoing: undone, onScreen: [behind]) == .title, "it is scrolled away")
+        #expect(page.page.spot(afterUndoing: [behind], onScreen: [behind]) == .title, "the page does not list it")
+        #expect(page.page.spot(afterUndoing: [behind, shown], onScreen: [behind, shown]) == .line(shown))
+        let nothing = await page.page.undo()
+        #expect(nothing.isEmpty)
+    }
+
     @Test("only a skill with no value to write shows as a chip")
     func chips() async throws {
         let page = try await Page()

@@ -105,6 +105,13 @@ public struct ReadyLineField: Hashable, Sendable, Identifiable {
     }
 }
 
+/// Where VoiceOver goes once a change was undone, since the button that undid it goes away.
+public enum ReadyLinesSpot: Hashable, Sendable {
+    case line(ReadyLineID)
+    /// The page's title: the line that changed is not on the screen.
+    case title
+}
+
 /// A job the duties can go in.
 public struct ReadyLinesJob: Hashable, Sendable, Identifiable {
     public let id: RowID
@@ -230,6 +237,13 @@ extension ReadyLinesViewModel {
         case .waitsForValue, .inTheCV: await untick(id)
         case nil: break
         }
+    }
+
+    /// Where VoiceOver goes after `undo()` gave back `changed`: the first of these lines that the page shows and that
+    /// is on the screen, else the title.
+    public func spot(afterUndoing changed: [ReadyLineID], onScreen: Set<ReadyLineID>) -> ReadyLinesSpot {
+        let listed = Set(sections.flatMap { $0.curated + $0.open }.map(\.id))
+        return changed.first { listed.contains($0) && onScreen.contains($0) }.map(ReadyLinesSpot.line) ?? .title
     }
 
     /// The catalogue's key of the question on the qualification the law asks for, the coach's own; nil when the page

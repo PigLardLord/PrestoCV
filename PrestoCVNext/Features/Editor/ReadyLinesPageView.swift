@@ -8,6 +8,9 @@ import SwiftUI
 /// the page asks for one. Where the law asks for a qualification, the page asks that question alone. Undo, in the bar,
 /// takes back the last change. The bar says where the save stands, then how many phrases are in the CV; on a wide
 /// screen, where the page stands beside the CV's page, it also keeps Export.
+///
+/// The button that puts a phrase in the CV goes away once it did, and so does Undo: VoiceOver goes to the phrase then,
+/// or after Undo to the title when the phrase is not on the screen.
 struct ReadyLinesPageView: View {
     let lines: ReadyLinesViewModel
     let editor: EditorViewModel
@@ -15,12 +18,14 @@ struct ReadyLinesPageView: View {
     let export: () -> Void
     /// The share that hangs from Export while the CV's page stands beside the form (#703); nil when none is open.
     let share: PDFShare?
-    @FocusState private var focus: ReadyLineFieldName?
-    @AccessibilityFocusState private var spoken: ReadyLineFieldName?
-    /// The field VoiceOver goes back to once Done has put the keyboard away.
-    @State private var afterDone = AfterDone<ReadyLineFieldName>()
+    @FocusState private var focus: ReadyLinesFocus?
+    @AccessibilityFocusState private var spoken: ReadyLinesFocus?
+    @AccessibilityFocusState private var titleIsRead: Bool
+    /// Where VoiceOver goes once the keyboard is away: the field Done closed, or the phrase just put in the CV.
+    @State private var afterDone = AfterDone<ReadyLinesFocus>()
+    @State private var onScreen = PhrasesOnScreen()
 
-    private var fieldFocus: FieldFocus<ReadyLineFieldName> {
+    private var pageFocus: FieldFocus<ReadyLinesFocus> {
         FieldFocus(keyboard: $focus, voiceOver: $spoken)
     }
 
@@ -33,7 +38,7 @@ struct ReadyLinesPageView: View {
             .navigationTitle(Text("readyLines.title"))
             .saveStatusTitle(
                 Text("readyLines.title"), status: lines.barLine.words, isBrief: lines.barLine.isBrief,
-                mark: lines.barLine.mark, statusIdentifier: "readyLines.status"
+                mark: lines.barLine.mark, statusIdentifier: "readyLines.status", voiceOver: $titleIsRead
             )
             .inlineNavigationTitle()
             .toolbar { bar(isNarrow: isNarrow) }
@@ -48,9 +53,7 @@ struct ReadyLinesPageView: View {
     private func bar(isNarrow: Bool) -> some ToolbarContent {
         if lines.undoable != nil {
             ToolbarItem(placement: .primaryAction) {
-                Button("readyLines.undo", symbol: .undo) {
-                    Task { await lines.undo() }
-                }
+                Button("readyLines.undo", symbol: .undo, action: undo)
                 .accessibilityIdentifier("readyLines.undo")
             }
         }
@@ -62,6 +65,30 @@ struct ReadyLinesPageView: View {
                 .prominentBarButton()
                 .accessibilityIdentifier("editor.export")
             }
+        }
+    }
+
+    private func undo() {
+        Task {
+            let changed = await lines.undo()
+            switch lines.spot(afterUndoing: changed, onScreen: onScreen.lines) {
+            case .line(let line): spoken = .line(line)
+            case .title: titleIsRead = true
+            }
+        }
+    }
+
+    /// Puts the phrase in the CV and VoiceOver on it. With the keyboard up, VoiceOver goes once the keyboard is away,
+    /// as after Done: before, the system would move it again.
+    private func putIn(_ line: ReadyLineID) {
+        let isTyping = focus != nil
+        if isTyping {
+            afterDone.done(leaving: .line(line))
+            focus = nil
+        }
+        Task {
+            await lines.putIn(line)
+            if !isTyping { spoken = .line(line) }
         }
     }
 
@@ -102,20 +129,30 @@ struct ReadyLinesPageView: View {
             }
             ForEach(lines.sections) { section in
                 ReadyLinesSectionView(
-                    lines: lines, section: section, focus: fieldFocus, isLast: section.id == lines.sections.last?.id
+                    lines: lines, section: section, focus: pageFocus, onScreen: onScreen, putIn: putIn,
+                    isLast: section.id == lines.sections.last?.id
                 )
             }
         }
         .formStyle(.grouped)
         .readableScrollContent()
-        .doneAboveTheKeyboard("editor.done", focus: DoneFields(typing: focus, in: fieldFocus), afterDone: $afterDone)
+        .doneAboveTheKeyboard("editor.done", focus: DoneFields(typing: focus, in: pageFocus), afterDone: $afterDone)
     }
 }
 
-/// The field of a gap: its line and its token.
-struct ReadyLineFieldName: Hashable {
-    let line: ReadyLineID
-    let token: String
+/// What the focus of the page goes to.
+enum ReadyLinesFocus: Hashable {
+    /// The field of a gap: its line and its token
+    case field(line: ReadyLineID, token: String)
+    /// The phrase itself: VoiceOver's focus alone
+    case line(ReadyLineID)
+}
+
+/// The phrases whose rows the form holds on the screen now. No view is drawn again when they change: they are read when
+/// a change is undone.
+@MainActor
+private final class PhrasesOnScreen {
+    var lines: Set<ReadyLineID> = []
 }
 
 /// The question on a qualification the law asks for, with its two answers.
@@ -204,7 +241,9 @@ private struct ReadyLinesCredits: View {
 private struct ReadyLinesSectionView: View {
     let lines: ReadyLinesViewModel
     let section: ReadyLinesSection
-    let focus: FieldFocus<ReadyLineFieldName>
+    let focus: FieldFocus<ReadyLinesFocus>
+    let onScreen: PhrasesOnScreen
+    let putIn: (ReadyLineID) -> Void
     /// The last one says where the phrases come from, under it.
     let isLast: Bool
 
@@ -213,14 +252,14 @@ private struct ReadyLinesSectionView: View {
             if section.id == .experience {
                 jobRows
             }
-            ReadyLineRows(lines: lines, rows: section.curated, focus: focus)
+            rows(section.curated)
             if section.headsTheOpenLines {
                 WholeWordsText("readyLines.openLines")
                     .font(.groupLabel)
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
             }
-            ReadyLineRows(lines: lines, rows: section.open, focus: focus)
+            rows(section.open)
             if section.more > 0 {
                 MoreRow("readyLines.more \(section.more)") { lines.showAll(section.id) }
                     .accessibilityIdentifier("readyLines.more.\(section.id)")
@@ -233,6 +272,10 @@ private struct ReadyLinesSectionView: View {
                 ReadyLinesCredits(lines: lines)
             }
         }
+    }
+
+    private func rows(_ rows: [ReadyLineRow]) -> some View {
+        ReadyLineRows(lines: lines, rows: rows, focus: focus, onScreen: onScreen, putIn: putIn)
     }
 
     @ViewBuilder
@@ -267,7 +310,9 @@ private struct ReadyLinesSectionView: View {
 private struct ReadyLineRows: View {
     let lines: ReadyLinesViewModel
     let rows: [ReadyLineRow]
-    let focus: FieldFocus<ReadyLineFieldName>
+    let focus: FieldFocus<ReadyLinesFocus>
+    let onScreen: PhrasesOnScreen
+    let putIn: (ReadyLineID) -> Void
 
     var body: some View {
         let chips = rows.filter(\.showsAsAChip)
@@ -276,7 +321,9 @@ private struct ReadyLineRows: View {
                 ForEach(chips) { row in
                     QuickPick(verbatim: row.spoken, isChosen: row.standing == .inTheCV, ground: .row) { tap(row) }
                         .accessibilityValue(Text(verbatim: row.spokenStanding(otherJob: nil)))
+                        .accessibilityFocused(focus.voiceOver, equals: .line(row.id))
                         .accessibilityIdentifier("readyLines.skill")
+                        .modifier(ToldOnScreen(line: row.id, onScreen: onScreen))
                 }
             }
             // The line under the chips starts where the words of the row under it start, not at the first chip's words
@@ -289,16 +336,18 @@ private struct ReadyLineRows: View {
             let otherJob = lines.otherJob(of: row)
             ProposalRow(
                 row.parts, mark: row.mark, notes: row.notes(otherJob: otherJob), label: row.spoken,
-                value: row.spokenStanding(otherJob: otherJob), actionIdentifier: "readyLines.line", action: { tap(row) }
+                value: row.spokenStanding(otherJob: otherJob), voiceOver: focus.voiceOver, as: .line(row.id),
+                actionIdentifier: "readyLines.line", action: { tap(row) }
             ) {
                 if row.standing == .waitsForValue {
-                    ReadyLineFields(lines: lines, row: row, focus: focus)
+                    ReadyLineFields(lines: lines, row: row, focus: focus) { putIn(row.id) }
                 }
                 if let problem = lines.problem, problem.line == row.id {
                     FieldNote(problem.words)
                 }
             }
             .id(row.id)
+            .modifier(ToldOnScreen(line: row.id, onScreen: onScreen))
         }
     }
 
@@ -307,27 +356,37 @@ private struct ReadyLineRows: View {
     }
 }
 
+/// Keeps in `onScreen` whether the phrase's row is on the screen.
+private struct ToldOnScreen: ViewModifier {
+    let line: ReadyLineID
+    let onScreen: PhrasesOnScreen
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { onScreen.lines.insert(line) }
+            .onDisappear { onScreen.lines.remove(line) }
+    }
+}
+
 /// The fields of the values a phrase waits for, each under its question, and beside the last one the button that puts
 /// the phrase in the CV, off until they are filled.
 private struct ReadyLineFields: View {
     let lines: ReadyLinesViewModel
     let row: ReadyLineRow
-    let focus: FieldFocus<ReadyLineFieldName>
+    let focus: FieldFocus<ReadyLinesFocus>
+    let putIn: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             ForEach(row.fields) { field in
                 LabeledField(
                     boxed: field.words, text: value(of: field), focus: focus,
-                    as: ReadyLineFieldName(line: row.id, token: field.id)
+                    as: ReadyLinesFocus.field(line: row.id, token: field.id)
                 ) {
                     if field.id == row.fields.last?.id {
-                        MiniButton("readyLines.putIn", emphasis: .preferred) {
-                            focus.keyboard.wrappedValue = nil
-                            Task { await lines.putIn(row.id) }
-                        }
-                        .disabled(!lines.canPutIn(row.id))
-                        .accessibilityIdentifier("readyLines.putIn")
+                        MiniButton("readyLines.putIn", emphasis: .preferred, action: putIn)
+                            .disabled(!lines.canPutIn(row.id))
+                            .accessibilityIdentifier("readyLines.putIn")
                     }
                 }
                 .fieldInput(field.isNumber ? .year : .plain)

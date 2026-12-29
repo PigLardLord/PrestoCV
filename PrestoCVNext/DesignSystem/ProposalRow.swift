@@ -10,29 +10,35 @@ enum ProposalPart: Hashable, Sendable {
 /// A phrase the person can take into the CV (#720): a `StateMarkRow` with the phrase, the notes under it, each on lines
 /// of its own, such as where the phrase comes from, and under them what the phrase needs, such as the field of its gap.
 /// What is under the phrase takes its own taps. VoiceOver reads the phrase as `label` says it, then `value`: the notes
-/// and where the phrase stands.
+/// and where the phrase stands; the screen moves it to the phrase by its name, such as when the button under the phrase
+/// goes away.
 ///
 /// The row takes the height its pieces need: when a field opens in a row already on screen, at the largest text size,
 /// the form gave the row too little room, which cut the words of the button under the field.
-struct ProposalRow<Below: View>: View {
+struct ProposalRow<Below: View, Focus: Hashable>: View {
     private let parts: [ProposalPart]
     private let mark: StateMark
     private let notes: [String]
     private let label: String
     private let value: String
+    private let voiceOver: AccessibilityFocusState<Focus?>.Binding
+    private let name: Focus
     private let identifier: String
     private let action: () -> Void
     private let below: Below
 
     init(
         _ parts: [ProposalPart], mark: StateMark, notes: [String], label: String, value: String,
-        actionIdentifier: String, action: @escaping () -> Void, @ViewBuilder below: () -> Below
+        voiceOver: AccessibilityFocusState<Focus?>.Binding, as name: Focus, actionIdentifier: String,
+        action: @escaping () -> Void, @ViewBuilder below: () -> Below
     ) {
         self.parts = parts
         self.mark = mark
         self.notes = notes
         self.label = label
         self.value = value
+        self.voiceOver = voiceOver
+        self.name = name
         identifier = actionIdentifier
         self.action = action
         self.below = below()
@@ -53,7 +59,8 @@ struct ProposalRow<Below: View>: View {
             }
             .accessibilityLabel(Text(verbatim: label))
             .accessibilityValue(Text(verbatim: value))
-            // On the phrase, not on the row, whose field and button have names of their own
+            // Both on the phrase, not on the row, whose field and button have names and a focus of their own
+            .accessibilityFocused(voiceOver, equals: name)
             .accessibilityIdentifier(identifier)
             below
                 .underTheWordsOfAMark()
@@ -130,16 +137,17 @@ private struct GapRenderer: TextRenderer {
 
 #if DEBUG
 #Preview {
+    @Previewable @AccessibilityFocusState var voiceOver: String?
     List {
         ProposalRow(
             [.gap("quanti?"), .words(" anni di esperienza nei magazzini.")], mark: .waiting, notes: [],
-            label: "a", value: "b", actionIdentifier: "a", action: {}
+            label: "a", value: "b", voiceOver: $voiceOver, as: "a", actionIdentifier: "a", action: {}
         ) {
             MiniButton("readyLines.putIn", emphasis: .preferred) {}
         }
         ProposalRow(
             [.words("Tagliare i tessuti.")], mark: .taken, notes: ["ESCO", "Già in: Sarta · Atelier Po"],
-            label: "a", value: "b", actionIdentifier: "b", action: {}
+            label: "a", value: "b", voiceOver: $voiceOver, as: "b", actionIdentifier: "b", action: {}
         ) {}
     }
 }

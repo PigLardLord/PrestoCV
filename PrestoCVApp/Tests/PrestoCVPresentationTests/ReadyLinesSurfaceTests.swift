@@ -74,7 +74,8 @@ func useEveryPublicMember(of page: ReadyLinesViewModel, job: RowID) async {
         await page.edit(row.id, as: "Cucina")
         await page.untick(row.id)
         await page.remove(row.id)
-        await page.undo()
+        let undone: [ReadyLineID] = await page.undo()
+        let _: ReadyLinesSpot = page.spot(afterUndoing: undone, onScreen: [row.id])
     }
 }
 
