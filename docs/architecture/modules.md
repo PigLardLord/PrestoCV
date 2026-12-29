@@ -390,8 +390,9 @@ The store also records each design's origin, `bundled` (installed by the catalog
 **`CVDraftingSpellChecker`**
 - `SystemSpellChecker` implements `KnownWords` with the system's spelling checker, `NSSpellChecker` on macOS and `UITextChecker` on iOS, both on the main actor, one word at a time. A word that one variety of the language has is known. It logs nothing.
 
-**Test support.** `CVDraftingTestSupport` may import `CVDrafting`. It holds `SampleWords`, what the system's checker answered about the words of the tests, and `SampleDictionary`, the `KnownWords` made of them.
+**Test support and tests**
 
+- **`CVDraftingTestSupport`** may import `CVDrafting`. It holds `SampleWords`, what the system's checker answered about the words of the tests, and `SampleDictionary`, the `KnownWords` made of them.
 - **`CVDraftingSpellCheckerTests`** (Apple hosts) may import `CVDraftingSpellChecker`, `CVDrafting`, `CVDraftingTestSupport` and Testing. They ask the system's checker about the words of `SampleWords`, so that the stand-in on Linux stays true.
 - **`CVDraftingTests`** may import `CVDrafting`, `CVDraftingTestSupport`, `DiagnosticLogging`, `DiagnosticLoggingTestSupport` and Testing. They test the check of a correction on a table of right and wrong ones in the six languages, the texts cut off, the changes between two texts, and the use case with a corrector in memory, on Linux too.
 - **`CVDraftingFoundationModelsTests`** (Apple hosts) may import `CVDraftingFoundationModels`, `CVDrafting`, Testing and `FoundationModels`. They test the instructions of each language and how the framework's errors read; they never run the model.
