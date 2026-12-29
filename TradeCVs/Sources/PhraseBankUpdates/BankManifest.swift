@@ -12,20 +12,32 @@ public struct BankEntry: Sendable, Equatable {
     public let schema: Int
     public let hash: BankHash
     public let bytes: Int
+
+    /// Checks nothing: the list that takes the entry does.
+    public init(market: String, part: String, revision: Int, schema: Int, hash: BankHash, bytes: Int) {
+        self.market = market
+        self.part = part
+        self.revision = revision
+        self.schema = schema
+        self.hash = hash
+        self.bytes = bytes
+    }
 }
 
 /// The signed list of every file of the bank (ADR 0048, section 2).
-struct BankManifest: Sendable, Equatable {
-    let epoch: Int
-    let version: Int
-    let files: [BankEntry]
+public struct BankManifest: Sendable, Equatable {
+    public let content: BankManifestContent
     /// The SHA-256 of the signed bytes: the manifest's identity.
-    let fingerprint: BankHash
+    public let fingerprint: BankHash
     /// The envelope as it came, which the device keeps and verifies again at each load.
-    let envelope: Data
+    public let envelope: Data
+
+    public var epoch: Int { content.epoch }
+    public var version: Int { content.version }
+    public var files: [BankEntry] { content.files }
 
     /// The manifest of an envelope signed by `key`.
-    init(
+    public init(
         verifying envelope: Data, by key: BankKey, fileLimit: Int, cryptography: some BankCryptography
     ) throws(BankRefusal) {
         let payload = try SignedPayload(verifying: envelope, as: .manifest, by: key, cryptography: cryptography)
@@ -41,37 +53,9 @@ struct BankManifest: Sendable, Equatable {
     private init(
         _ payload: SignedPayload, envelope: Data, fileLimit: Int, cryptography: some BankCryptography
     ) throws(BankRefusal) {
-        let fields = try JSONFields(
-            try payload.json(), keys: ["format", "epoch", "version", "previous", "source", "files"])
-        _ = try fields.integer("format", in: 1...1)
-        epoch = try fields.integer("epoch", in: BankLimits.numbers)
-        version = try fields.integer("version", in: BankLimits.numbers)
-        // The device keeps neither: a newer manifest replaces any it missed, and the source is for who checks one.
-        if version == 1 {
-            guard try fields.value("previous") == .null else { throw .field("previous") }
-        } else {
-            _ = try fields.hash("previous")
-        }
-        _ = try fields.string("source", where: { BankHash.isHex($0, digits: 40) })
-        var files: [BankEntry] = []
-        for file in try fields.array("files", atMost: BankLimits.entries) {
-            files.append(try BankEntry(file, fileLimit: fileLimit))
-        }
-        try Self.check(files)
-        self.files = files
+        content = try BankManifestContent(try payload.json(), fileLimit: fileLimit)
         fingerprint = BankHash(of: payload.signedBytes, by: cryptography)
         self.envelope = envelope
-    }
-
-    /// The rules between entries: no hash twice, and the entries of a market and part newest first.
-    private static func check(_ files: [BankEntry]) throws(BankRefusal) {
-        var hashes: Set<BankHash> = []
-        var revisions: [String: Int] = [:]
-        for file in files {
-            guard hashes.insert(file.hash).inserted else { throw .field("sha256") }
-            let newer = revisions.updateValue(file.revision, forKey: file.market + "/" + file.part)
-            guard newer.map({ $0 > file.revision }) ?? true else { throw .field("revision") }
-        }
     }
 }
 

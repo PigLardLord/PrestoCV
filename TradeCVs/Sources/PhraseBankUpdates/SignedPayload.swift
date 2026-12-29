@@ -5,18 +5,6 @@ import Foundation
 /// The payload of an envelope, with the bytes its signature covers. A payload is parsed only once one of the two ways
 /// below made it, so unsigned text never reaches the parser of the payloads.
 struct SignedPayload {
-    enum Kind: String {
-        case manifest = "PrestoCV phrase bank v1"
-        case rootMessage = "PrestoCV phrase bank root v1"
-
-        var limit: Int {
-            switch self {
-            case .manifest: BankLimits.manifest
-            case .rootMessage: BankLimits.rootMessage
-            }
-        }
-    }
-
     /// The kind's name, a line feed and the payload's UTF-8 bytes.
     let signedBytes: Data
     private let payload: String
@@ -24,7 +12,7 @@ struct SignedPayload {
     /// Checks an envelope's size, its form and its signature by `key`, in this order. The key id in the envelope is
     /// only a label, not signed: its form is checked, and what it says is read nowhere.
     init(
-        verifying envelope: Data, as kind: Kind, by key: BankKey, cryptography: some BankCryptography
+        verifying envelope: Data, as kind: BankMessageKind, by key: BankKey, cryptography: some BankCryptography
     ) throws(BankRefusal) {
         let read = try Envelope(envelope, limit: kind.limit)
         self.init(read, kind)
@@ -36,12 +24,12 @@ struct SignedPayload {
     /// The payload of the manifest inside the app, which Apple signed with it: the release's check verified its
     /// signature, and the device reads it without checking it again (ADR 0048, section 4).
     init(bundled envelope: Data) throws(BankRefusal) {
-        self.init(try Envelope(envelope, limit: Kind.manifest.limit), .manifest)
+        self.init(try Envelope(envelope, limit: BankMessageKind.manifest.limit), .manifest)
     }
 
-    private init(_ envelope: Envelope, _ kind: Kind) {
+    private init(_ envelope: Envelope, _ kind: BankMessageKind) {
         payload = envelope.payload
-        signedBytes = Data((kind.rawValue + "\n" + envelope.payload).utf8)
+        signedBytes = kind.signedBytes(of: envelope.payload)
     }
 
     func json() throws(BankRefusal) -> JSONValue {
