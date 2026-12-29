@@ -210,8 +210,8 @@ public enum FixtureCV {
                                     proposals: proposals, records: [ConfirmedLine(confirming: confirmed)!],
                                     handled: [LineID("r7")!],
                                     decisions: [TextDecision(place: s.place(.educationDescription, at: 0),
-                                                             written: "tutord", proposal: "Tutored", text: "Tutored",
-                                                             isEndMeant: false)!]))
+                                                             line: 0, written: "tutord", proposal: "Tutored",
+                                                             text: "Tutored", isEndMeant: false)!]))
         return cv
     }
 }

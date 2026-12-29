@@ -140,10 +140,10 @@ struct CVFileV2: Codable, Equatable {
     /// one, is a gap.
     struct PieceV2: Codable, Equatable { let text: String?, slot: String?, one: String?, other: String?, answer: String? }
 
-    /// A decision (`TextDecision`): the `field` of the text and its `entry`, as in a mark, the text as `written`, the
-    /// `proposal` if one was decided on, the `text` in the CV, and whether its end is meant.
+    /// A decision (`TextDecision`): the `field` of the text and its `entry`, as in a mark, its `line` there from 0, the
+    /// text as `written`, the `proposal` if one was decided on, the `text` in the CV, and whether its end is meant.
     struct DecisionV2: Codable, Equatable {
-        let field: String, entry: Int?
+        let field: String, entry: Int?, line: Int
         let written: String, proposal: String?, text: String
         let endMeant: Bool
     }
@@ -241,8 +241,8 @@ struct CVFileV2: Codable, Equatable {
                 : cv.draftIsOfAComposedProfile ? DraftV2.profileVersion : DraftV2.linesVersion
             let decisions = block.decisions.map { decision in
                 let (field, entry, _) = Self.stored(decision.place, interests: s.interests)
-                return DecisionV2(field: field, entry: entry, written: decision.written, proposal: decision.proposal,
-                                  text: decision.text, endMeant: decision.isEndMeant)
+                return DecisionV2(field: field, entry: entry, line: decision.line, written: decision.written,
+                                  proposal: decision.proposal, text: decision.text, endMeant: decision.isEndMeant)
             }
             return DraftV2(version: version, origins: origins.sorted { order($0) < order($1) },
                            notPlaced: block.notPlaced.map { V1.NotPlacedV1(text: $0.text, heading: $0.heading) },
@@ -391,8 +391,9 @@ extension CVFileV2.DraftV2 {
         for stored in decisions ?? [] {
             let place = try Self.place(CVFileV2.OriginV2(field: stored.field, entry: stored.entry, index: nil,
                                                          origin: CVFileV2.stored(.corrected)), interests: interests)
-            guard let decision = TextDecision(place: place, written: stored.written, proposal: stored.proposal,
-                                              text: stored.text, isEndMeant: stored.endMeant) else {
+            guard let decision = TextDecision(place: place, line: stored.line, written: stored.written,
+                                              proposal: stored.proposal, text: stored.text,
+                                              isEndMeant: stored.endMeant) else {
                 throw CVFileV1.Invalid(reason: "draft decision")
             }
             decided.append(decision)

@@ -1,3 +1,5 @@
+internal import PrestoCVDomain
+
 /// The card of the corrections in the editor: how many there are to decide.
 public enum CorrectionsCard: Hashable, Sendable {
     case corrections(Int)
@@ -31,11 +33,13 @@ public enum CorrectionsContent: Hashable, Sendable {
     case cards(saysAllDecided: Bool)
 }
 
-/// When the texts are looked at: the CV opened, or a page over its form came or went, so that a text just typed is
-/// never read at each letter.
+/// When the texts are looked at: the CV opened, the language they are corrected in changed, or a page over its form
+/// came or went, so that a text just typed is never read at each letter.
 public struct CorrectionsOccasion: Hashable, Sendable {
     let isOpen: Bool
     let pages: [EditorPage]
+    /// The one really used: a CV that keeps the language found in its words, the same, is not looked at again.
+    let language: DocumentLanguage?
 }
 
 extension CorrectionsViewModel {
@@ -55,7 +59,7 @@ extension CorrectionsViewModel {
     }
 
     public var occasion: CorrectionsOccasion {
-        CorrectionsOccasion(isOpen: editor.shownCV != nil, pages: editor.pages)
+        CorrectionsOccasion(isOpen: editor.shownCV != nil, pages: editor.pages, language: language)
     }
 
     /// Why the last action on this card changed nothing; nil on any other card.

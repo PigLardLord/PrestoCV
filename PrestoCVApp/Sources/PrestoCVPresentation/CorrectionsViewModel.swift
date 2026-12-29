@@ -26,7 +26,7 @@ public final class CorrectionsViewModel {
     public var status: CorrectionsStatus {
         let toDecide = counts.toDecide
         guard toDecide == 0 else { return .toDecide(toDecide) }
-        guard asking == nil else { return .checking }
+        guard asking == nil, !isUnread else { return .checking }
         let cards = cards
         return cards.here.isEmpty && cards.before.isEmpty ? .nothing : .allDecided
     }
@@ -51,6 +51,8 @@ public final class CorrectionsViewModel {
     /// The decisions opened again: with the correction each was made on, or nil for a sentence cut off.
     private var reopened: [OwnText: TextCorrection?] = [:]
     private var asking: Task<Void, Never>?
+    /// The language the texts were looked at in last.
+    private var readLanguage: DocumentLanguage?
     /// The callers of `load` that still wait: with none, nothing is asked any more.
     @ObservationIgnored private var callers: Set<Int> = []
     @ObservationIgnored private var lastCaller = 0
@@ -68,6 +70,12 @@ public final class CorrectionsViewModel {
         cv.setLanguage(editor.held?.language)
         return cv
     }
+
+    /// The language the texts are corrected in now; nil with no corrections in the CV's.
+    var language: DocumentLanguage? { correcting.correctionLanguage(for: editor.held?.language) }
+
+    /// Whether the texts were looked at, and in another language: the page cannot say yet that nothing is to decide.
+    private var isUnread: Bool { editor.corrections != nil && language != nil && language != readLanguage }
 
     // MARK: - Asking
 
@@ -107,7 +115,9 @@ public final class CorrectionsViewModel {
     }
 
     private func askForEach() async {
+        readLanguage = language
         while !Task.isCancelled, let cv, let question = editor.corrections?.next(in: cv) {
+            readLanguage = question.language
             let answer: CorrectionAnswer
             do throws(CancellationError) {
                 answer = try await correcting.correction(of: question.text, in: question.language,
@@ -118,7 +128,10 @@ public final class CorrectionsViewModel {
             case .proposal(let correction): editor.corrections?.keep(correction, for: question)
             // A text that failed is asked again the next time the CV is opened
             case .nothing, .failed: editor.corrections?.keep(nil, for: question)
-            case .unavailable: return asking = nil
+            // Only the language asked for may have no model
+            case .unavailable:
+                guard question.language == language else { continue }
+                return asking = nil
             }
         }
         if !Task.isCancelled { asking = nil }
@@ -289,7 +302,8 @@ public final class CorrectionsViewModel {
     private var cards: (here: [CorrectionItem], before: [CorrectionItem]) {
         guard let cv, let read = editor.corrections else { return ([], []) }
         var left = visit.filter { $0.reloads == editor.reloads }
-        let all = read.texts(of: cv).flatMap { cards(of: $0, in: cv, read, &left) }
+        let texts = read.texts(of: cv)
+        let all = texts.flatMap { cards(of: $0, among: texts, in: cv, read, &left) }
         let here = all.filter { !$0.isBefore }
         return (here.filter(\.isCutOff).map(\.item) + here.filter { !$0.isCutOff }.map(\.item),
                 all.filter(\.isBefore).map(\.item))
@@ -297,8 +311,10 @@ public final class CorrectionsViewModel {
 
     /// The cards of one text: one for each decision of this visit that led to it, taken from `left`, and one for what
     /// waits or was decided before.
-    private func cards(of text: OwnText, in cv: CV, _ read: CorrectionsRead, _ left: inout [Made]) -> [Card] {
-        let made = Self.decisions(leadingTo: text, from: &left)
+    private func cards(
+        of text: OwnText, among texts: [OwnText], in cv: CV, _ read: CorrectionsRead, _ left: inout [Made]
+    ) -> [Card] {
+        let made = Self.decisions(leadingTo: text, among: texts, from: &left)
         let place = CorrectionItem.Place(text.place, in: cv)
         func card(_ standing: CorrectionItem.Standing, isBefore: Bool) -> Card {
             let id = CorrectionItem.ID(place: text.place, line: text.line, step: made.count)
@@ -324,10 +340,17 @@ public final class CorrectionsViewModel {
         return cards
     }
 
-    /// The decisions of this visit that led to `text`, in their order.
-    private static func decisions(leadingTo text: OwnText, from left: inout [Made]) -> [Made] {
+    /// The decisions of this visit that led to `text`, in their order. One made on the line of another of `texts` that
+    /// reads the same is that text's.
+    private static func decisions(
+        leadingTo text: OwnText, among texts: [OwnText], from left: inout [Made]
+    ) -> [Made] {
         let leading = left.indices.filter { left[$0].change.leaves(text) }
-        guard let last = leading.last(where: { left[$0].id.line == text.line }) ?? leading.last else { return [] }
+        let last = leading.last { left[$0].id.line == text.line } ?? leading.last { index in
+            let made = left[index]
+            return !texts.contains { $0.line == made.id.line && made.change.leaves($0) }
+        }
+        guard let last else { return [] }
         var chain = [left.remove(at: last)]
         while let index = left.lastIndex(where: {
             chain[0].change.follows($0.change) && $0.id.line == chain[0].id.line
