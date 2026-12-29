@@ -21,7 +21,7 @@ struct ReviewTests {
         #expect(publication.changes.map(\.part) == ["curated", "open"])
         #expect(publication.changes.map(\.changes.added.count) == [3, 1])
         #expect(publication.changes.map(\.lineCount) == [3, 1])
-        #expect(publication.changes.first?.addedTrades.map(\.names.shown) == ["Cuoco/a"])
+        #expect(publication.changes.first?.addedTrades.map(\.trade.names.shown) == ["Cuoco/a"])
         let message = try SigningFile(bytes, cryptography: cryptography).message
         #expect(publication.fingerprint == message.fingerprint(by: cryptography))
     }
@@ -104,7 +104,8 @@ struct ReviewTests {
             }
         }
         return (file.oldBuild == file.newBuild ? [] : ["build \(file.oldBuild ?? 0) to \(file.newBuild ?? 0)"])
-            + file.addedTrades.map { "+\($0.id)" } + trades + file.changes.removedTrades.map { "-\($0)" }
+            + file.addedTrades.map { "+\($0.trade.id) at \($0.place)" } + trades
+            + file.removedTrades.map { "-\($0.id)" }
             + (file.tradeOrder.map { ["order \($0.old) to \($0.new)"] } ?? [])
             + file.changes.qualificationNames.map { "\($0.token) \($0.old ?? "none") to \($0.new ?? "none")" } + lines
     }
@@ -114,7 +115,7 @@ struct ReviewTests {
         (#""minimumBuild":1"#, #""minimumBuild":7"#, ["build 1 to 7"]),
         (#""Patentino ADR""#, #""ADR""#, ["adr Patentino ADR to ADR"]),
         (#""qualificationNames":{"adr":"Patentino ADR"},"#, "", ["adr Patentino ADR to none"]),
-        (#""id":"mover""#, #""id":"loader""#, ["+loader", "-mover"]),
+        (#""id":"mover""#, #""id":"loader""#, ["+loader at 3", "-mover"]),
         (#""shown":"Autista""#, #""shown":"Camionista""#, ["driver: names"]),
         (#""masculine":"Autista""#, #""masculine":"Camionista""#, ["driver: names"]),
         (#""feminine":"Conducente""#, #""feminine":"Autista""#, ["driver: names"]),
@@ -148,6 +149,28 @@ struct ReviewTests {
             #expect(trade.old == old.trades.first { $0.id == trade.id })
             #expect(trade.new == new.trades.first { $0.id == trade.id })
         }
+        #expect(file.addedTrades.map(\.trade) == new.trades.filter { $0.id == "loader" })
+        #expect(file.removedTrades == (file.addedTrades.isEmpty ? [] : old.trades.filter { $0.id == "mover" }))
+    }
+
+    /// What changes between two texts of the file, as the screens have it.
+    private func changes(from old: String, to new: String) async throws -> FileChanges {
+        let files = try [old, new].map { try PhraseBankFile.decoded(from: Data($0.utf8)) }
+        let (_, desk) = try await Phone.ready()
+        let last = try await desk.publish([(files[0], 1)])
+        return try #require(try await desk.review(try Made.next([(files[1], 2)], after: last)).changes.first)
+    }
+
+    @Test("A trade that changes a field and its id together hides neither, on either side",
+          arguments: changedFields.filter { $0.shown.first?.hasPrefix("driver: ") == true })
+    func fieldWithNewID(_ field: (old: String, new: String, shown: [String])) async throws {
+        func renamed(_ text: String) -> String {
+            text.replacingOccurrences(of: #""id":"driver""#, with: #""id":"driver2""#)
+        }
+        let changed = Self.whole.replacingOccurrences(of: field.old, with: field.new)
+        let same = try await changes(from: Self.whole, to: renamed(Self.whole)).changes
+        #expect(try await changes(from: Self.whole, to: renamed(changed)).changes != same)
+        #expect(try await changes(from: changed, to: renamed(Self.whole)).changes != same)
     }
 
     @Test("Another order of the trades that stay is shown")

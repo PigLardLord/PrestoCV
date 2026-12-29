@@ -106,16 +106,16 @@ struct PublicationReport {
             "- lines added: \(Self.byOrigin(changes.added))",
             "- lines changed: \(Self.byOrigin(changes.changed.map(\.new)))",
             "- lines removed: \(Self.byOrigin(changes.removed))",
-            "- trades added: \(Self.list(changes.addedTrades))",
+            "- trades added: \(Self.list(changes.addedTrades.map(\.trade.id)))",
         ]
-        let added = Set(changes.addedTrades)
-        lines += (section.file?.trades ?? []).filter { added.contains($0.id) }.flatMap(Self.text(ofAdded:))
+        lines += changes.addedTrades.flatMap { Self.text(of: $0.trade, place: $0.place) }
         lines += [
-            "- trades changed (names, occupations, qualifications or which lines): "
+            "- trades changed (names, occupations, needs, close trade, qualifications, which lines or their order): "
                 + Self.list(changes.changedTrades.map(\.id)),
         ]
         lines += changes.changedTrades.flatMap(Self.text(of:))
-        lines.append("- trades removed: \(Self.list(changes.removedTrades))")
+        lines.append("- trades removed: \(Self.list(changes.removedTrades.map(\.id)))")
+        lines += changes.removedTrades.flatMap { Self.text(of: $0, place: nil) }
         if let order = changes.tradeOrder {
             lines += [
                 "- order of the trades that stay: \(Self.words(order.new))", "  - before: \(Self.words(order.old))",
@@ -141,15 +141,17 @@ struct PublicationReport {
         return lines
     }
 
-    /// An added trade with every field that says something.
-    private static func text(ofAdded trade: BankTrade) -> [String] {
-        let fields: [(name: String, values: [String])] = [
-            ("needs", trade.needs.map { [$0] } ?? []), ("close trade", trade.closeTrade.map { [$0] } ?? []),
-            ("occupations", trade.occupations), ("qualifications", trade.qualifications),
-        ]
-        return ["  - \(PrintedText.code(trade.id)), names: \(words(trade.names))"]
-            + fields.filter { !$0.values.isEmpty }.map { "    - \($0.name): \(words($0.values))" }
-            + ["    - lines offered: \(trade.lineIDs.count)"]
+    /// An added or a removed trade with every field, an empty one too: a trade that takes another id is one of each,
+    /// and a need it loses with that shows only there.
+    private static func text(of trade: BankTrade, place: Int?) -> [String] {
+        ["  - \(PrintedText.code(trade.id)), names: \(words(trade.names))"]
+            + (place.map { ["    - place among the trades: \($0)"] } ?? [])
+            + [
+                "    - needs: \(words(trade.needs))", "    - close trade: \(words(trade.closeTrade))",
+                "    - occupations: \(words(trade.occupations))",
+                "    - qualifications: \(words(trade.qualifications))",
+                "    - lines offered: \(list(trade.lineIDs))",
+            ]
     }
 
     /// Each field of a trade that is another, new and old.

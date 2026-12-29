@@ -100,8 +100,9 @@ public struct FileChanges: Sendable, Equatable {
     public let tradeCount: Int
     public let lineCount: Int
     public let changes: PhraseBankChanges
-    /// The added trades with all they hold, in the order of `changes.addedTrades`.
-    public let addedTrades: [BankTrade]
+    /// The added trades with all they hold and their place, and the removed ones with all they held.
+    public var addedTrades: [PhraseBankChanges.AddedTrade] { changes.addedTrades }
+    public var removedTrades: [BankTrade] { changes.removedTrades }
     /// The trades of both files with a field that is another, each with its old and its new content.
     public var changedTrades: [PhraseBankChanges.ChangedTrade] { changes.changedTrades }
     /// The trades of both files in their old and their new order; nil when it is the same.
@@ -122,8 +123,6 @@ public struct FileChanges: Sendable, Equatable {
         lineCount = new?.lines.count ?? 0
         let changes = PhraseBankChanges(from: old, to: new)
         self.changes = changes
-        let added = Set(changes.addedTrades)
-        addedTrades = (new?.trades ?? []).filter { added.contains($0.id) }
         let kinds: [[ReviewedLine]] = [
             changes.added.map { .added($0) }, changes.changed.map { .changed(old: $0.old, new: $0.new) },
             changes.removed.map { .removed($0) },

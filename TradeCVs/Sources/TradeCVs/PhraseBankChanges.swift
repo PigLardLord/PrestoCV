@@ -37,11 +37,23 @@ public struct PhraseBankChanges: Sendable, Equatable {
         }
 
         /// The ids of the lines that only the new one offers, in its order.
-        public var addedLines: [String] { new.lineIDs.filter { !old.lineIDs.contains($0) } }
+        public var addedLines: [String] { new.lineIDs.filter(isMissing(from: old)) }
         /// The ids of the lines that only the old one offers, in its order.
-        public var removedLines: [String] { old.lineIDs.filter { !new.lineIDs.contains($0) } }
+        public var removedLines: [String] { old.lineIDs.filter(isMissing(from: new)) }
         /// The lines that both offer; nil when their order is the same.
         public var lineOrder: ChangedOrder? { ChangedOrder(from: old.lineIDs, to: new.lineIDs) }
+
+        private func isMissing(from trade: BankTrade) -> (String) -> Bool {
+            let ids = Set(trade.lineIDs)
+            return { !ids.contains($0) }
+        }
+    }
+
+    /// A trade that only the new file has, whole, since one that takes another id is a trade removed and one added.
+    public struct AddedTrade: Sendable, Equatable {
+        public let trade: BankTrade
+        /// Its place among the trades of the new file, from 1.
+        public let place: Int
     }
 
     /// A field of a trade beside its id.
@@ -70,9 +82,10 @@ public struct PhraseBankChanges: Sendable, Equatable {
     public let changed: [ChangedLine]
     /// The lines whose id is no longer there, in the order of the old file.
     public let removed: [BankLine]
-    /// The ids of the trades that only one file has, in the same orders.
-    public let addedTrades: [String]
-    public let removedTrades: [String]
+    /// The trades whose id is new, in the order of the new file.
+    public let addedTrades: [AddedTrade]
+    /// The trades whose id is no longer there, whole, in the order of the old file.
+    public let removedTrades: [BankTrade]
     /// The trades of both files with a field that is another, in the order of the new file. The words of a line change
     /// no trade.
     public let changedTrades: [ChangedTrade]
@@ -96,13 +109,14 @@ public struct PhraseBankChanges: Sendable, Equatable {
         let oldTrades = old?.trades ?? [], newTrades = new?.trades ?? []
         let tradesByID = Dictionary(uniqueKeysWithValues: oldTrades.map { ($0.id, $0) })
         let newTradeIDs = Set(newTrades.map(\.id))
-        addedTrades = newTrades.map(\.id).filter { tradesByID[$0] == nil }
+        addedTrades = newTrades.enumerated().filter { tradesByID[$0.element.id] == nil }
+            .map { AddedTrade(trade: $0.element, place: $0.offset + 1) }
         changedTrades = newTrades.compactMap { trade in
             guard let before = tradesByID[trade.id] else { return nil }
             let change = ChangedTrade(old: before, new: trade)
             return change.fields.isEmpty ? nil : change
         }
-        removedTrades = oldTrades.map(\.id).filter { !newTradeIDs.contains($0) }
+        removedTrades = oldTrades.filter { !newTradeIDs.contains($0.id) }
         tradeOrder = ChangedOrder(from: oldTrades.map(\.id), to: newTrades.map(\.id))
 
         let oldNames = old?.qualificationNames ?? [:], newNames = new?.qualificationNames ?? [:]

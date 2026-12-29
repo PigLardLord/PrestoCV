@@ -117,16 +117,17 @@ struct PhraseBankWritingTests {
         #expect(turned.changedTrades.map(\.fields) == [[.lines]])
         #expect(turned.tradeOrder == nil)
         let other = PhraseBankChanges(from: old, to: try file([("l1", "Uno"), ("l2", "Due")], trade: "chef"))
-        #expect(other.addedTrades == ["chef"])
-        #expect(other.removedTrades == ["cook"])
+        #expect(other.addedTrades.map(\.trade.id) == ["chef"] && other.addedTrades.map(\.place) == [1])
+        #expect(other.removedTrades == old.trades)
     }
 
     @Test("From no file everything is added, and to none everything is removed")
     func nothing() throws {
         let one = try file([("l1", "Uno")])
         let first = PhraseBankChanges(from: nil, to: one), last = PhraseBankChanges(from: one, to: nil)
-        #expect(first.added.map(\.id) == ["l1"] && first.addedTrades == ["cook"] && first.removed.isEmpty)
-        #expect(last.removed.map(\.id) == ["l1"] && last.removedTrades == ["cook"] && last.added.isEmpty)
+        #expect(first.added.map(\.id) == ["l1"] && first.removed.isEmpty)
+        #expect(first.addedTrades.map(\.trade) == one.trades)
+        #expect(last.removed.map(\.id) == ["l1"] && last.removedTrades == one.trades && last.added.isEmpty)
         #expect(PhraseBankChanges(from: one, to: one) == PhraseBankChanges(from: nil, to: nil))
     }
 }

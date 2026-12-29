@@ -80,7 +80,8 @@ struct SigningAppTests {
     private func numbers(in report: String) -> [[Int]] {
         let names = [
             "lines added", "lines changed", "lines removed", "trades added",
-            "trades changed (names, occupations, qualifications or which lines)", "trades removed",
+            "trades changed (names, occupations, needs, close trade, qualifications, which lines or their order)",
+            "trades removed",
         ]
         return report.components(separatedBy: "\n## ").dropFirst().compactMap { section in
             let numbers = names.compactMap { name -> Int? in

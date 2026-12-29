@@ -30,7 +30,9 @@ struct ReportTests {
         #expect(text.contains("The key in use has signed no manifest, so this is the whole bank."))
         #expect(text.contains("## it-IT curated: from nothing to revision 1"))
         #expect(text.contains("- lines added: 2 (written for the bank 2)"))
-        #expect(text.contains("- trades added: 1 (`cook`)\n  - `cook`, names: `Cuoco/a`\n    - lines offered: 2\n"
+        #expect(text.contains("- trades added: 1 (`cook`)\n  - `cook`, names: `Cuoco/a`\n"
+            + "    - place among the trades: 1\n    - needs: nothing\n    - close trade: nothing\n"
+            + "    - occupations: nothing\n    - qualifications: nothing\n    - lines offered: 2 (`l1`, `l2`)\n"
             + "- trades changed"))
     }
 
@@ -41,8 +43,8 @@ struct ReportTests {
             trade: #"{"shown": "Chef", "masculine": "Capo", "feminine": "Capa", "aliases": ["cuoco", "chef &lt;"]}"#)
         try world.expect(await world.run("build"))
         #expect(try await report("--sample", "0").contains(
-            "  - `cook`, names: `Chef` · m `Capo` / f `Capa` · also `cuoco`, `chef &lt;`\n    - lines offered: 1\n"
-                + "- trades changed"))
+            "  - `cook`, names: `Chef` · m `Capo` / f `Capa` · also `cuoco`, `chef &lt;`\n"
+                + "    - place among the trades: 1\n"))
     }
 
     @Test("A later report tells the lines added, changed and removed since the last signed manifest, with both wordings")
@@ -106,7 +108,7 @@ struct ReportTests {
         try world.expect(await world.run("build"))
         let text = try await report("--sample", "0")
         #expect(text.contains("- 1 trades, 1 lines, for builds from 7, before from 1\n"))
-        #expect(text.contains("(names, occupations, qualifications or which lines): 1 (`cook`)\n"
+        #expect(text.contains("which lines or their order): 1 (`cook`)\n"
             + "  - `cook`, names: `Chef` · m `Capo` / f `Capa` · also `cuoco`, `chef &lt;`\n"
             + "    - before: `Cuoco/a`\n"))
         world.text(["l1": "Uno", "l2": "Due"], trade: #"{"shown": "Chef", "aliases": []}"#, minimumBuild: 7)
@@ -114,7 +116,7 @@ struct ReportTests {
         world.text(["l1": "Uno"], trade: #"{"shown": "Chef", "aliases": []}"#, minimumBuild: 7)
         try world.expect(await world.run("build"))
         let last = try #require(try await report().components(separatedBy: "to revision 4\n").last)
-        #expect(last.contains("which lines): 1 (`cook`)\n  - `cook`, lines offered no more: `l2`\n"
+        #expect(last.contains("or their order): 1 (`cook`)\n  - `cook`, lines offered no more: `l2`\n"
             + "- trades removed"))
         #expect(last.contains("for builds from 7\n"))
     }
@@ -186,9 +188,53 @@ struct ReportTests {
         try world.expect(await world.run("build"))
         let text = try await report("--sample", "0")
         let last = try #require(text.components(separatedBy: "to revision 2\n").last)
-        #expect(last.contains("which lines): 1 (`"))
+        #expect(last.contains("or their order): 1 (`"))
         #expect(last.contains(field.told), "\(last)")
         #expect(!last.contains("order of the trades"))
+    }
+
+    /// What the report says between two texts of the file.
+    private func told(from old: String, to new: String) async throws -> String {
+        let world = World()
+        for text in [old, new] {
+            world.write(Data(text.utf8), "/data/bank/it-IT.curated.json")
+            try world.expect(await world.run("build"))
+        }
+        try world.expect(await world.run("report", "--sample", "0", "--out", "/report.md"))
+        let text = String(decoding: try #require(world["/report.md"]), as: UTF8.self)
+        let last = try #require(text.components(separatedBy: "to revision 2\n").last)
+        return try #require(last.components(separatedBy: "\n- printed names").first)
+    }
+
+    @Test("A trade that changes a field and its id together hides neither, on either side",
+          arguments: changedFields)
+    func fieldWithNewID(_ field: ChangedField) async throws {
+        func renamed(_ text: String) -> String {
+            text.replacingOccurrences(of: #"{"id": "driver""#, with: #"{"id": "driver2""#)
+                .replacingOccurrences(of: #"{"id": "porter""#, with: #"{"id": "porter2""#)
+                .replacingOccurrences(of: #""closeTrade": "porter""#, with: #""closeTrade": "porter2""#)
+        }
+        let changed = Self.whole.replacingOccurrences(of: field.old, with: field.new)
+        let same = try await told(from: Self.whole, to: renamed(Self.whole))
+        #expect(try await told(from: Self.whole, to: renamed(changed)) != same)
+        #expect(try await told(from: changed, to: renamed(Self.whole)) != same)
+    }
+
+    @Test("A trade with a new id is told whole on both sides, with its place")
+    func newID() async throws {
+        let new = Self.whole.replacingOccurrences(of: #"{"id": "driver""#, with: #"{"id": "driver2""#)
+            .replacingOccurrences(of: #""needs": "adr", "closeTrade": "porter", "#, with: "")
+        func trade(_ id: String, _ place: String, _ needs: String, _ closeTrade: String) -> String {
+            "  - `\(id)`, names: `Autista`\n" + place + "    - needs: \(needs)\n    - close trade: \(closeTrade)\n"
+                + "    - occupations: `http://data.europa.eu/esco/occupation/11111111-1111-1111-1111-111111111111`\n"
+                + "    - qualifications: `adr`, `forklift`\n    - lines offered: 3 (`l1`, `l2`, `l3`)"
+        }
+        let text = try await told(from: Self.whole, to: new)
+        #expect(text.contains("- trades added: 1 (`driver2`)\n"
+            + trade("driver2", "    - place among the trades: 1\n", "nothing", "nothing") + "\n- trades changed"),
+            "\(text)")
+        #expect(text.hasSuffix("- trades removed: 1 (`driver`)\n" + trade("driver", "", "`adr`", "`porter`")),
+            "\(text)")
     }
 
     @Test("Another order of the trades that stay is told, with a trade added and one removed beside it")
@@ -218,10 +264,11 @@ struct ReportTests {
         world.write(Data(Self.whole.utf8), "/data/bank/it-IT.curated.json")
         try world.expect(await world.run("build"))
         let text = try await report("--sample", "0")
-        #expect(text.contains("  - `driver`, names: `Autista`\n    - needs: `adr`\n    - close trade: `porter`\n"
+        #expect(text.contains("  - `driver`, names: `Autista`\n    - place among the trades: 1\n"
+            + "    - needs: `adr`\n    - close trade: `porter`\n"
             + "    - occupations: `http://data.europa.eu/esco/occupation/11111111-1111-1111-1111-111111111111`\n"
-            + "    - qualifications: `adr`, `forklift`\n    - lines offered: 3\n"
-            + "  - `porter`, names: `Facchino/a`\n    - lines offered: 2\n"), "\(text)")
+            + "    - qualifications: `adr`, `forklift`\n    - lines offered: 3 (`l1`, `l2`, `l3`)\n"
+            + "  - `porter`, names: `Facchino/a`\n    - place among the trades: 2\n    - needs: nothing\n"), "\(text)")
     }
 
     @Test("A file left out is named, and a withdrawal tells the lines from the newest signed file to the one before it")
