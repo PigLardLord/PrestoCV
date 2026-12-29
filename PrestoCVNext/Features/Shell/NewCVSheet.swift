@@ -2,7 +2,7 @@ import PrestoCVPresentation
 import SwiftUI
 
 /// The ways to start another CV, which "+" in the sidebar opens at half height: the same choices as the first run,
-/// without its welcome, and a line saying that the CV stays on the device. The X at the leading side closes it.
+/// without its welcome. The X at the leading side closes it.
 struct NewCVSheet: View {
     let firstRun: FirstRunViewModel
     /// The person chose a way to start; the presenter closes the sheet and then opens it.
@@ -14,8 +14,6 @@ struct NewCVSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.small) {
                     StartChoicesView(firstRun: firstRun, choose: choose)
-                    Text("start.footer")
-                        .footerTextStyle()
                 }
                 .screenColumn(.standalone)
             }

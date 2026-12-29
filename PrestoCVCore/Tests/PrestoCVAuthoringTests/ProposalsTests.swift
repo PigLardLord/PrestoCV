@@ -127,6 +127,17 @@ struct ProposalsTests {
         #expect(throws: ProposalError.unknownSlot) { try cv.fillGap("employer", inLine: lineID("r9"), with: "Rossi") }
     }
 
+    @Test("a zero in a number slot leaves the gap, so no line says that the person has none", arguments: ["0", " 00 "])
+    func zeroInANumberSlot(zero: String) throws {
+        var cv = try coached()
+        try cv.fillGap("years", inLine: lineID("r9"), with: "3")
+        try cv.fillGap("years", inLine: lineID("r9"), with: zero)
+        #expect(cv.draft?.proposals.last?.hasEmptyGap == true)
+        #expect(throws: ProposalError.gapEmpty) { try cv.confirm(line: lineID("r9")) }
+        try cv.fillGap("years", inLine: lineID("r9"), with: "10")
+        #expect(cv.draft?.proposals.last?.text == "Capo partita da 10 anni.")
+    }
+
     @Test("an answer may be as long as any text of the CV, and fillGap refuses a longer one with answerTooLong, changing nothing")
     func longAnswer() throws {
         var cv = try coached()

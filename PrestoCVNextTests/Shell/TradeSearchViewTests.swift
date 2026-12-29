@@ -159,7 +159,7 @@ struct TradeSearchViewTests {
 
     @Test("With no trade to search the field and the way without a trade are all there is")
     func emptyBank() async throws {
-        try await ShellInProcess.show([]) { app in
+        try await ShellInProcess.show([], arguments: ["-PrestoCVNextTrades", "empty"]) { app in
             let chat = try await search(in: app)
             try await app.screen.wait("The bank is read") { chat.trades?.state == .nothingToSearch }
             #expect(!app.screen.shows(common) && !app.screen.shows(none))
@@ -266,8 +266,9 @@ struct TradeSearchViewTests {
         let way = String(localized: "start.coach")
         try await app.screen.wait(for: way)
         try app.screen.tap(way)
-        // Not for a row: a list draws those in the room alone, and on a small screen the last one lies under the trades
-        try await app.screen.wait(for: field)
+        // Not for a row: a list draws those in the room alone, and on a small screen the last one lies under the trades.
+        // Nor for the field's name: VoiceOver has it up to a tenth of a second before the field is in the window
+        try await app.screen.wait("The field has the cursor") { app.screen.hasTheCursor(field) }
         let chat = try #require(app.shell.coach)
         #expect(chat.status == .choosingTrade)
         return chat

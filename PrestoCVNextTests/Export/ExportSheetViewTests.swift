@@ -5,9 +5,11 @@ import Testing
 import UIKit
 
 /// The export sheet over a real PDF, made by the renderer the app ships. The renderer takes two prints at once, so
-/// these tests run one after the other.
+/// these tests run one after the other. They open sheets, so none runs beside a test that types.
 @MainActor
-@Suite("Export sheet: the PDF, its look and its language are the CV's, and the share ends as it went", .serialized)
+@Suite(
+    "Export sheet: the PDF, its look and its language are the CV's, and the share ends as it went",
+    .serialized, .keyboardToItself)
 struct ExportSheetViewTests {
     private let share = String(localized: "export.share")
 

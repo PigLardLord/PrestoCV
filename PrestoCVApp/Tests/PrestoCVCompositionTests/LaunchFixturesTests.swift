@@ -389,6 +389,7 @@ struct LaunchFixturesTests {
             #expect(fixtures.unknownArguments.isEmpty)
             let bank = try #require(fixtures.phraseBanks(NoPhraseBanks()) as? InventedPhraseBank)
             #expect(bank.isHeld == (trades == .held))
+            #expect(bank.isEmpty == (trades == .empty))
         }
         let plain = try LaunchFixtures.parse([Self.program])
         #expect(plain.trades == nil && plain.phraseBanks(NoPhraseBanks()) is NoPhraseBanks)
