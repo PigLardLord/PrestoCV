@@ -65,6 +65,7 @@ func useEveryPublicMember(of page: ReadyLinesViewModel, job: RowID) async {
             let _: String = page.typed(field.id, of: row.id)
         }
         let _: Bool = page.canPutIn(row.id)
+        let _: [String]? = page.otherJob(of: row)?.title
         await page.putIn(row.id)
         await page.tap(row.id)
         await page.tap(row.id)

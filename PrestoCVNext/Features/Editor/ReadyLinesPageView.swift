@@ -275,7 +275,7 @@ private struct ReadyLineRows: View {
             FlowLayout {
                 ForEach(chips) { row in
                     QuickPick(verbatim: row.spoken, isChosen: row.standing == .inTheCV, ground: .row) { tap(row) }
-                        .accessibilityValue(Text(verbatim: row.spokenStanding))
+                        .accessibilityValue(Text(verbatim: row.spokenStanding(otherJob: nil)))
                         .accessibilityIdentifier("readyLines.skill")
                 }
             }
@@ -286,9 +286,10 @@ private struct ReadyLineRows: View {
             }
         }
         ForEach(rows.filter { !$0.showsAsAChip }) { row in
+            let otherJob = lines.otherJob(of: row)
             ProposalRow(
-                row.parts, mark: row.mark, note: row.sourceWords, label: row.spoken, value: row.spokenStanding,
-                actionIdentifier: "readyLines.line", action: { tap(row) }
+                row.parts, mark: row.mark, notes: row.notes(otherJob: otherJob), label: row.spoken,
+                value: row.spokenStanding(otherJob: otherJob), actionIdentifier: "readyLines.line", action: { tap(row) }
             ) {
                 if row.standing == .waitsForValue {
                     ReadyLineFields(lines: lines, row: row, focus: focus)

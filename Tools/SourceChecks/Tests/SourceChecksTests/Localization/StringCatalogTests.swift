@@ -169,6 +169,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"readyLines.waiting \(count)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),
                 #"readyLines.both \(taken) \(waiting)"#: ValueTypes(["%@", "%@"], "two texts already looked up"),
                 #"readyLines.source.translated \(name)"#: ValueTypes(["%@"], "the database's name, looked up"),
+                #"readyLines.alreadyIn \(name)"#: ValueTypes(["%@"], "the job's name in the editor, a String"),
                 #"readyLines.credits.next \($0) \($1)"#: ValueTypes(["%@", "%@"], "two credits, looked up"),
                 #"readyLines.credits \(all)"#: ValueTypes(["%@"], "the credits as one String"),
                 #"readyLines.closeTrade \(heading.trade)"#: ValueTypes(["%@"], "ReadyLinesHeading's trade is a String"),

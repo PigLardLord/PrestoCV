@@ -159,6 +159,35 @@ struct ReadyLinesPageTests {
         #expect(page.page.jobs.first?.name == nil)
     }
 
+    @Test("a line in the CV under another job than the picked one says which, and a tap still takes it out")
+    func otherJob() async throws {
+        let page = try await Page()
+        let jobs = page.page.jobs.map(\.id), duty = try page.id("d1")
+        #expect(page.page.job == jobs[1])
+        await page.page.tick(duty)
+        #expect(try page.page.otherJob(of: page.row("d1")) == nil, "it is under the picked job")
+        await page.page.pickJob(jobs[0])
+        #expect(try page.page.otherJob(of: page.row("d1"))?.title == ["Cuoca", "Trattoria"])
+        #expect(try page.page.otherJob(of: page.row("p1")) == nil, "the summary is of no job")
+        await page.page.tap(duty)
+        #expect(try page.row("d1").standing == .offered && page.page.otherJob(of: page.row("d1")) == nil)
+        #expect(page.editor.content.experiences.map(\.description) == ["", "Primi piatti."])
+    }
+
+    @Test("a duty that waits for its value is in no job yet, whichever is picked")
+    func waitingDutyIsInNoJob() async throws {
+        let page = try await Page()
+        let first = page.page.jobs[0].id
+        page.bank.offers { job, _ in CookLines.offer(job.map { [CookLines.gappedDuty(job: $0)] } ?? []) }
+        await page.page.load()
+        await page.page.tap(try page.id("d2"))
+        page.bank.offers { _, _ in CookLines.offer([LineProposal]()) }
+        await page.page.pickJob(first)
+        let duty = try page.row("d2")
+        #expect(duty.standing == .waitsForValue && duty.place != .job(first))
+        #expect(page.page.otherJob(of: duty) == nil)
+    }
+
     // MARK: A line with a gap
 
     @Test("a line with a gap goes in the CV once its value is written, as one change that undo takes back")

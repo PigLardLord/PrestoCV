@@ -195,6 +195,13 @@ extension ReadyLinesViewModel {
         }
     }
 
+    /// The job that has the line in the CV, while the duties go in another one: a line is in the CV once, and its row
+    /// says where. Nil for any other line.
+    public func otherJob(of row: ReadyLineRow) -> EntrySummary? {
+        guard row.standing == .inTheCV, case .job(let holder) = row.place, holder != job else { return nil }
+        return editor.form.experiences.first { $0.id == holder }?.summary
+    }
+
     public var occasion: ReadyLinesOccasion { ReadyLinesOccasion(isOpen: editor.shownCV != nil, job: job) }
 
     // MARK: - What the person does

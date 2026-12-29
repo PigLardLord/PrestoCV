@@ -7,17 +7,17 @@ enum ProposalPart: Hashable, Sendable {
     case gap(String)
 }
 
-/// A phrase the person can take into the CV (#720): a `StateMarkRow` with the phrase, the note under it, such as where
-/// the phrase comes from, and under them what the phrase needs, such as the field of its gap. What is under the phrase
-/// takes its own taps. VoiceOver reads the phrase as `label` says it, then `value`: the note and where the phrase
-/// stands.
+/// A phrase the person can take into the CV (#720): a `StateMarkRow` with the phrase, the notes under it, each on lines
+/// of its own, such as where the phrase comes from, and under them what the phrase needs, such as the field of its gap.
+/// What is under the phrase takes its own taps. VoiceOver reads the phrase as `label` says it, then `value`: the notes
+/// and where the phrase stands.
 ///
 /// The row takes the height its pieces need: when a field opens in a row already on screen, at the largest text size,
 /// the form gave the row too little room, which cut the words of the button under the field.
 struct ProposalRow<Below: View>: View {
     private let parts: [ProposalPart]
     private let mark: StateMark
-    private let note: String?
+    private let notes: [String]
     private let label: String
     private let value: String
     private let identifier: String
@@ -25,12 +25,12 @@ struct ProposalRow<Below: View>: View {
     private let below: Below
 
     init(
-        _ parts: [ProposalPart], mark: StateMark, note: String?, label: String, value: String,
+        _ parts: [ProposalPart], mark: StateMark, notes: [String], label: String, value: String,
         actionIdentifier: String, action: @escaping () -> Void, @ViewBuilder below: () -> Below
     ) {
         self.parts = parts
         self.mark = mark
-        self.note = note
+        self.notes = notes
         self.label = label
         self.value = value
         identifier = actionIdentifier
@@ -43,7 +43,7 @@ struct ProposalRow<Below: View>: View {
             StateMarkRow(mark, action: action) {
                 VStack(alignment: .leading, spacing: Spacing.tight) {
                     ProposalText(parts)
-                    if let note {
+                    ForEach(notes, id: \.self) { note in
                         Text(verbatim: note)
                             .font(.note)
                             .foregroundStyle(Color.secondary)
@@ -132,15 +132,14 @@ private struct GapRenderer: TextRenderer {
 #Preview {
     List {
         ProposalRow(
-            [.gap("quanti?"), .words(" anni di esperienza nei magazzini.")], mark: .waiting, note: nil,
-            label: "a", value: "b",
-            actionIdentifier: "a", action: {}
+            [.gap("quanti?"), .words(" anni di esperienza nei magazzini.")], mark: .waiting, notes: [],
+            label: "a", value: "b", actionIdentifier: "a", action: {}
         ) {
             MiniButton("readyLines.putIn", emphasis: .preferred) {}
         }
         ProposalRow(
-            [.words("Tagliare i tessuti.")], mark: .taken, note: "ESCO", label: "a", value: "b",
-            actionIdentifier: "a", action: {}
+            [.words("Tagliare i tessuti.")], mark: .taken, notes: ["ESCO", "Già in: Sarta · Atelier Po"],
+            label: "a", value: "b", actionIdentifier: "b", action: {}
         ) {}
     }
 }

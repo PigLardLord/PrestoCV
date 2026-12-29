@@ -113,14 +113,19 @@ extension ReadyLineRow {
         return source.isMachineTranslated ? String(localized: "readyLines.source.translated \(name)") : name
     }
 
-    /// Where the line stands, after its source: what VoiceOver reads after the line.
-    var spokenStanding: String {
+    /// The lines under the line: where it comes from, then the job it is in when that is not the picked one.
+    func notes(otherJob: EntrySummary?) -> [String] {
+        [sourceWords, otherJob.map(\.alreadyIn)].compactMap(\.self)
+    }
+
+    /// Where the line stands, after its notes: what VoiceOver reads after the line.
+    func spokenStanding(otherJob: EntrySummary?) -> String {
         let standing = switch standing {
         case .offered: String(localized: "readyLines.standing.offered")
         case .waitsForValue: String(localized: "readyLines.standing.waiting")
         case .inTheCV: String(localized: "readyLines.standing.inTheCV")
         }
-        return [sourceWords, standing].compactMap(\.self).joined(separator: ", ")
+        return (notes(otherJob: otherJob) + [standing]).joined(separator: ", ")
     }
 
     private func gapWord(_ token: String) -> String {
@@ -166,6 +171,14 @@ extension ReadyLinesJob {
     /// The job's name, or what a job with none is called.
     var words: String {
         name ?? String(localized: "editor.unnamed.experience")
+    }
+}
+
+private extension EntrySummary {
+    /// That a line is in this job already, named as its row in the editor.
+    var alreadyIn: String {
+        let name = title.isEmpty ? String(localized: "editor.unnamed.experience") : title.joined(separator: " · ")
+        return String(localized: "readyLines.alreadyIn \(name)")
     }
 }
 
