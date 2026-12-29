@@ -21,10 +21,12 @@ swift build -c release --package-path Tools/PhraseBankTool
 PB="$PWD/Tools/PhraseBankTool/.build/release/phrase-bank"
 DATA=<the clone of the data repository>
 OUT=<a new folder outside both repositories>
-KEYS="--generation 1 --recovery-key <recovery.pub>"
+KEYS=(--generation 1 --recovery-key <recovery.pub>)
 ```
 
-`recovery.pub` is the 65 bytes of the public key that the app pins. Take it from there or from the drive of the offline machine, never from the data repository, whose files it checks. Before the first root message is signed, `build` and `report` run with `--generation 1` alone.
+`recovery.pub` is the 65 bytes of the public key that the app pins. Take it from there or from the drive of the offline machine, never from the data repository, whose files it checks. Before the first root message is signed, `build` and `report` run with `KEYS=(--generation 1)`.
+
+`check`, `site` and the commands of a root message compare the clone with the branch that holds the merged commits, `refs/remotes/origin/main` unless `--branch` gives the full name of another. Run `git -C "$DATA" fetch origin` before each of them: nothing that the branch has signed or built may be missing or changed in the clone.
 
 Every command ends with 0 when it did its step, 1 when it refused or found something wrong, with the reason on standard error, and 2 when the line is no use of it.
 
@@ -33,18 +35,18 @@ Every command ends with 0 when it did its step, 1 when it refused or found somet
 1. **The content pull request,** in the data repository. Edit the texts under `bank/`, then:
 
    ```sh
-   "$PB" build $KEYS --data "$DATA"
-   "$PB" report $KEYS --data "$DATA" --out "$OUT/report.md" --panels <the panels' results>
-   "$PB" check $KEYS --data "$DATA"
+   "$PB" build "${KEYS[@]}" --data "$DATA"
+   "$PB" report "${KEYS[@]}" --data "$DATA" --out "$OUT/report.md" --panels <the panels' results>
+   "$PB" check "${KEYS[@]}" --data "$DATA"
    ```
 
-   `build` adds each new file to the list above the older revisions. An older one leaves the list only with `--drop <sha256>`: keep the revision before the newest, and every one that an app version in use bundles or needs; drop them all when the newer file corrects wrong content or a `minimumBuild` too low. To withdraw the newest file, first put its text back. Commit the files that `build` wrote, and give the report in the pull request. The owner's yes on the report is the merge.
+   `build` adds each new file to the list above the older revisions. An older one leaves the list only with `--drop <sha256>`: keep the revision before the newest, and every one that an app version in use bundles or needs; drop them all when the newer file corrects wrong content or a `minimumBuild` too low. To withdraw the newest file, first put its text back, which works only while the last signed manifest still lists the file of that text. A file that was signed and then left out never comes back: `build`, `report` and `check` refuse it, and the way is to take the wrong lines out of the text, which makes a new file with a new revision. The report describes every listed file that the last signed manifest has not, each against the one before it, and running it again writes it again. Commit the files that `build` wrote, and give the report in the pull request. The owner's yes on the report is the merge.
 
 2. **The rebuild,** from the merged commit:
 
    ```sh
    git -C "$DATA" fetch origin
-   "$PB" rebuild $KEYS --data "$DATA" --commit <the merged commit, 40 digits> --out "$OUT"
+   "$PB" rebuild "${KEYS[@]}" --data "$DATA" --commit <the merged commit, 40 digits> --out "$OUT"
    ```
 
    It writes `<epoch>.<version>.payload.json` and `<epoch>.<version>.signing.json`, and prints the fingerprint. Post the fingerprint on the pull request; the signing file goes to the phone by AirDrop. A second run elsewhere gives the same bytes.
@@ -54,8 +56,8 @@ Every command ends with 0 when it did its step, 1 when it refused or found somet
 4. **The signature pull request,** on a branch from the data repository's `main`:
 
    ```sh
-   "$PB" envelope $KEYS --data "$DATA" --payload "$OUT/<epoch>.<version>.payload.json" --signature <the signature>
-   "$PB" check $KEYS --data "$DATA"
+   "$PB" envelope "${KEYS[@]}" --data "$DATA" --payload "$OUT/<epoch>.<version>.payload.json" --signature <the signature>
+   "$PB" check "${KEYS[@]}" --data "$DATA"
    ```
 
    Commit the manifest that `envelope` wrote. `check` rebuilds the last signed manifest from its source, and is the check of this pull request too.
@@ -63,40 +65,53 @@ Every command ends with 0 when it did its step, 1 when it refused or found somet
 5. **The site,** after that merge:
 
    ```sh
-   "$PB" site $KEYS --data "$DATA" --out "$OUT/site"
-   "$PB" monitor $KEYS --folder "$OUT/site"
+   "$PB" site "${KEYS[@]}" --data "$DATA" --out "$OUT/site"
+   "$PB" monitor "${KEYS[@]}" --folder "$OUT/site"
    ```
 
    Copy `$OUT/site/bank` to the site in this order: the new files, the root messages, then `manifest.json`; only after it, remove the files that the folder no longer has. Then read what the site serves:
 
    ```sh
-   "$PB" monitor $KEYS --folder "$OUT/site" --site https://prestocv.app
+   "$PB" monitor "${KEYS[@]}" --folder "$OUT/site" --site https://<the bank's host>
    ```
+
+   The bank's host is not chosen yet: it must be a name of the project's domain that reaches the data repository's pages straight, with no content network in between (section 1).
 
 ## A new signing key
 
 The phone makes the key and gives its public half, 65 bytes, as a file.
 
 ```sh
-"$PB" root-key $KEYS --data "$DATA" --public-key <the phone's public key> --out "$OUT/root.json"
+"$PB" root-key "${KEYS[@]}" --data "$DATA" --public-key <the phone's public key> --out "$OUT/root-key.json"
 ```
 
-The fingerprint it prints must be the one on the phone's screen. Sign `root.json` as the [recovery key's page](phrase-bank-recovery-key.md#sign-a-root-message) says, and bring `root.sig` back:
+The fingerprint it prints must be the one on the phone's screen. Sign `root-key.json` as the [recovery key's page](phrase-bank-recovery-key.md#sign-a-root-message) says, and bring the signature back as `root-key.sig`:
 
 ```sh
-"$PB" root-envelope $KEYS --data "$DATA" --payload "$OUT/root.json" --signature <root.sig>
+"$PB" root-envelope "${KEYS[@]}" --data "$DATA" --payload "$OUT/root-key.json" --signature <root-key.sig>
 ```
 
-Commit the message it wrote. Then rebuild, sign and publish a manifest from the commit that has the message, steps 2 to 5 above, with every file in the signing file. The key and its manifest go to the site together: `site` refuses a key that has signed none.
+Commit the message it wrote and merge it. Then rebuild, sign and publish a manifest from the commit that has the message, steps 2 to 5 above, with every file in the signing file. The key and its manifest go to the site together: `site` refuses a key that has signed none.
 
 ## A stop
 
 When the signing key is lost or may be in other hands:
 
 ```sh
-"$PB" root-stop $KEYS --data "$DATA" --out "$OUT/root.json"
-"$PB" root-envelope $KEYS --data "$DATA" --payload "$OUT/root.json" --signature <root.sig>
-"$PB" site $KEYS --data "$DATA" --out "$OUT/stopped"
+"$PB" root-stop "${KEYS[@]}" --data "$DATA" --out "$OUT/root-stop.json"
 ```
 
-Under a stop a device uses only the bundled files that the message names: every file of the approved list, or those given with `--keep <sha256>…`. The recovery key signs `root.json` between the first two commands, and the site then serves the root messages with no manifest and no file, until a new key. Run the monitor as in step 5.
+Sign `root-stop.json` with the recovery key, as for a key, and bring the signature back as `root-stop.sig`:
+
+```sh
+"$PB" root-envelope "${KEYS[@]}" --data "$DATA" --payload "$OUT/root-stop.json" --signature <root-stop.sig>
+"$PB" check "${KEYS[@]}" --data "$DATA"
+```
+
+Commit the message it wrote and merge it: a stop that only the site has would be lost at the next publication. Then, from the merged `main`:
+
+```sh
+"$PB" site "${KEYS[@]}" --data "$DATA" --out "$OUT/stopped"
+```
+
+Under a stop a device uses only the bundled files that the message names: every file of the approved list, or those given with `--keep <sha256>…`. The site then serves the root messages with no manifest and no file, until a new key. Run the monitor as in step 5.

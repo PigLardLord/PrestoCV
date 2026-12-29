@@ -41,7 +41,7 @@ Go on only when the fingerprint the last command prints equals the one on paper 
 
 ## Sign a root message
 
-The bank's tool writes the payload, `root.json`, with no line feed at its end; it comes in on the drive. `phrase-bank root-key` makes a `key` and `phrase-bank root-stop` a `stop` ([Publishing the phrase bank](phrase-bank-publishing.md#a-new-signing-key)).
+The bank's tool writes the payload with no line feed at its end: `phrase-bank root-key` makes a `key`, `root-key.json`, and `phrase-bank root-stop` a `stop`, `root-stop.json` ([Publishing the phrase bank](phrase-bank-publishing.md#a-new-signing-key)). It comes in on the drive as `root.json`.
 
 ```sh
 cat root.json
