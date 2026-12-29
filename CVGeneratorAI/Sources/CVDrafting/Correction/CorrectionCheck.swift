@@ -1,9 +1,9 @@
 /// The check of a correction, in code: it keeps the person's facts, or the person's text stays as written (ADR 0047).
 ///
 /// It lines the two texts up word by word. Every word stays, and a word the language has stays as it is: a correction
-/// may change its accents, its apostrophe or its capital, give it the ending that the word before asks for, or swap it
-/// with one that people confuse it with, from closed lists. Only a word the language does not have may be respelled,
-/// into one it has and that sounds alike. When in doubt the correction is refused, and the person's text stays.
+/// may change its capital, give it the ending that the word before asks for, or put another in its place, accents
+/// included, from closed lists. Only a word the language does not have may be respelled, into the first one its
+/// dictionary offers. No comma goes or moves. When in doubt the correction is refused, and the person's text stays.
 struct CorrectionCheck: Sendable {
     /// Why a correction is not shown.
     enum Refusal: Sendable, Equatable, CaseIterable {
@@ -12,18 +12,17 @@ struct CorrectionCheck: Sendable {
         case name
         /// A negation or a limiting word ("only", "a little") was added, lost or changed.
         case limit
-        /// A word tells another person, time or gender ("leggo" to "leggi").
-        case ending
         /// A word came in that the person did not write.
         case addedWord
-        /// A word was respelled into another one, or into one that no dictionary has.
+        /// A word was changed into another one, or into one that no dictionary has.
         case otherWord
         /// A sign beside a word or a number was lost, added or changed ("C++", "20%", a quotation mark).
         case sign
         case lostWord
         /// The proposal goes on after the person's last word: only the person knows how a text ends.
         case addedAtEnd
-        /// A sentence was cut in two or two were joined, which can move a "not" to another word.
+        /// A sentence was cut in two or two were joined, or a comma went, moved or came in beside a "not": each can
+        /// move the "not" to another word.
         case sentence
         case language
     }
@@ -56,16 +55,22 @@ struct CorrectionCheck: Sendable {
                 : refusal(ofChange: step, at: index, in: steps)
             if let refusal { return refusal }
         }
+        guard !movesComma(steps) else { return .sentence }
         return before.lastSigns == after.lastSigns ? nil : .sign
     }
 
     /// The dictionary's answers about the words that are written differently in the two texts.
     private func lexicon(for steps: [Steps.Step]) async -> Lexicon {
-        var asked: Set<String> = []
-        for step in steps where step.isMatch && step.before.map(\.exact) != step.after.map(\.exact) {
-            for piece in step.before + step.after { asked.formUnion(Lexicon.forms(of: piece.text)) }
+        let changed = steps.filter { $0.isMatch && $0.before.map(\.text) != $0.after.map(\.text) }
+        let asked = changed.flatMap { $0.before + $0.after }.reduce(into: Set<String>()) {
+            $0.formUnion(Lexicon.forms(of: $1.text))
         }
-        return asked.isEmpty ? Lexicon(known: []) : Lexicon(known: await dictionary.known(among: asked, in: language))
+        guard !asked.isEmpty else { return Lexicon(known: []) }
+        var lexicon = Lexicon(known: await dictionary.known(among: asked, in: language))
+        for word in changed.flatMap(\.before).map(\.text) where !lexicon.has(word) {
+            lexicon.guesses[word] = await dictionary.guesses(for: word.lowercased(), in: language)
+        }
+        return lexicon
     }
 
     /// The word before a step, when both texts have it there. The French "ne" that a correction adds is read past.
@@ -82,56 +87,60 @@ struct CorrectionCheck: Sendable {
         guard let old = step.before.first, let new = step.after.first else { return nil }
         guard step.before.count == 1, step.after.count == 1 else { return refusal(ofJoin: step, lexicon) }
         if old.isNumber || new.isNumber { return changesNumber(old, new, lexicon) ? .number : nil }
-        guard old.exact != new.exact else { return nil }
+        guard old.text.lowercased() != new.text.lowercased() else { return nil }
         if old.isName { return .name }
         let isGrade = old.key.count == 1 && previous.map { CorrectionWords.grades.contains($0.key) } == true
         if isGrade { return .otherWord }
-        if areAlike(old, new) { return nil }
+        if words.swaps.contains(where: { $0.puts(new, for: old, after: previous) }) { return nil }
         let isAgreement = CorrectionAgreement.of(language).asks(for: new, insteadOf: old, after: previous)
         if isAgreement, lexicon.has(new.text) { return nil }
-        return old.key == new.key
-            ? refusal(ofAccents: new, on: old, lexicon) : refusal(ofLetters: new, for: old, lexicon)
-    }
-
-    /// Accents alone: allowed on a word the language has too, unless they tell another time. German marks another word
-    /// or another time with them ("fuhren", "führen"), so there they are allowed only on a word it does not have.
-    private func refusal(ofAccents new: Piece, on old: Piece, _ lexicon: Lexicon) -> Refusal? {
-        guard isKnown(old, lexicon) else { return isWord(new, lexicon) ? nil : .otherWord }
-        if language == .german { return .otherWord }
-        if words.small.contains(old.key) || words.fixed.contains(old.key) { return nil }
-        return CorrectionEndings.of(language).tellAnother(old, new) ? .ending : nil
-    }
-
-    private func refusal(ofLetters new: Piece, for old: Piece, _ lexicon: Lexicon) -> Refusal? {
         // A capital that comes with other letters makes a name, and an unknown word with a capital may be one. German
         // gives every noun a capital, so there the correction's says nothing.
         if new.isCapital, !old.isCapital, language != .german { return .name }
-        if CorrectionEndings.of(language).differ(old, new) { return .ending }
-        if isKnown(old, lexicon) { return .otherWord }
-        if language == .german, old.text.first?.isUppercase == true { return .name }
-        return isWord(new, lexicon) && Spelling.isSlip(old.key, new.key, in: language) ? nil : .otherWord
+        if !lexicon.has(old.text), language == .german, old.text.first?.isUppercase == true { return .name }
+        return isRespelling(new, of: old, lexicon) ? nil : .otherWord
     }
 
-    private func isKnown(_ piece: Piece, _ lexicon: Lexicon) -> Bool {
-        words.small.contains(piece.key) || words.fixed.contains(piece.key) || lexicon.has(piece.text)
+    /// Whether the person wrote a word the language does not have, and `new` is that word put right: the same letters
+    /// with an apostrophe between them, or the first spelling the dictionary offers, when it sounds alike and is not
+    /// only a name. In German a noun looks like one.
+    private func isRespelling(_ new: Piece, of old: Piece, _ lexicon: Lexicon) -> Bool {
+        guard !lexicon.has(old.text) else { return false }
+        if old.exact == new.exact { return lexicon.has(new.text) }
+        let isWord = language == .german || lexicon.hasInSmallLetters(new.text)
+        return isWord && lexicon.offers(new.text, for: old.text)
+            && (old.key == new.key || Spelling.isSlip(old.key, new.key, in: language))
     }
 
-    /// Whether the language has the word a correction writes, and not only as a name; in German a noun looks like one.
-    private func isWord(_ piece: Piece, _ lexicon: Lexicon) -> Bool {
-        language == .german ? lexicon.has(piece.text) : lexicon.hasInSmallLetters(piece.text)
-    }
-
-    /// Two words written as one, or one as two, letter for letter. "In esperto" is not "inesperto".
+    /// Two words written as one, or one as two, letter for letter: right when the language does not have what the
+    /// person wrote and has what the correction writes. "In esperto" is not "inesperto".
     private func refusal(ofJoin step: Steps.Step, _ lexicon: Lexicon) -> Refusal? {
-        let isJoined = step.before.count == 2
-        let (pair, whole) = isJoined ? (step.before, step.after) : (step.after, step.before)
-        guard let one = whole.first, let second = pair.last else { return nil }
-        let isRespelled = step.before.map(\.exact).joined() != step.after.map(\.exact).joined()
-        if isRespelled, step.before.contains(where: \.isName) { return .name }
-        if second.isBound || words.joined.contains(one.key) { return nil }
-        let wasWritten = isJoined ? !pair.allSatisfy { isKnown($0, lexicon) } : !isKnown(one, lexicon)
-        let isRight = isJoined ? isWord(one, lexicon) : pair.allSatisfy { isKnown($0, lexicon) }
-        return wasWritten && isRight ? nil : .otherWord
+        if step.before.contains(where: \.isName) { return .name }
+        if let one = step.after.first, step.after.count == 1, words.joined.contains(one.key) { return nil }
+        let wasRight = step.before.allSatisfy { lexicon.has($0.text) }
+        return !wasRight && step.after.allSatisfy { lexicon.has($0.text) } ? nil : .otherWord
+    }
+
+    // MARK: - Commas
+
+    /// Whether a comma of the person's went or moved, or one came in beside a negation, a limiting word or a yes:
+    /// "non guido" and "non, guido" say the opposite.
+    private func movesComma(_ steps: [Steps.Step]) -> Bool {
+        var last: Piece?
+        for step in steps {
+            let inside = step.before.dropFirst() + step.after.dropFirst()
+            if inside.contains(where: \.hasComma) { return true }
+            let had = step.before.first?.hasComma == true
+            let has = step.after.first?.hasComma == true
+            if had, !has { return true }
+            if has, !had, [last, step.after.first].contains(where: turnsWithComma) { return true }
+            last = step.after.last ?? last
+        }
+        return false
+    }
+
+    private func turnsWithComma(_ piece: Piece?) -> Bool {
+        piece.map { words.fixed.contains($0.key) || CorrectionWords.answers.contains($0.key) } == true
     }
 
     // MARK: - A word lost or added
@@ -159,14 +168,25 @@ struct CorrectionCheck: Sendable {
         let next = steps[(index + 1)...].lazy.flatMap(\.after)
         switch language {
         case .french:
-            let negations: Set<String> = ["pas", "jamais", "rien", "aucun", "aucune"]
-            return isNegation(piece) && next.prefix(3).contains { negations.contains($0.key) }
+            return isNegation(piece) && isVerbNegated(steps[(index + 1)...].flatMap(\.before))
         case .english:
             guard ["a", "an"].contains(piece.key), let word = next.first else { return false }
             let isAfterGrade = steps[..<index].last?.after.last.map { CorrectionWords.grades.contains($0.key) } == true
             return !isAfterGrade && !word.isNumber && !words.fixed.contains(word.key) && !words.small.contains(word.key)
         case .italian, .german, .spanish, .portuguese: return false
         }
+    }
+
+    /// Whether a text begins with a verb, after its pronouns, and the negation right after it: "le fais jamais", not
+    /// "travaille au Pas de Calais". Left out are "avance pas à pas", and "plus" and "personne", which are also "more"
+    /// and "a person".
+    private func isVerbNegated(_ text: [Piece]) -> Bool {
+        let pronouns: Set<String> = [
+            "me", "m", "te", "t", "se", "s", "le", "la", "l", "les", "lui", "leur", "nous", "vous", "y", "en",
+        ]
+        let words = Array(text.drop { pronouns.contains($0.key) }.prefix(4))
+        guard words.count > 1, !words[1].isName, words.last?.key != "pas" || words.count == 2 else { return false }
+        return ["pas", "jamais", "rien", "aucun", "aucune"].contains(words[1].key)
     }
 
     private func isNegation(_ piece: Piece?) -> Bool { language == .french && ["ne", "n"].contains(piece?.key) }
@@ -204,7 +224,7 @@ struct CorrectionCheck: Sendable {
     }
 
     private func areAlike(_ old: Piece, _ new: Piece) -> Bool {
-        words.alike.contains { $0.contains(old.key) && $0.contains(new.key) }
+        words.swaps.contains { $0.from.key == old.key && $0.to.key == new.key }
     }
 
     private func matchNumbers(_ old: Piece, _ new: Piece) -> AlignmentMatch? {
@@ -225,7 +245,7 @@ struct CorrectionCheck: Sendable {
     private func changesNumber(_ old: Piece, _ new: Piece, _ lexicon: Lexicon) -> Bool {
         guard !old.isNumber, new.key != "1" else { return false }
         let near = WrittenNumbers.of(language).values.filter { Spelling.distance($0.key, old.word) < 2 }
-        return isKnown(old, lexicon) || Set(near.values).count > 1
+        return lexicon.has(old.text) || Set(near.values).count > 1
     }
 
     // MARK: - Language

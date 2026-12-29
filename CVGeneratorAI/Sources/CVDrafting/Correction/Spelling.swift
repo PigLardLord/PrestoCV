@@ -51,7 +51,6 @@ enum Spelling {
     /// Italian, Spanish and German are written as they sound, so there no one writes a vowel for another ("muletto" is
     /// not a slip for "mulatto").
     static func isSlip(_ old: String, _ new: String, in language: CorrectionLanguage) -> Bool {
-        guard min(old.count, new.count) > 2 else { return false }
         let vowelsSoundAlike = [.english, .french, .portuguese].contains(language)
         let areAlike = { (one: Character, other: Character) in
             (vowelsSoundAlike && vowels.contains(one) && vowels.contains(other)) || soundAlike(one, other)

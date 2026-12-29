@@ -27,6 +27,20 @@ public struct SystemSpellChecker: KnownWords {
     }
 
     @MainActor
+    public func guesses(for word: String, in language: CorrectionLanguage) async -> Set<String> {
+        let whole = NSRange(location: 0, length: word.utf16.count)
+        return Set(Self.varieties(of: language).compactMap { variety in
+            #if canImport(AppKit)
+            NSSpellChecker.shared.guesses(
+                forWordRange: whole, in: word, language: variety, inSpellDocumentWithTag: 0
+            )?.first
+            #else
+            UITextChecker().guesses(forWordRange: whole, in: word, language: variety)?.first
+            #endif
+        })
+    }
+
+    @MainActor
     private static func varieties(of language: CorrectionLanguage) -> [String] {
         #if canImport(AppKit)
         let all = NSSpellChecker.shared.availableLanguages

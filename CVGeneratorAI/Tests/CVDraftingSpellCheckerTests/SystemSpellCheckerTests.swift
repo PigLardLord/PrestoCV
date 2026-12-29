@@ -9,7 +9,7 @@ import Testing
 struct SystemSpellCheckerTests {
     @Test("Has none of the misspelt words, in small letters or with a capital", arguments: CorrectionLanguage.allCases)
     func unknown(language: CorrectionLanguage) async throws {
-        let words = SampleWords.unknown(language)
+        let words = Set(SampleWords.unknown(language).keys)
         let asked = words.union(words.map { $0.prefix(1).uppercased() + $0.dropFirst() })
 
         let known = try #require(await SystemSpellChecker().known(among: asked, in: language))
@@ -24,6 +24,26 @@ struct SystemSpellCheckerTests {
         let known = try #require(await SystemSpellChecker().known(among: words, in: language))
 
         #expect(known == words, "\(words.subtracting(known).sorted())")
+    }
+
+    @Test("Has the names with a capital alone", arguments: CorrectionLanguage.allCases)
+    func names(language: CorrectionLanguage) async throws {
+        let words = SampleWords.names(language)
+        let names = Set(words.map { $0.prefix(1).uppercased() + $0.dropFirst() })
+
+        let known = try #require(await SystemSpellChecker().known(among: words.union(names), in: language))
+
+        #expect(known == names, "\(known.symmetricDifference(names).sorted())")
+    }
+
+    @Test("Offers the first spelling that the sample has for each unknown word", arguments: CorrectionLanguage.allCases)
+    func guesses(language: CorrectionLanguage) async {
+        var found: [String: Set<String>] = [:]
+        for word in SampleWords.unknown(language).keys {
+            found[word] = await SystemSpellChecker().guesses(for: word, in: language)
+        }
+
+        #expect(found == SampleWords.unknown(language))
     }
 
     @Test("A cancelled question has no answer, rather than half of one")

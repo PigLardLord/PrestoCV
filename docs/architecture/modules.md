@@ -374,10 +374,10 @@ The store also records each design's origin, `bundled` (installed by the catalog
   - `CorrectOwnWords` sends one text and its language through the port `TextCorrecting`, waits up to a time limit, and answers with a proposal, unchanged, cut off, unavailable or failed. It logs under the category `correction`, never a word of the text.
   - `CorrectionCheck` compares the answer with the person's text word by word, and refuses it when in doubt.
     - Every word of the person stays. The only words that may come in are the French "ne" of a negation and the English "a".
-    - A word the language has is not replaced by another. It may change its accents, unless they tell another time, its apostrophe and its capital, take the ending that the word before asks for (`CorrectionAgreement`: "des client", "je prend"), or be swapped with one that people confuse it with (`CorrectionWords.alike`: "o" and "ho"). The lists are closed, for each language.
-    - A word the language does not have may be respelled only into one it has, that sounds alike and begins and ends the same. One that may be a name is not.
-    - Numbers, names, negations, limiting words, the letter of a licence and the signs beside a word ("C++", "20%") stay, and no sign comes in. A sentence is not cut, joined or continued, and the language does not change.
-  - The port `KnownWords` says which words a language has. Without a dictionary for the language every word counts as known, so nothing is respelled.
+    - A word the language has is not replaced by another. It may change its capital, take the ending that the word before asks for, never a number (`CorrectionAgreement`: "des client", "je prend"), or give its place to one it is confused with, accents included, where only that one can be meant (`CorrectionWords.swaps`: "o fatto", "ho fatto"). The lists are closed, for each language.
+    - A word the language does not have may be respelled only into the first spelling its dictionary offers, when that sounds alike and begins and ends the same; or be parted, letter for letter, into words it has. One that may be a name is not.
+    - Numbers, names, negations, limiting words, the letter of a licence and the signs beside a word ("C++", "20%") stay, and no sign comes in. No comma goes or moves, and none comes in beside a negation, a limiting word or a yes. A sentence is not cut, joined or continued, and the language does not change.
+  - The port `KnownWords` says which words a language has, and the first spelling its dictionary offers for one it has not. Without a dictionary for the language every word counts as known, so nothing is respelled.
   - `CutOffText` tells a text left in the middle of a sentence by its last word, with no model; such a text is not sent until the person leaves it as it is.
   - `TextChange` lists the words added, taken away and changed between two texts, with the places a screen marks.
   - No screen uses it yet.

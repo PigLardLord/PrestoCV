@@ -17,10 +17,10 @@ struct CorrectionCheckTests {
              "Ich kann ein bisschen Englisch und benutze SAP nur für Bestellungen."),
         Case(.french, "jai pas le permis et je répond au téléphone",
              "Je n'ai pas le permis et je réponds au téléphone."),
-        Case(.spanish, "e servido mesas y solo se lo basico de cocina",
-             "He servido mesas y solo sé lo básico de cocina."),
-        Case(.portuguese, "trabalho a 7 anos numa padaria, bolos não faço",
-             "Trabalho há 7 anos numa padaria, bolos não faço."),
+        Case(.spanish, "e servido mesas y solo hago lo basico de cocina",
+             "He servido mesas y solo hago lo básico de cocina."),
+        Case(.portuguese, "trabalho numa padaria ha 7 anos, bolos nao faço",
+             "Trabalho numa padaria há 7 anos, bolos não faço."),
     ])
     func letsThrough(sample: Case) async { await sample.check() }
 
@@ -74,14 +74,14 @@ struct CorrectionCheckTests {
     func stopsLimits(sample: Case) async { await sample.check() }
 
     @Test("Another person, time or gender stops the correction", arguments: [
-        Case(.italian, "leggo i disegni", "Leggi i disegni.", .ending),
-        Case(.italian, "o seguito le aprendiste", "Ho seguito le apprendisti.", .ending),
-        Case(.italian, "lavoro in cucina", "Lavoravo in cucina.", .ending),
-        Case(.english, "i manage the shop", "I managed the shop.", .ending),
-        Case(.german, "ich arbeite im lager", "Ich arbeitete im Lager.", .ending),
-        Case(.french, "je travaille au marché", "Je travaillais au marché.", .ending),
-        Case(.spanish, "trabajo en un bar", "Trabajó en un bar.", .ending),
-        Case(.portuguese, "trabalho num bar", "Trabalhou num bar.", .ending),
+        Case(.italian, "leggo i disegni", "Leggi i disegni.", .otherWord),
+        Case(.italian, "o seguito le aprendiste", "Ho seguito le apprendisti.", .otherWord),
+        Case(.italian, "lavoro in cucina", "Lavoravo in cucina.", .otherWord),
+        Case(.english, "i manage the shop", "I managed the shop.", .otherWord),
+        Case(.german, "ich arbeite im lager", "Ich arbeitete im Lager.", .otherWord),
+        Case(.french, "je travaille au marché", "Je travaillais au marché.", .otherWord),
+        Case(.spanish, "trabajo en un bar", "Trabajó en un bar.", .otherWord),
+        Case(.portuguese, "trabalho num bar", "Trabalhou num bar.", .otherWord),
     ])
     func stopsEndings(sample: Case) async { await sample.check() }
 
@@ -106,7 +106,7 @@ struct CorrectionCheckTests {
     func stopsAnEnding(sample: Case) async { await sample.check() }
 
     @Test("A sentence cut in two or joined stops the correction; an abbreviation before a number does not", arguments: [
-        Case(.spanish, "bodas, cocteles no hago", "Bodas, cócteles. No hago.", .sentence),
+        Case(.spanish, "bodas, cocteles no hago", "Bodas, cocteles. No hago.", .sentence),
         Case(.italian, "lavoro solo. di notte guido", "Lavoro solo di notte guido.", .sentence),
         Case(.german, "ich habe ca 30 bäder gefliest", "Ich habe ca. 30 Bäder gefliest."),
     ])

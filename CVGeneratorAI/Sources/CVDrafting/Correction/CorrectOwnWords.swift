@@ -149,7 +149,6 @@ extension CorrectionCheck.Refusal {
         case .number: "number"
         case .name: "name"
         case .limit: "limit"
-        case .ending: "ending"
         case .addedWord: "addedWord"
         case .otherWord: "otherWord"
         case .sign: "sign"

@@ -13,14 +13,13 @@ struct CorrectionText {
         let isCapital: Bool
         /// The word as written, its apostrophes in one form.
         let text: String
-        /// Stands right after an apostrophe or a hyphen that joins it to the word before.
-        let isBound: Bool
         /// The signs between the word before and this one: everything but blanks, sentence punctuation, and the
         /// apostrophes and hyphens inside words.
         let signs: String
         /// Follows a full stop, a question or exclamation mark, a colon or a new line, or is the first of the text.
         let starts: Bool
-
+        /// Follows a comma, or a semicolon or dots, which part words as a comma does.
+        let hasComma: Bool
     }
 
     /// The signs after the last word.
@@ -38,8 +37,8 @@ struct CorrectionText {
                 continue
             }
             for (index, part) in stands.enumerated() {
-                raw.append(Raw(text: part, starts: word.starts && index == 0, isBound: word.isBound && index == 0,
-                               signs: index == 0 ? word.signs : ""))
+                raw.append(Raw(text: part, starts: word.starts && index == 0, signs: index == 0 ? word.signs : "",
+                               hasComma: index == 0 && word.hasComma))
             }
         }
         self.lastSigns = lastSigns
@@ -50,33 +49,35 @@ struct CorrectionText {
         let text: String
         let key: String
         let starts: Bool
-        let isBound: Bool
         let signs: String
+        let hasComma: Bool
 
-        init(text: String, starts: Bool, isBound: Bool, signs: String) {
+        init(text: String, starts: Bool, signs: String, hasComma: Bool) {
             self.text = text
             key = CorrectionText.folded(text)
             self.starts = starts
-            self.isBound = isBound
             self.signs = signs
+            self.hasComma = hasComma
         }
 
         func piece(key: String, word: String, exact: String, isNumber: Bool, isName: Bool = false,
                    isCapital: Bool = false, signs: String? = nil) -> Piece {
             Piece(key: key, word: word, exact: exact, isNumber: isNumber, isName: isName, isCapital: isCapital,
-                  text: text, isBound: isBound, signs: signs ?? self.signs, starts: starts)
+                  text: text, signs: signs ?? self.signs, starts: starts, hasComma: hasComma)
         }
     }
 
     private static func pieces(_ raw: [Raw], names: Set<Int>, numbers: WrittenNumbers) -> [Piece] {
         let keys = raw.map(\.key)
+        // "Venti, cinque" are two numbers.
+        let phraseEnd = { (start: Int) in raw[(start + 1)...].firstIndex(where: \.hasComma) ?? raw.count }
         var pieces: [Piece] = []
         var index = 0
         while index < raw.count {
             let word = raw[index]
             if word.text.first?.isWholeNumber == true {
                 pieces.append(word.piece(key: digits(word.text), word: word.key, exact: word.key, isNumber: true))
-            } else if let number = numbers.read(keys[index...]) {
+            } else if let number = numbers.read(keys[index..<phraseEnd(index)]) {
                 let written = keys[index..<index + number.count].joined()
                 let signs = raw[index..<index + number.count].map(\.signs).joined()
                 pieces.append(word.piece(key: String(number.value), word: written, exact: written, isNumber: true,
@@ -118,15 +119,15 @@ struct CorrectionText {
         var words: [Raw] = []
         var current = ""
         var starts = true
-        var isBound = false
         var signs = ""
+        var hasComma = false
         let characters = Array(text)
         func close() {
             guard !current.isEmpty else { return }
-            words.append(Raw(text: current, starts: starts, isBound: isBound, signs: signs))
+            words.append(Raw(text: current, starts: starts, signs: signs, hasComma: hasComma))
             starts = false
-            isBound = false
             signs = ""
+            hasComma = false
             current = ""
         }
         for (index, character) in characters.enumerated() {
@@ -143,15 +144,14 @@ struct CorrectionText {
             } else if apostrophes.contains(character), last.isLetter || (next.isLetter && "'’".contains(character)) {
                 if !current.isEmpty, next.isLetter {
                     if atApostrophes { close() } else { current.append("'") }
-                    isBound = atApostrophes
                 }
             } else {
                 close()
-                if character == "-", last.isLetter, next.isLetter {
-                    isBound = true
-                } else if !character.isWhitespace, !isPunctuation(character, last: last, next: next) {
+                let joins = character == "-" && last.isLetter && next.isLetter
+                if !joins, !character.isWhitespace, !isPunctuation(character, last: last, next: next) {
                     signs.append(character)
                 }
+                if ",;…".contains(character) { hasComma = true }
                 if ".!?:\n".contains(character) { starts = true }
             }
         }
@@ -162,8 +162,9 @@ struct CorrectionText {
     /// As people type an apostrophe or, after a letter, an accent.
     private static let apostrophes: Set<Character> = ["'", "’", "`", "´"]
 
-    /// What a correction may put in or take out. A question mark is not: it takes back what the person says. Nor is a
-    /// stop or a colon inside a word ("node.js"), or a stop or a comma that begins a number (".5").
+    /// What is no sign of its own: commas and sentences are judged apart. A question mark is a sign: it takes back what
+    /// the person says. So are a stop or a colon inside a word ("node.js"), and a stop or a comma that begins a number
+    /// (".5").
     private static func isPunctuation(_ character: Character, last: Character, next: Character) -> Bool {
         switch character {
         case ",": !next.isNumber || !last.isWhitespace

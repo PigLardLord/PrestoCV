@@ -1,6 +1,6 @@
 /// The endings the word before asks for: "des client" can only be "des clients", "je prend" only "je prends". They are
 /// the one way a correction may change a word the language has, so each list holds only pairs that leave the person,
-/// the time and the count as the word before tells them.
+/// and the time as the word before tells them. A number asks for nothing: "level 3 electrician" is one electrician.
 struct CorrectionAgreement: Sendable {
     /// Words before, folded, and the endings that may change after them, accents kept.
     private struct Rule: Sendable {
@@ -14,13 +14,6 @@ struct CorrectionAgreement: Sendable {
     }
 
     private let rules: [Rule]
-    /// The plural endings after a number of two or more.
-    private let plurals: [(String, String)]
-
-    private init(rules: [Rule], plurals: [(String, String)] = []) {
-        self.rules = rules
-        self.plurals = plurals
-    }
 
     static func of(_ language: CorrectionLanguage) -> CorrectionAgreement {
         switch language {
@@ -37,28 +30,18 @@ struct CorrectionAgreement: Sendable {
     func asks(for new: CorrectionText.Piece, insteadOf old: CorrectionText.Piece,
               after previous: CorrectionText.Piece?) -> Bool {
         guard let previous else { return false }
-        if previous.isNumber {
-            // A number of four digits is often a year ("nel 2019 lavoro").
-            guard let count = Double(previous.key), count >= 2, count < 1000 else { return false }
-            return Self.changes(old, to: new, in: plurals)
-        }
-        return rules.contains { $0.before.contains(previous.key) && Self.changes(old, to: new, in: $0.endings) }
-    }
-
-    private static func changes(_ old: CorrectionText.Piece, to new: CorrectionText.Piece,
-                                in endings: [(String, String)]) -> Bool {
-        endings.contains { from, to in
-            old.exact.hasSuffix(from) && new.exact.hasSuffix(to)
-                && old.key.dropLast(from.count) == new.key.dropLast(to.count)
-                && (old.key == from || old.key.count > from.count + 1)
+        return rules.contains { rule in
+            rule.before.contains(previous.key) && rule.endings.contains { from, to in
+                old.exact.hasSuffix(from) && new.exact.hasSuffix(to)
+                    && old.exact.dropLast(from.count) == new.exact.dropLast(to.count)
+            }
         }
     }
 
     private static let english: CorrectionAgreement = {
         let plural = [("", "s"), ("", "es"), ("y", "ies")]
         return CorrectionAgreement(
-            rules: [Rule("i we they", [("s", ""), ("es", ""), ("ies", "y")]), Rule("these those several many", plural)],
-            plurals: plural)
+            rules: [Rule("i we they", [("s", ""), ("es", ""), ("ies", "y")]), Rule("these those several many", plural)])
     }()
 
     /// "Le" and "gli" are left out: before a verb they are pronouns, and "gli porto" would become "gli porti".
@@ -74,23 +57,22 @@ struct CorrectionAgreement: Sendable {
                 Rule("des les ces mes tes ses nos vos leurs aux plusieurs quelques", plural),
                 // Written otherwise, said the same. Not "ai" to "ais", which would make a promise a wish.
                 Rule("je j", [("t", "s"), ("d", "ds"), ("oi", "ois"), ("ni", "nis"), ("ui", "uis"), ("ail", "aille")]),
-                Rule("ai as avons avez ont suis", [("er", "é"), ("e", "é")]),
+                // Not "suis", which a trade follows: "je suis aide cuisinier".
+                Rule("ai as avons avez ont", [("er", "é"), ("e", "é")]),
                 Rule("pour sans", [("é", "er")]),
                 Rule("par", [("jours", "jour"), ("semaines", "semaine")]),
-            ],
-            plurals: plural)
+            ])
     }()
 
     private static let spanish: CorrectionAgreement = {
         let plural = [("", "s"), ("", "es")]
         return CorrectionAgreement(
-            rules: [Rule("los las unos unas estos estas mis sus varios varias", plural)], plurals: plural)
+            rules: [Rule("los las unos unas estos estas mis sus varios varias", plural)])
     }()
 
     private static let portuguese: CorrectionAgreement = {
         let plural = [("", "s"), ("", "es"), ("m", "ns")]
         return CorrectionAgreement(
-            rules: [Rule("os as dos das aos nas uns umas estes estas meus minhas varios varias", plural)],
-            plurals: plural)
+            rules: [Rule("os as dos das aos nas uns umas estes estas meus minhas varios varias", plural)])
     }()
 }
