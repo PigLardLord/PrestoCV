@@ -61,6 +61,189 @@ struct ScriptTests {
         #expect(asked == Self.head + [.flag("driving-licence")] + Self.tail)
     }
 
+    // MARK: A trade of the phrase bank
+
+    /// A trade of the bank that needs a qualification, names another, and has one the coach cannot ask.
+    static let nurse = TradeEntry(
+        trade: "nurse",
+        names: TradeNames(
+            shown: "Infermiere/a", gendered: GenderedName(masculine: "Infermiere", feminine: "Infermiera"), aliases: []),
+        needs: ["nursing-degree"], qualifications: ["bls-d", "nursing-degree", "bell-tower-access"])
+
+    @Test("A trade of the bank is asked its qualifications after the role, those it needs first, and no gender")
+    func bankTradeOrder() throws {
+        let script = Script(trade: Self.nurse, language: "it")
+        var session = CoachSession(script: script)
+        let asked = try session.walk { $0.id == .roleForm ? .ownWords("Caposala") : stillThere($0) }
+        let qualifications: [QuestionID] = [.flag("nursing-degree"), .flag("bls-d")]
+        #expect(asked == Array(Self.head.prefix(2)) + qualifications + Self.head.dropFirst(2) + Self.tail)
+        #expect(script.unasked == ["flag bell-tower-access"])
+    }
+
+    @Test("The result of a trade of the bank names the trade, the name picked, its gender and the qualifications held")
+    func bankTradeResult() throws {
+        var session = CoachSession(script: Script(trade: Self.nurse, language: "it"))
+        try session.walk { question in
+            switch question.id {
+            case .roleForm: .choice(.roleName(.feminine))
+            case .flag("nursing-degree"): .yes
+            default: plainReply(question)
+            }
+        }
+        let result = try #require(session.result)
+        #expect(result.answers.trade == "nurse")
+        #expect(result.answers.gender == .feminine)
+        #expect(result.answers.flags == ["nursing-degree"])
+        #expect(result.facts.role == "Infermiera")
+    }
+
+    @Test("A trade of the bank with one name for both offers its shown name, and the language given comes first")
+    func bankTradeOfOneName() throws {
+        let florist = TradeEntry(trade: "o.florist", names: TradeNames(shown: "Fleuriste", aliases: []))
+        let script = Script(trade: florist, language: "fr")
+        let role = try #require(try CoachSession(script: script).askedAfterWalk(to: .roleForm))
+        #expect(role.kind == .pick(options: [.roleName(.shown)], allowsOwn: true))
+        let languages = try #require(try CoachSession(script: script).askedAfterWalk(to: .languages))
+        let codes = ["fr", "de", "en", "es", "it", "pt"]
+        #expect(languages.kind == .multiPick(options: codes.map(Choice.language), max: nil, allowsOwn: true))
+        #expect(CoachSession(script: script).prefill(for: .roleForm) == nil)
+    }
+
+    // MARK: Without a qualification the trade needs
+
+    /// The nurse with a close trade, whose name is one for both and which has a qualification of its own.
+    static let nurseWithClose = TradeEntry(
+        trade: "nurse", names: nurse.names, needs: ["nursing-degree"], qualifications: ["bls-d"],
+        close: CloseTrade(
+            names: TradeNames(
+                shown: "Assistente familiare",
+                gendered: GenderedName(masculine: "Assistente familiare", feminine: "Assistente familiare"), aliases: []),
+            qualifications: ["bls-d", "driving-licence"]))
+
+    /// A session of the trade walked to the end: "Infermiera", `degree` for the qualification it needs, and `instead`
+    /// (nil skips it) for the job named in its place.
+    func walked(
+        _ trade: TradeEntry, degree: Answer?, instead: Answer?
+    ) throws -> (session: CoachSession, asked: [QuestionID]) {
+        var session = CoachSession(script: Script(trade: trade, language: "it"))
+        let asked = try session.walk { question in
+            switch question.id {
+            case .roleForm: .choice(.roleName(.feminine))
+            case .flag("nursing-degree"): degree
+            case .roleWithout: instead
+            default: plainReply(question)
+            }
+        }
+        return (session, asked)
+    }
+
+    @Test("Without the needed qualification, said or skipped, the job is asked again, then the close trade's own ones",
+          arguments: [Answer.no, nil])
+    func askedWithout(degree: Answer?) throws {
+        let (session, asked) = try walked(
+            Self.nurseWithClose, degree: degree, instead: .choice(.roleName(.shown)))
+        #expect(asked.prefix(7) == [
+            .name, .roleForm, .flag("nursing-degree"), .flag("bls-d"), .roleWithout, .flag("driving-licence"), .years,
+        ])
+        let question = try #require(session.history.first { $0.question.id == .roleWithout }?.question)
+        #expect(question.kind == .pick(options: [.roleName(.shown)], allowsOwn: true), "one name for both is one option")
+        #expect(session.script.names(for: .roleWithout)?.shown == "Assistente familiare")
+        #expect(session.script.names(for: .roleForm)?.shown == "Infermiere/a")
+        let result = try #require(session.result)
+        #expect(result.facts.role == "Assistente familiare")
+        #expect(result.answers.trade == "nurse", "the offer finds the close trade from the one picked")
+        #expect(result.answers.gender == .feminine)
+    }
+
+    @Test("The CV prints the qualifications held in the words of the trade's files, and nothing for one with no name")
+    func printedQualifications() throws {
+        let trade = TradeEntry(
+            trade: "nurse", names: Self.nurse.names, needs: ["nursing-degree"],
+            qualifications: ["bls-d", "driving-licence"],
+            qualificationNames: ["nursing-degree": "Laurea in infermieristica", "bls-d": "Attestato BLSD"])
+        var session = CoachSession(script: Script(trade: trade, language: "it"))
+        try session.walk { question in
+            [.flag("nursing-degree"), .flag("driving-licence")].contains(question.id) ? .yes : plainReply(question)
+        }
+        let result = try #require(session.result)
+        #expect(result.answers.flags == ["nursing-degree", "driving-licence"])
+        #expect(result.facts.qualifications == ["Laurea in infermieristica"])
+    }
+
+    @Test("Skipped, the job named in its place leaves the role empty: never the trade the person may not do")
+    func skippedInstead() throws {
+        let (session, _) = try walked(Self.nurseWithClose, degree: .no, instead: nil)
+        let result = try #require(session.result)
+        #expect(result.facts.role == nil)
+        #expect(result.facts.latestJob?.role == nil)
+    }
+
+    @Test("With no close trade the job is asked in the person's own words")
+    func withoutCloseTrade() throws {
+        let (session, asked) = try walked(Self.nurse, degree: .no, instead: .text("Assistente"))
+        #expect(asked.contains(.roleWithout))
+        #expect(session.result?.facts.role == "Assistente")
+    }
+
+    @Test("With the qualification the job is not asked again, nor when the role is already in the person's own words")
+    func notAskedAgain() throws {
+        let (session, asked) = try walked(Self.nurseWithClose, degree: .yes, instead: nil)
+        #expect(!asked.contains(.roleWithout) && !asked.contains(.flag("driving-licence")))
+        #expect(session.result?.facts.role == "Infermiera")
+        var own = CoachSession(script: Script(trade: Self.nurseWithClose, language: "it"))
+        #expect(try !own.walk { $0.id == .roleForm ? .ownWords("Volontaria") : plainReply($0) }.contains(.roleWithout))
+        #expect(own.result?.facts.role == "Volontaria")
+    }
+
+    @Test("In their own words or with the role skipped, who lacks the qualification is asked the close trade's own ones",
+          arguments: [Answer.ownWords("Volontaria"), nil])
+    func closeTradeAskedWithoutAPick(role: Answer?) throws {
+        var session = CoachSession(script: Script(trade: Self.nurseWithClose, language: "it"))
+        let asked = try session.walk { $0.id == .roleForm ? role : plainReply($0) }
+        #expect(asked.contains(.flag("driving-licence")) && !asked.contains(.roleWithout))
+    }
+
+    @Test("A close trade with no name to offer leaves the job to the person's words, and its qualifications are asked")
+    func unnamedCloseTrade() throws {
+        let trade = TradeEntry(
+            trade: "nurse", names: Self.nurse.names, needs: ["nursing-degree"],
+            close: CloseTrade(names: nil, qualifications: ["driving-licence"]))
+        let (session, asked) = try walked(trade, degree: .no, instead: .text("Badante"))
+        #expect(asked.contains(.flag("driving-licence")))
+        #expect(session.history.first { $0.question.id == .roleWithout }?.question.kind == .open)
+        #expect(session.result?.facts.role == "Badante")
+    }
+
+    @Test("Until the qualification is answered, the length of the interview counts no question of who lacks it")
+    func lengthBeforeTheAnswer() throws {
+        func total(_ session: CoachSession) throws -> Int {
+            guard case .asking(_, _, let total) = session.state else { throw CancellationError() }
+            return total
+        }
+        var session = CoachSession(script: Script(trade: Self.nurseWithClose, language: "it"))
+        try session.walk(until: .flag("nursing-degree"))
+        let before = try total(session)
+        var holder = session
+        try holder.answer(.yes)
+        #expect(try total(holder) == before)
+        try session.answer(.no)
+        #expect(try total(session) == before + 2)
+    }
+
+    @Test("Changing the No to Yes brings the name picked back")
+    func changedToYes() throws {
+        var session = CoachSession(script: Script(trade: Self.nurseWithClose, language: "it"))
+        try session.walk(until: .years) { question in
+            question.id == .roleWithout ? .ownWords("Badante") : plainReply(question)
+        }
+        #expect(session.history.contains { $0.question.id == .roleWithout })
+        try session.handle(.edit(.flag("nursing-degree")), thisYear: thisYear)
+        try session.answer(.yes)
+        #expect(!session.history.contains { $0.question.id == .roleWithout })
+        try session.walk()
+        #expect(session.result?.facts.role == "Infermiere")
+    }
+
     // MARK: The role's form (2.2 #2) and the gender (#16)
 
     @Test("The role is offered in the trade's masculine and feminine names, or in the person's own words")

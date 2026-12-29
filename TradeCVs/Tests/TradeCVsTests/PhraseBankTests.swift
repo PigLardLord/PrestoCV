@@ -17,6 +17,7 @@ enum BankSample {
     static let text = """
         {"schema": 1, "market": "it-IT", "part": "curated", "minimumBuild": 7,
          "trades": \(trades),
+         "qualificationNames": {"bls-d": "Attestato BLSD"},
          "lines": [
           {"id": "it.nurse.p1", "section": "profile", "texts": ["{years|anno|anni} di esperienza in reparto.",
              "In reparto da {years|anno|anni}."],
@@ -36,6 +37,16 @@ enum BankSample {
         guard !old.isEmpty else { return Data(text.utf8) }
         precondition(text.components(separatedBy: old).count == 2, "the sample holds \(old) not once")
         return Data(text.replacingOccurrences(of: old, with: new).utf8)
+    }
+}
+
+@Suite("The printed names of the qualifications in a file of the bank")
+struct QualificationNamesTests {
+    @Test("A file gives the words its CVs print, and may leave them out")
+    func optional() throws {
+        #expect(try PhraseBankFile.decoded(from: BankSample.json()).qualificationNames == ["bls-d": "Attestato BLSD"])
+        let without = BankSample.json(replacing: #""qualificationNames": {"bls-d": "Attestato BLSD"},"#)
+        #expect(try PhraseBankFile.decoded(from: without).qualificationNames.isEmpty)
     }
 }
 
@@ -105,6 +116,12 @@ struct RefusedBank: Sendable, CustomTestStringConvertible {
         RefusedBank("a need written as null", #""needs": "nursing-degree""#, #""needs": null"#, at: "trades[0].needs"),
         RefusedBank(
             "an id that is no identifier", #""id": "home-care-worker""#, #""id": "Home care""#, at: "trades[1].id"),
+        RefusedBank(
+            "a printed name of a qualification no trade lists",
+            #"{"bls-d": "#, #"{"haccp": "#, at: "qualificationNames"),
+        RefusedBank("a printed name that is blank", "Attestato BLSD", " ", at: "qualificationNames"),
+        RefusedBank("a printed name with an address", "Attestato BLSD", "www.blsd.it", at: "qualificationNames"),
+        RefusedBank("printed names written as null", #"{"bls-d": "Attestato BLSD"}"#, "null", at: "qualificationNames"),
         RefusedBank("a file with no trade", BankSample.trades, "[]", at: "trades"),
         RefusedBank("a line's id that is none", #""id": "it.shared""#, #""id": "it shared""#, at: "lines[2].id"),
         RefusedBank(

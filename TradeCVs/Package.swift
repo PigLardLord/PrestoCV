@@ -21,7 +21,7 @@ let package = Package(
     targets: [
         .target(name: "TradeCVs"),
         .target(name: "TradeCoach", dependencies: ["TradeCVs"]),
-        .target(name: "TradeCVsBundled", dependencies: ["TradeCVs"], resources: [.copy("Forms")]),
+        .target(name: "TradeCVsBundled", dependencies: ["TradeCVs"], resources: [.copy("Forms"), .copy("Bank")]),
         .target(name: "PhraseBankUpdates", dependencies: ["TradeCVs"]),
         .target(name: "PhraseBankDisk", dependencies: ["PhraseBankUpdates"]),
         .testTarget(name: "TradeCVsTests", dependencies: ["TradeCVs"]),
