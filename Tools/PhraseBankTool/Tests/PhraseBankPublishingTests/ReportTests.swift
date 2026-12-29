@@ -30,7 +30,17 @@ struct ReportTests {
         #expect(text.contains("The key in use has signed no manifest, so this is the whole bank."))
         #expect(text.contains("## it-IT curated: from nothing to revision 1"))
         #expect(text.contains("- lines added: 2 (written for the bank 2)"))
-        #expect(text.contains("- trades added: 1 (`cook`)"))
+        #expect(text.contains("- trades added: 1 (`cook`)\n  - `cook`, names: `Cuoco/a`\n- trades changed"))
+    }
+
+    @Test("An added trade is told with every name it has, whatever the sample")
+    func addedTrade() async throws {
+        world.text(
+            ["l1": "Uno"],
+            trade: #"{"shown": "Chef", "masculine": "Capo", "feminine": "Capa", "aliases": ["cuoco", "chef &lt;"]}"#)
+        try world.expect(await world.run("build"))
+        #expect(try await report("--sample", "0").contains(
+            "  - `cook`, names: `Chef` · m `Capo` / f `Capa` · also `cuoco`, `chef &lt;`\n- trades changed"))
     }
 
     @Test("A later report tells the lines added, changed and removed since the last signed manifest, with both wordings")

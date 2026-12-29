@@ -60,7 +60,7 @@ Every command ends with 0 when it did its step, 1 when it refused or found somet
    "$PB" check "${KEYS[@]}" --data "$DATA"
    ```
 
-   Commit the manifest that `envelope` wrote, and merge it before any other build, a withdrawal too: a rebuild from a `main` without it gives its version a second time, which the phone refuses because it has signed that version already. `check` rebuilds the last signed manifest from its source, and is the check of this pull request too. It also refuses a link, a name that is not UTF-8 or a file that the tool would not write under `publication/files` and `publication/r<n>`, and passes a pull request that takes one away.
+   Commit the manifest that `envelope` wrote, and merge it before any other build, a withdrawal too: a rebuild from a `main` without it gives its version a second time, which the phone refuses because it has signed that version already. `check` rebuilds the last signed manifest from its source, and is the check of this pull request too. It also refuses a link, a name that is not UTF-8 or a file that the tool would not write under `publication/files` and `publication/r<n>`, and passes a pull request that takes one away; and a new message of another generation than the one given, so the first messages of a new recovery key are checked with its own `--generation` and `--recovery-key`.
 
 5. **The site,** after that merge:
 

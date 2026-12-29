@@ -483,6 +483,44 @@ struct PublicationTests {
         #expect(await world.run("site", "--out", "/site").status == 0)
     }
 
+    @Test("A new message of a generation that is not the one given is refused, whichever is the later",
+          arguments: [(1, "r2/root/1.json"), (1, "r2/manifests/1.1.json"), (2, "r1/root/2.json")])
+    func otherGeneration(_ given: Int, _ name: String) async throws {
+        try await published()
+        _ = world.merge()
+        let path = "publication/" + name
+        world.write(Data("a".utf8), World.data + "/" + path)
+        let check = await PhraseBankCommand.run(
+            ["check", "--generation", "\(given)", "--recovery-key", "/recovery.pub", "--data", World.data], edge: world)
+        #expect(check.status == 1)
+        #expect(check.standardError
+            == "error: \(path): a new message of another generation than \(given), the one of --generation\n")
+    }
+
+    @Test("A new recovery key starts generation 2 with --generation 2, and generation 1 still passes once it is merged")
+    func nextGeneration() async throws {
+        try await published()
+        _ = world.merge()
+        let recovery = P256.Signing.PrivateKey(), next = Phone()
+        world.write(recovery.publicKey.x963Representation, "/recovery2.pub")
+        world.write(next.key.publicKey.x963Representation, "/signing2.pub")
+        func run(_ command: String, _ arguments: String...) async throws {
+            try world.expect(await PhraseBankCommand.run(
+                [command, "--generation", "2", "--recovery-key", "/recovery2.pub", "--data", World.data] + arguments,
+                edge: world))
+        }
+        try await run("root-key", "--public-key", "/signing2.pub", "--out", "/root2.json")
+        let message = Data("PrestoCV phrase bank root v1\n".utf8) + (try #require(world["/root2.json"]))
+        world.write(try recovery.signature(for: message).derRepresentation, "/root2.sig")
+        try await run("root-envelope", "--payload", "/root2.json", "--signature", "/root2.sig")
+        #expect(world["/data/publication/r2/root/1.json"] != nil)
+        try await run("check")
+        #expect(await world.run("check").status == 1)
+        _ = world.merge()
+        try await run("check")
+        #expect(await world.run("check").status == 0)
+    }
+
     @Test("A note beside the publication's folders may come and go")
     func note() async throws {
         try await published()

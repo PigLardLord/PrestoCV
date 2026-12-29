@@ -126,6 +126,12 @@ struct PublicationReport {
             "- lines changed: \(Self.byOrigin(changes.changed.map(\.new)))",
             "- lines removed: \(Self.byOrigin(changes.removed))",
             "- trades added: \(Self.list(changes.addedTrades))",
+        ]
+        let added = Set(changes.addedTrades)
+        lines += (section.file?.trades ?? []).filter { added.contains($0.id) }.map {
+            "  - \(PrintedText.code($0.id)), names: \(Self.words($0.names))"
+        }
+        lines += [
             "- trades changed (names, occupations, qualifications or which lines): \(Self.list(changes.changedTrades))",
         ]
         lines += changes.tradeNames.flatMap {

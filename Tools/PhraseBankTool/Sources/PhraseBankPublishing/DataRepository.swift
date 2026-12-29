@@ -221,18 +221,23 @@ extension DataRepository {
         }
     }
 
-    /// Whether nothing is in the publication that the tool would not write there, a note beside its folders apart, and
-    /// no name is new that is not UTF-8. One that the branch has already, elsewhere in the repository, stops nothing.
+    /// Whether nothing is in the publication that the tool would not write there, a note beside its folders apart; no
+    /// signed message is new of another generation, whose recovery key is not here to check it, so that a false first
+    /// one would stand in the way of the next generation; and no name is new that is not UTF-8. One that the branch has
+    /// already, elsewhere in the repository, stops nothing.
     func checkPlaces(_ merged: MergedBranch) throws {
         let here = try tree.listing(under: "")
         func isInside(_ path: String) -> Bool { path == Self.publication || path.hasPrefix(Self.publication + "/") }
         if let odd = (here.links + here.misnamed).first(where: isInside) { throw PublishingRefusal.unexpected(odd) }
+        let known = try merged.tree.listing(under: ""), knownFiles = Set(known.files)
         for path in here.files where path.hasPrefix(Self.files + "/") || path.contains(/^publication\/r[0-9]+\//) {
             guard try hasPlace(path, in: tree) else { throw PublishingRefusal.unexpected(path) }
+            guard path.hasPrefix(Self.files + "/") || path.hasPrefix("\(Self.publication)/r\(generation)/")
+                    || knownFiles.contains(path)
+            else { throw PublishingRefusal.otherGeneration(path, given: generation) }
         }
-        let known = try merged.tree.listing(under: "").misnamed
         let new = here.misnamed.first { name in
-            !name.hasPrefix(".git/") && !known.contains { $0 == name || $0.hasPrefix(name + "/") }
+            !name.hasPrefix(".git/") && !known.misnamed.contains { $0 == name || $0.hasPrefix(name + "/") }
         }
         if let new { throw PublishingRefusal.misnamed(new) }
     }

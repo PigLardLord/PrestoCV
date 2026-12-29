@@ -8,6 +8,8 @@ public enum PublishingRefusal: Error, Sendable, Equatable {
     case missing(String)
     /// A file that has no place where it is.
     case unexpected(String)
+    /// A signed message that the branch has not, of another generation than the one given.
+    case otherGeneration(String, given: Int)
     /// A signed message, a payload or a list breaks a rule of ADR 0048, sections 2 and 3.
     case message(String, BankRefusal)
     /// A text of the bank that its reader refuses.
@@ -66,6 +68,8 @@ extension PublishingRefusal: CustomStringConvertible {
         switch self {
         case .missing(let path): "\(path): the file is not there"
         case .unexpected(let path): "\(path): the file has no place there"
+        case .otherGeneration(let path, let given):
+            "\(path): a new message of another generation than \(given), the one of --generation"
         case .message(let path, let refusal): "\(path): refused: \(refusal)"
         case .text(let path, let error): "\(path): \(error.path): \(error.reason)"
         case .file(let path, .unreadable(let error)): "\(path): \(error.path): \(error.reason)"
