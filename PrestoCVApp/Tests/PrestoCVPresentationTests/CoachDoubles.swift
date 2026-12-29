@@ -155,11 +155,18 @@ final class TradesFake: TradeFinding {
     let gate = Gate()
     let asked = Mutex<[String?]>([])
 
-    init(_ entries: [TradeEntry]) { index = TradeSearch(entries) }
+    /// Whether the bank cannot be read.
+    private let isUnreadable: Bool
+
+    init(_ entries: [TradeEntry], isUnreadable: Bool = false) {
+        index = TradeSearch(entries)
+        self.isUnreadable = isUnreadable
+    }
 
     func find(_ words: String?) async -> TradesFound {
         asked.withLock { $0.append(words) }
         await gate.pass()
+        if isUnreadable { return .unreadable }
         if index.count == 0 { return .nothingToSearch }
         return words.map { .matches(index.results(for: $0)) } ?? .common(index.common)
     }
@@ -171,7 +178,8 @@ final class TradesFake: TradeFinding {
 }
 
 extension CoachChatViewModel {
-    /// Loads the chat up to its first open question: a new one starts with no trade of the list.
+    /// Loads the chat up to its first open question: a new one starts with no trade of the list, whether or not there
+    /// are some to search.
     func loadToTheQuestions() async {
         await load()
         trades?.goOnWithoutATrade()

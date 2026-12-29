@@ -36,13 +36,14 @@ public struct CoachPick: Hashable, Sendable, Identifiable {
 }
 
 /// The coach's chat (#719): the questions answered, the one asked and what the person is writing. A new chat asks for
-/// the language of the CV (#968), then for the person's trade (#718); one left halfway goes on from its question. It
-/// asks one question at a time and sends each answer to the session, which decides the path and what an answer may be;
-/// every answer taken is kept at once, so closing the chat loses none. An answer given can be changed (`change(_:)`):
-/// the others stay, and the chat goes back to the question it was at, with what was half written there. So can the
-/// trade (`changeTrade()`), which goes back to the search, and the language (`changeLanguage()`). A CV in another
-/// language than the app's asks which of the two the questions are in, and the whole chat follows it. It holds no
-/// words of its own (R13). Once no question is left it makes the CV, which the shell opens in the editor.
+/// the language of the CV (#968), then for the person's trade (#718), which it skips where the bank has no trade to
+/// search in that language; one left halfway goes on from its question. It asks one question at a time and sends each
+/// answer to the session, which decides the path and what an answer may be; every answer taken is kept at once, so
+/// closing the chat loses none. An answer given can be changed (`change(_:)`): the others stay, and the chat goes back
+/// to the question it was at, with what was half written there. So can the trade (`changeTrade()`), which goes back to
+/// the search, and the language (`changeLanguage()`). A CV in another language than the app's asks which of the two the
+/// questions are in, and the whole chat follows it. It holds no words of its own (R13). Once no question is left it
+/// makes the CV, which the shell opens in the editor.
 @MainActor
 @Observable
 public final class CoachChatViewModel {
@@ -170,6 +171,8 @@ public final class CoachChatViewModel {
     @ObservationIgnored private var proposed: PendingCoachSession?
     /// Looks for the trade in the bank of the language just picked, until the person does something else.
     @ObservationIgnored private(set) var translating: Task<Void, Never>?
+    /// Looks whether there are trades to change to, until the person does something else.
+    @ObservationIgnored private(set) var looking: Task<Void, Never>?
     /// The writes asked for, each after the one before.
     @ObservationIgnored private var writes: Task<Void, Never>?
 
@@ -309,11 +312,30 @@ public final class CoachChatViewModel {
     }
 
     /// Opens the search again, to change the trade. Another change that was open is left as `cancelChange()` leaves it,
-    /// and what is half written in the question asked waits for it.
+    /// and what is half written in the question asked waits for it. With no trade of the list, the CV's language may
+    /// have none to search: the chat then stays, and opens the answer where the person wrote their job.
     public func changeTrade() {
         leaveTheLanguage()
+        guard status == .asking, let pending else { return }
+        guard pending.session.script.trade == nil else { return searchAnotherTrade() }
+        let finder = finderInUse()
+        looking?.cancel()
+        looking = Task { [weak self] in
+            let found = await finder.find(nil)
+            guard let self, !Task.isCancelled else { return }
+            if found == .nothingToSearch { changeTheJob() } else { searchAnotherTrade() }
+        }
+    }
+
+    private func searchAnotherTrade() {
         guard leaveTheQuestion() else { return }
         chooseTrade()
+    }
+
+    /// Opens the job the person wrote in place of a trade. One not answered yet is asked in its turn.
+    private func changeTheJob() {
+        let job = turns.first { $0.id == String(describing: QuestionID.roleForm) }
+        if let job { change(job) } else { cancelChange() }
     }
 
     /// Asks for the language of the CV again (#968), as `changeTrade()` does for the trade. A new chat goes back to it
@@ -458,12 +480,23 @@ public final class CoachChatViewModel {
     // MARK: The trade
 
     private func chooseTrade() {
+        trades = TradeSearchViewModel(
+            trades: finderInUse(), takesOwnWords: footnote == .asWritten,
+            start: { [weak self] start in self?.choose(start) }, edited: { [weak self] in self?.answerEdited() },
+            foundNoTrades: { [weak self] typed in self?.goOnWithNoTrades(typed) })
+        status = .choosingTrade
+    }
+
+    private func finderInUse() -> any TradeFinding {
         let finder = finder ?? makeTrades(language)
         self.finder = finder
-        trades = TradeSearchViewModel(
-            trades: finder, takesOwnWords: footnote == .asWritten, start: { [weak self] start in self?.choose(start) },
-            edited: { [weak self] in self?.answerEdited() })
-        status = .choosingTrade
+        return finder
+    }
+
+    /// A new chat in a language with no trade to search starts its questions, as with "Il mio mestiere non c'è".
+    private func goOnWithNoTrades(_ typed: String) {
+        guard pending == nil else { return }
+        choose(.noTrade(searchedFor: typed))
     }
 
     /// The first tap starts the questions: a second one finds them started. Over questions already started it changes
@@ -594,6 +627,7 @@ public final class CoachChatViewModel {
         notice = nil
         proposed = nil
         translating?.cancel()
+        looking?.cancel()
     }
 
     private func show(_ next: PendingCoachSession) {

@@ -3,14 +3,14 @@ import SwiftUI
 
 /// The coach's chat (#719): one question at a time, with the answers given above it. A new chat asks for the language
 /// of the CV with a tap and, when that is not the app's, for the language of the questions (#968), then opens the
-/// search of the person's trade (`TradeSearchView`). An open question, a number or a year is answered in the bar under
-/// the chat, which brings the keyboard; yes or no and a single choice are answered with a tap; several choices are sent
-/// with the bar's button, where the person can add their own words. Skip passes any question. A tap on an answer opens
-/// its question again, to change it: Cancel takes the place of Skip, and a change that does something to other answers
-/// says so first, in a notice under the question. The languages and the trade, above the answers, are changed the same
-/// way, the trade in the search. The X closes the chat at once, since every answer given is kept, and the next chat
-/// goes on from there. The view model decides the questions and what an answer may be; the shell opens the CV once the
-/// last one is settled.
+/// search of the person's trade (`TradeSearchView`), where there are trades to search. An open question, a number or a
+/// year is answered in the bar under the chat, which brings the keyboard; yes or no and a single choice are answered
+/// with a tap; several choices are sent with the bar's button, where the person can add their own words. Skip passes
+/// any question. A tap on an answer opens its question again, to change it: Cancel takes the place of Skip, and a
+/// change that does something to other answers says so first, in a notice under the question. The languages and the
+/// trade, above the answers, are changed the same way, the trade in the search. The X closes the chat at once, since
+/// every answer given is kept, and the next chat goes on from there. The view model decides the questions and what an
+/// answer may be; the shell opens the CV once the last one is settled.
 ///
 /// The whole chat is in the language of its questions, its bar and its notices too, for VoiceOver as for the eye
 /// (`wordsLanguage`); only the two questions on the languages stay in the app's.

@@ -24,8 +24,9 @@ struct CoachTradeChangeTests {
 
     init() { coach = CoachFake(trades: finder) }
 
-    /// The search shown, once its trades are there.
+    /// The search shown, once its trades are there. A chat with no trade looks first whether there are some.
     private func search(of chat: CoachChatViewModel) async throws -> TradeSearchViewModel {
+        await chat.looking?.value
         let search = try #require(chat.trades)
         await waitUntil("the trades") { search.state != .reading }
         return search

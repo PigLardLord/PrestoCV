@@ -157,9 +157,9 @@ struct TradeSearchViewTests {
         }
     }
 
-    @Test("With no trade to search the field and the way without a trade are all there is")
-    func emptyBank() async throws {
-        try await ShellInProcess.show([], arguments: ["-PrestoCVNextTrades", "empty"]) { app in
+    @Test("With trades that could not be read the field and the way without a trade are all there is")
+    func unreadableBank() async throws {
+        try await ShellInProcess.show([], arguments: ["-PrestoCVNextTrades", "unreadable"]) { app in
             let chat = try await search(in: app)
             try await app.screen.wait("The bank is read") { chat.trades?.state == .nothingToSearch }
             #expect(!app.screen.shows(common) && !app.screen.shows(none))

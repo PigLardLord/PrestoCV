@@ -89,8 +89,8 @@ struct CoachChatViewModelTests {
         #expect(chat.status == .asking)
 
         chat.changeTrade()
+        try await #require(chat.looking).value
         #expect(asked.withLock { $0 } == ["it"])
-        chat.cancelChange()
 
         chat.skip(to: "coach.question.qualities")
         chat.toggle(try #require(chat.picks.first))
