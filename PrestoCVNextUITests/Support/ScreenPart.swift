@@ -64,6 +64,9 @@ struct ScreenPart: Equatable {
     /// The share of its pixels darker than `inkLevel`.
     var ink: Double { Self.ink(of: levels[...]) }
 
+    /// The gray level of its darkest pixel.
+    var darkest: UInt8 { levels.min() ?? .max }
+
     /// The ink of each of its `bands`, from the top; none in a band with no row, on a part less than `bands` rows high.
     var inkOfBands: [Double] {
         let height = levels.count / width
@@ -117,5 +120,42 @@ enum ExportPreviewPage {
         let top = corner.maxY + cornerInset - 2 * half / shape
         let from = max(top, barBottom)
         return CGRect(x: right - 2 * half, y: from, width: 2 * half, height: max(0, corner.minY - from))
+    }
+}
+
+/// The top of the system's share sheet, which names the file that is shared. The sheet opens before it has read the
+/// file: a blank page and the file's name, both in mid gray. Once it has, it shows the file's first page and its name
+/// in black. On the iPad another process draws the sheet and its texts do not reach XCUITest, so the pixels tell.
+struct ShareSheetHeader {
+    /// The small page at the leading edge, in points.
+    let page: CGRect
+    /// The file's name beside it, in points.
+    let name: CGRect
+
+    /// The height of the header, above the row of apps, whose icons are dark from the start.
+    static let height = 104.0
+    /// The width that holds the small page and none of the name.
+    static let pageWidth = 80.0
+    /// The gray level under which a pixel is the file's own ink: on the screenshots' light appearance the blank page
+    /// and the gray name are no darker than 137, the file's page goes down to 64 or less and its name to 10.
+    static let inkLevel: UInt8 = 100
+
+    /// The header of the sheet that fills `sheet`, in points.
+    init(of sheet: CGRect) {
+        page = CGRect(x: sheet.minX, y: sheet.minY, width: Self.pageWidth, height: Self.height)
+        name = CGRect(
+            x: page.maxX, y: sheet.minY, width: max(0, sheet.width - Self.pageWidth), height: Self.height)
+    }
+
+    /// Whether `first` and `second`, two captures of the header's parts in that order, show the file: with its ink in
+    /// each part, and the same on both, so nothing was still coming in between them.
+    static func isFilled(_ first: [ScreenPart], then second: [ScreenPart]) -> Bool {
+        first.count == 2 && first == second && first.allSatisfy { $0.darkest < inkLevel }
+    }
+
+    /// The two parts on the screen now; fewer when one lies off it.
+    @MainActor
+    func onScreen(of app: XCUIApplication) -> [ScreenPart] {
+        [page, name].compactMap { ScreenPart.onScreen($0, of: app) }
     }
 }
