@@ -1,13 +1,13 @@
 # 0049. Let a cloud model propose the profile, when the person asks
 
-- **Status:** Proposed
+- **Status:** Accepted (by the owner, 2026-12-29)
 - **Date:** 2026-12-28
 - **Related:** [ADR 0047](0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md) (changed by this one for the profile alone), [ADR 0026](0026-keep-the-core-portable-to-android.md), [ADR 0030](0030-log-through-one-interface-that-carries-no-cv-content.md), [ADR 0048](0048-update-the-phrase-bank-from-our-own-site.md), the [vision](../../product/vision.md), issues #253, #718, #719, #720
 
 ## Context
 
 - **What ADR 0047 decided (2026-12-27).** The person writes the CV; a model only corrects, on the device; the free app calls no model in the cloud, Apple's Private Cloud Compute included.
-- **The owner's choice (2026-12-28).** The owner tried the coach in a trial on the web and asked for the professional profile too («Voglio anche il profilo»: "I want the profile too"). Shown a profile that code composes beside one that a model rewrites, they chose the second («Voglio quello dell'IA»: "I want the AI's one"). The model in that trial was not Apple's. The owner chose what the person gets; which model writes it, and every rule below, is the project's proposal, for the owner to accept or change.
+- **The owner's choice (2026-12-28).** The owner tried the coach in a trial on the web and asked for the professional profile too («Voglio anche il profilo»: "I want the profile too"). Shown a profile that code composes beside one that a model rewrites, they chose the second («Voglio quello dell'IA»: "I want the AI's one"). The model in that trial was not Apple's. The owner chose what the person gets; which model writes it, and every rule below, was the project's proposal, which the owner accepted on 2026-12-29.
 - **Why the profile.** The ticked lines and the answers give separate sentences: «18 anni di esperienza in cantieri edili.», «Muratura, intonaci e posa di pavimenti.». A profile reads as one short paragraph.
 - **The on-device model fails at it (probe of 2026-12-28).** On a Mac with Apple Intelligence, never on an iPhone; six invented people, in Italian, set aside before the run; read twice, by separate readers:
 
@@ -29,7 +29,7 @@
   - It is outside the exemption for correction that ADR 0047 relies on, so Article 50(2) of Regulation (EU) 2024/1689 asks the provider of the system to mark the text as generated, in a machine-readable format.
   - The Code of Practice, which is voluntary, expects a watermark in free-form text over 200 tokens. How that counts the short passages of one document is not clear.
   - Apple's pages name no mark in the text its model writes, and the framework gives the app no control over the choice of words, which a watermark needs. The app can put metadata in the file it exports. Plain metadata alone is probably not enough: the guidelines (C/2026/6005) accept it only for closed physical products, and they also ask for a way to detect the mark. The Code, which we know from summaries, expects signed and time-stamped metadata in a file.
-  - The question is drafted for the Commission's AI Act Service Desk. There is no answer.
+  - The question was sent to the Commission's AI Act Service Desk on 2026-12-28. There is no answer yet.
 
 ## Decision
 
@@ -81,7 +81,7 @@
   - The duty to mark generated text comes back into the free app, and the project has no sure way to meet it.
   - Apple decides the limit, the terms and the model, and can change each. The composed profile is all the app can promise.
 - **Cost** (principle 7 of the vision). Nothing for the project with no users, 1,000 or 100,000, under Apple's terms. The limit counts per device, so many people at once do not use up one another's. Past 2 million first-time downloads the feature ends or needs a new decision.
-- **When the owner accepts this record,** the same pull request changes the [vision](../../product/vision.md), before the merge. Principle 7 allows a model call in the cloud only for a person who holds a pass or uses their own key; it gains this case, which costs the project nothing and which the person agreed to. "How it works", the row of v1.2 and the row of v2 say where a model writes, and that the text goes to Apple.
+- **The [vision](../../product/vision.md) changes in the same pull request.** Principle 7 allowed a model call in the cloud only for a person who holds a pass or uses their own key; it gains this case, which costs the project nothing and which the person agreed to. "How it works", the row of v1.2 and the row of v2 say where a model writes, and that the text goes to Apple.
 - **Checks.**
   - Tests of the composed profile: each trade of the bank, no line, no years, 0 years, one year, no goal; and no word from outside the lines, the answers and the app's fixed texts.
   - A test that no request starts without the yes and a tap, and that a yes taken back stops the next one.
@@ -90,7 +90,7 @@
   - A test that each way a request can end without a kept text leaves the composed profile.
   - A test that the origin "written by a model" survives an edit, a correction and a translation.
   - A source check that only the adapter names Apple's server model.
-- **Steps only the owner can take:** the Small Business Program, the request for the entitlement, the question to the Service Desk, and the acceptance of this record.
+- **Steps only the owner can take:** the Small Business Program, the request for the entitlement, and a decision on the mark if the Service Desk does not settle it.
 
 ## Alternatives considered
 
