@@ -22,7 +22,7 @@
   - It needs OS 27, a device with Apple Intelligence and a network connection. ADR 0047 puts the devices with Apple Intelligence at about 40 to 50% of the iPhones in Europe that can install the app, an estimate of low confidence; those that also run iOS 27 are fewer.
   - It needs the App Store Small Business Program, fewer than 2 million first-time downloads, and an entitlement that Apple grants on request. Past those limits the developer has six months to move to something else.
   - Each device has a daily limit. Apple does not publish it, may change it, and offers no paid increase in the EU or the United Kingdom. All third-party apps are one category of that limit, so on our reading another app can use it up.
-  - Apple states that the data is used only to answer the request, is not stored and is not accessible to Apple. It may collect the size and the duration of a request and the features used, without the content. Since June 2026 part of the service runs on Google Cloud hardware; Apple announced the same guarantees for it, to be reached in steps, and we did not check that they are complete. We found no statement of the country where a request is processed.
+  - Apple states that the data is used only to answer the request, is not stored and is not accessible to Apple. It may collect the size and the duration of a request and the features used, without the content. Since June 2026 part of the service runs on Google Cloud hardware ([Apple's security blog](https://security.apple.com/blog/expanding-pcc/)); Apple announced the same guarantees for it, to be reached in steps, and we did not check that they are complete. Only the largest of its server models runs there ([Apple's research page](https://machinelearning.apple.com/research/introducing-third-generation-of-apple-foundation-models)); Apple does not say which model answers an app like ours. We found no statement of the country where a request is processed.
   - Apple's terms of use for its models forbid wrong outputs and unsupervised decisions that affect a person's rights in areas such as employment. On our reading a text that the person reads and confirms is within them; an invented claim in a CV is what they aim at.
 - **What nobody has shown.** No report was found of an answer on an iPhone in the EU or the United Kingdom since iOS 27.3; the nearest is a Mac in Germany, with at least 20 calls and no error. No measurement was found of how the model writes a CV in the app's languages.
 - **The AI Act.** A model that joins and rewrites the profile generates text. The project's reading, which is research and not legal advice:
@@ -47,20 +47,23 @@
   The app says in plain words why there is no rewritten profile. It does not send the person to buy a higher limit.
 - **Private Cloud Compute is the candidate, not yet the choice.** It becomes the choice only by passing the gate below. Another cloud model needs a new decision: it would bring a cost for each use, and another company that reads the text.
 - **The person agrees before anything leaves the device.**
-  - Before the first request the app says that the text goes to Apple's servers, what Apple states it does with it, that Apple may record the size and time of the request, that the country is not known to us, and that a model writes the result. Nothing is sent before a yes.
-  - Before every request, the first and the later ones, the app shows the exact text it would send. The person can take any sentence out, and the app asks them to look for what they would not share, such as health, family or belief.
+  - Before the first request a system alert asks. It says that Apple Intelligence, Apple's artificial intelligence, rewrites the profile over the internet, that it may use Google's machines, and that Apple states it does not keep the text. Nothing is sent before a yes, and a no records nothing.
+  - One tap from the alert, and in the settings, a page gives the rest: what is sent and what is not, that Apple may record the size and time of a request, that the country is not known to us, how to take the yes back, and the advice to remove first a sentence on health, family or belief.
+  - The yes is asked once. The text that goes is the profile the person reads in their CV, right above the action; the app does not show it again before each request. A change of what is sent, or of where it goes, asks again.
+  - The owner chose this short form on 2026-12-29, over a list of the sentences before every request: it was too much detail for most people. Apple's App Review Guidelines (5.1.2(i), read on that day) ask for a clear disclosure and an explicit permission, not for a list.
   - The person can take the yes back in the settings. A no costs them only the rewritten profile.
-  - Every request starts with a tap on an action that says where the text goes.
-- **What is sent:** the sentences of the profile, the trade's name, the years, the qualities, the goal and the language. The name, the contacts, the employers, the schools and the dates are not sent as fields. A person may have typed one of them inside a sentence, so the app leaves out a sentence that holds the person's name, a contact, an employer or a school of their CV. It shows which sentences are left out, and says beside the result that the new profile does not hold them.
+  - Every request starts with a tap on an action that names Apple Intelligence.
+- **What is sent:** the sentences of the profile, the trade's name, the years, the qualities, the goal and the language. The name, the contacts, the employers, the schools and the dates are not sent as fields. A person may have typed one of them inside a sentence, so the app leaves out a sentence that holds the person's name, a contact, an employer or a school of their CV. After the check, the app puts each of these sentences back in the new profile, word for word, so nothing of the person's is lost. With nothing left to send, there is no request.
 - **Code checks the model's text before showing it.** It keeps the text only if it:
   - holds each number of the sentences sent, in digits or in words, and adds none;
   - adds no name, and no qualification, licence, tool or language of the bank's lists that the sentences do not hold;
   - keeps each word that limits a claim, such as "not", "a little" or "basic", from a list for each language;
   - is in the CV's language, and within a length that the gate sets.
 
-  This does not catch every changed fact: the app shows the sentences sent beside the result, and asks the person to read it.
+  This does not catch every changed fact: the app shows the person's own text and the new one, with the changed words marked, and asks the person to read it.
 - **Nothing is applied by itself.** The person accepts the profile, edits it or keeps their own text, which stays saved. An accepted profile keeps its origin, written by a model, after an edit, a correction and a translation too, also in the new CV that a translation makes. The pull request that builds it adds that origin to the stored CV, under [R12](../rules.md#r12-persisted-data-has-an-explicit-versioned-schema).
 - **The notice and the mark.** Where it shows the text, the app says that a model wrote it. How the exported file carries the mark is open. The rewritten profile does not ship until the Service Desk has answered, or the owner has recorded a decision on another basis, and the export does what that asks. The composed profile does not wait.
+- **Sensitive data is open too.** A profile may speak of health or belief, for which European law asks for an explicit consent. Whether the alert is enough for that has not been checked. The rewritten profile does not ship until it has.
 - **The on-device model does not write the profile.** Its place in ADR 0047, the correction, stays under that record's own gate.
 - **The log** records that a request was made, how it ended and how long it took, never its text ([ADR 0030](0030-log-through-one-interface-that-carries-no-cv-content.md)).
 - **The gate.** Before the model part is built, a measurement on new invented people, set aside and fingerprinted before the run, in each language of the release:
@@ -77,6 +80,7 @@
 - **Easier.** Everyone gets a profile that reads as one text; where the model is available, a person who wants it can get a better written one.
 - **Harder.**
   - "Nothing you write leaves the device" stops being true for a person who agrees. The privacy policy, the store listing and the notes for App Review change in the release that ships it, and the app's privacy details are checked then.
+  - A name that the app does not recognise inside a sentence goes to Apple without the person having seen it in a list first.
   - People without Apple Intelligence or iOS 27 do not get it, and the app must not make their CV look second best.
   - The duty to mark generated text comes back into the free app, and the project has no sure way to meet it.
   - Apple decides the limit, the terms and the model, and can change each. The composed profile is all the app can promise.
@@ -84,8 +88,8 @@
 - **The [vision](../../product/vision.md) changes in the same pull request.** Principle 7 allowed a model call in the cloud only for a person who holds a pass or uses their own key; it gains this case, which costs the project nothing and which the person agreed to. "How it works", the row of v1.2 and the row of v2 say where a model writes, and that the text goes to Apple.
 - **Checks.**
   - Tests of the composed profile: each trade of the bank, no line, no years, 0 years, one year, no goal; and no word from outside the lines, the answers and the app's fixed texts.
-  - A test that no request starts without the yes and a tap, and that a yes taken back stops the next one.
-  - A test of what a request holds, from a CV with every field filled, and with the name, a contact, an employer and a school typed inside a sentence; and that the screen names what was left out.
+  - A test that no request starts without the yes and a tap, that a yes taken back stops the next one, and that a change of what is sent or where asks again.
+  - A test of what a request holds, from a CV with every field filled, and with the name, a contact, an employer and a school typed inside a sentence; and that each sentence left out is in the new profile, unchanged.
   - A table-driven test of the check: a number lost, added or changed, a name added, a qualification or a tool added, a limiting word lost, another language, a text too long.
   - A test that each way a request can end without a kept text leaves the composed profile.
   - A test that the origin "written by a model" survives an edit, a correction and a translation.
@@ -100,4 +104,5 @@
 - **A paid cloud model, with the pass.** ADR 0047 keeps it for later. The profile belongs to every CV, and writing the CV is free.
 - **Rewrite the whole CV.** The owner asked for the profile. Each further section is more text that leaves the device, more facts at risk and more text to mark.
 - **Send the text without asking, since Apple states it is not stored.** Principle 3 of the vision asks for the person's explicit consent.
+- **Show the exact text before every request, with sentences to take out.** This record asked for it at first. The person sees more, but the owner found it too much for most people, and no rule we found asks for it.
 - **Ship it first and add the mark later.** On the project's reading, the duty holds from the first file with such a text.
