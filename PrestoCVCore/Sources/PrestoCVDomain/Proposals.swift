@@ -432,6 +432,13 @@ extension CV {
         CVLimits.fits(text) && lines(at: place).map { CVLimits.fits(TextLines.appending(text, to: $0)) } ?? true
     }
 
+    /// Whether the content has `text` at `place`: as a line or a skill, or as a sentence of the summary, where a
+    /// composed profile joins the lines (`ComposedProfile`).
+    func says(_ text: String, at place: ProposalPlace) -> Bool {
+        place.holds(text, personal, sections)
+            || place == .summary && TextLines.lastSentence(text, in: personal.summary) != nil
+    }
+
     /// The text of `place` that holds lines: the summary or the job's description; nil for the skills or a job gone.
     func lines(at place: ProposalPlace) -> String? {
         switch place {
@@ -456,10 +463,16 @@ extension CV {
         })
     }
 
-    /// Puts `words` in place of `text` at `place`, where the last line equal to it stands. A skill keeps its id and
-    /// level.
+    /// Puts `words` in place of `text` at `place`, where the last line equal to it stands, or the last such sentence of
+    /// the summary. A skill keeps its id and level.
     mutating func replace(_ text: String, with words: String, at place: ProposalPlace) {
-        changeLines(at: place, { TextLines.replacingLast(text, with: words, in: $0) }, skills: { skills in
+        let holdsLine = place.holds(text, personal, sections)
+        changeLines(at: place, { summary in
+            guard !holdsLine, let sentence = TextLines.lastSentence(text, in: summary) else {
+                return TextLines.replacingLast(text, with: words, in: summary)
+            }
+            return summary.replacingCharacters(in: sentence, with: words)
+        }, skills: { skills in
             let written = skills.lastIndex { $0.isWritten(as: text) }
             if let index = written ?? skills.lastIndex(where: { $0.name == text }) { skills[index].name = words }
         })
@@ -490,6 +503,14 @@ extension CV {
 enum TextLines {
     static func lines(of text: String) -> [String] {
         text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+    }
+
+    /// The last place where `text` has `sentence` whole, with white space or an end of the text on both sides.
+    static func lastSentence(_ sentence: String, in text: String) -> Range<String.Index>? {
+        text.ranges(of: sentence).last { range in
+            (range.lowerBound == text.startIndex || text[text.index(before: range.lowerBound)].isWhitespace)
+                && (range.upperBound == text.endIndex || text[range.upperBound].isWhitespace)
+        }
     }
 
     /// `text` with `line` as its last line.

@@ -51,7 +51,7 @@ public enum DraftSteps {
             }
         }
         func did(_ text: String) -> TakenDraftStep { TakenDraftStep(done: text, refusalChangedTheCV: false) }
-        var kind = Int.random(in: 0..<16, using: &random)
+        var kind = Int.random(in: 0..<17, using: &random)
         if kind == 7 || kind == 8, records.isEmpty { kind = 0 }     // no confirmed line to edit: confirm one
         if kind == 9, cv.sections.experiences.isEmpty { kind = 10 } // no job to delete: add a line
         switch kind {
@@ -134,9 +134,27 @@ public enum DraftSteps {
         case 15:
             let line = lineID(waiting + (cv.draft?.handled ?? []), of: cv, &random)
             return refusable("let go of", line) { cv throws(ProposalError) in try cv.letGo(line: line) }
+        case 16:
+            return useProfile(&cv, undoing: random.chance(50))
         default:
             return did("nothing")
         }
+    }
+
+    /// The person uses the profile composed from the CV's lines, and may take it back, which must leave the CV as it
+    /// was.
+    private static func useProfile(_ cv: inout CV, undoing: Bool) -> TakenDraftStep {
+        let before = cv
+        let answers = ProfileAnswers(years: 5, yearsSlot: "years", qualities: [], aboutThem: nil)
+        let texts = ProfileTexts(oneYear: "{years} anno.", years: "{years} anni.", yearWords: ["anno", "anni"],
+                                 qualities: [:], and: "e")
+        guard let profile = cv.composedProfile(from: answers, texts: texts, isCutOff: { _ in false }),
+              let change = cv.use(profile) else {
+            return TakenDraftStep(done: "no profile to use", refusalChangedTheCV: cv != before)
+        }
+        guard undoing else { return TakenDraftStep(done: "use the profile", refusalChangedTheCV: false) }
+        let undone = cv.undo(change)
+        return TakenDraftStep(done: "use the profile and undo", refusalChangedTheCV: !undone || cv != before)
     }
 
     /// A line for an operation: most of the time one of `likely` (the lines it acts on), else any line of the draft, a

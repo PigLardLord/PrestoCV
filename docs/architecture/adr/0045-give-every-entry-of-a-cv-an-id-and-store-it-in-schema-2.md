@@ -2,7 +2,7 @@
 
 - **Status:** Accepted; amended 2026-12-19, 2026-12-20 and 2026-12-28
 - **Date:** 2026-12-18
-- **Amended:** 2026-12-19: a CV keeps projects, stored under an optional `projects` key of schema 2, with no new schema version (#851) (Decision, "Projects in schema 2"); 2026-12-20: the draft block's version 2 keeps the coach's proposed lines and the records of the confirmed ones (#871) (Decision, "The draft block, version 2"); 2026-12-28: a handled line is offered again, unticked, where the person picks from the bank's lines, and the editor's copy says how the lines stand (#720; the stored form does not change)
+- **Amended:** 2026-12-19: a CV keeps projects, stored under an optional `projects` key of schema 2, with no new schema version (#851) (Decision, "Projects in schema 2"); 2026-12-20: the draft block's version 2 keeps the coach's proposed lines and the records of the confirmed ones (#871) (Decision, "The draft block, version 2"); 2026-12-28: a handled line is offered again, unticked, where the person picks from the bank's lines, and the editor's copy says how the lines stand (#720; the stored form does not change); 2026-12-29: the draft block's version 3 has the origin of a composed profile (#993) (Decision, "The draft block, version 3")
 - **Related:** issue #535 (this decision), #522 (the draft block), #507 (the coach, which needs it); [ADR 0009](0009-persisted-schema-v1.md) (amended by this one), [ADR 0036](0036-build-the-draft-from-prepared-lines-of-each-trade.md); [R2](../rules.md#r2-pure-layers-read-no-ambient-state), [R12](../rules.md#r12-persisted-data-has-an-explicit-versioned-schema)
 
 ## Context
@@ -107,7 +107,7 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
 - **One check of the draft.** The reader's check of a draft (`DraftBlock.check`: each entry it names is in the CV, each line once among the proposals, the records and the handled lines, each record's line in the content) is the save rule's too: a draft that fails it is `SaveVerdict.draftNotValid(reason)`, and nothing is written. No operation of the domain builds such a draft: confirm, unconfirm, fill, remove, restore and the person's edits are checked by a seeded property test that saves and reads back after every step. The store's own read-back before a write stays as the last guard, and logs a refusal (`store.writeRefused`) with its reason.
 - **A proposal under a job the CV does not have is refused, not dropped.** The domain drops a job's proposals with the job, as it drops its marks, so this app never writes one. A file that holds one is damaged; the quarantine keeps the rule of ADR 0009, never a silent repair.
 - **Version 1 is still read.** A draft of version 1 (1.1, 1.1.1, and the test builds before this change) opens with every mark and text. It knows only the import's origin, and reads past keys named like the new lists, as the reader of 1.1.1 does. The next save writes version 2. A schema-1 file holds a draft of version 1 only.
-- **A newer version is left alone.** This build reads versions 1 and 2. A draft of version 3 in schema 2, or of version 2 in schema 1, is `upgradeRequired`: never decoded, written or quarantined. The test builds before this change meet a draft of version 2 in the same way.
+- **A newer version is left alone.** A draft of a version above the one the build knows in schema 2, or of version 2 in schema 1, is `upgradeRequired`: never decoded, written or quarantined. The test builds before this change meet a draft of version 2 in the same way.
 - **Checks:**
   - a CV with proposals, records, handled lines and both new origins keeps them through a save, an open and the next save;
   - a draft over a limit is refused at save, and a draft at the limits the save rule takes reads back;
@@ -116,6 +116,14 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
   - every damaged value is corrupt, with its reason;
   - both released forms of version 1 open and are written back as version 2, their marks and texts unchanged;
   - a draft of an unknown version is left untouched.
+
+### The draft block, version 3 (amended 2026-12-29, #993)
+
+- **A composed profile has an origin of its own** (the composed profile, #993): `{"kind":"composed"}`, with no other value, on `personal.summary` alone. It says the app joined the person's lines, answers and text, and the person used the result and has not changed it since. An edit drops the mark, as it drops any other.
+- **Nothing else changes.** Version 3 has the lists and the checks of version 2. The composed mark on another field, with a value beside it, or in a draft of version 1 or 2, is "draft origin".
+- **The lines inside a used profile leave their records:** each becomes a handled line, since the profile is one text and no longer holds it as a line. Undoing the profile gives the records back.
+- **Versions 1 and 2 are still read,** and the next save writes version 3. A build that knows version 2 at most leaves a draft of version 3 alone (`upgradeRequired`).
+- **Checks:** a kept file with a draft of version 2 opens with every mark, proposal and record, and only its version changes at the next save; the mark is saved and read back; the damaged forms above are corrupt; and the random sequences of the draft's operations use a composed profile and undo it.
 
 ## Consequences
 
@@ -129,7 +137,7 @@ In this record, an **entry** is one item of a section of a CV: a job, a study, a
 - **Entries now differ by their id.** Two entries with the same values and different ids are not equal. A test that compares entries it built with entries a CV holds must give the ids, or compare the values.
 - **Each edit of the sections looks up entries by id.** A CV holds at most a few hundred entries (`CVLimits`), so this costs nothing that matters.
 - **Checks:** tests of the domain (numbering, copies, anchoring by id), of the store (both schemas, every damaged id, the files written by 1.1 and 1.1.1 kept as fixtures, the next save), of the legacy import, of the editor (new rows, copies, removed rows), and of the autosave.
-- **A later change of the draft** (the coach's proposals) raises the draft's `version` inside schema 2, as ADR 0009 already says. It did: version 2 (#871, "The draft block, version 2").
+- **A later change of the draft** (the coach's proposals) raises the draft's `version` inside schema 2, as ADR 0009 already says. It did: version 2 (#871, "The draft block, version 2") and version 3 (#993, "The draft block, version 3").
 
 ## Alternatives considered
 

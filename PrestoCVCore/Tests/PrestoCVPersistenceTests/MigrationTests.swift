@@ -193,7 +193,7 @@ struct MigrationTests {
         struct Peek: Decodable { let schemaVersion: Int; struct Block: Decodable { let version: Int }; let draft: Block? }
         let peek = try JSONDecoder().decode(Peek.self, from: data)
         #expect(peek.schemaVersion == 2 && peek.schemaVersion > CVFileV1.version)
-        #expect(peek.draft?.version == 2)
+        #expect(peek.draft?.version == 3)
     }
 
     @Test("a schema-2 file whose entry ids are damaged is corrupt, with its reason; its values are checked as in schema 1",
@@ -242,18 +242,18 @@ struct MigrationTests {
         let cv = released(draft: true)
         let created = try #require(cv.createdAt), updated = try #require(cv.updatedAt)
         let data = try CVFileV2(cv, createdAt: created, updatedAt: updated).encoded()
-        // The draft is written in its version 2 since #871, its marks and texts byte for byte as before.
+        // The draft is written in its version 3 since #993, its marks and texts byte for byte as before.
         let before = ReleasedFixtures.schema2BeforeProjects
         let old = #""version":1},"education""#, start = #""draft":{"notPlaced""#
         #expect(before.components(separatedBy: old).count == 2 && before.components(separatedBy: start).count == 2)
-        let expected = before.replacingOccurrences(of: old, with: #""proposals":[],"records":[],"version":2},"education""#)
+        let expected = before.replacingOccurrences(of: old, with: #""proposals":[],"records":[],"version":3},"education""#)
             .replacingOccurrences(of: start, with: #""draft":{"handled":[],"notPlaced""#)
         #expect(String(decoding: data, as: UTF8.self) == expected)
     }
 
     // MARK: The draft of version 2 (#871)
 
-    @Test("a draft of version 1, in a file of 1.1 and 1.1.1 or of schema 2, opens with every mark and text, and the next save writes version 2 with nothing lost",
+    @Test("a draft of version 1, in a file of 1.1 and 1.1.1 or of schema 2, opens with every mark and text, and the next save writes version 3 with nothing lost",
           arguments: [ReleasedFixtures.withDraft, ReleasedFixtures.schema2BeforeProjects])
     func draftVersion1Upgrades(file: String) async throws {
         let dir = try store(holding: file); defer { try? FileManager.default.removeItem(at: dir) }
@@ -265,11 +265,35 @@ struct MigrationTests {
         let url = dir.appendingPathComponent(fileName(releasedID))
         let written = try #require(try draftObject(Data(contentsOf: url)))
         let before = try #require(try draftObject(Data(ReleasedFixtures.schema2BeforeProjects.utf8)))
-        #expect(written["version"] as? Int == 2)
+        #expect(written["version"] as? Int == 3)
         #expect((written["proposals"] as? [Any])?.isEmpty == true && (written["records"] as? [Any])?.isEmpty == true)
         #expect(written["origins"] as? NSArray == before["origins"] as? NSArray)
         #expect(written["notPlaced"] as? NSArray == before["notPlaced"] as? NSArray)
         #expect(try await r.load(releasedID).draft == released(draft: true).draft)
+    }
+
+    // MARK: The draft of version 3 (#993)
+
+    @Test("a draft of version 2 opens with every mark, proposal and record; the next save changes only its version")
+    func draftVersion2Upgrades() async throws {
+        let before = ReleasedFixtures.draftVersion2
+        let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let file = dir.appendingPathComponent(fileName(id1))
+        try Data(before.utf8).write(to: file)
+        let r = repo(dir)
+        let cv = try await r.load(id1)
+        let draft = try #require(cv.draft)
+        #expect(Array(draft.origins.values) == [.answered])
+        #expect(draft.proposals.map(\.line.id.value) == ["r1"] && draft.proposals.first?.hasEmptyGap == true)
+        #expect(draft.records.map(\.text) == ["Lavoro in cucina da 10 anni."])
+        #expect(try String(contentsOf: file, encoding: .utf8) == before)
+        _ = try await r.update(cv)
+        let was = try #require(try draftObject(Data(before.utf8)))
+        var written = try #require(try draftObject(Data(contentsOf: file)))
+        #expect(written["version"] as? Int == 3)
+        written["version"] = 2
+        #expect(written as NSDictionary == was as NSDictionary)
     }
 }
 
