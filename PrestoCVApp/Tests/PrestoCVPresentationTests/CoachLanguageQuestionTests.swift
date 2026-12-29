@@ -128,6 +128,31 @@ struct CoachLanguageQuestionTests {
         #expect(coach.starts.withLock { $0 } == [.noTrade(searchedFor: "")])
     }
 
+    @Test("Once the trades are read behind the question, a language with none never opens the search",
+          arguments: [true, false])
+    func neverOpensTheSearch(inTheAppsLanguage: Bool) async throws {
+        let chat = CoachChatViewModel(
+            coach: coach, language: (inTheAppsLanguage ? Self.dutch : Self.italian).language,
+            languages: [Self.italian, Self.dutch],
+            makeTrades: { TradesFake($0.tag == "it" ? [Self.nurse] : []) }, words: { key, _ in key }, ready: {})
+        await chat.load()
+        if !inTheAppsLanguage { chat.pick(Self.dutch) }
+        try await #require(chat.reading).value
+        if inTheAppsLanguage { chat.pick(Self.dutch) } else { chat.pickForQuestions(Self.dutch) }
+        #expect(chat.status == .asking && chat.trades == nil, "With no search in between")
+    }
+
+    @Test("Another language picked instead of one with no trades opens its search")
+    func anotherLanguageInstead() async throws {
+        let chat = newChat()
+        await chat.load()
+        chat.pick(Self.dutch)
+        try await #require(chat.reading).value
+        chat.changeLanguage()
+        chat.pick(Self.italian)
+        #expect(chat.status == .choosingTrade)
+    }
+
     @Test("Where there are no trades a tap on the trade opens the job the person wrote, never the search")
     func changesTheJob() async throws {
         let chat = await dutchChat()

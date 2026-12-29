@@ -171,6 +171,11 @@ public final class CoachChatViewModel {
     @ObservationIgnored private var proposed: PendingCoachSession?
     /// Looks for the trade in the bank of the language just picked, until the person does something else.
     @ObservationIgnored private(set) var translating: Task<Void, Never>?
+    /// Reads the trades of a new chat while a language is asked, so that where there are none the search never shows,
+    /// not even for a moment.
+    @ObservationIgnored private(set) var reading: Task<Void, Never>?
+    /// Whether that reading found that the CV's language has no trade.
+    @ObservationIgnored private var hasNoTrades = false
     /// Looks whether there are trades to change to, until the person does something else.
     @ObservationIgnored private(set) var looking: Task<Void, Never>?
     /// The writes asked for, each after the one before.
@@ -244,7 +249,9 @@ public final class CoachChatViewModel {
 
     /// The first question of a new chat: the language of the CV, or the trade when there is no language to choose.
     private func start() {
-        if asksLanguage { status = .choosingLanguage } else { chooseTrade() }
+        guard asksLanguage else { return chooseTrade() }
+        status = .choosingLanguage
+        readTrades()
     }
 
     /// Sends the words of the field; in a multiple pick it adds them to the items, chosen. With nothing written it does
@@ -418,8 +425,9 @@ public final class CoachChatViewModel {
             hasPickedLanguage = true
             use(picked.language)
             questionsLanguage = appLanguage
-            if asksQuestionsLanguage { status = .choosingQuestionsLanguage } else { chooseTrade() }
-            return
+            guard asksQuestionsLanguage else { return chooseTrade() }
+            status = .choosingQuestionsLanguage
+            return readTrades()
         }
         if picked == languageInUse { return cancelChange() }
         answerEdited()
@@ -473,13 +481,18 @@ public final class CoachChatViewModel {
 
     /// The trades searched are those of the CV's language.
     private func use(_ next: ExportLanguage) {
-        if next != language { finder = nil }
+        if next != language {
+            finder = nil
+            reading?.cancel()
+            hasNoTrades = false
+        }
         language = next
     }
 
     // MARK: The trade
 
     private func chooseTrade() {
+        if pending == nil, hasNoTrades { return goOnWithNoTrades("") }
         trades = TradeSearchViewModel(
             trades: finderInUse(), takesOwnWords: footnote == .asWritten,
             start: { [weak self] start in self?.choose(start) }, edited: { [weak self] in self?.answerEdited() },
@@ -496,16 +509,28 @@ public final class CoachChatViewModel {
     /// A new chat in a language with no trade to search starts its questions, as with "Il mio mestiere non c'è".
     private func goOnWithNoTrades(_ typed: String) {
         guard pending == nil else { return }
-        choose(.noTrade(searchedFor: typed))
+        begin(from: .noTrade(searchedFor: typed))
+    }
+
+    private func readTrades() {
+        let finder = finderInUse()
+        reading?.cancel()
+        reading = Task { [weak self] in
+            let found = await finder.find(nil)
+            guard let self, !Task.isCancelled else { return }
+            hasNoTrades = found == .nothingToSearch
+        }
+    }
+
+    private func begin(from start: CoachStart) {
+        show(coach.begin(from: start, language: language.language, questions: questionsLanguage.language))
     }
 
     /// The first tap starts the questions: a second one finds them started. Over questions already started it changes
     /// their trade, once the person was told how many answers the change leaves out; the same trade changes nothing.
     private func choose(_ start: CoachStart) {
         guard status == .choosingTrade else { return }
-        guard let pending else {
-            return show(coach.begin(from: start, language: language.language, questions: questionsLanguage.language))
-        }
+        guard let pending else { return begin(from: start) }
         if Self.isTheTrade(start, of: pending.session.script) { return cancelChange() }
         let next = coach.changing(
             pending, to: start, language: language.language, questions: questionsLanguage.language)
