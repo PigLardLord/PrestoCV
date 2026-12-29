@@ -32,7 +32,9 @@ struct SharedThingToItself: SuiteTrait, TestTrait, TestScoping {
 extension Trait where Self == SharedThingToItself {
     /// A field a test types in brings the keyboard's own notices to every view of the process, and a view that waits
     /// for a keyboard would take them for its own. A test that opens an alert or a sheet
-    /// has the trait too, so that none opens beside a test that types.
+    /// has the trait too, so that none opens beside a test that types: UIKit takes the scene's keyboard away for a
+    /// sheet in any of its windows, and as the sheet goes it puts the cursor back where it was, also in a field that
+    /// was left meanwhile (#972). `ScreenInProcess` fails a test that opens one without the trait.
     static var keyboardToItself: Self { SharedThingToItself(thing: .keyboard) }
 
     /// A test that reads what a button copied would read what another test's button copied.
