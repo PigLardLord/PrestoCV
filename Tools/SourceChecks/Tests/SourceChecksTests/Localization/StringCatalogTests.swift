@@ -30,6 +30,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             // of a notice that went wrong "Problem", as English does, German and French the tone of a notice that
             // informs "Information", and German the name of a chip "Name".
             sameInSomeLanguages: [
+                "coach.no": ["es", "it"],
                 "editor.chip.name": ["de"],
                 "editor.field.website": ["de"], "editor.field.link": ["de", "it", "pt"], "editor.field.description": ["fr"],
                 "editor.field.certification": ["fr"], "editor.section.certifications": ["fr"],
@@ -43,12 +44,19 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "settings.openSource.header": ["fr", "it"],
             ],
             // The look picker names a design, fonts or a palette by the code the launch offers (LookName); the
-            // composition's LookNamesTests checks that those codes and these keys are the same set.
-            dynamicKeyPrefixes: ["design.", "fonts.", "palette."],
+            // composition's LookNamesTests checks that those codes and these keys are the same set. The coach's chat
+            // words its questions and options by the keys the core gives (CatalogKey, CoachWords).
+            dynamicKeyPrefixes: [
+                "coach.flag.", "coach.language.", "coach.level.", "coach.quality.", "coach.question.", "design.",
+                "fonts.", "palette.",
+            ],
             // The hint of "Choose a PDF" names the system's Files app, whose name keeps its capital; the name of
             // the app's licence and the name of the store are ones no translation changes. A camera not allowed
             // points to the system's Settings app, named as the system names it in each language.
             properNamesOfKey: [
+                // The licence categories and the country whose rules a qualification follows keep their capital
+                "coach.flag.cqc": ["C"],
+                "coach.flag.nido-qualification": ["Italia", "Italie", "Itália"],
                 "import.error.camera": ["Impostazioni", "Configuración", "Réglages", "Ajustes"],
                 "import.error.openSettings": ["Impostazioni", "Configuración", "Réglages", "Ajustes"],
                 // The hint of LinkedIn's archive names the Files app too, and the first two steps of its guide name
@@ -60,10 +68,6 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 ],
                 "import.linkedin.step2": ["Richiedi", "Seleccionar", "Demander", "Solicitar"],
                 "import.pdf.button.hint": ["Archivos", "Fichiers", "File", "Arquivos"],
-                "settings.openSource.statement": ["Apache"],
-                // The footnote of the CV list names the device by the name Apple gives it
-                "list.footer.device.mac": ["Mac"],
-                "settings.tips.footer": ["App", "Store"],
                 "settings.tips.loading": ["App", "Store"],
                 "settings.tips.row.hint": ["App", "Store"],
                 "settings.tips.unreachable": ["App", "Store"],
@@ -77,6 +81,14 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "kept": "the end of the accessibility identifier of the look picker's item for a kept choice (LookName)",
             ],
             valueTypes: [
+                #"coach.progress \(chat.position) \(chat.total)"#:
+                    ValueTypes(["%lld", "%lld"], "the chat's position and total are Ints"),
+                #"coach.question.languageLevel \(language)"#: ValueTypes(["%@"], "CoachText's shown is a String"),
+                #"coach.problem.numberOutOfRange \(first) \(last)"#:
+                    ValueTypes(["%lld", "%lld"], "CoachProblem holds two Ints"),
+                #"coach.problem.yearOutOfRange \(firstYear) \(lastYear)"#:
+                    ValueTypes(["%@", "%@"], "the years as Strings"),
+                #"coach.problem.tooManyPicks \(most)"#: ValueTypes(["%lld"], "CoachProblem holds an Int"),
                 #"shell.numbered \(title) \(number)"#: ValueTypes(["%@", "%lld"], "makeCVList's numbered takes a String and an Int"),
                 #"step.numbered \(number) \(Text(words))"#: ValueTypes(["%lld", "%@"], "an Int and a Text"),
                 #"support.mail.subject \(version) \(build)"#: ValueTypes(["%@", "%@"], "makeSupport's subject takes the version and the build as Strings"),
@@ -86,7 +98,6 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"list.action.duplicate.label \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
                 #"list.action.edit.label \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
                 #"list.action.export.label \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
-                #"list.footer.private \(deviceWord)"#: ValueTypes(["%@"], "the device's word is a String"),
                 #"editor.entry.since \(since)"#: ValueTypes(["%@"], "EntryYears' first year is a String"),
                 #"list.delete.title \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
                 #"list.copy.title \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
@@ -111,8 +122,6 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"editor.row.moveDown.named \(name)"#: ValueTypes(["%@"], "EditorRowView's name is a String"),
                 #"settings.about.versionBuild \(settings.version) \(settings.build)"#:
                     ValueTypes(["%@", "%@"], "SettingsViewModel's version and build are Strings"),
-                #"settings.support.footer \(settings.supportAddress)"#: ValueTypes(
-                    ["%@"], "SettingsViewModel's supportAddress is a String"),
                 #"editor.level \(level) \(EditorChoices.skillLevels.count)"#: ValueTypes(
                     ["%lld", "%lld"], "a skill level and the number of levels are Ints"),
                 #"editor.chip.level \(level.value) \(level.scale)"#: ValueTypes(

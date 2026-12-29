@@ -28,6 +28,7 @@ import PrestoCVPresentation
 import PrestoCVTipsStoreKit
 import PrestoCVWorkflowPorts
 import Synchronization
+import TradeCVs
 import TradeCVsBundled
 import WebKit
 #if os(iOS)
@@ -126,6 +127,8 @@ public final class Composition {
         /// True when a share opens the stand-in of the system's share sheet: only a Debug build's launch argument sets it
         /// (`LaunchFixtures`), for the UI tests.
         let sharesWithStandIn: Bool
+        /// The market the coach's new sessions are kept under (#719)
+        let market: Market
         /// The store of the released app, whose CVs the launch moves into the new store before any screen reads it
         let legacyStore: any LegacyStore
         /// What removes the files of the released app that hold nothing the person wrote, once its import has gone through
@@ -253,10 +256,25 @@ public final class Composition {
             exportFiles: parts.exportFiles,
             exporter: parts.exporter, lookOptions: parts.lookOptions, languages: parts.languages,
             languageDetector: DetectedCVLanguage(DetectDocumentLanguage(reader: NaturalLanguageTextReader())),
+            coach: Self.coach(inputs, sessions: coachSessions, repository: repository),
             wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
             backgroundTime: inputs.backgroundTime, appLanguage: inputs.appLanguage, legacyImport: legacyImport,
             rating: rating, logger: trace.logger
         )
+    }
+
+    /// The coach's interview (#719), offered only where the diagnostics may record too: in a Debug build, and in a
+    /// verified TestFlight install (ADR 0032). An App Store install, and one whose store gives no answer, never shows it.
+    private static func coach(
+        _ inputs: Inputs, sessions: CoachSessionFiles, repository: any CVRepository
+    ) -> CoachInterview {
+        let gate = inputs.gate
+        return CoachInterview(
+            sessions: sessions, repository: repository, ids: inputs.ids, clock: inputs.clock, market: inputs.market
+        ) {
+            await gate.answered()
+            return gate.gate.isOpen
+        }
     }
 
     /// How long after a PDF is saved or sent a rating is asked for: the share sheet has closed by then.
@@ -535,6 +553,7 @@ public final class Composition {
         makeTips = { StoreKitTips(logger: $0) }
         mailAvailability = mail
         #endif
+        let appLanguage = ExportLanguage.preferred(Bundle.main.preferredLocalizations)
         let state = await make(Inputs(
             paths: paths,
             clock: SystemTimeSource(),
@@ -571,8 +590,9 @@ public final class Composition {
             backgroundTime: backgroundTime,
             mail: mailAvailability,
             scanning: camera,
-            appLanguage: .preferred(Bundle.main.preferredLocalizations),
+            appLanguage: appLanguage,
             sharesWithStandIn: sharesWithStandIn,
+            market: .closest(language: appLanguage.tag, region: Locale.current.region?.identifier),
             legacyStore: DirectoryLegacyStore(directory: legacy, clock: SystemTimeSource()),
             legacyLeftovers: { LegacyLeftoversAdapter(paths: leftovers, logger: $0) },
             makeTips: makeTips,

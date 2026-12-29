@@ -28,6 +28,7 @@ struct KeyboardDoneBar: View {
                     .frame(minHeight: TapTarget.minimumHeight)
                     .contentShape(Rectangle())
             }
+            .tint(.keyboardDone)
             .accessibilityIdentifier("keyboard.done")
         }
         .padding(.horizontal, Spacing.medium)

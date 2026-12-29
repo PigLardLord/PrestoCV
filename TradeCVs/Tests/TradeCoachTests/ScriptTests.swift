@@ -6,7 +6,9 @@ import TradeCoach
 @Suite("The coach's questions and their order")
 struct ScriptTests {
     /// The questions every script asks before the trade's own, for one job still held.
-    static let head: [QuestionID] = [.name, .roleForm, .years, .employer, .jobCity, .startYear, .stillThere]
+    static let head: [QuestionID] = [
+        .name, .roleForm, .years, .employer, .jobCity, .startYear, .stillThere, .jobTasks, .jobTools, .jobResult,
+    ]
     /// The questions every script asks after the trade's own, with no earlier job and one language.
     static let tail: [QuestionID] = [
         .earlierJobs, .degree, .school, .studyYear, .languages, .languageLevel(.code("it")), .qualities, .goals,
@@ -36,12 +38,12 @@ struct ScriptTests {
         #expect(asked == Self.head + trade + Self.tail)
     }
 
-    @Test("For one job still held, no earlier job and one language, maintenance asks 23 questions and the cook 22")
+    @Test("For one job still held, no earlier job and one language, maintenance asks 26 questions and the cook 25")
     func counts() throws {
         var maintenance = CoachSession(CoachFixtures.maintenance)
         var cook = CoachSession(CoachFixtures.cook)
-        #expect(try maintenance.walk(stillThere).count == 23)
-        #expect(try cook.walk(stillThere).count == 22)
+        #expect(try maintenance.walk(stillThere).count == 26)
+        #expect(try cook.walk(stillThere).count == 25)
     }
 
     @Test("With no trade (Il mio mestiere non c'è) the same questions come, without the trade's own")
@@ -178,12 +180,13 @@ struct ScriptTests {
         }
     }
 
-    @Test("The legal qualifications of the pilot trades are told from their practices by metadata in code")
+    @Test("A legal qualification is told from a practice by metadata in code")
     func flagKinds() {
         #expect(TokenKinds.standard.flags["driving-licence"] == .legalQualification)
         #expect(TokenKinds.standard.flags["haccp"] == .legalQualification)
         #expect(TokenKinds.standard.flags["plc"] == .practice)
-        #expect(TokenKinds.standard.flags["work-at-height"] == .practice)
+        #expect(TokenKinds.standard.flags["hybrid-electric"] == .practice)
+        #expect(TokenKinds.standard.flags["work-at-height"] == .legalQualification)
     }
 
     @Test("The generic slots are answered by the generic questions: the name and employer as text, the years as a number")
@@ -209,6 +212,9 @@ struct ScriptTests {
         #expect(seen[.stillThere]?.kind == .yesNo)
         #expect(seen[.endYear]?.kind == .year)
         #expect(seen[.endYear]?.askedWhen == .no(.stillThere))
+        for id in [QuestionID.jobTasks, .jobTools, .jobResult] {
+            #expect(seen[id]?.kind == .open && seen[id]?.askedWhen == .always, "\(id)")
+        }
         #expect(seen[.studyYear]?.kind == .year)
         #expect(seen[.earlierJobs]?.kind == .yesNo)
         #expect(seen[.goals]?.kind == .open)
@@ -240,13 +246,13 @@ struct ScriptTests {
 
     // MARK: Earlier jobs (2.2 #11)
 
-    @Test("A Yes to earlier jobs asks role, company, town, from and to, then whether there is another, as long as Yes")
+    @Test("A Yes to earlier jobs asks each field of a job, then whether there is another, as long as Yes")
     func earlierJobs() throws {
         var session = CoachSession(CoachFixtures.cook)
         let gates: Set<QuestionID> = [.earlierJobs, .anotherJob(1)]
         let asked = try session.walk { gates.contains($0.id) ? .yes : stillThere($0) }
         let start = try #require(asked.firstIndex(of: .earlierJobs))
-        let fields: [JobField] = [.role, .company, .city, .from, .to]
+        let fields: [JobField] = [.role, .company, .city, .from, .to, .tasks, .result]
         let expected: [QuestionID] = [.earlierJobs] + fields.map { .earlierJob(1, $0) } + [.anotherJob(1)]
             + fields.map { .earlierJob(2, $0) } + [.anotherJob(2), .degree]
         #expect(Array(asked[start..<(start + expected.count)]) == expected)
@@ -265,6 +271,19 @@ struct ScriptTests {
         #expect(conditions[.anotherJob(1)] == .yes(.earlierJobs))
         #expect(conditions[.earlierJob(2, .to)] == .yes(.anotherJob(1)))
         #expect(conditions[.earlierJob(1, .from)]?.isAlways == false)
+    }
+
+    @Test("What the person does in the latest job is asked with or without a trade, still there or not")
+    func workAlwaysAsked() throws {
+        for form in [CoachFixtures.cook, nil] {
+            for stillThere in [Answer.yes, .no] {
+                var session = CoachSession(form)
+                let asked = try session.walk { $0.id == .stillThere ? stillThere : plainReply($0) }
+                let index = try #require(asked.firstIndex(of: .jobTasks))
+                #expect(Array(asked[index...].prefix(3)) == [.jobTasks, .jobTools, .jobResult])
+                #expect(asked[index - 1] == (stillThere == .yes ? .stillThere : .endYear))
+            }
+        }
     }
 
     @Test("At most ten earlier jobs are asked: the tenth has no question about another")

@@ -67,6 +67,8 @@
   "CVBrowsing.startFromSample(_:)": "Builds the sample's starting point in memory.",
   "CVEditing.new()": "Makes an empty CV in memory; nothing is read or written.",
   "CVEditing.autosaveWriter(startingFrom:)": "Makes the writer object; the saving itself is async.",
+  "CoachInterviewing.applying(_:to:)": "Applies one answer to the session in memory, which holds at most a few dozen; keeping it is async.",
+  "CoachInterviewing.startAgain()": "Makes a new session in memory; nothing is read or written.",
   "LookOptionsProviding.options()": "Returns the catalog's look options held in memory.",
   "LookOptionsProviding.changes()": "Returns the stream at once; the options arrive through it.",
   "LookOptionsProviding.retry()": "Starts the check again in the background; nothing waits for it.",
@@ -1027,7 +1029,9 @@
     "PrestoCVWorkflowPorts",
     "PrestoCVApplication",
     "PrestoCVCoreTestSupport",
-    "PrestoCVDomain"
+    "PrestoCVDomain",
+    "TradeCVs",
+    "TradeCoach"
    ],
    "rules": [],
    "kind": "test"
@@ -1039,6 +1043,8 @@
     "PrestoCVWorkflowPorts",
     "PrestoCVApplication",
     "PrestoCVDomain",
+    "TradeCVs",
+    "TradeCoach",
     "Observation",
     "Foundation"
    ],
@@ -1271,6 +1277,7 @@
     "PrestoCVExportFiles",
     "PrestoCVLegacyLeftovers",
     "PrestoCVCoachFiles",
+    "TradeCVs",
     "TradeCVsBundled",
     "PrestoCVTipsStoreKit",
     "PrestoCVImportFiles",
@@ -1719,6 +1726,7 @@
    "kind": "test",
    "allowedImports": [
     "Testing",
+    "Foundation",
     "TradeCVs",
     "TradeCoach"
    ],

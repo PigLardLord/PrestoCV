@@ -7,7 +7,7 @@ import SwiftUI
 /// be left; this view binds to them. It shows the export of the open CV in a sheet while the shell holds one. It tells
 /// the shell when the scene stops being active, which stores the open CV at once on its way to the background. Over the
 /// list it shows what the import of the released app's CVs left out, while the report's model presents it. The gear in
-/// the sidebar's bar opens Settings in a sheet.
+/// the sidebar's bar opens Settings in a sheet. The coach's chat covers all of it while the shell holds one.
 struct ShellView: View {
     @Bindable var shell: ShellNavigationModel
     let list: CVListViewModel
@@ -26,6 +26,20 @@ struct ShellView: View {
             .task { await firstRun.load() }
             .task { await report.load() }
             .onChange(of: scenePhase) { _, phase in shell.sceneChanged(isActive: phase == .active) }
+            .fullScreenPresentation(item: coachChat) { chat in
+                CoachChatView(chat: chat, close: { shell.closeCoach() })
+                    .onChange(of: chat.status) { shell.coachStatusChanged() }
+            }
+    }
+
+    /// The coach's chat while the shell holds one, over the welcome or the list. Closing it loses no answer.
+    private var coachChat: Binding<CoachChatViewModel?> {
+        Binding(
+            get: { shell.coach },
+            set: { chat in
+                if chat == nil { shell.closeCoach() }
+            }
+        )
     }
 
     @ViewBuilder
