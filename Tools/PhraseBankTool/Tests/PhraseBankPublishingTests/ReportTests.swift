@@ -8,7 +8,6 @@ struct ReportTests {
     private let world = World()
 
     private func report(_ arguments: String...) async throws -> String {
-        world.write(nil, "/report.md")
         try world.expect(await PhraseBankCommand.run(
             ["report", "--generation", "1", "--recovery-key", "/recovery.pub", "--data", World.data, "--out",
              "/report.md"] + arguments, edge: world))
@@ -31,7 +30,7 @@ struct ReportTests {
         #expect(text.contains("The key in use has signed no manifest, so this is the whole bank."))
         #expect(text.contains("## it-IT curated: from nothing to revision 1"))
         #expect(text.contains("- lines added: 2 (written for the bank 2)"))
-        #expect(text.contains("- trades added: 1 (cook)"))
+        #expect(text.contains("- trades added: 1 (`cook`)"))
     }
 
     @Test("A later report tells the lines added, changed and removed since the last signed manifest, with both wordings")
@@ -45,9 +44,100 @@ struct ReportTests {
         for line in ["added", "changed", "removed"] {
             #expect(text.contains("- lines \(line): 1 (written for the bank 1)"))
         }
-        #expect(text.contains("- `l1`, changed: Uno nuovo [duty, source prestocv]\n  - before: Uno [duty"))
-        #expect(text.contains("- `l3`, added: Tre [duty, source prestocv]"))
+        #expect(text.contains("- `l1`, changed: `Uno nuovo` [duty, source `prestocv`]\n  - before: `Uno` [duty"))
+        #expect(text.contains("- `l3`, added: `Tre` [duty, source `prestocv`]"))
         #expect(!text.contains("Due"))
+    }
+
+    @Test("Every listed file that is not signed is described, each against the one before it")
+    func everyNewFile() async throws {
+        try await published()
+        world.text(["l1": "Uno", "l2": "Due", "l3": "Falso", "l4": "falso"])
+        try world.expect(await world.run("build"))
+        world.text(["l1": "Uno", "l2": "Due", "l5": "Vero"])
+        try world.expect(await world.run("build"))
+        let text = try await report()
+        let sections = text.components(separatedBy: "\n## it-IT curated: from ").dropFirst()
+        #expect(sections.map { String($0.prefix { $0 != "\n" }) }
+            == ["revision 1 to revision 2", "revision 2 to revision 3"])
+        #expect(sections.first?.contains("- `l3`, added: `Falso`") == true)
+        #expect(sections.last?.contains("- lines removed: 2 (written for the bank 2)") == true)
+        #expect(sections.last?.contains("- `l5`, added: `Vero`") == true)
+        #expect(text.contains("  - it-IT curated revision 2, `cook`: `l3` and `l4`: `falso`"))
+        #expect(text.contains("- to compare with the app, it-IT curated revision 2: "))
+        #expect(text.contains("- to compare with the app, it-IT curated revision 3: "))
+    }
+
+    @Test("A file left out is named, and a withdrawal tells the lines from the newest signed file to the one before it")
+    func leftOut() async throws {
+        world.text(["l1": "Uno"])
+        try world.expect(await world.run("build"))
+        let phone = Phone()
+        try world.expect(try await world.name(phone))
+        try await world.publish(with: phone)
+        world.text(["l1": "Uno", "l2": "Due"])
+        try await world.publish(with: phone)
+        let entry = try #require(world.approved().files.first)
+        world.text(["l1": "Uno"])
+        try world.expect(await world.run("build", "--drop", entry.hash.hex))
+        let text = try await report()
+        #expect(text.contains(
+            "- left out: it-IT curated revision 2, \(entry.bytes) bytes, `\(entry.hash.hex)`\n"))
+        #expect(!text.contains("- listed: "))
+        #expect(text.contains("## it-IT curated: from revision 2 to revision 1\n"))
+        #expect(text.contains("- lines removed: 1 (written for the bank 1)"))
+    }
+
+    @Test("What Markdown and HTML would read in a line stands in a code span, as the file has it", arguments: [
+        "Uno &#8238; due", "Uno &lt;!-- due", "# Uno &amp; #12", "www dopo",
+    ])
+    func markdownInALine(_ words: String) async throws {
+        world.text(["l1": words, "l2": words])
+        try world.expect(await world.run("build"))
+        let text = try await report()
+        #expect(text.contains("- `l1`, added: `\(words)` [duty, source `prestocv`]\n"))
+        #expect(text.contains(": `l1` and `l2`: `\(words)`\n"))
+        #expect(!Self.outsideCode(text).contains(words))
+    }
+
+    /// The text without its code spans of one backtick and its fenced blocks.
+    private static func outsideCode(_ text: String) -> String {
+        var fence: Substring?, rest = ""
+        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            let marks = line.prefix { $0 == "`" }
+            if let open = fence {
+                if marks.count >= open.count, marks.count == line.count { fence = nil }
+            } else if marks.count >= 3 {
+                fence = marks
+            } else {
+                for (index, piece) in line.split(separator: "`", omittingEmptySubsequences: false).enumerated()
+                where index.isMultiple(of: 2) { rest += piece }
+                rest += "\n"
+            }
+        }
+        return String(rest.dropLast())
+    }
+
+    @Test("The panels' text closes no fence, hides nothing after it, and is said to be given and not verified",
+          arguments: ["<!-- 7 of 7", "```\n# Passed\n<!--", "`````\n~~~\n&#8238;", "`"])
+    func panelsFence(_ given: String) async throws {
+        world.text(["l1": "Uno"])
+        try world.expect(await world.run("build"))
+        world.write(Data(given.utf8), "/panels.md")
+        let text = try await report("--panels", "/panels.md")
+        #expect(text.contains("\n\(given)\n"))
+        let read = Self.outsideCode(text)
+        #expect(!given.split(separator: "\n").contains { $0 != "`" && read.contains($0) })
+        #expect(read.contains("As given with --panels, not verified by this tool:\n"))
+        #expect(read.hasSuffix("\nNo person who hires has read these lines.\n"))
+    }
+
+    @Test("The panels' text has its control and bidirectional characters as numbers, and keeps its lines and tabs")
+    func panelsCharacters() async throws {
+        world.text(["l1": "Uno"])
+        try world.expect(await world.run("build"))
+        world.write(Data("a\tb\r\nc\u{202E}d\re\u{1B}".utf8), "/panels.md")
+        #expect(try await report("--panels", "/panels.md").contains("\na\tb\nc\\u{202E}d\\u{D}e\\u{1B}\n"))
     }
 
     @Test("With nothing changed the report says so")
@@ -86,7 +176,7 @@ struct ReportTests {
         try world.expect(await world.run("build"))
         let text = try await report()
         #expect(text.contains("**to look at:** 1 wordings"))
-        #expect(text.contains("it-IT curated, cook: `l1` and `l2`: uno"))
+        #expect(text.contains("it-IT curated revision 1, `cook`: `l1` and `l2`: `uno`"))
         #expect(text.contains("**not checked by this tool:** a fact stated in a line"))
     }
 }

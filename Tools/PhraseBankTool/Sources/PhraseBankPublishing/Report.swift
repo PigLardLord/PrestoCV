@@ -15,7 +15,8 @@ struct PublicationReport {
     let sections: [Section]
     private let entries: (added: [BankEntry], left: [BankEntry])
 
-    /// One market and part whose newest file changed.
+    /// A listed file that the last signed manifest has not, against the one before it in its market and part; or a
+    /// market and part whose newest file was left out, with no new one.
     struct Section {
         let place: String
         let old: BankEntry?
@@ -39,15 +40,27 @@ struct PublicationReport {
         let listed = files.map(\.entry), signed = last?.files ?? []
         entries = (listed.filter { !signed.contains($0) }, signed.filter { !listed.contains($0) })
         let places = Set((listed + signed).map { Place(market: $0.market, part: $0.part) }).sorted()
-        sections = try places.compactMap { place in
-            let old = signed.first(where: place.holds), new = files.first { place.holds($0.entry) }
-            guard old != new?.entry else { return nil }
-            let changes = PhraseBankChanges(from: try old.map { try repository.built($0).file }, to: new?.file)
-            return Section(
-                place: "\(place.market) \(place.part)", old: old, new: new?.entry, file: new?.file, changes: changes,
-                sample: Self.sample(sample, of: changes, seed: new?.entry.hash.hex ?? "", repository.cryptography))
+        sections = try places.flatMap { place in
+            func section(from old: Listed?, to new: Listed?) -> Section {
+                let changes = PhraseBankChanges(from: old?.file, to: new?.file)
+                return Section(
+                    place: "\(place.market) \(place.part)", old: old?.entry, new: new?.entry, file: new?.file,
+                    changes: changes,
+                    sample: Self.sample(sample, of: changes, seed: new?.entry.hash.hex ?? "", repository.cryptography))
+            }
+            var before: Listed? = try signed.first(where: place.holds).map { ($0, try repository.built($0).file) }
+            let here: [Listed] = files.filter { place.holds($0.entry) }.map { ($0.entry, $0.file) }
+            // The oldest first: a device may use any of them, so each is told, not the newest alone.
+            let new = here.filter { !signed.contains($0.entry) }.reversed()
+            if new.isEmpty, before?.entry != here.first?.entry { return [section(from: before, to: here.first)] }
+            return new.map { file in
+                defer { before = file }
+                return section(from: before, to: file)
+            }
         }
     }
+
+    private typealias Listed = (entry: BankEntry, file: PhraseBankFile)
 
     private struct Place: Hashable, Comparable {
         let market: String
@@ -69,7 +82,8 @@ struct PublicationReport {
 
     // MARK: The text
 
-    /// The report in Markdown. A text of the bank holds none of the signs that Markdown or HTML would read in it.
+    /// The report in Markdown. A text of the bank stands in a code span and the panels' in a fence, since the text rule
+    /// lets through signs that Markdown reads, such as `&lt;`.
     var text: String {
         var lines = ["# Publication of the phrase bank", ""]
         if let last {
@@ -84,7 +98,9 @@ struct PublicationReport {
         if entries.added.isEmpty, entries.left.isEmpty { lines.append("The list is the signed one.") }
         for section in sections { lines += [""] + text(of: section) }
         lines += ["", "## Checks", ""] + checks
-        lines += ["", "## Panels", "", panels ?? "**No panel's result was given for this report.**"]
+        lines += ["", "## Panels", ""]
+        lines += panels.map { ["As given with --panels, not verified by this tool:", "", PrintedText.block($0)] }
+            ?? ["**No panel's result was given for this report.**"]
         lines += ["", "No person who hires has read these lines."]
         return lines.joined(separator: "\n") + "\n"
     }
@@ -115,10 +131,10 @@ struct PublicationReport {
         lines += ["", "A sample, \(section.sample.count) of the \(total) lines added or changed:", ""]
         lines += section.sample.flatMap { sampled in
             switch sampled {
-            case .added(let line): ["- `\(line.id)`, added: \(Self.wordings(line))"]
+            case .added(let line): ["- \(PrintedText.code(line.id)), added: \(Self.wordings(line))"]
             case .changed(let line):
                 [
-                    "- `\(line.new.id)`, changed: \(Self.wordings(line.new))",
+                    "- \(PrintedText.code(line.new.id)), changed: \(Self.wordings(line.new))",
                     "  - before: \(Self.wordings(line.old))",
                 ]
             }
@@ -127,15 +143,18 @@ struct PublicationReport {
     }
 
     private static func list(_ ids: [String]) -> String {
-        ids.isEmpty ? "0" : "\(ids.count) (\(ids.joined(separator: ", ")))"
+        ids.isEmpty ? "0" : "\(ids.count) (\(ids.map(PrintedText.code).joined(separator: ", ")))"
     }
 
     /// Everything a person would read of a line, and what it asks for.
     private static func wordings(_ line: BankLine) -> String {
-        let gendered = line.gendered.map { "m \($0.masculine) / f \($0.feminine)" }
-        let notes = ([line.section.rawValue] + (line.needs.map { ["needs \($0)"] } ?? [])
-            + (line.machine ? ["machine translation"] : []) + ["source \(line.source)"]).joined(separator: ", ")
-        return (line.texts + gendered).joined(separator: " · ") + " [\(notes)]"
+        let gendered = line.gendered.map {
+            "m \(PrintedText.code($0.masculine)) / f \(PrintedText.code($0.feminine))"
+        }
+        let notes = [line.section.rawValue] + (line.needs.map { ["needs \(PrintedText.code($0))"] } ?? [])
+            + (line.machine ? ["machine translation"] : []) + ["source \(PrintedText.code(line.source))"]
+        let texts = line.texts.map(PrintedText.code) + gendered
+        return texts.joined(separator: " · ") + " [\(notes.joined(separator: ", "))]"
     }
 
     private static let origins: [(origin: BankOrigin, name: String)] = [
@@ -156,7 +175,9 @@ struct PublicationReport {
     /// The checks this tool runs; a file that fails one of the first four stops the report. What it does not check is
     /// said too, so that nobody reads its silence as a pass.
     private var checks: [String] {
-        let files = sections.compactMap { section in section.file.map { (section.place, $0) } }
+        let files = sections.compactMap { section in
+            section.new.flatMap { new in section.file.map { ("\(section.place) revision \(new.revision)", $0) } }
+        }
         var lines = [
             "- passed: the strict reading of every listed file, by the app's own reader",
             "- passed: the text rule on every line and name (characters, length, no address)",
@@ -185,7 +206,8 @@ struct PublicationReport {
             return trade.lines(holding: Set(trade.qualifications), knowing: trade.gaps).flatMap { line in
                 line.texts.compactMap { text in
                     lines.updateValue(line.id, forKey: text.lowercased()).map {
-                        "\(trade.id): `\($0)` and `\(line.id)`: \(text)"
+                        "\(PrintedText.code(trade.id)): \(PrintedText.code($0)) and \(PrintedText.code(line.id)): "
+                            + PrintedText.code(text)
                     }
                 }
             }
