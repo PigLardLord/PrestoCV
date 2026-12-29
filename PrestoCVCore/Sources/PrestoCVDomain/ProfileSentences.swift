@@ -1,0 +1,108 @@
+/// How the sentences of a profile are read and joined (#993): what ends one, and where a text has one.
+extension TextLines {
+    private static let stops: Set<Character> = [".", "!", "?", "…"]
+    /// Marks after which a full stop would be a second one.
+    private static let pauses: Set<Character> = [",", ";", ":", "-", "–", "—"]
+    private static let closings: Set<Character> = [")", "]", "\"", "”", "»", "’", "'"]
+
+    // MARK: Ends
+
+    /// `text` with a full stop, unless it ends with a mark of its own.
+    static func ended(_ text: String) -> String {
+        guard let last = text.last, !pauses.contains(last), !endsASentence(text[...]) else { return text }
+        return text + "."
+    }
+
+    /// Whether `text` ends with a stop, also one inside its last brackets or quotes.
+    private static func endsASentence(_ text: Substring) -> Bool {
+        text.last { !closings.contains($0) && !$0.isWhitespace }.map(stops.contains) ?? false
+    }
+
+    /// `text` without the stops and pauses at its end.
+    static func withoutStop(_ text: String) -> String {
+        String(text.reversed().drop { stops.contains($0) || pauses.contains($0) || $0.isWhitespace }.reversed())
+    }
+
+    // MARK: Reading the person's own sentences
+
+    /// The sentences of `lines`, the person's own text. A line break ends one only where the text does: a line that
+    /// goes on in lower case, or after a comma or a line that seems cut off, is joined to the one before. A blank line
+    /// always ends one. The marks of a list are left out; its items in lower case are joined as one list, with commas.
+    static func sentences(in lines: [String], isCutOff: (String) -> Bool) -> [String] {
+        var sentences: [String] = []
+        var goesOn = false
+        for line in lines {
+            let text = LineID.trimmedLine(line), words = withoutListMark(text)
+            guard let first = words.first else {
+                goesOn = false
+                continue
+            }
+            if goesOn, let before = sentences.last, !endsASentence(before[...]) {
+                let isPaused = before.last.map(pauses.contains) ?? false
+                let isItem = words != text
+                if first.isLowercase || !isItem && (first == "(" || before.last == "," || isCutOff(before)) {
+                    sentences[sentences.count - 1] = before + (isItem && !isPaused ? ", " : " ") + words
+                    continue
+                }
+            }
+            sentences.append(words)
+            goesOn = true
+        }
+        return sentences
+    }
+
+    /// `text` without the mark of a list at its start: a bullet, or a dash, a star or a short number before a space.
+    static func withoutListMark(_ text: String) -> String {
+        let digits = text.prefix { "0123456789".contains($0) }
+        let mark: Substring
+        if let first = text.first, "•◦▪‣●○■·".contains(first) {
+            return LineID.trimmedLine(String(text.dropFirst()))
+        } else if (1...2).contains(digits.count) {
+            mark = text.prefix(digits.count + 1)
+            guard mark.hasSuffix(".") || mark.hasSuffix(")") else { return text }
+        } else {
+            mark = text.prefix(1)
+            guard ["-", "–", "—", "*", "+"].contains(mark) else { return text }
+        }
+        let words = text[mark.endIndex...]
+        guard words.first?.isWhitespace ?? true else { return text }
+        return LineID.trimmedLine(String(words))
+    }
+
+    // MARK: Finding one
+
+    /// Where `text` has `line` as a whole sentence, with the full stop it gets there: after the end of another or at
+    /// the start of a line, and before white space or the end.
+    static func sentence(_ line: String, in text: String) -> Range<String.Index>? {
+        text.ranges(of: ended(line)).first { range in
+            guard range.upperBound == text.endIndex || text[range.upperBound].isWhitespace else { return false }
+            let before = text[..<range.lowerBound]
+            guard let last = before.last else { return true }
+            let gap = before.reversed().prefix(while: \.isWhitespace)
+            return last.isWhitespace && (gap.contains("\n") || gap.count == before.count || endsASentence(before))
+        }
+    }
+
+    /// `text` without the sentence at `range`, the space that parted it from the next one, and its line when nothing
+    /// else is on it.
+    static func removing(_ range: Range<String.Index>, from text: String) -> String {
+        func isSpace(_ character: Character) -> Bool { character.isWhitespace && character != "\n" }
+        var before = text[..<range.lowerBound], after = text[range.upperBound...].drop(while: isSpace)
+        guard after.first ?? "\n" == "\n" else { return String(before + after) }
+        while let last = before.last, isSpace(last) { before.removeLast() }
+        if before.last ?? "\n" == "\n" {
+            if after.isEmpty { before = before.dropLast() } else { after = after.dropFirst() }
+        }
+        return String(before + after)
+    }
+
+    /// Whether `text` has `words` as whole words, in any case.
+    static func says(_ words: String, in text: String) -> Bool {
+        func isInAWord(_ character: Character) -> Bool { character.isLetter || character.isNumber }
+        let text = text.lowercased()
+        return text.ranges(of: words.lowercased()).contains { range in
+            !(text[..<range.lowerBound].last.map(isInAWord) ?? false)
+                && !(text[range.upperBound...].first.map(isInAWord) ?? false)
+        }
+    }
+}

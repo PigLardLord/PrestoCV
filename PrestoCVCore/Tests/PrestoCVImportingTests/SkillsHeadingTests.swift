@@ -261,7 +261,7 @@ struct SkillsHeadingTests {
         - Docker
         """)
         #expect(pasted.cv.skills.isEmpty)
-        #expect(pasted.unplaced.map(\.text) == ["Swift", "Docker"])
+        #expect(pasted.unplaced.map(\.text) == ["My toolbox", "Swift", "Docker"])
         #expect(pasted.unplaced.first?.heading == "My toolbox")
 
         var sketch = PageSketch()
@@ -273,7 +273,7 @@ struct SkillsHeadingTests {
         sketch.put("Swift, Docker", x: 50, y: 220)
         let drawn = try await importLayout(sketch.page)
         #expect(drawn.cv.skills.isEmpty)
-        #expect(drawn.unplaced.map(\.text) == ["Swift, Docker"])
+        #expect(drawn.unplaced.map(\.text) == ["MY TOOLBOX", "Swift, Docker"])
         #expect(drawn.unplaced.first?.heading == "MY TOOLBOX")
     }
 }

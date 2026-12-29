@@ -1,0 +1,95 @@
+{
+ "id": "own-pdfs/de",
+ "language": "de",
+ "form": "ownpdf",
+ "person": {
+  "name": "Jonas Krämer",
+  "title": "Elektroniker für Gebäudetechnik",
+  "email": "jonas@example.org",
+  "phone": "+49 170 0000101",
+  "location": "Lindenweg 12, Leipzig",
+  "links": [
+   "https://jonas.example.org"
+  ],
+  "summary": "Elf Jahre Installationen in Häusern und Läden, vom Plan bis zur Abnahme."
+ },
+ "experience": [
+  {
+   "role": "Elektroniker für Gebäudetechnik",
+   "employer": "Beispiel Elektro GmbH",
+   "location": "Leipzig",
+   "details": 2,
+   "start": [
+    2019,
+    3
+   ],
+   "end": "current"
+  },
+  {
+   "role": "Betriebselektriker",
+   "employer": "Klinik Beispiel",
+   "location": "Dresden",
+   "details": 1,
+   "start": [
+    2015,
+    9
+   ],
+   "end": [
+    2019,
+    2
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Ausbildung zum Elektroniker",
+   "school": "Berufsschule Beispiel",
+   "start": [
+    2009,
+    null
+   ],
+   "end": [
+    2012,
+    null
+   ]
+  },
+  {
+   "degree": "Realschulabschluss",
+   "school": "Realschule Beispiel",
+   "start": [
+    2004,
+    null
+   ],
+   "end": [
+    2009,
+    null
+   ]
+  }
+ ],
+ "skills": [
+  "Verkabelung",
+  "Fehlersuche",
+  "Sicherheitsprüfung",
+  "Schaltpläne lesen",
+  "Kundenbetreuung",
+  "Solaranlagen",
+  "Lagerverwaltung",
+  "Erste Hilfe"
+ ],
+ "languages": [
+  {
+   "name": "Deutsch",
+   "level": "native"
+  },
+  {
+   "name": "Englisch",
+   "level": "b1"
+  }
+ ],
+ "certifications": [],
+ "interests": [
+  "Radfahren",
+  "Holzarbeiten",
+  "Singen im Chor"
+ ]
+}

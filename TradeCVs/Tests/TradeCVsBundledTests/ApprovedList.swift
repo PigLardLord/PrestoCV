@@ -4,7 +4,7 @@ import TradeCVsBundled
 /// The forms the owner has read and approved, as `Forms/approved.json` lists them: for each, its market, its trade, the
 /// SHA-256 of the file, the day of the owner's yes and where it was given.
 struct ApprovedList: Decodable, Equatable {
-    struct Entry: Decodable, Equatable {
+    struct Entry: ApprovedEntry, Decodable, Equatable {
         let market: String
         let trade: String
         let sha256: String
@@ -23,14 +23,37 @@ struct ApprovedList: Decodable, Equatable {
     }
 }
 
-/// What is wrong between the bundled forms and the approved list.
+/// The files of the phrase bank the owner has approved, as `Bank/approved.json` lists them.
+struct ApprovedBankList: Decodable, Equatable {
+    struct Entry: ApprovedEntry, Decodable, Equatable {
+        let market: String
+        let part: String
+        let sha256: String
+        let date: String
+        let givenAt: String
+
+        var file: String { market + "." + part + ".json" }
+    }
+
+    let approved: [Entry]
+}
+
+/// The owner's yes on one bundled file: its name, its SHA-256, the day and where it was given.
+protocol ApprovedEntry {
+    var file: String { get }
+    var sha256: String { get }
+    var date: String { get }
+    var givenAt: String { get }
+}
+
+/// What is wrong between the bundled files and their approved list.
 enum ApprovalProblem: Equatable, CustomStringConvertible {
-    /// A form no entry approves.
+    /// A file no entry approves.
     case notApproved(file: String)
-    /// A form whose bytes are not the ones approved.
+    /// A file whose bytes are not the ones approved.
     case changedSinceApproval(file: String, approved: String, found: String)
-    /// An entry with no form.
-    case noForm(file: String)
+    /// An entry with no file.
+    case noFile(file: String)
     /// A file approved twice.
     case twice(file: String)
     /// An entry with a field that is blank or not of its shape.
@@ -39,8 +62,9 @@ enum ApprovalProblem: Equatable, CustomStringConvertible {
     var description: String {
         switch self {
         case .notApproved(let file): "\(file) is not on the approved list"
-        case .changedSinceApproval(let file, let approved, let found): "\(file) is not the form approved (\(approved)): its SHA-256 is \(found)"
-        case .noForm(let file): "the approved list has an entry for \(file), which is not bundled"
+        case .changedSinceApproval(let file, let approved, let found): 
+            "\(file) is not the file approved (\(approved)): its SHA-256 is \(found)"
+        case .noFile(let file): "the approved list has an entry for \(file), which is not bundled"
         case .twice(let file): "\(file) is on the approved list twice"
         case .incomplete(let file, let field): "the entry of \(file) has no usable \(field)"
         }
@@ -50,32 +74,37 @@ enum ApprovalProblem: Equatable, CustomStringConvertible {
 enum ApprovedCheck {
     /// The problems of `forms` against `list`: a form with no entry or another hash, and an entry with no form.
     static func problems(forms: [RawForm], list: ApprovedList) -> [ApprovalProblem] {
+        problems(files: forms.map { (name: $0.file, data: $0.data) }, entries: list.approved)
+    }
+
+    /// The problems of `files` against `entries`: a file with no entry or another hash, and an entry with no file.
+    static func problems(files: [(name: String, data: Data)], entries list: [some ApprovedEntry]) -> [ApprovalProblem] {
         var problems: [ApprovalProblem] = []
-        let entries = Dictionary(grouping: list.approved, by: \.file)
+        let entries = Dictionary(grouping: list, by: \.file)
         for (file, same) in entries.sorted(by: { $0.key < $1.key }) where same.count > 1 {
             problems.append(.twice(file: file))
         }
-        for entry in list.approved {
+        for entry in list {
             problems += incomplete(entry)
         }
-        for form in forms.sorted(by: { $0.file < $1.file }) {
-            guard let entry = entries[form.file]?.first else {
-                problems.append(.notApproved(file: form.file))
+        for file in files.sorted(by: { $0.name < $1.name }) {
+            guard let entry = entries[file.name]?.first else {
+                problems.append(.notApproved(file: file.name))
                 continue
             }
-            let found = SHA256.hex(form.data)
+            let found = SHA256.hex(file.data)
             if found != entry.sha256 {
-                problems.append(.changedSinceApproval(file: form.file, approved: entry.sha256, found: found))
+                problems.append(.changedSinceApproval(file: file.name, approved: entry.sha256, found: found))
             }
         }
-        let files = Set(forms.map(\.file))
-        for file in entries.keys.sorted() where !files.contains(file) {
-            problems.append(.noForm(file: file))
+        let names = Set(files.map(\.name))
+        for file in entries.keys.sorted() where !names.contains(file) {
+            problems.append(.noFile(file: file))
         }
         return problems
     }
 
-    private static func incomplete(_ entry: ApprovedList.Entry) -> [ApprovalProblem] {
+    private static func incomplete(_ entry: some ApprovedEntry) -> [ApprovalProblem] {
         var fields: [String] = []
         if entry.sha256.count != 64 || !entry.sha256.allSatisfy({ "0123456789abcdef".contains($0) }) { fields.append("sha256") }
         if !isDay(entry.date) { fields.append("date") }
