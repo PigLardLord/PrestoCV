@@ -19,6 +19,10 @@ public struct OwnTextCorrectionWorkflow: OwnTextCorrecting {
         CorrectionLanguage(of: language, in: market).map { CutOffText.isCutOff(text, in: $0) } ?? false
     }
 
+    public func correctionLanguage(for language: DocumentLanguage?) -> DocumentLanguage? {
+        CorrectionLanguage(of: language, in: market).flatMap { DocumentLanguage($0.rawValue) }
+    }
+
     @concurrent public func correction(
         of text: String, in language: DocumentLanguage?, isEndMeant: Bool
     ) async throws(CancellationError) -> CorrectionAnswer {

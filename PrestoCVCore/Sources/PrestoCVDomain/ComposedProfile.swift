@@ -215,7 +215,6 @@ extension CV {
                                    decisions: (draft?.decisions ?? []).enumerated()
                                        .filter { $0.element.place == .personal(.summary) }
                                        .map { .init(index: $0.offset, decision: $0.element) })
-        decideNothingOnTheProfile()
         writeProfile(profile.text, origin: .composed)
         // A line of its own that was not taken as the line's sentence is the person's: they wrote the same words
         keepTicked(ticked.filter { record in
@@ -228,7 +227,6 @@ extension CV {
     /// - Returns: Whether it did; not when the profile changed since, and then the CV is left as it is.
     public mutating func undo(_ change: ProfileChange) -> Bool {
         guard change.isHeld(by: self) else { return false }
-        decideNothingOnTheProfile()
         writeProfile(change.before, origin: change.origin)
         for kept in change.records { settle(kept.record.line.id, handled: false) }
         guard !change.records.isEmpty || !change.decisions.isEmpty else { return true }
@@ -240,13 +238,8 @@ extension CV {
         return true
     }
 
-    /// A composed profile is another text: what the person decided on the lines it takes the place of goes with them.
-    private mutating func decideNothingOnTheProfile() {
-        guard let block = draft else { return }
-        let others = block.changing(decisions: block.decisions.filter { $0.place != .personal(.summary) })
-        draft = others.isEmpty ? nil : others
-    }
-
+    /// Writes the profile. A composed one is another text than each it joins, so what the person decided on those goes
+    /// (`DraftBlock.heldDecisions`).
     private mutating func writeProfile(_ text: String, origin: ValueOrigin?) {
         var details = personal
         details.summary = text

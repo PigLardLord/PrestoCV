@@ -69,6 +69,7 @@
   "CVEditing.autosaveWriter(startingFrom:)": "Makes the writer object; the saving itself is async.",
   "CoachInterviewing.applying(_:to:)": "Applies one answer to the session in memory, which holds at most a few dozen; keeping it is async.",
   "CoachInterviewing.startAgain()": "Makes a new session in memory; nothing is read or written.",
+  "OwnTextCorrecting.correctionLanguage(for:)": "Matches one language tag against six.",
   "OwnTextCorrecting.isCutOff(_:in:)": "Reads the last words of one text held in memory.",
   "LookOptionsProviding.options()": "Returns the catalog's look options held in memory.",
   "LookOptionsProviding.changes()": "Returns the stream at once; the options arrive through it.",

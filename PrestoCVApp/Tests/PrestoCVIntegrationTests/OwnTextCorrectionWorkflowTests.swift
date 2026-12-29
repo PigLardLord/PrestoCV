@@ -109,6 +109,14 @@ struct OwnTextCorrectionWorkflowTests {
         #expect(answer == expected)
     }
 
+    @Test("a correction that breaks the line where a sentence ends proposes nothing: it would be two texts")
+    func brokenLine() async throws {
+        let model = ModelStub(.text("Preparo gli ordini.\nScarico i camion."))
+        let answer = try await workflow(model).correction(of: "Preparo gli ordini. scarico i camion.", in: nil,
+                                                          isEndMeant: false)
+        #expect(answer == .failed)
+    }
+
     @Test("a model slower than the limit given from outside proposes nothing")
     func timeLimit() async throws {
         let answer = try await workflow(ModelStub(.never), limit: .milliseconds(5))
@@ -146,5 +154,7 @@ struct OwnTextCorrectionWorkflowTests {
         let model = ModelStub(.text("ok")), workflow = workflow(model)
         _ = try await workflow.correction(of: "ok", in: tag.flatMap { DocumentLanguage($0) }, isEndMeant: true)
         #expect(model.requests.map(\.language) == [expected])
+        #expect(workflow.correctionLanguage(for: tag.flatMap { DocumentLanguage($0) })?.tag == expected.rawValue)
+        #expect(workflow.correctionLanguage(for: DocumentLanguage("pl")) == nil)
     }
 }

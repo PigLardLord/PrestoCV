@@ -7,6 +7,10 @@ public protocol OwnTextCorrecting: Sendable {
     /// know. `language` is the CV's; nil when it says none.
     func isCutOff(_ text: String, in language: DocumentLanguage?) -> Bool
 
+    /// The language the texts of a CV in `language` are corrected in, the same one for a CV that says none and for the
+    /// same CV once it says it; nil when there are no corrections in it.
+    func correctionLanguage(for language: DocumentLanguage?) -> DocumentLanguage?
+
     /// The correction of `text`, one line of the person's. Only the text and its language are given to the model.
     /// - Parameter isEndMeant: The person was told that the text seems cut off, and left it as it is.
     func correction(

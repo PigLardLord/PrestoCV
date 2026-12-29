@@ -304,6 +304,10 @@ struct ProposalStoreTests {
         #expect(file.contains(#""origins":[{"field":"personal.summary","origin":{"kind":"corrected"}}]"#))
         #expect(file.contains(#""version":4}"#))
         #expect(try decodeV2(file).draft == draft)
+        // The mark alone needs the version too: version 3 has no such mark
+        let marked = try written(decodeV2(coachFile(draft: lines(origins: [correctedMark], decisions: [], version: 4))))
+        #expect(marked.contains(#""version":4}"#) && marked.contains(#""decisions":[]"#))
+        #expect(try decodeV2(marked).draft?.origins == [.personal(.summary): .corrected])
     }
 
     @Test("with no decision left the draft goes back to the version it needs, and an empty version 4 list opens")
