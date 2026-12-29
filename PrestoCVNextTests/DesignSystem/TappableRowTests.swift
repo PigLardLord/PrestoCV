@@ -45,6 +45,7 @@ struct TappableRowTests {
              view: AnyView(ChoiceRow("start.coach", detail: "start.coach.detail", symbol: .coach,
                                      colour: TileColour.accent, size: TileSize.prominent) {})),
             (name: "QuickPick", view: AnyView(QuickPick(verbatim: "a") {})),
+            (name: "QuickPick with a flag", view: AnyView(QuickPick(verbatim: "a", flag: "🇮🇹") {})),
             (name: "QuickPick chosen", view: AnyView(QuickPick(verbatim: "a", isChosen: true) {})),
             (name: "ChatBubble with an answer",
              view: AnyView(ChatBubble(answer: "a", hint: "coach.change.hint") {})),

@@ -56,6 +56,14 @@ struct FindTradeTests {
         #expect(await finder.find("xyz") == .matches([]))
     }
 
+    @Test("it gives the trade of an id, from either file")
+    func byID() async {
+        let finder = FindTrade(banks: banks, market: .italy)
+        #expect(await finder.trade("stoker")?.names.shown == "Fuochista")
+        #expect(await finder.trade("cook")?.isCurated == true)
+        #expect(await finder.trade("cuoco") == nil)
+    }
+
     @Test("it reads its market's files once, however many searches come together")
     func readsOnce() async {
         let finder = FindTrade(banks: banks, market: .germany)

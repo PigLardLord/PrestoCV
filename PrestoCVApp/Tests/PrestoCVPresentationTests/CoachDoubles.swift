@@ -130,12 +130,13 @@ final class CoachFake: CoachInterviewing {
             started: start, changed: start)
     }
 
-    /// A chat whose option words are the key in angle brackets.
+    /// A chat whose option words are the key in angle brackets. It does not ask for the language of the CV: the tests
+    /// of that question make their own.
     @MainActor
     func chat(ready: @escaping @MainActor () async -> Void = {}) -> CoachChatViewModel {
         CoachChatViewModel(
-            coach: self, language: .preferred(["en"]), makeTrades: { _ in self.trades }, words: { "<\($0)>" },
-            cvWords: { "\($1.tag)<\($0)>" }, ready: ready)
+            coach: self, language: .preferred(["en"]), languages: [],
+            makeTrades: { _ in self.trades }, words: { "<\($0)>" }, cvWords: { "\($1.tag)<\($0)>" }, ready: ready)
     }
 
     @MainActor
@@ -156,6 +157,11 @@ final class TradesFake: TradeFinding {
         await gate.pass()
         if index.count == 0 { return .nothingToSearch }
         return words.map { .matches(index.results(for: $0)) } ?? .common(index.common)
+    }
+
+    func trade(_ id: String) async -> TradeEntry? {
+        await gate.pass()
+        return index.trade(id)
     }
 }
 
