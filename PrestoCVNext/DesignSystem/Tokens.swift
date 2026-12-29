@@ -112,6 +112,21 @@ enum PriceCapsuleSize {
     static let minimumHeight: CGFloat = 34
 }
 
+/// The capsule of a small button inside a row or a card; its tap target stays `TapTarget.minimumHeight` tall
+enum MiniButtonSize {
+    static let height: CGFloat = 34
+}
+
+/// The column of the mark in front of something the person can take, at the default text size. It grows with the text.
+enum StateMarkSize {
+    static let width: CGFloat = 24
+}
+
+/// The room inside the box of a field, at each side of its text
+enum FieldBox {
+    static let inset: CGFloat = 12
+}
+
 /// The round backing of a symbol button laid over content, such as the corner button over the PDF's pages; its tap
 /// target stays `TapTarget.minimumHeight` on each side
 enum OverlayButton {

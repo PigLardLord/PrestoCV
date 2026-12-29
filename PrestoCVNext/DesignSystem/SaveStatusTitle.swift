@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The title of the bar over a page whose work is stored as the person types, such as the open CV (#696): the page's
 /// name, small and semibold on one line, cut with "…" when it is longer, and under it where the work stands, in small
-/// secondary words after a mark. `saveStatusTitle(_:status:isBrief:mark:statusIdentifier:)` puts it in the bar's
-/// principal place.
+/// secondary words after a mark. `saveStatusTitle(_:status:isBrief:mark:statusIdentifier:voiceOver:)` puts it in the
+/// bar's principal place.
 ///
 /// The bar's height does not grow with the text, so the piece follows the text size only up to the size of the system's
 /// own bar titles, and offers the large content viewer. The status shows here only while the bar can hold it
@@ -13,7 +13,8 @@ import SwiftUI
 ///
 /// VoiceOver reads the name, then the status, as the bar shows them. The words say what the mark says, so the colour is
 /// never the only sign. The words stay a text of their own, with the identifier the caller gives: with the name and
-/// the status combined into one element, UI tests found that identifier on an element whose label was not the words.
+/// the status combined into one element, UI tests found that identifier on an element whose label was not the words. A
+/// page can move VoiceOver to the name, such as when the button it was on goes away.
 struct SaveStatusTitle: View {
     /// The mark in front of the status's words.
     enum Mark: Hashable, Sendable {
@@ -28,17 +29,21 @@ struct SaveStatusTitle: View {
     private let showsStatus: Bool
     private let mark: Mark?
     private let statusIdentifier: String
+    private let voiceOver: AccessibilityFocusState<Bool>.Binding?
 
     /// `status` is the status's words, `showsStatus` whether the bar holds them
-    /// (`barHoldsTheStatus(isBrief:textSize:)`), and `mark` the mark in front of them, if any.
+    /// (`barHoldsTheStatus(isBrief:textSize:)`), `mark` the mark in front of them, if any, and `voiceOver` moves
+    /// VoiceOver to the name.
     fileprivate init(
-        _ title: Text, status: LocalizedStringResource, showsStatus: Bool, mark: Mark?, statusIdentifier: String
+        _ title: Text, status: LocalizedStringResource, showsStatus: Bool, mark: Mark?, statusIdentifier: String,
+        voiceOver: AccessibilityFocusState<Bool>.Binding?
     ) {
         self.title = title
         self.status = status
         self.showsStatus = showsStatus
         self.mark = mark
         self.statusIdentifier = statusIdentifier
+        self.voiceOver = voiceOver
     }
 
     /// Whether the bar holds the status under the title: a brief one, below the accessibility text sizes. Where it does
@@ -49,9 +54,12 @@ struct SaveStatusTitle: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            title
-                .font(.barTitle)
-                .lineLimit(1)
+            if let voiceOver {
+                name
+                    .accessibilityFocused(voiceOver)
+            } else {
+                name
+            }
             if showsStatus {
                 HStack(spacing: Spacing.tight) {
                     markImage
@@ -68,6 +76,12 @@ struct SaveStatusTitle: View {
         .dynamicTypeSize(...DynamicTypeSize.large)
         .accessibilityElement(children: .contain)
         .accessibilityShowsLargeContentViewer()
+    }
+
+    private var name: some View {
+        title
+            .font(.barTitle)
+            .lineLimit(1)
     }
 
     @ViewBuilder
@@ -97,14 +111,16 @@ extension View {
     /// words are `status`, `isBrief` when they are a few words rather than a sentence that explains a problem, after
     /// `mark`. The text size that decides whether the bar holds the status is the page's, read here, outside the bar,
     /// as `SaveStatusInForm` reads it: a bar may cap the text size its own content reads, and at the accessibility
-    /// sizes the status would then show in the bar and in the form at once (#696).
+    /// sizes the status would then show in the bar and in the form at once (#696). A page that moves VoiceOver to the
+    /// name gives its focus as `voiceOver`.
     func saveStatusTitle(
         _ title: Text, status: LocalizedStringResource, isBrief: Bool, mark: SaveStatusTitle.Mark?,
-        statusIdentifier: String
+        statusIdentifier: String, voiceOver: AccessibilityFocusState<Bool>.Binding? = nil
     ) -> some View {
         modifier(
             SaveStatusTitlePlace(
-                title: title, status: status, isBrief: isBrief, mark: mark, statusIdentifier: statusIdentifier))
+                title: title, status: status, isBrief: isBrief, mark: mark, statusIdentifier: statusIdentifier,
+                voiceOver: voiceOver))
     }
 }
 
@@ -115,6 +131,7 @@ private struct SaveStatusTitlePlace: ViewModifier {
     let isBrief: Bool
     let mark: SaveStatusTitle.Mark?
     let statusIdentifier: String
+    let voiceOver: AccessibilityFocusState<Bool>.Binding?
     @Environment(\.dynamicTypeSize) private var textSize
 
     func body(content: Content) -> some View {
@@ -123,7 +140,7 @@ private struct SaveStatusTitlePlace: ViewModifier {
                 SaveStatusTitle(
                     title, status: status,
                     showsStatus: SaveStatusTitle.barHoldsTheStatus(isBrief: isBrief, textSize: textSize), mark: mark,
-                    statusIdentifier: statusIdentifier)
+                    statusIdentifier: statusIdentifier, voiceOver: voiceOver)
             }
         }
     }

@@ -115,6 +115,16 @@ enum Symbol: CaseIterable, Sendable {
     case saving
     /// A row that opens a page
     case opensPage
+    /// A row that shows more rows of its list
+    case showsMore
+    /// Something the person can take, and has not
+    case notTaken
+    /// Something the person chose, which waits for a value of theirs
+    case waits
+    /// Undoes the last change
+    case undo
+    /// Phrases written for the person's trade, ready to take
+    case readyPhrases
     /// The language a text is written in, such as the headings of the PDF
     case language
     /// Writes to the support
@@ -194,6 +204,11 @@ enum Symbol: CaseIterable, Sendable {
         case .reorder: "arrow.up.arrow.down"
         case .saving: "arrow.triangle.2.circlepath"
         case .opensPage: "chevron.right"
+        case .showsMore: "chevron.down"
+        case .notTaken: "circle"
+        case .waits: "circle.dashed"
+        case .undo: "arrow.uturn.backward"
+        case .readyPhrases: "text.badge.checkmark"
         case .language: "globe"
         case .support: "envelope.fill"
         case .tips: "heart.fill"

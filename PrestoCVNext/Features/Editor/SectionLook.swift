@@ -35,6 +35,13 @@ extension EditorFormSection {
         TiledSectionHeader(title, symbol: symbol, colour: hue.tile, count: count.map { ($0, Self.countWords($0)) })
     }
 
+    /// The header of the section in the page of the phrases (#720), with how many of them are taken.
+    func header(taken: Int, of total: Int) -> TiledSectionHeader {
+        TiledSectionHeader(
+            title, symbol: symbol, colour: hue.tile, taken: "readyLines.section.taken \(taken) \(total)",
+            spoken: "readyLines.section.taken.spoken \(taken) \(total)")
+    }
+
     /// The count in words, as VoiceOver reads it: "5 entries".
     private static func countWords(_ count: Int) -> LocalizedStringResource {
         "editor.section.count \(count)"

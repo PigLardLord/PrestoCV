@@ -45,7 +45,7 @@ private final class HeldComposing: ProfileComposing {
 
 /// The proposal beside an editor open on a stored CV, and the page of the ready lines on the same editor.
 @MainActor
-private struct Page {
+private struct ProposalPage {
     let world = Editing()
     let stored: CV
     let editor: EditorViewModel
@@ -91,7 +91,7 @@ private struct Page {
 struct ProfileProposalViewModelTests {
     @Test("a proposal shows its text, the CV's text now and where each sentence comes from, and writes nothing")
     func proposed() async throws {
-        let page = try await Page()
+        let page = try await ProposalPage()
         let proposal = try page.proposal()
         #expect(proposal.text == "5 anni. Igiene. " + ComposingFake.aboutThem)
         #expect(proposal.current == ComposingFake.aboutThem)
@@ -102,13 +102,13 @@ struct ProfileProposalViewModelTests {
 
     @Test("with no profile in the CV there is no text of the person's to keep")
     func noText() async throws {
-        let proposal = try await Page(summary: "").proposal()
+        let proposal = try await ProposalPage(summary: "").proposal()
         #expect(proposal.current == nil && proposal.text == "5 anni. Igiene.")
     }
 
     @Test("the proposal follows the text and the ticked lines, and names a text that seems cut off")
     func follows() async throws {
-        let page = try await Page()
+        let page = try await ProposalPage()
         try await page.tickALine()
         #expect(try page.proposal().sentences.map(\.source) == [.tickedLine, .qualities, .answer(.aboutThem)])
         page.editor.content.summary = "Sono puntuale e"
@@ -120,7 +120,7 @@ struct ProfileProposalViewModelTests {
 
     @Test("used, the profile is in the form and in the store with its origin; undone, all is as it was")
     func useAndUndo() async throws {
-        let page = try await Page()
+        let page = try await ProposalPage()
         try await page.tickALine()
         let before = try await page.inStore()
         let proposal = try page.proposal()
@@ -138,7 +138,7 @@ struct ProfileProposalViewModelTests {
 
     @Test("a line unticked after the profile is used leaves the form and the store, and both undos bring all back")
     func untickAfterUse() async throws {
-        let page = try await Page()
+        let page = try await ProposalPage()
         try await page.tickALine()
         let before = try await page.inStore()
         await page.proposing.use(try page.proposal())
@@ -161,7 +161,7 @@ struct ProfileProposalViewModelTests {
 
     @Test("a line in a used profile is not removed while it is ticked, and unticked first it is, from the CV too")
     func removeAfterUse() async throws {
-        let page = try await Page()
+        let page = try await ProposalPage()
         try await page.tickALine()
         await page.proposing.use(try page.proposal())
         let used = page.editor.content.summary, line = try page.line()
@@ -176,7 +176,7 @@ struct ProfileProposalViewModelTests {
 
     @Test("a line the person changed in the used profile shows unticked, and its text stays theirs")
     func changedAfterUse() async throws {
-        let page = try await Page()
+        let page = try await ProposalPage()
         try await page.tickALine()
         await page.proposing.use(try page.proposal())
         page.editor.content.summary = "Cucina da 5 anni, anche di pesce. Igiene."
@@ -187,7 +187,7 @@ struct ProfileProposalViewModelTests {
 
     @Test("a sentence that seems cut off is named before the profile is used, and the undo brings it back")
     func cutOffIsNamed() async throws {
-        let page = try await Page(summary: "Sono puntuale.\nLavoro bene e")
+        let page = try await ProposalPage(summary: "Sono puntuale.\nLavoro bene e")
         let proposal = try page.proposal()
         #expect(proposal.leftOut == ["Lavoro bene e"] && proposal.current == "Sono puntuale.\nLavoro bene e")
         await page.proposing.use(proposal)
@@ -198,7 +198,7 @@ struct ProfileProposalViewModelTests {
 
     @Test("an edit of the used profile makes it the person's, and leaves nothing to undo")
     func editAfterUse() async throws {
-        let page = try await Page()
+        let page = try await ProposalPage()
         await page.proposing.use(try page.proposal())
         page.editor.content.summary += " Libera subito."
         let edited = page.editor.content.summary
@@ -210,7 +210,7 @@ struct ProfileProposalViewModelTests {
 
     @Test("a proposal composed before an edit is not used: the text stays, and the present proposal is shown")
     func outdated() async throws {
-        let page = try await Page()
+        let page = try await ProposalPage()
         let old = try page.proposal()
         page.editor.content.summary = "Un altro testo."
         await page.proposing.use(old)
@@ -221,7 +221,7 @@ struct ProfileProposalViewModelTests {
 
     @Test("kept, the text stays and nothing is proposed until the coach has more to say; the choice can be undone")
     func keep() async throws {
-        let page = try await Page()
+        let page = try await ProposalPage()
         page.proposing.keep()
         #expect(page.proposing.proposal == nil && page.proposing.undoable == .kept)
         #expect(page.editor.content.summary == ComposingFake.aboutThem)
@@ -236,7 +236,7 @@ struct ProfileProposalViewModelTests {
 
     @Test("a CV read again after a conflict is not overwritten, by an old proposal or by an undo")
     func conflict() async throws {
-        let page = try await Page()
+        let page = try await ProposalPage()
         let old = try page.proposal()
         await page.proposing.use(old)
         // The same text as before, saved elsewhere: only the reload tells the two apart
@@ -255,7 +255,7 @@ struct ProfileProposalViewModelTests {
 
     @Test("the stored CV taken after a conflict keeps its profile, though it is the one that was used")
     func sameProfileAfterAConflict() async throws {
-        let page = try await Page()
+        let page = try await ProposalPage()
         let proposal = try page.proposal()
         await page.proposing.use(proposal)
         var other = page.stored
@@ -270,7 +270,7 @@ struct ProfileProposalViewModelTests {
 
     @Test("a read that ends after a newer one changes nothing")
     func staleLoad() async throws {
-        let page = try await Page(), composing = HeldComposing()
+        let page = try await ProposalPage(), composing = HeldComposing()
         let proposing = ProfileProposalViewModel(editor: page.editor, composing: composing)
         let first = Task { await proposing.load() }
         while composing.asks < 1 { await Task.yield() }

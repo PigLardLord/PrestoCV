@@ -124,4 +124,15 @@ struct ComposedProfileWorkflowTests {
         _ = await workflow.composer(for: cv)
         #expect(texts.asked == [expected])
     }
+
+    @Test("with no market the texts are those of the CV's own language, and none when it says none",
+          arguments: [("pt", ["pt"]), (nil, [])] as [(String?, [String])])
+    func noMarket(language tag: String?, asks expected: [String]) async {
+        let texts = TextsStub()
+        let cv = CV(id: id, language: tag.flatMap { DocumentLanguage($0) })
+        let workflow = ComposedProfileWorkflow(answers: ProfileAnswers([:]), market: nil, texts: texts,
+                                               isCutOff: { _ in false })
+        _ = await workflow.composer(for: cv)
+        #expect(texts.asked == expected)
+    }
 }
