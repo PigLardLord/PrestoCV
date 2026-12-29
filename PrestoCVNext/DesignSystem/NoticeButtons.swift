@@ -39,6 +39,7 @@ struct NoticeAction {
 struct NoticeButtons: View {
     private let actions: [NoticeAction]
     private let alignment: HorizontalAlignment
+    @Environment(\.wordsLanguage) private var language
 
     init(_ actions: [NoticeAction], alignment: HorizontalAlignment) {
         self.actions = actions
@@ -61,8 +62,8 @@ struct NoticeButtons: View {
     @ViewBuilder
     private func button(for action: NoticeAction) -> some View {
         let base = ActionButton(action.title, emphasis: action.emphasis, action: action.perform)
-            .accessibilityLabel(Text(action.label ?? action.title))
-            .accessibilityInputLabels(action.inputLabels.map { Text($0) })
+            .accessibilityLabel(Text(action.label ?? action.title, spokenIn: language))
+            .accessibilityInputLabels(action.inputLabels.map { Text($0, spokenIn: language) })
         if let identifier = action.identifier {
             base.accessibilityIdentifier(identifier)
         } else {

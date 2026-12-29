@@ -187,7 +187,7 @@ struct CoachChangeTests {
         chat.toggle(chat.picks[2])
         chat.sendPicks()
         #expect(chat.reply(to: "coach.question.languages")
-            == .texts([.words("<coach.language.en>"), .words("<coach.language.es>"), .words("Latin")]))
+            == .texts([.key("coach.language.en"), .key("coach.language.es"), .words("Latin")]))
     }
 
     @Test("what is half written in two open questions is kept for each of them")

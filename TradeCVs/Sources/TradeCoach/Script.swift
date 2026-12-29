@@ -117,10 +117,10 @@ public struct Script: Sendable, Equatable {
         Script(role: .open, languages: languages, searchedFor: searched(text))
     }
 
-    /// Whether both scripts ask about one trade: the same of the list, in whatever language its names are, or the same
-    /// words for one that is not in it.
-    public func isOfTheSameTrade(as other: Script) -> Bool {
-        trade?.trade == other.trade?.trade && searchedFor == other.searchedFor
+    /// Whether this script asks about the trade of `before`: the same of the list, in whatever language its names are,
+    /// or one that is not in it, with the same words or with none, which name no other.
+    public func isOfTheSameTrade(as before: Script) -> Bool {
+        trade?.trade == before.trade?.trade && (searchedFor.isEmpty || searchedFor == before.searchedFor)
     }
 
     /// What a script keeps of the words the search had typed.

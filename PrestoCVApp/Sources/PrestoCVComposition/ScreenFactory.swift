@@ -161,17 +161,15 @@ public final class ScreenFactory {
     /// - Parameters:
     ///   - copyTitle: The title of a copy of a CV with the given title, in the person's words (R13).
     ///   - fileNamePattern: The pattern of the PDF's title in a language, with "%@" where the name goes (R13).
-    ///   - coachWords: The app's words for a key of the coach's options, as the chat shows them (R13).
-    ///   - coachCVWords: The words for a key of the coach's options in a CV's language: one picked goes into the CV in
-    ///     them (R13, #968).
+    ///   - coachWords: The words for a key of the coach's options in a language: one picked is kept in the chat's, and
+    ///     goes into the CV in the CV's (R13, #968).
     ///   - languageComesBefore: Whether the name of a language comes before another's in the app's language, for the
     ///     languages the coach asks about (R13, #968).
     ///   - support: Makes the Contact support screen the import's sheet is over, as Settings makes its own (#680).
     public func makeShell(
         list: CVListViewModel, firstRun: FirstRunViewModel, copyTitle: @escaping @MainActor (String) -> String,
         fileNamePattern: @escaping @Sendable (ExportLanguage) -> String,
-        coachWords: @escaping @MainActor (String) -> String,
-        coachCVWords: @escaping @Sendable (String, ExportLanguage) -> String,
+        coachWords: @escaping @Sendable (String, ExportLanguage) -> String,
         languageComesBefore: @escaping @MainActor (ExportLanguage, ExportLanguage) -> Bool,
         support: @escaping @MainActor () -> SupportViewModel
     ) -> ShellNavigationModel {
@@ -211,7 +209,7 @@ public final class ScreenFactory {
                 coach: self.coach, language: self.appLanguage,
                 languages: CoachLanguage.offered(
                     self.languages, app: self.appLanguage, region: self.region, comesBefore: languageComesBefore),
-                makeTrades: self.makeTrades, words: coachWords, cvWords: coachCVWords, ready: ready)
+                makeTrades: self.makeTrades, words: coachWords, ready: ready)
         }, reminder: CoachReminderViewModel(coach: coach), files: importFiles, backgroundTime: backgroundTime)
     }
 

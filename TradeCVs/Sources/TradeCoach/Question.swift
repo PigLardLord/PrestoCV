@@ -70,6 +70,15 @@ public enum QuestionID: Hashable, Sendable {
     case phone
     case email
     case homeCity
+
+    /// Whether the open answer is a name or a contact, which reads the same in every language (#968).
+    var asksForAName: Bool {
+        switch self {
+        case .name, .employer, .jobCity, .school, .phone, .email, .homeCity,
+             .earlierJob(_, .company), .earlierJob(_, .city): true
+        default: false
+        }
+    }
 }
 
 /// A field of an earlier job, in the order asked. An earlier job is asked what the person did and what went well, not

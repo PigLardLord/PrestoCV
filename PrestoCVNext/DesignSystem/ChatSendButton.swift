@@ -3,7 +3,7 @@ import SwiftUI
 /// What the round button of a chat's bar does: the words VoiceOver reads, whether there is something to send, the
 /// identifier UI tests find it by, and the action.
 struct ChatSending {
-    let words: LocalizedStringKey
+    let words: LocalizedStringResource
     let isReady: Bool
     let actionIdentifier: String
     let perform: () -> Void
@@ -14,6 +14,7 @@ struct ChatSending {
 /// large content viewer instead.
 struct ChatSendButton: View {
     private let sending: ChatSending
+    @Environment(\.wordsLanguage) private var language
 
     init(_ sending: ChatSending) {
         self.sending = sending
@@ -31,7 +32,7 @@ struct ChatSendButton: View {
         }
         .buttonStyle(.plain)
         .disabled(!sending.isReady)
-        .accessibilityLabel(Text(sending.words))
+        .accessibilityLabel(Text(sending.words, spokenIn: language))
         .accessibilityIdentifier(sending.actionIdentifier)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityShowsLargeContentViewer()

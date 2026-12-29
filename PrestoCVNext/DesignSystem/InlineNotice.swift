@@ -16,6 +16,7 @@ struct InlineNotice<Message: View>: View {
     private let actions: [NoticeAction]
     private let lead: NoticeLead?
     private let message: Message
+    @Environment(\.wordsLanguage) private var language
     @Environment(\.dynamicTypeSize) private var textSize
 
     /// A notice with one action. `actionIdentifier`, `actionLabel` and `emphasis` are those of `NoticeAction`: the one
@@ -93,7 +94,7 @@ struct InlineNotice<Message: View>: View {
     private var tile: some View {
         if let tone, let colour = tone.tile, let word = tone.noticeWord {
             SymbolTile(tone.symbol, colour: colour, size: .notice)
-                .accessibilityRepresentation { Text(word) }
+                .accessibilityRepresentation { Text(word, spokenIn: language) }
         }
     }
 

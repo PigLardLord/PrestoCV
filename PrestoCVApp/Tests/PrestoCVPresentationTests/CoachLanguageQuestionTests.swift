@@ -4,7 +4,8 @@ import Testing
 import TradeCVs
 import TradeCoach
 
-/// The coach's first question (#968): the language of the CV, asked before the trade and changed from the chat.
+/// The coach's first question (#968): the language of the CV, asked before the trade and changed from the chat. That of
+/// the questions has its own tests (`CoachQuestionsLanguageTests`).
 @MainActor
 @Suite("The language of the CV in the coach's chat")
 struct CoachLanguageQuestionTests {
@@ -30,7 +31,7 @@ struct CoachLanguageQuestionTests {
                 case "en": englishTrades
                 default: TradesFake([])
                 }
-            }, words: { "<\($0)>" }, cvWords: { "\($1.tag)<\($0)>" }, ready: {})
+            }, words: { "\($1.tag)<\($0)>" }, ready: {})
     }
 
     private func pickTheNurse(in chat: CoachChatViewModel) async throws {
@@ -65,6 +66,7 @@ struct CoachLanguageQuestionTests {
         #expect(chat.languages == [Self.italian, Self.english, Self.dutch])
 
         chat.pick(Self.english)
+        chat.pickForQuestions(Self.italian)
         #expect(chat.status == .choosingTrade)
         try await pickTheNurse(in: chat)
 
@@ -79,6 +81,7 @@ struct CoachLanguageQuestionTests {
         #expect(!chat.showsProgress)
         chat.pick(Self.english)
         #expect(!chat.showsProgress)
+        chat.pickForQuestions(Self.italian)
         try await pickTheNurse(in: chat)
         let (position, total) = (chat.position, chat.total)
         #expect(chat.showsProgress && total > 1)
@@ -112,6 +115,7 @@ struct CoachLanguageQuestionTests {
         let chat = newChat()
         await chat.load()
         chat.pick(Self.dutch)
+        chat.pickForQuestions(Self.dutch)
         let search = try #require(chat.trades)
         await waitUntil("the trades") { search.state == .nothingToSearch }
         search.goOnWithoutATrade()
@@ -133,6 +137,7 @@ struct CoachLanguageQuestionTests {
         let first = newChat()
         await first.load()
         first.pick(Self.english)
+        first.pickForQuestions(Self.italian)
         try await pickTheNurse(in: first)
         first.write("Marta Galli")
         await first.settled()
@@ -160,6 +165,8 @@ struct CoachLanguageQuestionTests {
         #expect(writes == before, "Nothing is kept before the person decides")
 
         chat.changeAnyway()
+        #expect(chat.status == .choosingQuestionsLanguage && !chat.isChanging && chat.notice == nil)
+        chat.pickForQuestions(Self.italian)
 
         #expect(chat.status == .asking && !chat.isChanging && chat.leavesOut == nil)
         #expect(chat.language == Self.english.language && chat.trade == .words("Nurse"))
@@ -179,6 +186,7 @@ struct CoachLanguageQuestionTests {
         chat.pick(Self.english)
         await waitUntil("the count") { chat.leavesOut != nil }
         chat.changeAnyway()
+        chat.pickForQuestions(Self.english)
         chat.changeTrade()
         let search = try #require(chat.trades)
         await waitUntil("the trades") { search.state == .common }
@@ -192,6 +200,7 @@ struct CoachLanguageQuestionTests {
         chat.pick(Self.dutch)
         await waitUntil("the count") { chat.leavesOut != nil }
         chat.changeAnyway()
+        chat.pickForQuestions(Self.dutch)
         #expect(chat.trade == .key("coach.trades.notListed"))
         #expect(chat.question?.key == "coach.question.ownTrade" && chat.text.isEmpty)
     }
@@ -228,6 +237,7 @@ struct CoachLanguageQuestionTests {
         let chat = newChat()
         await chat.load()
         chat.pick(Self.english)
+        chat.pickForQuestions(Self.italian)
         try await pickTheNurse(in: chat)
         while chat.status == .asking, let question = chat.question {
             if question.key == "coach.question.qualities" {
@@ -266,23 +276,24 @@ struct CoachLanguageQuestionTests {
         chat.changeLanguage()
         chat.pick(next)
         try await #require(chat.translating).value
-        if chat.leavesOut != nil { chat.changeAnyway() }
+        if chat.notice != nil { chat.changeAnyway() }
+        // Asked in the CV's language, where it is not the app's
+        if chat.status == .choosingQuestionsLanguage { chat.pickForQuestions(next) }
         #expect(chat.status == .asking && chat.language == next.language)
     }
 
-    @Test("With no trade of the list the answers all stay, and the language changes at once")
+    @Test("With no answer in the person's own words the answers all stay, and the language changes at once")
     func withoutATrade() async {
         let chat = newChat()
         await chat.load()
         chat.pick(Self.italian)
         chat.trades?.goOnWithoutATrade()
         chat.write("Marta Galli")
-        chat.write("Giostraia")
         let turns = chat.turns
         chat.changeLanguage()
         chat.pick(Self.english)
-        await waitUntil("the change") { chat.status == .asking }
-        #expect(chat.leavesOut == nil && chat.turns == turns && chat.language == Self.english.language)
+        await waitUntil("the change") { chat.status == .choosingQuestionsLanguage }
+        #expect(chat.notice == nil && chat.turns == turns && chat.language == Self.english.language)
     }
 
     @Test("Annulla and the same language leave everything as it was")

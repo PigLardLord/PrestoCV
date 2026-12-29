@@ -2,8 +2,8 @@
 
 /// One interview of the coach, as a value (coach analysis 5.2): the script, the answers kept by question, the skipped
 /// questions and the question being changed. The path is worked out from the answers each time it is read, so an answer
-/// that leaves the path is hidden, not lost, and comes back when the path returns (2.5); hidden answers are dropped only
-/// when the coach finishes. Closing and resuming are not events: the value is saved and loaded as it is.
+/// that leaves the path is hidden, not lost, and comes back when the path returns (2.5); hidden answers are dropped
+/// only when the coach finishes. Closing and resuming are not events: the value is saved and loaded as it is.
 public struct CoachSession: Sendable, Equatable {
     /// What the person does.
     public enum Event: Sendable, Equatable {
@@ -61,13 +61,32 @@ public struct CoachSession: Sendable, Equatable {
         }
     }
 
+    /// The texts of the person's own that belong to a language, by question of the path and in the order given, so that
+    /// a CV in another language needs them written again (#968): what they said of their work and studies, a role in
+    /// their own words, a quality or a language they added. A tap, a number, a contact and the name of a person, of a
+    /// company, of a school or of a town are the same in every language.
+    public var wordsOfALanguage: [QuestionID: [String]] {
+        var found: [QuestionID: [String]] = [:]
+        for turn in history {
+            guard case .answered(let answer) = turn.outcome else { continue }
+            let words: [String] = switch answer {
+            case .text(let words): turn.question.kind == .open && !turn.question.id.asksForAName ? [words] : []
+            case .ownWords(let words): [words]
+            case .picks(let picks): picks.compactMap { if case .ownWords(let words) = $0 { words } else { nil } }
+            case .yes, .no, .choice: []
+            }
+            if !words.isEmpty { found[turn.question.id] = words }
+        }
+        return found
+    }
+
     /// The answer kept for a question, on the path or hidden.
     public func answer(for id: QuestionID) -> Answer? {
         book.answers[id]
     }
 
-    /// What the question's field starts from: the answer kept for it, or, for the role with no trade, what the search had
-    /// typed (coach analysis 2.8).
+    /// What the question's field starts from: the answer kept for it, or, for the role with no trade, what the search
+    /// had typed (coach analysis 2.8).
     public func prefill(for id: QuestionID) -> Answer? {
         if let answer = book.answers[id] { return answer }
         guard id == .roleForm, script.trade == nil, !script.searchedFor.isEmpty else { return nil }
@@ -239,8 +258,8 @@ struct AnswerBook: Sendable, Equatable {
         skipped = skipped.filter { ids.contains($0) }
     }
 
-    /// Whether the question needs no answer now: it was skipped, or its answer still agrees with the others. An end year
-    /// left before a start year that was changed after it is asked again.
+    /// Whether the question needs no answer now: it was skipped, or its answer still agrees with the others. An end
+    /// year left before a start year that was changed after it is asked again.
     func settles(_ id: QuestionID) -> Bool {
         if skipped.contains(id) { return true }
         guard let answer = answers[id] else { return false }

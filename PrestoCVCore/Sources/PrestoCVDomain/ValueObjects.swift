@@ -156,6 +156,9 @@ public struct DocumentLanguage: Hashable, Sendable {
         guard rest.isEmpty else { return nil }
         tag = canonical.joined(separator: "-")
     }
+
+    /// The language without its script and region, "pt" of "pt-BR".
+    public var primary: Substring { tag.prefix { $0 != "-" } }
 }
 
 /// The design a CV is exported with, by identifier: the design, and optionally a palette and a font scheme.

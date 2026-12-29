@@ -67,5 +67,5 @@ public struct CoachLanguage: Hashable, Sendable, Identifiable {
 
 extension ExportLanguage {
     /// The language without its region, "pt" of "pt-BR".
-    var primary: Substring { tag.prefix { $0 != "-" } }
+    var primary: Substring { language.primary }
 }
