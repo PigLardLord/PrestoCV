@@ -1,7 +1,10 @@
+import DiagnosticTrace
+import DiagnosticTraceTestSupport
 import Foundation
 import PrestoCVApplication
 import PrestoCVCoachFiles
 import PrestoCVDomain
+import PrestoCVPresentation
 import PrestoCVWorkflowPorts
 import Testing
 import TradeCVs
@@ -14,10 +17,12 @@ import TradeCoach
 @MainActor
 @Suite("The coach in the composition")
 struct CoachCompositionTests {
-    private func composition(_ paths: AppPaths) async throws -> Composition {
+    private func composition(
+        _ paths: AppPaths, gate: TraceLaunchGate = .asking(FixedDistribution(.production))
+    ) async throws -> Composition {
         let counter = CompositionTests.CompileCounter()
         return try CompositionTests.ready(await Composition.make(
-            CompositionTests.inputs(paths, compileRules: CompositionTests.counting(counter))))
+            CompositionTests.inputs(paths, compileRules: CompositionTests.counting(counter), gate: gate)))
     }
 
     /// No test here checks that the coach stays off the network: the import rules of
@@ -36,6 +41,33 @@ struct CoachCompositionTests {
             #expect(listed.map(\.trade) == bundled.trades.map(\.id), "\(market)")
         }
     }
+
+    @Test("The coach is offered only in a build that may show it: an install TestFlight made, no other", arguments: [
+        (DistributionAnswer.sandbox, true), (.production, false), (.xcode, false), (.unverified, false),
+    ])
+    func offeredByDistribution(answer: DistributionAnswer, isOffered: Bool) async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let firstRun = try await composition(paths, gate: .asking(FixedDistribution(answer))).screens.makeFirstRun()
+
+        await firstRun.load()
+
+        #expect(firstRun.entries.contains(.coach) == isOffered, "\(answer)")
+        #expect(firstRun.entries.contains(.importCV), "The other ways stay")
+    }
+
+    #if DEBUG
+    @Test("A Debug build offers the coach")
+    func offeredInDebug() async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let firstRun = try await composition(paths, gate: .debug).screens.makeFirstRun()
+
+        await firstRun.load()
+
+        #expect(firstRun.entries.first == .coach)
+    }
+    #endif
 
     @Test("Erase everything removes the coach's session closed halfway")
     func eraseEverythingRemovesTheSession() async throws {

@@ -111,8 +111,18 @@ extension ScreenInProcess {
     func leaveTheField(sourceLocation: SourceLocation = #_sourceLocation) async throws {
         let done = String(localized: "editor.done")
         try await wait("Done is offered", sourceLocation: sourceLocation) { self.names.contains(done) }
+        let tapped = ContinuousClock.now
         try tap(done, sourceLocation: sourceLocation)
-        try await wait("Done goes", sourceLocation: sourceLocation) { !self.names.contains(done) }
+        try await wait(
+            "Done goes; \(self.whatKeptDone(since: tapped))", sourceLocation: sourceLocation
+        ) { !self.names.contains(done) }
+    }
+
+    /// What tells apart a Done that stays: a tap that did nothing leaves the cursor in its field and brings no notice,
+    /// and a bar that did not fold shows which of the keyboard's notices came, and in what order.
+    private func whatKeptDone(since tapped: ContinuousClock.Instant) -> String {
+        let cursor = Self.inputs(under: front).contains { $0.isFirstResponder }
+        return "a field has the cursor: \(cursor ? "yes" : "no"); \(RealKeyboard.story(since: tapped))"
     }
 
     /// The fields named `label`, in the order VoiceOver reads them. The element SwiftUI gives VoiceOver is not the

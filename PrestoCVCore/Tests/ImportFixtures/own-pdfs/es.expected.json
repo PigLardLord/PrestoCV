@@ -1,0 +1,95 @@
+{
+ "id": "own-pdfs/es",
+ "language": "es",
+ "form": "ownpdf",
+ "person": {
+  "name": "Lucía Navarro",
+  "title": "Electricista de obra",
+  "email": "lucia@example.org",
+  "phone": "+34 600 000 101",
+  "location": "Calle Mayor 12, Valencia",
+  "links": [
+   "https://lucia.example.org"
+  ],
+  "summary": "Once años de instalaciones en casas y tiendas, desde el plano hasta la prueba final."
+ },
+ "experience": [
+  {
+   "role": "Electricista de obra",
+   "employer": "Instalaciones Ejemplo",
+   "location": "Valencia",
+   "details": 2,
+   "start": [
+    2019,
+    3
+   ],
+   "end": "current"
+  },
+  {
+   "role": "Electricista de mantenimiento",
+   "employer": "Hospital Ejemplo",
+   "location": "Alicante",
+   "details": 1,
+   "start": [
+    2015,
+    9
+   ],
+   "end": [
+    2019,
+    2
+   ]
+  }
+ ],
+ "education": [
+  {
+   "degree": "Técnico en Instalaciones Eléctricas",
+   "school": "Instituto Ejemplo",
+   "start": [
+    2009,
+    null
+   ],
+   "end": [
+    2012,
+    null
+   ]
+  },
+  {
+   "degree": "Graduado en Educación Secundaria",
+   "school": "Colegio Ejemplo",
+   "start": [
+    2004,
+    null
+   ],
+   "end": [
+    2009,
+    null
+   ]
+  }
+ ],
+ "skills": [
+  "Cableado",
+  "Búsqueda de averías",
+  "Pruebas de seguridad",
+  "Lectura de planos",
+  "Atención al cliente",
+  "Paneles solares",
+  "Control de existencias",
+  "Primeros auxilios"
+ ],
+ "languages": [
+  {
+   "name": "Español",
+   "level": "native"
+  },
+  {
+   "name": "Inglés",
+   "level": "b1"
+  }
+ ],
+ "certifications": [],
+ "interests": [
+  "Ciclismo",
+  "Carpintería",
+  "Canto coral"
+ ]
+}

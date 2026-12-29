@@ -17,7 +17,8 @@ struct FirstRunScanTests {
             repository: InMemoryCVRepository(), samples: InMemorySampleCVSource([]), ids: SequentialIDGenerator(),
             clock: SteppingClock(), editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: scanning, exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(),
-            languages: [], languageDetector: NoDetectedLanguage(), wrapListEditing: { $0 }, wrapImport: { $0 },
+            languages: [], languageDetector: NoDetectedLanguage(), coach: NoCoach(),
+            wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]),
             legacyImport: .nothing, rating: unasked(), logger: SilentLogger()
         )
@@ -35,6 +36,7 @@ struct FirstRunScanTests {
         let shell = factory.makeShell(
             list: factory.makeCVList(untitled: "Untitled", barUntitled: "Untitled", barNewCV: "New", numbered: { "\($0) \($1)" }),
             firstRun: firstRun, copyTitle: { $0 }, fileNamePattern: { _ in "CV %@" },
+            coachWords: { $0 },
             support: supportStub
         )
         #expect(shell.start(at: firstRun.start(.scan)) == .left)

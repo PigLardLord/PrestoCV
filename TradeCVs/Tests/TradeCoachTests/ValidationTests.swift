@@ -81,7 +81,7 @@ struct ValidationTests {
         try session.answer(.text("2010"))
         #expect(throws: SessionRefusal.invalid(.endBeforeStart)) { try session.answer(.text("2009")) }
         try session.answer(.text("2012"))
-        #expect(session.asked?.id == .anotherJob(1))
+        #expect(session.asked?.id == .earlierJob(1, .tasks))
     }
 
     // MARK: Picks

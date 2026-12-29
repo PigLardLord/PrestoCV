@@ -21,11 +21,14 @@ public enum TradeCVCommand {
         usage: trade-cv check <cv.json> [--norms <list.json>...]
                trade-cv fill <cv.json> --answers <answers.json> --seed <id> [--norms <list.json>...]
                trade-cv bank <file.json>
+               trade-cv offer <file.json> --answers <answers.json> --seed <id>
                trade-cv generate --inputs <inputs.json> --config <config.json> --ledger <ledger.jsonl>
                  --cap-usd <amount> --out <dir> [--secrets <secrets.json>] [--new-ledger] [--replace]
                trade-cv page --cvs <dir> --people <dir> --market <code> --out <page.html> [--verdicts <dir>] [--norms <list.json>...]
         fill checks the CV first and refuses it when the check finds an error.
         bank reads a file of the phrase bank as the app does, and prints its counts or the field it refuses.
+        offer prints the lines of the bank the person is offered to choose from, a gap as {its token}, taking every
+        gap of the file as one the app knows.
         generate asks the config's model for the trade's whole CV in at most 3 calls, and makes no call whose worst
         case would take the ledger's sum over the cap. The key comes from a secrets bundle kept outside the
         repository: --secrets, or the file TRADE_CV_SECRETS names. --ledger names a ledger that exists;
@@ -62,6 +65,14 @@ public enum TradeCVCommand {
             case .bank(let path):
                 let file = try read(path, as: PhraseBankFile.decoded, reading: reading)
                 return Outcome(standardOutput: counts(of: file), standardError: "", status: 0)
+            case .offer(let bankPath, let answersPath, let seed):
+                let file = try read(bankPath, as: PhraseBankFile.decoded, reading: reading)
+                let answers = try read(answersPath, as: TradeAnswers.decoded, reading: reading)
+                let gaps = file.trades.reduce(into: Set<String>()) { $0.formUnion($1.gaps) }
+                guard let offer = [file].offer(to: answers, seed: seed, knowing: gaps) else {
+                    throw Refusal(message: "\(bankPath): no trade \(answers.trade)")
+                }
+                return Outcome(standardOutput: list(of: offer), standardError: "", status: 0)
             }
         } catch {
             return Outcome(standardOutput: "", standardError: "error: \(error.message)\n", status: 1)
@@ -90,6 +101,23 @@ public enum TradeCVCommand {
             return "\(trade.id): \(sections.joined(separator: ", ")); gaps: \(gaps)\n"
         }
         return trades.joined() + "\(file.market.rawValue) \(file.part.rawValue): \(trades.count) trades\n"
+    }
+
+    /// The trade offered, the qualification missing if any, then the lines by section, each to be ticked.
+    static func list(of offer: BankOffer) -> String {
+        let missing = offer.missing.map { ", without \($0)" } ?? ""
+        let sections = BankLine.Section.allCases.map { section in
+            let lines = offer.lines.filter { $0.line.section == section }.map { offered in
+                "[ ] " + offered.filled.pieces.map(shown).joined() + "\n"
+            }
+            return "\n\(section.rawValue) (\(lines.count))\n" + lines.joined()
+        }
+        return "\(offer.trade.id)\(missing)\n" + sections.joined()
+    }
+
+    /// A piece as the list shows it: as it prints, and a gap as its token between braces.
+    private static func shown(_ piece: FilledLine.Piece) -> String {
+        if case .gap(let slot) = piece { "{\(slot.token)}" } else { piece.text }
     }
 
     static func lists(at paths: [String], reading: (String) throws -> Data) throws(Refusal) -> [NormList] {
