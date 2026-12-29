@@ -7,8 +7,9 @@ public struct CommitTree: BankTree {
     private let commit: String
     /// The variables of the process that runs the tool.
     private let environment: [String: String]
-    /// Every file of the commit.
     private let files: Set<String>
+    private let links: Set<String>
+    private let misnamed: Set<String>
 
     /// The files at the tip of a branch: `tip(of:in:)`.
     public init(tipOf branch: String, of repository: String) throws {
@@ -56,28 +57,35 @@ public struct CommitTree: BankTree {
         self.environment = environment
         let listing = try Self.git(["ls-tree", "-r", "-z", "--full-tree", commit], in: repository, environment)
         guard listing.status == 0 else { throw EdgeFailure("\(commit): git cannot list its files") }
-        var files: Set<String> = []
+        var files: Set<String> = [], links: Set<String> = [], misnamed: Set<String> = []
         for entry in listing.output.split(separator: 0) {
             // `<mode> <type> <hash>`, a tab, and the path.
             let parts = entry.split(separator: 0x09, maxSplits: 1)
-            guard parts.count == 2, let path = String(validating: parts[1], as: UTF8.self) else {
-                throw EdgeFailure("\(commit): git's list of its files cannot be read")
+            guard parts.count == 2 else { throw EdgeFailure("\(commit): git's list of its files cannot be read") }
+            // Nothing odd throws here: only a listing of the folder that has it knows whether it matters.
+            if let path = String(validating: parts[1], as: UTF8.self) {
+                // Only a file's mode starts with 100.
+                if parts[0].starts(with: Array("100".utf8)) { files.insert(path) } else { links.insert(path) }
+            } else {
+                misnamed.insert(String(decoding: parts[1], as: UTF8.self))
             }
-            // Only a file's mode starts with 100. A link is left out of the files, and listing its folder refuses it.
-            files.insert(parts[0].starts(with: Array("100".utf8)) ? path : Self.notAFile + path)
         }
         self.files = files
+        self.links = links
+        self.misnamed = misnamed
     }
 
-    /// Marks a path that is no file; no path of a commit starts with a slash.
-    private static let notAFile = "/"
-
     public func paths(under folder: String) throws -> [String] {
-        let start = folder.isEmpty ? "" : folder + "/"
-        if let other = files.first(where: { $0.hasPrefix(Self.notAFile + start) }) {
-            throw EdgeFailure("\(commit):\(other.dropFirst()): not a file")
+        let listing = listing(under: folder)
+        if let odd = (listing.links + listing.misnamed).first { throw EdgeFailure("\(commit):\(odd): not a file") }
+        return listing.files
+    }
+
+    public func listing(under folder: String) -> TreeListing {
+        func here(_ paths: Set<String>) -> [String] {
+            paths.filter { folder.isEmpty || $0 == folder || $0.hasPrefix(folder + "/") }
         }
-        return files.filter { $0.hasPrefix(start) }.sorted()
+        return TreeListing(files: here(files), links: here(links), misnamed: here(misnamed))
     }
 
     public func bytes(of path: String, limit: Int) throws -> Data? {

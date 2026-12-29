@@ -42,6 +42,7 @@ final class World: PublishingEdge, Sendable {
         func paths(under folder: String) -> [String] {
             files.keys.filter { folder.isEmpty || $0.hasPrefix(folder + "/") }.sorted()
         }
+        func listing(under folder: String) -> TreeListing { TreeListing(files: paths(under: folder)) }
         func bytes(of path: String, limit: Int) -> Data? { files[path].map { Data($0.prefix(limit + 1)) } }
     }
 
@@ -125,10 +126,10 @@ final class World: PublishingEdge, Sendable {
     var asked: [String] { state.withLock { $0.asked } }
 
     /// Writes a text of the bank: one trade with a line for each pair of an id and its words, and with the
-    /// qualifications that `names` gives a printed name.
+    /// qualifications that `names` gives a printed name. `trade` is the trade's names, in JSON.
     func text(
         _ lines: KeyValuePairs<String, String>, names: KeyValuePairs<String, String> = [:], market: String = "it-IT",
-        part: String = "curated"
+        part: String = "curated", trade: String = #"{"shown": "Cuoco/a", "aliases": []}"#, minimumBuild: Int = 1
     ) {
         let qualifications = names.map { "\"\($0.key)\"" }.joined(separator: ", ")
         let printed = names.map { "\"\($0.key)\": \"\($0.value)\"" }.joined(separator: ", ")
@@ -137,8 +138,8 @@ final class World: PublishingEdge, Sendable {
             "  {\"id\": \"\($0.key)\", \"section\": \"duty\", \"texts\": [\"\($0.value)\"], \"source\": \"prestocv\"}"
         }.joined(separator: ",\n")
         write(Data("""
-            {"schema": 1, "market": "\(market)", "part": "\(part)", "minimumBuild": 1,
-             "trades": [{"id": "cook", "names": {"shown": "Cuoco/a", "aliases": []}, "occupations": [],
+            {"schema": 1, "market": "\(market)", "part": "\(part)", "minimumBuild": \(minimumBuild),
+             "trades": [{"id": "cook", "names": \(trade), "occupations": [],
               "qualifications": [\(qualifications)], "lines": [\(ids)]}],
              "qualificationNames": {\(printed)},
              "lines": [

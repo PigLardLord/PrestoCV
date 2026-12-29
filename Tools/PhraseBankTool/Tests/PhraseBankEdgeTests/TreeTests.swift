@@ -66,10 +66,12 @@ struct TreeTests {
             """, "data/bank/it-IT.curated.json")
         try scratch.write("x", "outside/kept")
         try scratch.write("x", "data/publication/note")
+        try scratch.git("init", "-q", "-b", "main", "data")
+        try scratch.git("-C", "data", "commit", "-q", "--allow-empty", "-m", "Test")
         try FileManager.default.createSymbolicLink(
             atPath: scratch.path + "/data/publication/files", withDestinationPath: scratch.path + "/outside")
         let made = await PhraseBankCommand.run(
-            ["build", "--generation", "1", "--data", scratch.path + "/data"], edge: MachineEdge())
+            ["build", "--generation", "1", "--data", scratch.path + "/data", "--branch", main], edge: MachineEdge())
         #expect(made.status == 1 && made.standardError.contains("publication/files: "), "\(made.standardError)")
         #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.path + "/outside") == ["kept"])
     }

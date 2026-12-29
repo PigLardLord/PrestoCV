@@ -15,8 +15,8 @@ public struct CommandOutcome: Sendable, Equatable {
 public enum PhraseBankCommand {
     public static let usage = """
         usage: phrase-bank <command> --generation <n> --recovery-key <recovery.pub> …
-          build         --data <clone> [--drop <sha256>…]
-          report        --data <clone> --out <report.md> [--panels <file>] [--sample <n>]
+          build         --data <clone> [--drop <sha256>…] [--branch <ref>]
+          report        --data <clone> --out <report.md> [--panels <file>] [--sample <n>] [--branch <ref>]
           rebuild       --data <clone> --commit <40 digits> --out <folder> [--branch <ref>]
           envelope      --data <clone> --payload <file> --signature <64 raw bytes> [--branch <ref>]
           root-key      --data <clone> --public-key <65 bytes> --out <root.json> [--branch <ref>]
@@ -32,8 +32,8 @@ public enum PhraseBankCommand {
 
     /// The options of each command beside `--generation` and `--recovery-key`: the ones it needs, and the others.
     private static let options: [String: (needed: Set<String>, others: Set<String>)] = [
-        "build": (["--data"], ["--drop"]),
-        "report": (["--data", "--out"], ["--panels", "--sample"]),
+        "build": (["--data"], ["--drop", "--branch"]),
+        "report": (["--data", "--out"], ["--panels", "--sample", "--branch"]),
         "rebuild": (["--data", "--commit", "--out"], ["--branch"]),
         "envelope": (["--data", "--payload", "--signature"], ["--branch"]),
         "root-key": (["--data", "--public-key", "--out"], ["--branch"]),
@@ -173,7 +173,7 @@ private struct Run {
     // MARK: The steps
 
     private func build() throws -> Result {
-        let built = try clone().build(dropping: hashes("--drop") ?? [])
+        let built = try clone().build(dropping: hashes("--drop") ?? [], after: try merged())
         return Result(lines: try write(built.files, in: data) + built.approved.files.map {
             "\($0.market) \($0.part) revision \($0.revision) \($0.hash.hex)"
         })
@@ -184,7 +184,7 @@ private struct Run {
             String(decoding: try file("--panels", limit: Self.panelsLimit), as: UTF8.self)
         }
         let sample = options["--sample"]?.first.flatMap { Int($0) } ?? Self.defaultSample
-        let report = try PublicationReport(of: try clone(), panels: panels, sample: sample)
+        let report = try PublicationReport(of: try clone(), after: try merged(), panels: panels, sample: sample)
         return Result(lines: [try write(Data(report.text.utf8), to: "--out", replacing: true)])
     }
 

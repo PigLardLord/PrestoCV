@@ -8,8 +8,26 @@ public protocol BankTree: Sendable {
     /// Every file under a folder at any depth, sorted; none when the folder is not there. Anything that is neither a
     /// file nor a folder, such as a link, throws.
     func paths(under folder: String) throws -> [String]
+    /// All that is under a folder, or stands in its place, at any depth.
+    func listing(under folder: String) throws -> TreeListing
     /// A file, read up to `limit` plus one byte; nil when it is not there.
     func bytes(of path: String, limit: Int) throws -> Data?
+}
+
+/// What is in a folder, each part sorted by its paths.
+public struct TreeListing: Sendable, Equatable {
+    public let files: [String]
+    /// What is neither a file nor a folder, such as a link.
+    public let links: [String]
+    /// The paths that are not UTF-8, with U+FFFD for what cannot be read. Of a folder with such a name, a tree may give
+    /// the folder alone.
+    public let misnamed: [String]
+
+    public init(files: [String], links: [String] = [], misnamed: [String] = []) {
+        self.files = files.sorted()
+        self.links = links.sorted()
+        self.misnamed = misnamed.sorted()
+    }
 }
 
 /// The live site, an untrusted channel.

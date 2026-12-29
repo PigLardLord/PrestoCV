@@ -15,6 +15,13 @@ public struct PhraseBankChanges: Sendable, Equatable {
         public let new: String?
     }
 
+    /// The names of a trade of both files.
+    public struct ChangedTradeNames: Sendable, Equatable {
+        public let id: String
+        public let old: TradeNames
+        public let new: TradeNames
+    }
+
     /// The lines whose id is new, in the order of the new file.
     public let added: [BankLine]
     /// The lines of the same id with anything else different, in the order of the new file.
@@ -26,6 +33,8 @@ public struct PhraseBankChanges: Sendable, Equatable {
     public let addedTrades: [String]
     public let changedTrades: [String]
     public let removedTrades: [String]
+    /// The changed trades whose names are others, in the order of the new file.
+    public let tradeNames: [ChangedTradeNames]
     /// The printed names of the qualifications that were added, changed or removed, by their tokens in order.
     public let qualificationNames: [ChangedName]
 
@@ -48,6 +57,10 @@ public struct PhraseBankChanges: Sendable, Equatable {
         changedTrades = newTrades.filter { trade in
             tradesByID[trade.id].map { !$0.hasSameContent(as: trade) } ?? false
         }.map(\.id)
+        tradeNames = newTrades.compactMap { trade in
+            guard let before = tradesByID[trade.id], before.names != trade.names else { return nil }
+            return ChangedTradeNames(id: trade.id, old: before.names, new: trade.names)
+        }
         removedTrades = oldTrades.map(\.id).filter { !newTradeIDs.contains($0) }
 
         let oldNames = old?.qualificationNames ?? [:], newNames = new?.qualificationNames ?? [:]

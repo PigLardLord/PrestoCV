@@ -26,7 +26,7 @@ KEYS=(--generation 1 --recovery-key <recovery.pub>)
 
 `recovery.pub` is the 65 bytes of the public key that the app pins. Take it from there or from the drive of the offline machine, never from the data repository, whose files it checks. Before the first root message is signed, `build` and `report` run with `KEYS=(--generation 1)`.
 
-`check`, `site` and the commands of a root message compare the clone with the branch that holds the merged commits, `refs/remotes/origin/main` unless `--branch` gives the full name of another. Run `git -C "$DATA" fetch origin` before each of them: nothing that the branch has signed or built may be missing or changed in the clone.
+`build`, `report`, `check`, `site` and the commands of a root message compare the clone with the branch that holds the merged commits, `refs/remotes/origin/main` unless `--branch` gives the full name of another. Run `git -C "$DATA" fetch origin` before each of them: nothing that the branch has signed or built may be missing or changed in the clone.
 
 Every command ends with 0 when it did its step, 1 when it refused or found something wrong, with the reason on standard error, and 2 when the line is no use of it.
 
@@ -40,7 +40,7 @@ Every command ends with 0 when it did its step, 1 when it refused or found somet
    "$PB" check "${KEYS[@]}" --data "$DATA"
    ```
 
-   `build` adds each new file to the list above the older revisions. An older one leaves the list only with `--drop <sha256>`: keep the revision before the newest, and every one that an app version in use bundles or needs; drop them all when the newer file corrects wrong content or a `minimumBuild` too low. To withdraw the newest file, first put its text back, which works only while the last signed manifest still lists the file of that text. A file that was signed and then left out never comes back: `build`, `report` and `check` refuse it, and the way is to take the wrong lines out of the text, which makes a new file with a new revision. The report describes every listed file that the last signed manifest has not, each against the one before it, and running it again writes it again. Commit the files that `build` wrote, and give the report in the pull request. The owner's yes on the report is the merge.
+   `build` adds each new file to the list above the older revisions. An older one leaves the list only with `--drop <sha256>`: keep the revision before the newest, and every one that an app version in use bundles or needs; drop them all when the newer file corrects wrong content or a `minimumBuild` too low. To withdraw the newest file, first put its text back, which works only while the last signed manifest still lists the file of that text. A file that was signed and then left out never comes back: `build`, `report` and `check` refuse it, and the way is to take the wrong lines out of the text, which makes a new file with a new revision. The report describes every listed file that the last signed manifest has not, each against the one before it, and running it again writes it again. Each file takes the next revision after the highest one merged or signed for its market and part: `build`, `report` and `check` refuse a list edited by hand that skips one. Commit the files that `build` wrote, and give the report in the pull request. The owner's yes on the report is the merge.
 
 2. **The rebuild,** from the merged commit:
 
@@ -60,7 +60,7 @@ Every command ends with 0 when it did its step, 1 when it refused or found somet
    "$PB" check "${KEYS[@]}" --data "$DATA"
    ```
 
-   Commit the manifest that `envelope` wrote. `check` rebuilds the last signed manifest from its source, and is the check of this pull request too.
+   Commit the manifest that `envelope` wrote, and merge it before any other build, a withdrawal too: a rebuild from a `main` without it gives its version a second time, which the phone refuses because it has signed that version already. `check` rebuilds the last signed manifest from its source, and is the check of this pull request too. It also refuses a link, a name that is not UTF-8 or a file that the tool would not write under `publication/files` and `publication/r<n>`, and passes a pull request that takes one away.
 
 5. **The site,** after that merge:
 

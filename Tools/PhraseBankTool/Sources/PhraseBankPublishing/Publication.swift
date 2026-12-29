@@ -22,25 +22,36 @@ public struct WrittenFile: Sendable, Equatable {
 
 extension DataRepository {
     /// Builds every text, and lists each new file above the ones approved before (ADR 0048, section 8, step 1). The
-    /// older revisions stay until `dropping` names them: a person decides when no app version needs one.
-    func build(dropping: Set<BankHash>) throws -> (approved: ApprovedBankFiles, files: [WrittenFile]) {
-        let list = try approved(), texts = try texts(), history = try history(), signed = history.signed
+    /// older revisions stay until `dropping` names them: a person decides when no app version needs one. A revision is
+    /// final once merged or signed; until then dropping a file moves the later ones down, so that none is skipped.
+    func build(
+        dropping: Set<BankHash>, after merged: MergedBranch
+    ) throws -> (approved: ApprovedBankFiles, files: [WrittenFile]) {
+        let list = try approved(), texts = try texts(), history = try history(), known = try known(history, merged)
+        try checkRevisions(of: list, after: known)
         if let hash = dropping.subtracting(list.files.map(\.hash)).min(by: { $0.hex < $1.hex }) {
             throw PublishingRefusal.notApproved(hash)
         }
-        var entries = list.files.filter { !dropping.contains($0.hash) }
+        var highest = HighestRevisions(of: known), entries: [BankEntry] = []
+        func add(_ entry: BankEntry) {
+            highest.add(entry)
+            entries.insert(entry, at: 0)
+        }
+        for entry in list.files.reversed() where !dropping.contains(entry.hash) {
+            add(known.contains { $0.hash == entry.hash }
+                ? entry : entry.with(revision: highest.next(entry.market, entry.part)))
+        }
         for text in texts {
             guard !dropping.contains(text.hash) else { throw PublishingRefusal.droppedButBuilt(text.path) }
             let market = text.file.market.rawValue, part = text.file.part.rawValue
-            let known = entries.filter { $0.market == market && $0.part == part }
-            guard known.first?.hash != text.hash else { continue }
-            guard !known.contains(where: { $0.hash == text.hash }) else {
+            let kept = entries.filter { $0.market == market && $0.part == part }
+            guard kept.first?.hash != text.hash else { continue }
+            guard !kept.contains(where: { $0.hash == text.hash }) else {
                 throw PublishingRefusal.olderRevision(text.path)
             }
-            // The dropped ones count too: a revision never names two files.
-            let before = (list.files + signed).filter { $0.market == market && $0.part == part }
-            let revision = before.first { $0.hash == text.hash }?.revision ?? (before.map(\.revision).max() ?? 0) + 1
-            entries.append(BankEntry(
+            // The merged and the signed ones count, dropped or not: a revision of theirs never names two files.
+            let revision = known.first { $0.hash == text.hash }?.revision ?? highest.next(market, part)
+            add(BankEntry(
                 market: market, part: part, revision: revision, schema: PhraseBankFile.schema, hash: text.hash,
                 bytes: text.bytes.count))
         }
@@ -48,14 +59,23 @@ extension DataRepository {
         if let entry = entries.first(where: { !paths.contains(Self.text($0.market, $0.part)) }) {
             throw PublishingRefusal.noText(Self.text(entry.market, entry.part))
         }
-        let approved = try naming(Self.approved) { () throws(BankRefusal) in try ApprovedBankFiles(entries) }
-        try check(approved, after: history)
+        // Read back from its bytes: a list that its own reader refuses is never written.
+        let approved = try naming(Self.approved) { () throws(BankRefusal) in
+            try ApprovedBankFiles(try ApprovedBankFiles(entries).written())
+        }
+        try check(approved, after: history, merged)
         for text in texts where approved.newest(text.file.market.rawValue, text.file.part.rawValue)?.hash != text.hash {
             // It was signed under its own revision, and a newer one is still listed.
             throw PublishingRefusal.olderRevision(text.path)
         }
         let files = texts.map { WrittenFile(Self.file($0.hash), $0.bytes) }
         return (approved, files + [WrittenFile(Self.approved, approved.written(), replaces: true)])
+    }
+}
+
+private extension BankEntry {
+    func with(revision: Int) -> BankEntry {
+        BankEntry(market: market, part: part, revision: revision, schema: schema, hash: hash, bytes: bytes)
     }
 }
 
@@ -116,14 +136,15 @@ extension DataRepository {
         return (content, WrittenFile(manifest(content.epoch, content.version), envelope))
     }
 
-    /// The checks of a pull request: what the branch has signed and built, the signed history, the list
-    /// against its texts and its built files, and the last signed manifest against the rebuild of its source. It gives
-    /// that manifest.
+    /// The checks of a pull request: what the branch has signed and built, what has no place, the signed history, the
+    /// list against its texts and its built files, and the last signed manifest against the rebuild of its source. It
+    /// gives that manifest.
     func check(against merged: MergedBranch, commit: (String) throws -> DataRepository) throws -> BankManifest? {
         try checkHolds(merged)
+        try checkPlaces(merged)
         let history = try history(), list = try approved()
         _ = try approvedFiles()
-        try check(list, after: history)
+        try check(list, after: history, merged)
         guard let last = history.last else { return nil }
         let rebuilt = try commit(last.content.source).rebuild(source: last.content.source)
         guard rebuilt.fingerprint == last.fingerprint else { throw PublishingRefusal.notTheRebuild }

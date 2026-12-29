@@ -9,22 +9,30 @@ public struct FolderTree: BankTree {
     public init(_ root: String) { self.root = root }
 
     public func paths(under folder: String) throws -> [String] {
-        var paths: [String] = []
-        try collect(folder, into: &paths)
-        return paths.sorted()
+        guard try isReached(folder) else { return [] }
+        let listing = try listing(under: folder)
+        if let odd = (listing.links + listing.misnamed).first {
+            throw EdgeFailure("\(root)/\(odd): neither a file nor a folder")
+        }
+        return listing.files
     }
 
-    private func collect(_ folder: String, into paths: inout [String]) throws {
-        let path = root + "/" + folder
-        guard try isReached(folder), try LocalFile.kind(of: path) != nil else { return }
-        for name in try FileManager.default.contentsOfDirectory(atPath: path) {
-            let inside = folder.isEmpty ? name : folder + "/" + name
-            switch try LocalFile.kind(of: root + "/" + inside) {
-            case .typeDirectory: try collect(inside, into: &paths)
-            case .typeRegular: paths.append(inside)
-            default: throw EdgeFailure("\(root)/\(inside): neither a file nor a folder")
+    public func listing(under folder: String) throws -> TreeListing {
+        var files: [String] = [], links: [String] = [], misnamed: [String] = []
+        func collect(_ path: String) throws {
+            switch try LocalFile.kind(of: root + "/" + path) {
+            case .typeRegular: files.append(path)
+            case .typeDirectory:
+                for name in try FileManager.default.contentsOfDirectory(atPath: root + "/" + path) {
+                    try collect(path.isEmpty ? name : path + "/" + name)
+                }
+            // The folder has just named it, so its name is not the one that was read.
+            case nil: if path != folder { misnamed.append(path) }
+            default: links.append(path)
             }
         }
+        try collect(folder)
+        return TreeListing(files: files, links: links, misnamed: misnamed)
     }
 
     public func bytes(of path: String, limit: Int) throws -> Data? {

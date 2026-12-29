@@ -22,6 +22,7 @@ struct DataRepository {
 
     static let texts = "bank"
     static let approved = "publication/approved.json"
+    private static let publication = "publication"
     private static let files = "publication/files"
     static func file(_ hash: BankHash) -> String { "\(files)/\(hash.hex).json" }
     private var rootFolder: String { "publication/r\(generation)/root" }
@@ -165,8 +166,8 @@ struct MergedBranch {
 
 extension DataRepository {
     /// Whether the next manifest may list these files: after every signed one, and after the last of the key in use, as
-    /// the rebuild and the phone check it (ADR 0048, section 2).
-    func check(_ list: ApprovedBankFiles, after history: History) throws {
+    /// the rebuild and the phone check it (ADR 0048, section 2); and with no revision skipped after the merged ones.
+    func check(_ list: ApprovedBankFiles, after history: History, _ merged: MergedBranch) throws {
         try naming(Self.approved) { () throws(BankRefusal) in try list.check(after: history.signed) }
         let last = history.last?.files ?? []
         do throws(BankRefusal) {
@@ -180,18 +181,85 @@ extension DataRepository {
             }
             throw entry.map(PublishingRefusal.leftOutBefore) ?? .message(Self.approved, error)
         }
+        try checkRevisions(of: list, after: try known(history, merged))
+    }
+
+    /// Every entry signed, and every one the branch lists. A list of the branch that cannot be read adds none: the pull
+    /// request that puts it right has to pass.
+    func known(_ history: History, _ merged: MergedBranch) throws -> [BankEntry] {
+        guard let json = try merged.tree.bytes(of: Self.approved, limit: BankLimits.manifest) else {
+            return history.signed
+        }
+        do throws(BankRefusal) {
+            return history.signed + (try ApprovedBankFiles(json).files)
+        } catch {
+            return history.signed
+        }
+    }
+
+    /// Whether each revision is at most the next one after the highest known of its market and part: a skipped one is
+    /// lost, and past the last number that part would get no new file in this generation.
+    func checkRevisions(of list: ApprovedBankFiles, after known: [BankEntry]) throws {
+        var highest = HighestRevisions(of: known)
+        // The list has the newest first.
+        for entry in list.files.reversed() {
+            let next = highest.next(entry.market, entry.part)
+            guard entry.revision <= next else { throw PublishingRefusal.skippedRevision(entry, next: next) }
+            highest.add(entry)
+        }
     }
 
     /// Whether every signed message and every built file of the branch, of any generation, is here with its bytes. A
-    /// branch with no publication yet asks for nothing.
+    /// branch with no publication yet asks for nothing, and what has no place there may go.
     func checkHolds(_ merged: MergedBranch) throws {
-        for path in try merged.tree.paths(under: "publication")
-        where path.hasPrefix(Self.files + "/") || path.hasPrefix("publication/r") {
+        for path in try merged.tree.listing(under: Self.publication).files
+        where try hasPlace(path, in: merged.tree) {
             let bytes = try merged.tree.bytes(of: path, limit: BankLimits.file)
             guard try tree.bytes(of: path, limit: BankLimits.file) == bytes else {
                 throw PublishingRefusal.notAsMerged(path, branch: merged.name)
             }
         }
+    }
+
+    /// Whether nothing is in the publication that the tool would not write there, a note beside its folders apart, and
+    /// no name is new that is not UTF-8. One that the branch has already, elsewhere in the repository, stops nothing.
+    func checkPlaces(_ merged: MergedBranch) throws {
+        let here = try tree.listing(under: "")
+        func isInside(_ path: String) -> Bool { path == Self.publication || path.hasPrefix(Self.publication + "/") }
+        if let odd = (here.links + here.misnamed).first(where: isInside) { throw PublishingRefusal.unexpected(odd) }
+        for path in here.files where path.hasPrefix(Self.files + "/") || path.contains(/^publication\/r[0-9]+\//) {
+            guard try hasPlace(path, in: tree) else { throw PublishingRefusal.unexpected(path) }
+        }
+        let known = try merged.tree.listing(under: "").misnamed
+        let new = here.misnamed.first { name in
+            !name.hasPrefix(".git/") && !known.contains { $0 == name || $0.hasPrefix(name + "/") }
+        }
+        if let new { throw PublishingRefusal.misnamed(new) }
+    }
+
+    /// Whether a path of the publication is that of a signed message, or of a built file whose bytes its name is the
+    /// hash of.
+    private func hasPlace(_ path: String, in tree: any BankTree) throws -> Bool {
+        if let built = path.wholeMatch(of: /publication\/files\/([0-9a-f]{64})\.json/) {
+            return try tree.bytes(of: path, limit: BankLimits.file).map {
+                BankHash(of: $0, by: cryptography).hex == built.1
+            } ?? false
+        }
+        let message = /publication\/r[1-9][0-9]*\/(root\/[1-9][0-9]*|manifests\/[1-9][0-9]*\.[1-9][0-9]*)\.json/
+        return path.wholeMatch(of: message) != nil
+    }
+}
+
+/// The highest revision of each market and part.
+struct HighestRevisions {
+    private var highest: [String: Int] = [:]
+
+    init(of entries: [BankEntry]) { for entry in entries { add(entry) } }
+
+    func next(_ market: String, _ part: String) -> Int { (highest["\(market) \(part)"] ?? 0) + 1 }
+
+    mutating func add(_ entry: BankEntry) {
+        highest["\(entry.market) \(entry.part)"] = max(entry.revision, next(entry.market, entry.part) - 1)
     }
 }
 

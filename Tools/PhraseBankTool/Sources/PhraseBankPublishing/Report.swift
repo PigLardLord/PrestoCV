@@ -22,6 +22,8 @@ struct PublicationReport {
         let old: BankEntry?
         let new: BankEntry?
         let file: PhraseBankFile?
+        /// The lowest app build that could use the old file.
+        let oldBuild: Int?
         let changes: PhraseBankChanges
         let sample: [Sampled]
     }
@@ -31,11 +33,11 @@ struct PublicationReport {
         case changed(PhraseBankChanges.ChangedLine)
     }
 
-    init(of repository: DataRepository, panels: String?, sample: Int) throws {
+    init(of repository: DataRepository, after merged: MergedBranch, panels: String?, sample: Int) throws {
         self.panels = panels
         self.sample = sample
         let history = try repository.history(), last = history.last, files = try repository.approvedFiles()
-        try repository.check(try repository.approved(), after: history)
+        try repository.check(try repository.approved(), after: history, merged)
         self.last = last
         let listed = files.map(\.entry), signed = last?.files ?? []
         entries = (listed.filter { !signed.contains($0) }, signed.filter { !listed.contains($0) })
@@ -45,7 +47,7 @@ struct PublicationReport {
                 let changes = PhraseBankChanges(from: old?.file, to: new?.file)
                 return Section(
                     place: "\(place.market) \(place.part)", old: old?.entry, new: new?.entry, file: new?.file,
-                    changes: changes,
+                    oldBuild: old?.file.minimumBuild, changes: changes,
                     sample: Self.sample(sample, of: changes, seed: new?.entry.hash.hex ?? "", repository.cryptography))
             }
             var before: Listed? = try signed.first(where: place.holds).map { ($0, try repository.built($0).file) }
@@ -115,8 +117,9 @@ struct PublicationReport {
         let after = section.new.map { "revision \($0.revision)" } ?? "nothing"
         var lines = ["## \(section.place): from \(before) to \(after)", ""]
         if let file = section.file {
-            lines.append(
-                "- \(file.trades.count) trades, \(file.lines.count) lines, for builds from \(file.minimumBuild)")
+            let before = section.oldBuild.flatMap { $0 == file.minimumBuild ? nil : ", before from \($0)" } ?? ""
+            lines.append("- \(file.trades.count) trades, \(file.lines.count) lines, for builds from "
+                + "\(file.minimumBuild)\(before)")
         }
         lines += [
             "- lines added: \(Self.byOrigin(changes.added))",
@@ -124,6 +127,11 @@ struct PublicationReport {
             "- lines removed: \(Self.byOrigin(changes.removed))",
             "- trades added: \(Self.list(changes.addedTrades))",
             "- trades changed (names, occupations, qualifications or which lines): \(Self.list(changes.changedTrades))",
+        ]
+        lines += changes.tradeNames.flatMap {
+            ["  - \(PrintedText.code($0.id)), names: \(Self.words($0.new))", "    - before: \(Self.words($0.old))"]
+        }
+        lines += [
             "- trades removed: \(Self.list(changes.removedTrades))",
             "- printed names of qualifications added, changed or removed: \(changes.qualificationNames.count)",
         ]
@@ -142,6 +150,16 @@ struct PublicationReport {
             }
         }
         return lines
+    }
+
+    /// The shown name, those for a man and a woman, and the ones a search finds it by.
+    private static func words(_ names: TradeNames) -> String {
+        let gendered = names.gendered.map {
+            ["m \(PrintedText.code($0.masculine)) / f \(PrintedText.code($0.feminine))"]
+        } ?? []
+        let aliases = names.aliases.isEmpty
+            ? [] : ["also \(names.aliases.map(PrintedText.code).joined(separator: ", "))"]
+        return ([PrintedText.code(names.shown)] + gendered + aliases).joined(separator: " · ")
     }
 
     private static func words(_ name: PhraseBankChanges.ChangedName) -> String {

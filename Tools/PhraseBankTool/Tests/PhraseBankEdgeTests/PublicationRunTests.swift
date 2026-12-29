@@ -40,8 +40,8 @@ struct PublicationRunTests {
               "qualifications": [], "lines": ["l1"]}],
              "lines": [{"id": "l1", "section": "duty", "texts": ["Preparo i piatti"], "source": "prestocv"}]}
             """, "bank/it-IT.curated.json")
-        try await run("build")
-        try await run("report", "--out", here + "/report.md")
+        try await run("build", "--branch", main)
+        try await run("report", "--out", here + "/report.md", "--branch", main)
         try await run("root-key", "--public-key", here + "/signing.pub", "--out", here + "/key.json", "--branch", main)
         try signRoot("key")
         try await run("root-envelope", "--payload", here + "/key.json", "--signature", here + "/key.sig", "--branch",

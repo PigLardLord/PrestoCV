@@ -27,6 +27,10 @@ public enum PublishingRefusal: Error, Sendable, Equatable {
     /// The approved list has an entry that was signed and that the last signed manifest left out for a newer one: a key
     /// never lists it again.
     case leftOutBefore(BankEntry)
+    /// An entry whose revision is past the next one of its market and part.
+    case skippedRevision(BankEntry, next: Int)
+    /// A name that is not UTF-8, and that the branch has not.
+    case misnamed(String)
     /// A signed message or a built file of the branch is not here, or has other bytes.
     case notAsMerged(String, branch: String)
     /// The branch has a root message of this epoch already.
@@ -75,6 +79,10 @@ extension PublishingRefusal: CustomStringConvertible {
         case .leftOutBefore(let entry):
             "\(entry.market) \(entry.part) revision \(entry.revision) was signed and then left out, and cannot come "
                 + "back: take the wrong lines out of the text, which makes a new file with a new revision"
+        case .skippedRevision(let entry, let next):
+            "\(DataRepository.approved): \(entry.market) \(entry.part) revision \(entry.revision) skips ahead: the "
+                + "next one is \(next); give it that number"
+        case .misnamed(let path): "\(path): the name is not UTF-8"
         case .notAsMerged(let path, let branch):
             "\(path): not as \(branch) has it: nothing signed or built is ever lost or changed; bring the clone up to "
                 + "date, or put the file back"

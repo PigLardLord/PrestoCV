@@ -82,6 +82,30 @@ struct ReportTests {
             + "  - `forklift`, removed: `Muletto`\n"))
     }
 
+    @Test("A trade's changed names and a changed first build are told, new and old")
+    func tradeNames() async throws {
+        world.text(["l1": "Uno"])
+        try world.expect(await world.run("build"))
+        #expect(try await report().contains("- 1 trades, 1 lines, for builds from 1\n"))
+        world.text(
+            ["l1": "Uno"],
+            trade: #"{"shown": "Chef", "masculine": "Capo", "feminine": "Capa", "aliases": ["cuoco", "chef &lt;"]}"#,
+            minimumBuild: 7)
+        try world.expect(await world.run("build"))
+        let text = try await report("--sample", "0")
+        #expect(text.contains("- 1 trades, 1 lines, for builds from 7, before from 1\n"))
+        #expect(text.contains("(names, occupations, qualifications or which lines): 1 (`cook`)\n"
+            + "  - `cook`, names: `Chef` · m `Capo` / f `Capa` · also `cuoco`, `chef &lt;`\n"
+            + "    - before: `Cuoco/a`\n"))
+        world.text(["l1": "Uno", "l2": "Due"], trade: #"{"shown": "Chef", "aliases": []}"#, minimumBuild: 7)
+        try world.expect(await world.run("build"))
+        world.text(["l1": "Uno"], trade: #"{"shown": "Chef", "aliases": []}"#, minimumBuild: 7)
+        try world.expect(await world.run("build"))
+        let last = try #require(try await report().components(separatedBy: "to revision 4\n").last)
+        #expect(last.contains("which lines): 1 (`cook`)\n- trades removed"))
+        #expect(last.contains("for builds from 7\n"))
+    }
+
     @Test("A file left out is named, and a withdrawal tells the lines from the newest signed file to the one before it")
     func leftOut() async throws {
         world.text(["l1": "Uno"])

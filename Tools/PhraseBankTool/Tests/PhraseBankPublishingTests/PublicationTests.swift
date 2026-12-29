@@ -50,10 +50,11 @@ struct PublicationTests {
         #expect(list.files.last?.hash == old)
     }
 
-    @Test("A dropped file leaves the list, and its revision is never given to another")
+    @Test("A merged file that is dropped leaves the list, and its revision is never given to another")
     func dropping() async throws {
         world.text(["l1": "Uno"])
         try world.expect(await world.run("build"))
+        _ = world.merge()
         let old = try world.newest()
         #expect(await world.run("build", "--drop", old.hex).standardError.contains("still builds the file to drop"))
         world.text(["l1": "Una"])
@@ -61,6 +62,95 @@ struct PublicationTests {
         let list = try world.approved()
         #expect(list.files.map(\.revision) == [2])
         #expect(await world.run("build", "--drop", old.hex).standardError.contains("does not hold this file"))
+    }
+
+    // MARK: The next revision
+
+    private func list(_ entries: [BankEntry]) throws {
+        world.write(try ApprovedBankFiles(entries).written(), "/data/publication/approved.json")
+    }
+
+    @Test("A revision past the next one stops the build, the report and the check", arguments: [
+        3, 9_007_199_254_740_991,
+    ])
+    func jumpedRevision(_ revision: Int) async throws {
+        try await published()
+        _ = world.merge()
+        world.text(["l1": "Una"])
+        try world.expect(await world.run("build"))
+        let entries = try world.approved().files, newer = try #require(entries.first)
+        #expect(entries.map(\.revision) == [2, 1])
+        try list([newer.at(revision: revision)] + entries.dropFirst())
+        let jumped = world.files(in: World.data)
+        let refusal = "error: publication/approved.json: it-IT curated revision \(revision) skips ahead: the next "
+            + "one is 2; give it that number\n"
+        #expect(await world.run("build").standardError == refusal)
+        #expect(await world.run("report", "--out", "/r.md").standardError == refusal)
+        #expect(await world.run("check").standardError == refusal)
+        #expect(world.files(in: World.data) == jumped)
+        try list(entries)
+        #expect(await world.run("check").status == 0)
+    }
+
+    @Test("After the last number there is, the build writes nothing")
+    func lastRevision() async throws {
+        world.text(["l1": "Uno"])
+        try world.expect(await world.run("build"))
+        let entry = try #require(world.approved().files.first)
+        try list([entry.at(revision: 9_007_199_254_740_991)])
+        _ = world.merge()
+        world.text(["l1": "Una"])
+        let before = world.files(in: World.data)
+        #expect(await world.run("build").standardError
+            == "error: publication/approved.json: refused: field(\"revision\")\n")
+        #expect(world.files(in: World.data) == before)
+    }
+
+    @Test("Several merges before one signature, one of them dropped, take a revision each")
+    func mergesBeforeASignature() async throws {
+        try await published()
+        for (words, revision) in [("Una", 2), ("Due", 3), ("Tre", 4)] {
+            world.text(["l1": words])
+            try world.expect(revision == 4
+                ? await world.run("build", "--drop", try world.newest().hex) : await world.run("build"))
+            #expect(try world.approved().files.first?.revision == revision)
+            #expect(await world.run("check").status == 0)
+            _ = world.merge()
+        }
+        #expect(try world.approved().files.map(\.revision) == [4, 2, 1])
+        try await world.publish(with: phone)
+        #expect(await world.run("check").status == 0)
+    }
+
+    @Test("A file dropped before it was ever merged gives its revision back, so that none is skipped")
+    func droppedBeforeTheMerge() async throws {
+        try await published()
+        _ = world.merge()
+        world.text(["l1": "Una"])
+        try world.expect(await world.run("build"))
+        let second = try world.newest()
+        world.text(["l1": "Due"])
+        try world.expect(await world.run("build"))
+        #expect(try world.approved().files.map(\.revision) == [3, 2, 1])
+        let third = try world.newest()
+        try world.expect(await world.run("build", "--drop", second.hex))
+        #expect(try world.approved().files.map(\.revision) == [2, 1])
+        #expect(try world.newest() == third)
+        #expect(await world.run("check").status == 0)
+        world.text(["l1": "Tre"])
+        try world.expect(await world.run("build", "--drop", third.hex))
+        #expect(try world.approved().files.map(\.revision) == [2, 1])
+        #expect(await world.run("check").status == 0)
+    }
+
+    @Test("A list of the branch that cannot be read does not stop the pull request that puts it right")
+    func unreadableListOfTheBranch() async throws {
+        try await published()
+        let path = "/data/publication/approved.json", list = world[path]
+        world.write(Data("{".utf8), path)
+        _ = world.merge()
+        world.write(list, path)
+        #expect(await world.run("check").status == 0)
     }
 
     @Test("A text put back as it was is refused while a newer revision is listed, and then keeps its own revision")
@@ -375,6 +465,32 @@ struct PublicationTests {
         await refused(file)
         for path in history { world.write(nil, World.data + "/" + path) }
         await refused("publication/r1/manifests/1.1.json")
+    }
+
+    @Test("A file with no place in the publication is refused on entry, and once merged it can be taken away",
+          arguments: [
+              "files/readme.md", "files/\(String(repeating: "a", count: 64)).json", "r1/readme.md", "r2/root/1.txt",
+          ])
+    func strayFile(_ name: String) async throws {
+        try await published()
+        _ = world.merge()
+        let path = "publication/" + name
+        world.write(Data("a".utf8), World.data + "/" + path)
+        #expect(await world.run("check").standardError == "error: \(path): the file has no place there\n")
+        _ = world.merge()
+        world.write(nil, World.data + "/" + path)
+        #expect(await world.run("check").status == 0)
+        #expect(await world.run("site", "--out", "/site").status == 0)
+    }
+
+    @Test("A note beside the publication's folders may come and go")
+    func note() async throws {
+        try await published()
+        world.write(Data("a".utf8), "/data/publication/readme.md")
+        #expect(await world.run("check").status == 0)
+        _ = world.merge()
+        world.write(nil, "/data/publication/readme.md")
+        #expect(await world.run("check").status == 0)
     }
 
     @Test("The check refuses a manifest that the key signed over something else than its source")
