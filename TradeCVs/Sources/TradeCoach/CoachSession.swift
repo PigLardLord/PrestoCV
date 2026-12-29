@@ -70,7 +70,7 @@ public struct CoachSession: Sendable, Equatable {
     /// typed (coach analysis 2.8).
     public func prefill(for id: QuestionID) -> Answer? {
         if let answer = book.answers[id] { return answer }
-        guard id == .roleForm, script.form == nil, !script.searchedFor.isEmpty else { return nil }
+        guard id == .roleForm, script.trade == nil, !script.searchedFor.isEmpty else { return nil }
         return .text(script.searchedFor)
     }
 
@@ -251,6 +251,11 @@ struct AnswerBook: Sendable, Equatable {
         case .ownWords(let id):
             guard ids.contains(id), case .ownWords = answers[id] else { return false }
             return true
+        case .notHeld(let needed):
+            return needed.contains { meets(.no(.flag($0)), onPath: ids) }
+        case .pickedNotHeld(let needed):
+            guard ids.contains(.roleForm), case .choice(.roleName) = answers[.roleForm] else { return false }
+            return meets(.notHeld(needed), onPath: ids)
         case .languagePicked(let language):
             return ids.contains(.languages) && languages.contains(language)
         }

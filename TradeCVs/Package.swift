@@ -19,7 +19,7 @@ let package = Package(
     targets: [
         .target(name: "TradeCVs"),
         .target(name: "TradeCoach", dependencies: ["TradeCVs"]),
-        .target(name: "TradeCVsBundled", dependencies: ["TradeCVs"], resources: [.copy("Forms")]),
+        .target(name: "TradeCVsBundled", dependencies: ["TradeCVs"], resources: [.copy("Forms"), .copy("Bank")]),
         .target(name: "PhraseBankUpdates", dependencies: ["TradeCVs"]),
         .testTarget(name: "TradeCVsTests", dependencies: ["TradeCVs"]),
         .testTarget(name: "TradeCoachTests", dependencies: ["TradeCoach", "TradeCVs"]),

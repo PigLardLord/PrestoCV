@@ -98,7 +98,7 @@ extension CoachField {
     init(_ id: QuestionID) {
         self = switch id {
         case .name: .name
-        case .roleForm, .earlierJob(_, .role): .jobTitle
+        case .roleForm, .roleWithout, .earlierJob(_, .role): .jobTitle
         case .employer, .earlierJob(_, .company): .company
         case .jobCity, .homeCity, .earlierJob(_, .city): .city
         case .phone: .phone
