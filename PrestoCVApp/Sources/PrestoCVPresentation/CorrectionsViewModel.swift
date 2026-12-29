@@ -1,0 +1,367 @@
+import Observation
+internal import PrestoCVDomain
+import PrestoCVWorkflowPorts
+
+/// The corrections proposed on what the person wrote in the CV an editor has open (ADR 0047, #993), for the page, the
+/// card in the CV and the More menu. The person decides each one; the CV never changes by itself, and the text as they
+/// wrote it is never lost. The rules are the domain's (`CV.ownTexts`, `CV.answer`) and the editor stores.
+@MainActor
+@Observable
+public final class CorrectionsViewModel {
+
+    // MARK: What the screens show
+
+    /// The cards to decide, the sentences cut off first, then in the order of the CV. A card decided in this visit
+    /// stays in its place.
+    public var items: [CorrectionItem] { cards.here }
+
+    /// "Already decided": the decisions of the visits before, each to open again. Empty on the first visit.
+    public var alreadyDecided: [CorrectionItem] { cards.before }
+
+    /// The numbers of the card in the CV, which is not shown when `toDecide` is zero.
+    public var counts: CorrectionCounts {
+        cv.flatMap { editor.corrections?.counts(in: $0) } ?? CorrectionCounts(corrections: 0, cutOffs: 0)
+    }
+
+    public var status: CorrectionsStatus {
+        let toDecide = counts.toDecide
+        guard toDecide == 0 else { return .toDecide(toDecide) }
+        guard asking == nil else { return .checking }
+        let cards = cards
+        return cards.here.isEmpty && cards.before.isEmpty ? .nothing : .allDecided
+    }
+
+    /// Why the last action changed nothing, until the next one.
+    public private(set) var problem: CorrectionProblem?
+    /// Where the focus goes after the last action.
+    public private(set) var focus: CorrectionFocus?
+    /// The field open on a card, one at a time; the screen writes `words` in it.
+    public var editing: CorrectionEditing?
+
+    // MARK: What it works on
+
+    private let editor: EditorViewModel
+    private let correcting: any OwnTextCorrecting
+    /// The decisions made in this visit, in their order.
+    private var visit: [Made] = []
+    /// The decisions opened again: with the correction each was made on, or nil for a sentence cut off.
+    private var reopened: [OwnText: TextCorrection?] = [:]
+    private var asking: Task<Void, Never>?
+    /// The callers of `load` that still wait: with none, nothing is asked any more.
+    @ObservationIgnored private var callers: Set<Int> = []
+    @ObservationIgnored private var lastCaller = 0
+    /// The last asking, which the next one lets end: the model has one text at a time.
+    @ObservationIgnored private var lastAsking: Task<Void, Never>?
+
+    public init(editor: EditorViewModel, correcting: any OwnTextCorrecting) {
+        self.editor = editor
+        self.correcting = correcting
+    }
+
+    /// The CV as the form shows it, in the language chosen last.
+    private var cv: CV? {
+        guard var cv = editor.shownCV else { return nil }
+        cv.setLanguage(editor.held?.language)
+        return cv
+    }
+
+    // MARK: - Asking
+
+    /// Asks for the corrections the texts lack, one at a time, until every text has its answer or the task that calls
+    /// is cancelled. A view calls it each time it appears, once the CV is open. A model that is missing ends it.
+    public func load() async {
+        guard editor.shownCV != nil else { return }
+        if editor.corrections == nil { editor.corrections = CorrectionsRead(correcting: correcting) }
+        lastCaller += 1
+        let caller = lastCaller
+        callers.insert(caller)
+        let task = asking ?? startAsking()
+        await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            Task { @MainActor [weak self] in self?.leave(caller) }
+        }
+        leave(caller)
+    }
+
+    private func leave(_ caller: Int) {
+        guard callers.remove(caller) != nil, callers.isEmpty else { return }
+        asking?.cancel()
+        asking = nil
+    }
+
+    private func startAsking() -> Task<Void, Never> {
+        let before = lastAsking
+        let task = Task { [weak self] in
+            await before?.value
+            await self?.askForEach()
+        }
+        asking = task
+        lastAsking = task
+        return task
+    }
+
+    private func askForEach() async {
+        while !Task.isCancelled, let cv, let question = editor.corrections?.next(in: cv) {
+            let answer: CorrectionAnswer
+            do throws(CancellationError) {
+                answer = try await correcting.correction(of: question.text, in: question.language,
+                                                         isEndMeant: question.isEndMeant)
+            } catch { return }
+            guard !Task.isCancelled else { return }
+            switch answer {
+            case .proposal(let correction): editor.corrections?.keep(correction, for: question)
+            // A text that failed is asked again the next time the CV is opened
+            case .nothing, .failed: editor.corrections?.keep(nil, for: question)
+            case .unavailable: return asking = nil
+            }
+        }
+        if !Task.isCancelled { asking = nil }
+    }
+
+    // MARK: - The page
+
+    /// The page is opened: the cards decided before are under "Already decided", and what was open is closed.
+    public func startVisit() {
+        visit = []
+        reopened = [:]
+        editing = nil
+        problem = nil
+        focus = nil
+    }
+
+    /// Puts the correction in the CV as it is proposed.
+    public func use(_ item: CorrectionItem) async {
+        guard case .proposed(let correction) = item.standing else { return }
+        await decide(.use(proposal: correction.text), on: item)
+    }
+
+    /// Leaves the text as the person wrote it, or brings it back.
+    public func keep(_ item: CorrectionItem) async {
+        guard case .proposed(let correction) = item.standing else { return }
+        await decide(.keep(proposal: correction.text), on: item)
+    }
+
+    /// The sentence that seems cut off ends there: it is never said again. A correction of it can come then.
+    public func leaveAsItIs(_ item: CorrectionItem) async {
+        guard item.standing == .cutOff, await decide(.leaveAsItIs, on: item) else { return }
+        await load()
+    }
+
+    /// Opens the field on a card: to complete a sentence, with the text as it is, or to change a correction, with the
+    /// proposed text, or with what the person had made of it.
+    public func startEditing(_ item: CorrectionItem) {
+        problem = nil
+        switch item.standing {
+        case .cutOff: editing = CorrectionEditing(item: item, words: item.text.text)
+        case .proposed(let correction):
+            let isEdited = item.text.decision?.kind == .edited
+            editing = CorrectionEditing(item: item, words: isEdited ? item.text.text : correction.text)
+        case .decided: break
+        }
+    }
+
+    /// Closes the field; nothing changes.
+    public func stopEditing() {
+        editing = nil
+        problem = nil
+    }
+
+    /// Puts what the field holds in the CV and closes it. The field stays open, with its words, when it could not.
+    public func useEdited() async {
+        guard let editing, editing.canBeUsed else { return }
+        switch editing.item.standing {
+        case .cutOff:
+            guard await decide(.complete(words: editing.words), on: editing.item) else { return }
+            await load()
+        case .proposed(let correction):
+            await decide(.edit(proposal: correction.text, words: editing.words), on: editing.item)
+        case .decided: break
+        }
+    }
+
+    /// Takes back a decision of this visit: the text and its marks are as they were, and the card waits again.
+    public func undo(_ item: CorrectionItem) async {
+        problem = nil
+        guard let made = visit.first(where: { $0.id == item.id }) else { return }
+        let result = await editor.changeLines { cv throws(TextAnswerError) in
+            made.reloads == editor.reloads && cv.undo(made.change)
+        }
+        guard case .success(true) = result else { return problem = .textChanged }
+        visit.removeAll { $0.id == made.id }
+        focus = .item(made.id)
+    }
+
+    /// Opens a decided card again, with the text as written and the correction; nothing changes until the person
+    /// decides.
+    public func review(_ item: CorrectionItem) async {
+        problem = nil
+        guard case .decided(let shown) = item.standing, shown.action == .review,
+              let decision = item.text.decision else { return }
+        var correction: TextCorrection?
+        if let proposal = decision.proposal {
+            correction = await correcting.correction(from: decision.written, to: proposal)
+        }
+        reopened.updateValue(correction, forKey: item.text)
+        focus = .item(item.id)
+    }
+
+    /// Closes a card opened again: the decision stays as it was.
+    public func closeReview(_ item: CorrectionItem) {
+        reopened.removeValue(forKey: item.text)
+        if editing?.item.id == item.id { editing = nil }
+    }
+
+    /// Gives `answer` to the domain, on the text the form shows now.
+    /// - Returns: Whether the CV has it.
+    @discardableResult
+    private func decide(_ answer: TextAnswer, on item: CorrectionItem) async -> Bool {
+        problem = nil
+        // A second tap on a card decided by the first
+        guard !visit.contains(where: { $0.id == item.id && $0.reloads == editor.reloads && isShown($0) }) else {
+            return false
+        }
+        let result = await editor.changeLines { cv throws(TextAnswerError) in try cv.answer(answer, to: item.text) }
+        switch result {
+        case .success(let change):
+            if let change {
+                visit.append(Made(id: item.id, change: change, wasCutOff: item.standing == .cutOff,
+                                  wasDecided: !item.isToDecide, reloads: editor.reloads))
+            }
+            reopened.removeValue(forKey: item.text)
+            if editing?.item.id == item.id { editing = nil }
+            focus = next(after: item.id)
+            return true
+        case .failure(let error): problem = CorrectionProblem(error)
+        case nil: break
+        }
+        return false
+    }
+
+    /// The next card to decide after `id`, else the first one, else the title.
+    private func next(after id: CorrectionItem.ID) -> CorrectionFocus {
+        let items = items
+        let place = items.firstIndex { $0.id == id } ?? items.endIndex
+        let next = items[place...].first(where: \.isToDecide) ?? items.first(where: \.isToDecide)
+        return next.map { .item($0.id) } ?? .title
+    }
+
+    /// Whether a card shows the decision `made`, with its text as it left it.
+    private func isShown(_ made: Made) -> Bool {
+        (items + alreadyDecided).contains { item in
+            guard item.id == made.id, case .decided = item.standing else { return false }
+            return true
+        }
+    }
+
+    // MARK: - The cards
+
+    /// A decision of this visit.
+    private struct Made {
+        let id: CorrectionItem.ID
+        let change: AnswerChange
+        let wasCutOff: Bool
+        /// Whether the card was under "Already decided", where it stays.
+        let wasDecided: Bool
+        /// `EditorViewModel.reloads` when it was made.
+        let reloads: Int
+    }
+
+    private struct Card {
+        let item: CorrectionItem
+        let isCutOff: Bool
+        let isBefore: Bool
+    }
+
+    private var cards: (here: [CorrectionItem], before: [CorrectionItem]) {
+        guard let cv, let read = editor.corrections else { return ([], []) }
+        var left = visit.filter { $0.reloads == editor.reloads }
+        let all = read.texts(of: cv).flatMap { cards(of: $0, in: cv, read, &left) }
+        let here = all.filter { !$0.isBefore }
+        return (here.filter(\.isCutOff).map(\.item) + here.filter { !$0.isCutOff }.map(\.item),
+                all.filter(\.isBefore).map(\.item))
+    }
+
+    /// The cards of one text: one for each decision of this visit that led to it, taken from `left`, and one for what
+    /// waits or was decided before.
+    private func cards(of text: OwnText, in cv: CV, _ read: CorrectionsRead, _ left: inout [Made]) -> [Card] {
+        let made = Self.decisions(leadingTo: text, from: &left)
+        let place = CorrectionItem.Place(text.place, in: cv)
+        func card(_ standing: CorrectionItem.Standing, isBefore: Bool) -> Card {
+            let id = CorrectionItem.ID(place: text.place, line: text.line, step: made.count)
+            return Card(item: CorrectionItem(id: id, place: place, written: text.decision?.written ?? text.text,
+                                             standing: standing, isToDecide: !isBefore, text: text),
+                        isCutOff: standing == .cutOff, isBefore: isBefore)
+        }
+        var cards = made.indices.map { index in
+            let one = made[index]
+            let decision = CorrectionDecision(one.change, action: index == made.count - 1 ? .undo : .none)
+            let item = CorrectionItem(id: one.id, place: place, written: one.change.written,
+                                      standing: .decided(decision), isToDecide: false, text: text)
+            return Card(item: item, isCutOff: one.wasCutOff, isBefore: one.wasDecided)
+        }
+        if text.seemsCutOff {
+            cards.append(card(.cutOff, isBefore: false))
+        } else if let correction = read.correction(of: text, in: cv) {
+            cards.append(card(.proposed(correction), isBefore: false))
+        } else if made.isEmpty, let decision = text.decision {
+            let opened = reopened[text].map { $0.map(CorrectionItem.Standing.proposed) ?? .cutOff }
+            cards.append(card(opened ?? .decided(CorrectionDecision(decision)), isBefore: true))
+        }
+        return cards
+    }
+
+    /// The decisions of this visit that led to `text`, in their order.
+    private static func decisions(leadingTo text: OwnText, from left: inout [Made]) -> [Made] {
+        let leading = left.indices.filter { left[$0].change.leaves(text) }
+        guard let last = leading.last(where: { left[$0].id.line == text.line }) ?? leading.last else { return [] }
+        var chain = [left.remove(at: last)]
+        while let index = left.lastIndex(where: {
+            chain[0].change.follows($0.change) && $0.id.line == chain[0].id.line
+        }) {
+            chain.insert(left.remove(at: index), at: 0)
+        }
+        return chain
+    }
+}
+
+private extension CorrectionDecision {
+    init(_ decision: TextDecision) {
+        kind = Kind(decision.kind)
+        text = decision.text
+        action = .review
+    }
+
+    init(_ change: AnswerChange, action: Action) {
+        kind = change.decision.map { Kind($0.kind) } ?? .completed
+        text = change.after
+        self.action = action
+    }
+}
+
+private extension CorrectionDecision.Kind {
+    init(_ kind: TextDecision.Kind) {
+        self = switch kind {
+        case .used: .used
+        case .edited: .edited
+        case .kept: .kept
+        case .endMeant: .leftAsItIs
+        }
+    }
+}
+
+private extension CorrectionItem.Place {
+    init(_ place: ValuePlace, in cv: CV) {
+        guard case .entry(_, let id) = place else { self = .summary; return }
+        let sections = cv.sections
+        if let job = sections.experiences.first(where: { $0.id == id }) {
+            self = .entry(.experiences, RowName(first: [job.company, job.role], or: .experiences))
+        } else if let study = sections.education.first(where: { $0.id == id }) {
+            self = .entry(.education, RowName(first: [study.school, study.degree], or: .education))
+        } else {
+            let certification = sections.certifications.first { $0.id == id }
+            self = .entry(.certifications, RowName(first: [certification?.issuer ?? "", certification?.name ?? ""],
+                                                   or: .certifications))
+        }
+    }
+}

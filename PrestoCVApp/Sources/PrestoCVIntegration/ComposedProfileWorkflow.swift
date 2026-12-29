@@ -1,3 +1,4 @@
+import CVDrafting
 import PrestoCVDomain
 import PrestoCVWorkflowPorts
 import TradeCVs
@@ -8,24 +9,24 @@ public struct ComposedProfileWorkflow: ProfileComposing {
     private let answers: ProfileAnswers
     private let market: Market?
     private let texts: any ProfileTextsReading
-    private let isCutOff: @Sendable (String) -> Bool
 
     /// - Parameters:
     ///   - market: The market of the coach's session: the language of a CV that says none, and the variety of one that
     ///     names only its language, such as the Portuguese of Portugal. With none the texts are those of the CV's own
     ///     language, and a CV that says none either is composed without them.
-    ///   - isCutOff: Whether a text seems cut off. The rule is the correction's, given from outside: there is one.
-    public init(answers: ProfileAnswers, market: Market?, texts: any ProfileTextsReading,
-                isCutOff: @escaping @Sendable (String) -> Bool) {
+    public init(answers: ProfileAnswers, market: Market?, texts: any ProfileTextsReading) {
         self.answers = answers
         self.market = market
         self.texts = texts
-        self.isCutOff = isCutOff
     }
 
     @concurrent public func composer(for cv: CV) async -> ProfileComposer {
         let known: ProfileTexts? = if let tag = tag(of: cv) { await texts.texts(for: tag) } else { nil }
-        return ProfileComposer(answers: answers, texts: known, isCutOff: isCutOff)
+        // A text cut off is found by the rule of the corrections (`OwnTextCorrectionWorkflow`): there is one
+        let language = CorrectionLanguage(of: cv.language, in: market)
+        return ProfileComposer(answers: answers, texts: known) { text in
+            language.map { CutOffText.isCutOff(text, in: $0) } ?? false
+        }
     }
 
     private func tag(of cv: CV) -> String? {

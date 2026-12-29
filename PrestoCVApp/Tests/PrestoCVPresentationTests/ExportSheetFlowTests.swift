@@ -28,6 +28,25 @@ struct ExportSheetFlowTests {
         #expect(world.exporter.calls == 1)
     }
 
+    @Test("What waits to be decided is told with the PDF, which is made all the same, and goes once it is decided")
+    func noticeOfTheCorrections() async throws {
+        let world = SheetWorld()
+        world.corrections = CorrectionsRead(correcting: CorrectingFake())
+        world.cv.setPersonalDetails(PersonalDetails(fullName: "Mara Ellison", summary: "Mi piace lavorare con"))
+        let sheet = world.sheet()
+        sheet.start()
+        await world.passThePause(thenExports: 1)
+        await waitUntil("the export to end") { sheet.status != .exporting }
+        #expect(sheet.notice == [.corrections(CorrectionCounts(corrections: 0, cutOffs: 1))])
+        #expect(sheet.status == .done(pages: 1))
+        let text = try #require(world.cv.ownTexts { $0.hasSuffix(" con") }.first)
+        try world.cv.answer(.leaveAsItIs, to: text)
+        sheet.refresh()
+        await world.passThePause(thenExports: 2)
+        await waitUntil("the second export to end") { sheet.status != .exporting }
+        #expect(sheet.notice.isEmpty)
+    }
+
     @Test("Choices made within one pause make one export, in the language chosen last")
     func severalSelectionsWithinOnePauseGiveOneExport() async {
         let world = SheetWorld()

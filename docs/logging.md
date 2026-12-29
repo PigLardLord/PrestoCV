@@ -116,6 +116,16 @@ A draft ends with one of `draft.finished`, `draft.cancelled`, `draft.refused`, `
 | `draft.cancelled` | info | `stage`, `elapsed` | The person left, or asked again, while the draft was written. |
 | `draft.failed` | error | `stage` (`model`, `grounding`, `claimCheck` or `result`; a first pass that runs out of time fails at `model` with `generationFailed`), `error`, `elapsed` | A step failed. |
 
+### The correction (category `correction`)
+
+A correction of a text the person wrote ([ADR 0047](architecture/adr/0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md)) ends with one of these lines, or with none when the person leaves first. No screen asks for one yet.
+
+| Event | Level | Fields | When |
+|---|---|---|---|
+| `correction.finished` | info | `outcome` (`proposal` or `unchanged`), `elapsed` | The model's text passed the check, or was the person's own. |
+| `correction.stopped` | notice | `check` (`empty`, `number`, `name`, `limit`, `addedWord`, `otherWord`, `sign`, `lostWord`, `addedAtEnd`, `sentence` or `language`), `elapsed` | The check stopped the model's text, and the person's stays as written. `check` is the rule, never a word of the text. |
+| `correction.dropped` | notice | `reason` (`unavailable`, `refused`, `failed`, `timedOut`, `tooLong` or `cutOff`), `elapsed` | There was no text to check. A text that is too long, or that looks cut off, is not sent, and its `elapsed` is 0. |
+
 ### The launch (category `launch`)
 
 | Event | Level | Fields | When |

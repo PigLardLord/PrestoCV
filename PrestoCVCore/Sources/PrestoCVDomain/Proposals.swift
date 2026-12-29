@@ -391,7 +391,8 @@ extension DraftBlock {
     /// its entry is there, a record while its line is. A line edited (a skill given a level too) or deleted, alone or
     /// with its job, is the person's own: its record goes and its line is handled, so the coach never proposes it
     /// again. So is a line of the summary the person went on writing after, unless it was a sentence of a composed
-    /// profile in `old`, the details before the change. A block with nothing left is none.
+    /// profile in `old`, the details before the change. A decision stays while its text does. A block with nothing left
+    /// is none.
     func held(by personal: PersonalDetails, _ sections: CVSections, from old: PersonalDetails) -> DraftBlock? {
         let gone = records.filter { record in
             !record.isUntouched(in: personal, sections)
@@ -399,12 +400,14 @@ extension DraftBlock {
         }.map(\.line.id)
         let block = changing(proposals: proposals.filter { $0.place.isInside(sections) },
                              records: records.filter { !gone.contains($0.line.id) }, handled: handled + gone)
-        return block.isEmpty ? nil : block
+        let held = block.changing(decisions: block.heldDecisions(by: personal, sections))
+        return held.isEmpty ? nil : held
     }
 
     /// Refuses a block that names an entry the CV lacks, holds a line twice (proposed, recorded or handled), or records
-    /// a line the content does not hold. The one check of a draft: the store's reader runs it on every draft it reads
-    /// (`CV.setDraft`), and the save rule on every draft it lets be written (`CV.saveCheck`).
+    /// a line, or a decision on a text, that the content does not hold. The one check of a draft: the store's reader
+    /// runs it on every draft it reads (`CV.setDraft`), and the save rule on every draft it lets be written
+    /// (`CV.saveCheck`).
     func check(in personal: PersonalDetails, _ sections: CVSections) throws(DraftError) {
         guard origins.keys.allSatisfy({ $0.isInside(sections) }), proposals.allSatisfy({ $0.place.isInside(sections) }),
               records.allSatisfy({ $0.place.isInside(sections) }) else { throw .placeOutsideSections }
@@ -412,6 +415,7 @@ extension DraftBlock {
         let ids = proposals.map(\.line.id) + records.map(\.line.id) + handled
         guard ids.allSatisfy({ lines.insert($0).inserted }) else { throw .lineTwice }
         guard records.allSatisfy({ $0.isHeld(by: personal, sections) }) else { throw .recordNotHeld }
+        guard heldDecisions(by: personal, sections).count == decisions.count else { throw .decisionNotHeld }
     }
 }
 

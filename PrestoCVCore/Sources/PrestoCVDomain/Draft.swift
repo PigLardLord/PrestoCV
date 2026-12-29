@@ -1,8 +1,8 @@
 /// What a CV keeps of the way its values were made, beside the values themselves (ADR 0036, #196, #522): which values
 /// the import or the coach wrote, the text the import could not place, the lines the coach proposes, the records of
-/// those the person confirmed (`LineProposal`, `ConfirmedLine`) and the lines the coach no longer proposes. It is saved
-/// with the CV and never printed, and it is not content: a CV with a draft and nothing else has nothing to save
-/// (`SaveRule`).
+/// those the person confirmed (`LineProposal`, `ConfirmedLine`), the lines the coach no longer proposes, and what the
+/// person decided on their own texts (`TextDecision`). It is saved with the CV and never printed, and it is not
+/// content: a CV with a draft and nothing else has nothing to save (`SaveRule`).
 ///
 /// A mark names its value by the entry's id and the field (ADR 0045), so nothing moves when the entries change
 /// (`CV.setSections`, `CV.setPersonalDetails`): a value the person changed loses its mark, a value left as it was
@@ -24,21 +24,24 @@ public struct DraftBlock: Hashable, Sendable {
     /// person already had when they confirmed it, which wrote nothing (`CV.confirm`). A line is proposed, recorded or
     /// handled, never two of them.
     public let handled: [LineID]
+    /// What the person decided on their own texts, in the order they did (`TextDecision`).
+    public let decisions: [TextDecision]
 
     public init(origins: [ValuePlace: ValueOrigin], notPlaced: [NotPlacedText], proposals: [LineProposal] = [],
-                records: [ConfirmedLine] = [], handled: [LineID] = []) {
+                records: [ConfirmedLine] = [], handled: [LineID] = [], decisions: [TextDecision] = []) {
         self.origins = origins; self.notPlaced = notPlaced; self.proposals = proposals; self.records = records
-        self.handled = handled
+        self.handled = handled; self.decisions = decisions
     }
 
     var isEmpty: Bool {
         origins.isEmpty && notPlaced.isEmpty && proposals.isEmpty && records.isEmpty && handled.isEmpty
+            && decisions.isEmpty
     }
 
     /// The block with nothing left as none.
     private func orNone(_ origins: [ValuePlace: ValueOrigin]) -> DraftBlock? {
         let block = DraftBlock(origins: origins, notPlaced: notPlaced, proposals: proposals, records: records,
-                               handled: handled)
+                               handled: handled, decisions: decisions)
         return block.isEmpty ? nil : block
     }
 
@@ -49,23 +52,35 @@ public struct DraftBlock: Hashable, Sendable {
 
     /// The block with other proposals, records and handled lines, the rest as it is.
     func changing(proposals: [LineProposal], records: [ConfirmedLine], handled: [LineID]) -> DraftBlock {
-        DraftBlock(origins: origins, notPlaced: notPlaced, proposals: proposals, records: records, handled: handled)
+        DraftBlock(origins: origins, notPlaced: notPlaced, proposals: proposals, records: records, handled: handled,
+                   decisions: decisions)
     }
 
-    /// The marks that `other` holds too, with the texts this block did not place and the coach's lines as `other` has
-    /// them: a mark goes away with either side. A composed profile's is `other`'s, with the text it belongs to: the
-    /// person uses one in the editor (`CV.use(_:)`).
+    /// The block with other decisions on the person's texts, the rest as it is.
+    func changing(decisions: [TextDecision]) -> DraftBlock {
+        DraftBlock(origins: origins, notPlaced: notPlaced, proposals: proposals, records: records, handled: handled,
+                   decisions: decisions)
+    }
+
+    /// The marks that `other` holds too, with the texts this block did not place, and the coach's lines and the
+    /// decisions as `other` has them: a mark goes away with either side. The mark of a composed profile and that of a
+    /// correction are `other`'s, with the text they belong to: the person uses both in the editor (`CV.use(_:)`,
+    /// `CV.answer(_:to:)`).
     func keeping(marksAndLinesOf other: DraftBlock?) -> DraftBlock? {
         var kept = origins.filter { place, origin in other?.origins[place] == origin }
-        for (place, origin) in other?.origins ?? [:] where origin == .composed { kept[place] = origin }
+        for (place, origin) in other?.origins ?? [:] where origin == .composed || origin == .corrected {
+            kept[place] = origin
+        }
         return changing(proposals: other?.proposals ?? [], records: other?.records ?? [], handled: other?.handled ?? [])
-            .orNone(kept)
+            .changing(decisions: other?.decisions ?? []).orNone(kept)
     }
 
-    /// The block with the value at `place` marked with `origin`.
-    func marking(_ place: ValuePlace, as origin: ValueOrigin) -> DraftBlock {
-        DraftBlock(origins: origins.merging([place: origin]) { _, new in new }, notPlaced: notPlaced,
-                   proposals: proposals, records: records, handled: handled)
+    /// The block with the value at `place` marked with `origin`, or with no mark.
+    func marking(_ place: ValuePlace, as origin: ValueOrigin?) -> DraftBlock {
+        var marks = origins
+        marks[place] = origin
+        return DraftBlock(origins: marks, notPlaced: notPlaced, proposals: proposals, records: records,
+                          handled: handled, decisions: decisions)
     }
 
     // MARK: Edits of the person
@@ -100,6 +115,9 @@ public enum ValueOrigin: Hashable, Sendable {
     /// The profile the app composed from the person's lines, answers and text, which they used and did not change since
     /// (#993).
     case composed
+    /// A text of the person's with at least one correction they accepted, as proposed or changed by them (ADR 0047).
+    /// The text as they wrote it is in the decision (`TextDecision`).
+    case corrected
 }
 
 /// The place of one value of a CV.
@@ -217,21 +235,22 @@ public struct NotPlacedText: Hashable, Sendable {
 extension DraftBlock {
     /// Every text the block stores: the texts not placed and their headings, the line and source of a mark of the
     /// coach, every text of the coach's lines (a proposal's or a record's line, source, form and pieces, a record's
-    /// written text) and the handled lines. The save rule counts them in the limits of one text and of the whole CV
-    /// (`CV.saveCheck`), and the store's reader caps this same list, so a draft saved within the limits always reads
-    /// back.
+    /// written text), the handled lines and the decisions on the person's texts. The save rule counts them in the
+    /// limits of one text and of the whole CV (`CV.saveCheck`), and the store's reader caps this same list, so a draft
+    /// saved within the limits always reads back.
     package var storedTexts: [String] {
         var texts = notPlaced.flatMap { [$0.text] + [$0.heading].compactMap { $0 } }
         for case .trade(let line) in origins.values { texts += [line.id.value, line.source] }
         texts += proposals.flatMap(\.storedTexts) + records.flatMap { $0.proposal.storedTexts + [$0.text] }
-        return texts + handled.map(\.value)
+        return texts + handled.map(\.value) + decisions.flatMap(\.storedTexts)
     }
 
     /// The length of every list the block stores, each counted as a section: the texts not placed, the proposals, the
-    /// records, the handled lines and the pieces of each line. The marks are not one: each names a value of the CV.
+    /// records, the handled lines, the decisions and the pieces of each line. The marks are not one: each names a value
+    /// of the CV.
     package var storedCounts: [Int] {
-        [notPlaced.count, proposals.count, records.count, handled.count] + proposals.map(\.pieces.count)
-            + records.map(\.proposal.pieces.count)
+        [notPlaced.count, proposals.count, records.count, handled.count, decisions.count]
+            + proposals.map(\.pieces.count) + records.map(\.proposal.pieces.count)
     }
 }
 
@@ -244,4 +263,6 @@ public enum DraftError: Error, Equatable, Sendable {
     case lineTwice
     /// A record's line is not in the content at its place.
     case recordNotHeld
+    /// A decision's text is not one of the person's in the content at its place.
+    case decisionNotHeld
 }

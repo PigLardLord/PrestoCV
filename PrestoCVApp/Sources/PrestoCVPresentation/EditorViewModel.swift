@@ -124,6 +124,8 @@ public final class EditorViewModel {
     var reloads = 0
     /// The ready lines offered for the CV now (`ReadyLinesViewModel`), nil while nobody has read them.
     var offeredLines: [LineProposal]?
+    /// What was found on the person's texts (`CorrectionsViewModel`), nil while nobody asked.
+    var corrections: CorrectionsRead?
     /// The CV this editor stores, nil while the store holds none of it: a draft has one after its first write, and after a
     /// copy is saved the copy is the CV it stores.
     var storedReference: CVReference? {

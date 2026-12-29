@@ -168,6 +168,7 @@ private let notPrinted: [String: String] = [
     "draft.proposals[].pieces[].answer..1": proposal, "draft.proposals[].label": proposal, "draft.proposals[].state": proposal,
     "draft.records[]": "the records of the lines the person confirmed: each line is the content's own, printed from its field and never from the record (ProposalsExportTests)",
     "draft.handled[]": "the lines the coach never proposes again for this CV: ids only, never printed",
+    "draft.decisions[]": "what the person decided on their own texts: printed only from the content's field",
 ]
 
 // MARK: Blank fields

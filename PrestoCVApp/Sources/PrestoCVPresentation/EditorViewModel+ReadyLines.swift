@@ -5,18 +5,19 @@ extension EditorViewModel {
     /// The CV as the form shows it now, with what the person did in the ready lines; nil until it is open.
     var shownCV: CV? { base.map(formShown) }
 
-    /// Changes the ready lines of the open CV by a rule of the domain, on the text the form shows now, after any
-    /// replacement that runs. The form shows the change at once, a field being typed keeps its text, and the autosave
-    /// stores the text and the lines together. A change the domain refuses leaves the form as it is.
+    /// Changes the ready lines of the open CV, or the person's texts, by a rule of the domain, on the text the form
+    /// shows now, after any replacement that runs. The form shows the change at once, a field being typed keeps its
+    /// text, and the autosave stores the text and the lines together. A change the domain refuses leaves the form as it
+    /// is.
     /// - Returns: What `change` gave or why it was refused; nil when no CV is open.
-    func changeLines<Value>(
-        _ change: (inout CV) throws(ProposalError) -> Value
-    ) async -> Result<Value, ProposalError>? {
+    func changeLines<Value, Refusal: Error>(
+        _ change: (inout CV) throws(Refusal) -> Value
+    ) async -> Result<Value, Refusal>? {
         while let replacing { await replacing.value }
         guard let before = shownCV else { return nil }
         var after = before
         let value: Value
-        do throws(ProposalError) { value = try change(&after) } catch { return .failure(error) }
+        do throws(Refusal) { value = try change(&after) } catch { return .failure(error) }
         guard after != before else { return .success(value) }
         base = after
         edit(form.showing(after, changedFrom: before, ids: &rowIDs))
@@ -33,8 +34,8 @@ extension EditorViewModel {
 }
 
 private extension EditorContent {
-    /// The form with what a change of the ready lines did to the text, from `before` to `after`: the summary, the jobs'
-    /// descriptions and the skills. Every other field, and every row that stays, is as typed.
+    /// The form with what a change of the ready lines or of the person's texts did, from `before` to `after`: the
+    /// summary, the descriptions and the skills. Every other field, and every row that stays, is as typed.
     func showing(_ after: CV, changedFrom before: CV, ids: inout RowIDs) -> EditorContent {
         var form = self
         if after.personal.summary != before.personal.summary { form.summary = after.personal.summary }
@@ -44,6 +45,21 @@ private extension EditorContent {
                   job.description != before.sections.experiences.first(where: { $0.id == id })?.description
             else { continue }
             form.experiences[index].description = job.description
+        }
+        for index in form.education.indices {
+            let id = form.education[index].entryID
+            guard let study = after.sections.education.first(where: { $0.id == id }),
+                  study.description != before.sections.education.first(where: { $0.id == id })?.description
+            else { continue }
+            form.education[index].description = study.description
+        }
+        for index in form.certifications.indices {
+            let id = form.certifications[index].entryID
+            guard let certification = after.sections.certifications.first(where: { $0.id == id }),
+                  certification.description
+                    != before.sections.certifications.first(where: { $0.id == id })?.description
+            else { continue }
+            form.certifications[index].description = certification.description
         }
         guard after.sections.skills != before.sections.skills else { return form }
         form.skills = after.sections.skills.map { skill in

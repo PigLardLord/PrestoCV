@@ -51,7 +51,7 @@ public enum DraftSteps {
             }
         }
         func did(_ text: String) -> TakenDraftStep { TakenDraftStep(done: text, refusalChangedTheCV: false) }
-        var kind = Int.random(in: 0..<17, using: &random)
+        var kind = Int.random(in: 0..<21, using: &random)
         if kind == 7 || kind == 8, records.isEmpty { kind = 0 }     // no confirmed line to edit: confirm one
         if kind == 9, cv.sections.experiences.isEmpty { kind = 10 } // no job to delete: add a line
         switch kind {
@@ -136,8 +136,45 @@ public enum DraftSteps {
             return refusable("let go of", line) { cv throws(ProposalError) in try cv.letGo(line: line) }
         case 16:
             return useProfile(&cv, undoing: random.chance(50))
+        case 17, 18, 19:
+            return answer(&cv, &random)
+        case 20:
+            guard let text = cv.ownTexts(isCutOff: { _ in false }).filter({ $0.decision != nil })
+                .randomElement(using: &random) else { return did("no decided text to edit") }
+            let place: ProposalPlace
+            switch text.place {
+            case .personal: place = .summary
+            case .entry(_, let id): place = .experience(id)
+            case .interest: return did("no decided text to edit")
+            }
+            let words = random.chance(50) ? nil : "Riscritto."
+            edit(&cv, at: place, &random, { changingLast(text.text, in: $0, to: words) }, skills: { _ in })
+            return did("edit the decided '\(text.text)'")
         default:
             return did("nothing")
+        }
+    }
+
+    /// The person decides on one of their texts, and may take the answer back, which must leave the CV as it was.
+    private static func answer(_ cv: inout CV, _ random: inout SeededRandom) -> TakenDraftStep {
+        let before = cv
+        guard let text = cv.ownTexts(isCutOff: { _ in false }).randomElement(using: &random) else {
+            return TakenDraftStep(done: "no text to decide on", refusalChangedTheCV: false)
+        }
+        let proposal = random.pick(["Corretto.", "Primi piatti.", text.decision?.written ?? "Corretto.", " "])
+        let answer = random.pick([
+            TextAnswer.use(proposal: proposal), .keep(proposal: proposal), .leaveAsItIs,
+            .edit(proposal: proposal, words: random.pick(["Parole mie.", "Cuoca.", text.text, ""])),
+            .complete(words: random.pick([text.text + " e altro", "Cuoca.", "due\nrighe", ""])),
+        ])
+        let undoing = random.chance(50), done = "answer \(answer) to '\(text.text)'"
+        do throws(TextAnswerError) {
+            let change = try cv.answer(answer, to: text)
+            guard undoing, let change else { return TakenDraftStep(done: done, refusalChangedTheCV: false) }
+            let undone = cv.undo(change)
+            return TakenDraftStep(done: done + " and undo", refusalChangedTheCV: !undone || cv != before)
+        } catch {
+            return TakenDraftStep(done: "\(done) refused: \(error)", refusalChangedTheCV: cv != before)
         }
     }
 

@@ -142,10 +142,11 @@ public struct CV: Hashable, Sendable {
     /// from without undoing a look or a language chosen since; the entries keep the ids `other` gives them, and the
     /// draft's marks follow the new text as in `setSections(_:)`. Marks only ever go away after the import, so a mark
     /// survives only when both keep it: this CV's marks moved to the new text, and the marks that `other`'s own draft
-    /// still holds (an `other` with no draft holds none). Only the mark of a composed profile is `other`'s alone.
+    /// still holds (an `other` with no draft holds none). Only the marks of a composed profile and of a correction
+    /// are `other`'s alone.
     /// Comparing the two texts alone could give a mark back to a value the person edited and then changed back. The
     /// coach's lines are `other`'s, with the text they belong to: the person ticks, removes and answers them in the
-    /// editor, whose copy says how they stand (#720).
+    /// editor, whose copy says how they stand (#720); so are the decisions on their own texts (#993).
     public func holding(contentOf other: CV) -> CV {
         var result = self
         result.rename(other.title)

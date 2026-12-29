@@ -159,7 +159,8 @@ extension CVSections {
 /// A CV with every field populated, so completeness tests (mappers, persistence) see every leaf, a project's too.
 /// Its draft marks some values as imported, in the person's details and in two sections, and keeps one text the
 /// import could not place; it holds two of the coach's lines, one open under the job with a gap and one removed from
-/// the summary with an answer, the record of the job's description as a confirmed line, and a handled line.
+/// the summary with an answer, the record of the job's description as a confirmed line, a handled line, and
+/// the decision on the school's description, a correction used.
 public enum FixtureCV {
     public static func full(id: CVID = CVID(UUID(uuidString: "11111111-1111-1111-1111-111111111111")!)) -> CV {
         func link(_ s: String) -> WebLink { WebLink(s)! }
@@ -207,7 +208,10 @@ public enum FixtureCV {
         try! cv.setDraft(DraftBlock(origins: Dictionary(uniqueKeysWithValues: marked.map { ($0, .imported) }),
                                     notPlaced: [NotPlacedText(text: "Volunteer at the chess club", heading: "Other")!],
                                     proposals: proposals, records: [ConfirmedLine(confirming: confirmed)!],
-                                    handled: [LineID("r7")!]))
+                                    handled: [LineID("r7")!],
+                                    decisions: [TextDecision(place: s.place(.educationDescription, at: 0),
+                                                             written: "tutord", proposal: "Tutored", text: "Tutored",
+                                                             isEndMeant: false)!]))
         return cv
     }
 }

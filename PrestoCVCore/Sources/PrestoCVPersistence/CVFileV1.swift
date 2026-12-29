@@ -151,6 +151,7 @@ struct CVFileV1: Decodable, Equatable {
             case .placeOutsideSections: throw Invalid(reason: "draft place")
             case .lineTwice: throw Invalid(reason: "draft duplicate line")
             case .recordNotHeld: throw Invalid(reason: "draft record")
+            case .decisionNotHeld: throw Invalid(reason: "draft decision")
             }
         }
     }
