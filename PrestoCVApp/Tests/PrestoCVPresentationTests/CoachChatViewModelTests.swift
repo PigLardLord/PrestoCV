@@ -50,7 +50,7 @@ struct CoachChatViewModelTests {
         let coach = CoachFake()
         let asked = Mutex<[String]>([])
         let chat = CoachChatViewModel(
-            coach: coach, language: .preferred(["it"]),
+            coach: coach, language: .preferred(["it"]), languages: [],
             makeTrades: { language in
                 asked.withLock { $0.append(language.tag) }
                 return coach.trades
@@ -79,7 +79,7 @@ struct CoachChatViewModelTests {
         coach.kept.withLock { $0 = italian }
         let asked = Mutex<[String]>([])
         let chat = CoachChatViewModel(
-            coach: coach, language: .preferred(["en"]),
+            coach: coach, language: .preferred(["en"]), languages: [],
             makeTrades: { language in
                 asked.withLock { $0.append(language.tag) }
                 return coach.trades

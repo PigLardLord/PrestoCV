@@ -111,14 +111,23 @@ public struct CoachSession: Sendable, Equatable {
         }
     }
 
-    /// The session over another script, when the person changes the trade they picked. The answers on what the job is
-    /// called go, whatever they are, since they were picked or written for the trade before; every other answer the new
-    /// script asks for stays, such as a qualification both trades ask, and one it does not ask is dropped
-    /// (`init(script:answers:skipped:thisYear:)`).
+    /// The session over another script, when the person changes the trade they picked or the language of the CV (#968).
+    /// Over another trade the answers on what the job is called go, whatever they are, since they were picked or
+    /// written for the trade before; over the same one they stay, and a name picked is the one the new script has for
+    /// it: the trade's only name where that language has no form for a man and one for a woman ("Nurse" for
+    /// "Infermiera"). Every other answer the new script asks for stays, such as a qualification both trades ask, and
+    /// one it does not ask is dropped (`init(script:answers:skipped:thisYear:)`).
     public func changed(to script: Script, thisYear: Int) -> CoachSession {
-        let ofTheTrade: Set<QuestionID> = [.roleForm, .roleWithout]
+        let ofTheTrade: Set<QuestionID> = script.isOfTheSameTrade(as: self.script) ? [] : [.roleForm, .roleWithout]
+        var kept = answers.filter { !ofTheTrade.contains($0.key) }
+        for id in [QuestionID.roleForm, .roleWithout] {
+            if case .choice(.roleName) = kept[id], let names = script.names(for: id),
+               Script.offered(names).gendered == nil {
+                kept[id] = .choice(.roleName(.shown))
+            }
+        }
         return CoachSession(
-            script: script, answers: answers.filter { !ofTheTrade.contains($0.key) },
+            script: script, answers: kept,
             skipped: skipped.subtracting(ofTheTrade), thisYear: thisYear)
     }
 

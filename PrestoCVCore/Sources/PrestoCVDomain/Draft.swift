@@ -19,9 +19,10 @@ public struct DraftBlock: Hashable, Sendable {
     public let proposals: [LineProposal]
     /// The lines the person confirmed, in the order they did.
     public let records: [ConfirmedLine]
-    /// The lines the coach never proposes again for this CV, in the order they were handled: a confirmed line the
-    /// person then edited or deleted, whose record went, and a line the person already had when they confirmed it,
-    /// which wrote nothing (`CV.confirm`). A line is proposed, recorded or handled, never two of them.
+    /// The lines the coach never proposes again by itself for this CV (`CV.readyLines` offers them unticked), in the
+    /// order they were handled: a confirmed line the person then edited or deleted, whose record went, and a line the
+    /// person already had when they confirmed it, which wrote nothing (`CV.confirm`). A line is proposed, recorded or
+    /// handled, never two of them.
     public let handled: [LineID]
 
     public init(origins: [ValuePlace: ValueOrigin], notPlaced: [NotPlacedText], proposals: [LineProposal] = [],
@@ -51,10 +52,20 @@ public struct DraftBlock: Hashable, Sendable {
         DraftBlock(origins: origins, notPlaced: notPlaced, proposals: proposals, records: records, handled: handled)
     }
 
-    /// The marks that `other` holds too, with the texts this block did not place and its own lines of the coach: a mark
-    /// goes away with either side.
-    func keeping(marksOf other: DraftBlock?) -> DraftBlock? {
-        orNone(origins.filter { place, origin in other?.origins[place] == origin })
+    /// The marks that `other` holds too, with the texts this block did not place and the coach's lines as `other` has
+    /// them: a mark goes away with either side. A composed profile's is `other`'s, with the text it belongs to: the
+    /// person uses one in the editor (`CV.use(_:)`).
+    func keeping(marksAndLinesOf other: DraftBlock?) -> DraftBlock? {
+        var kept = origins.filter { place, origin in other?.origins[place] == origin }
+        for (place, origin) in other?.origins ?? [:] where origin == .composed { kept[place] = origin }
+        return changing(proposals: other?.proposals ?? [], records: other?.records ?? [], handled: other?.handled ?? [])
+            .orNone(kept)
+    }
+
+    /// The block with the value at `place` marked with `origin`.
+    func marking(_ place: ValuePlace, as origin: ValueOrigin) -> DraftBlock {
+        DraftBlock(origins: origins.merging([place: origin]) { _, new in new }, notPlaced: notPlaced,
+                   proposals: proposals, records: records, handled: handled)
     }
 
     // MARK: Edits of the person
@@ -86,6 +97,9 @@ public enum ValueOrigin: Hashable, Sendable {
     case answered
     /// A line of a trade's CV that the person confirmed: it keeps its id and its source (ADR 0036).
     case trade(TradeLine)
+    /// The profile the app composed from the person's lines, answers and text, which they used and did not change since
+    /// (#993).
+    case composed
 }
 
 /// The place of one value of a CV.

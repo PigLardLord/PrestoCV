@@ -10,6 +10,9 @@ public enum CoachChatStatus: Hashable, Sendable {
     case loading
     /// The session kept cannot be read: the person can start again.
     case unreadable
+    /// The chat waits for the language of the CV (`CoachChatViewModel.languages`): a new one, or one whose language is
+    /// changed.
+    case choosingLanguage
     /// The chat waits for the person's trade (`CoachChatViewModel.trades`): a new one, or one whose trade is changed.
     case choosingTrade
     /// A question waits for its answer.
@@ -29,17 +32,23 @@ public struct CoachPick: Hashable, Sendable, Identifiable {
     public let isChosen: Bool
 }
 
-/// The coach's chat (#719): the questions answered, the one asked and what the person is writing. A new chat starts
-/// from the person's trade (#718); one left halfway goes on from its question. It asks one question
-/// at a time and sends each answer to the session, which decides the path and what an answer may be; every answer taken
-/// is kept at once, so closing the chat loses none. An answer given can be changed (`change(_:)`): the others stay, and
-/// the chat goes back to the question it was at, with what was half written there. So can the trade (`changeTrade()`),
-/// which goes back to the search. It holds no words of its own (R13).
-/// Once no question is left it makes the CV, which the shell opens in the editor.
+/// The coach's chat (#719): the questions answered, the one asked and what the person is writing. A new chat asks for
+/// the language of the CV (#968), then for the person's trade (#718); one left halfway goes on from its question. It
+/// asks one question at a time and sends each answer to the session, which decides the path and what an answer may be;
+/// every answer taken is kept at once, so closing the chat loses none. An answer given can be changed (`change(_:)`):
+/// the others stay, and the chat goes back to the question it was at, with what was half written there. So can the
+/// trade (`changeTrade()`), which goes back to the search, and the language (`changeLanguage()`). It holds no words of
+/// its own (R13). Once no question is left it makes the CV, which the shell opens in the editor.
 @MainActor
 @Observable
 public final class CoachChatViewModel {
     public private(set) var status: CoachChatStatus = .loading
+    /// The languages the CV can be made in, as the question offers them.
+    public let languages: [CoachLanguage]
+    /// The language of the CV the chat makes: that of the session once there is one.
+    public private(set) var language: ExportLanguage
+    /// Whether the language of the CV is a question of the chat: with one language there is nothing to choose.
+    public var asksLanguage: Bool { languages.count > 1 }
     /// The search of the person's trade, while a new chat waits for it or the person changes the one they picked.
     public private(set) var trades: TradeSearchViewModel?
     /// The trade the questions are for, which stands above them and can be changed (`changeTrade()`): its name, or that
@@ -59,8 +68,11 @@ public final class CoachChatViewModel {
     /// The items of a multiple pick, the question's options first, then the person's own words.
     public private(set) var picks: [CoachPick] = []
     /// Whether the person is changing an answer: the question asked is one already answered or skipped, opened again,
-    /// or the trade is searched again.
+    /// the trade is searched again or the language is asked again.
     public private(set) var isChanging = false
+    /// Whether the chat shows how far it is: at every question of its own, and at the language asked again from one.
+    /// A new chat asks for the language before it knows how many questions there are.
+    public var showsProgress: Bool { status == .asking || (status == .choosingLanguage && isChanging) }
     /// The answer being changed, for a yes or no or a single choice to show the one given; nil while none is.
     public private(set) var given: CoachReply?
     /// How many answers already given the change would leave out of the CV, since their questions would no longer be
@@ -97,11 +109,12 @@ public final class CoachChatViewModel {
     @ObservationIgnored private let words: @MainActor (String) -> String
     @ObservationIgnored private let cvWords: @Sendable (String, ExportLanguage) -> String
     @ObservationIgnored private let ready: @MainActor () async -> Void
-    /// The language of the CV the chat makes: that of the session once there is one.
-    @ObservationIgnored private var language: ExportLanguage
-    /// The search over the trades, made once for each chat, when it is first needed.
+    /// The search over the trades of the CV's language, made when it is first needed.
     @ObservationIgnored private var finder: (any TradeFinding)?
     @ObservationIgnored private var pending: PendingCoachSession?
+    /// The trade a change of language left, since the new language does not have it: a change to one that does finds it
+    /// again.
+    @ObservationIgnored private var leftTrade: String?
     /// The options and the maximum of the multiple pick asked.
     @ObservationIgnored private var options: [Choice] = []
     @ObservationIgnored private var mostPicks: Int?
@@ -110,6 +123,8 @@ public final class CoachChatViewModel {
     @ObservationIgnored private var unsent: [String: Unsent] = [:]
     /// The session with the change that waits for the person's word (`leavesOut`).
     @ObservationIgnored private var proposed: PendingCoachSession?
+    /// Looks for the trade in the bank of the language just picked, until the person does something else.
+    @ObservationIgnored private(set) var translating: Task<Void, Never>?
     /// The writes asked for, each after the one before.
     @ObservationIgnored private var writes: Task<Void, Never>?
 
@@ -120,7 +135,8 @@ public final class CoachChatViewModel {
     }
 
     /// - Parameters:
-    ///   - language: The language of the CV of a new chat.
+    ///   - language: The language of the CV of a new chat, until the person picks one.
+    ///   - languages: The languages the person can pick; with fewer than two the chat does not ask.
     ///   - makeTrades: Makes the search over the trades a CV in a language is offered, which a chat gone on with
     ///     never needs.
     ///   - words: The app's words for a key of the catalog, as the chat shows them.
@@ -128,7 +144,7 @@ public final class CoachChatViewModel {
     ///   - ready: What to wait for before the session kept is read: the answers and the CV another chat may still
     /// store.
     public init(
-        coach: any CoachInterviewing, language: ExportLanguage,
+        coach: any CoachInterviewing, language: ExportLanguage, languages: [CoachLanguage],
         makeTrades: @escaping @MainActor (ExportLanguage) -> any TradeFinding,
         words: @escaping @MainActor (String) -> String,
         cvWords: @escaping @Sendable (String, ExportLanguage) -> String,
@@ -136,6 +152,7 @@ public final class CoachChatViewModel {
     ) {
         self.coach = coach
         self.language = language
+        self.languages = languages
         self.makeTrades = makeTrades
         self.words = words
         self.cvWords = cvWords
@@ -144,26 +161,33 @@ public final class CoachChatViewModel {
 
     // MARK: What the person does
 
-    /// Reads the session kept and asks its first open question, or asks for the trade when nothing was answered. The
-    /// view calls it from its `.task`; once a session is there, or the search of the trade, it does nothing.
+    /// Reads the session kept and asks its first open question, or starts a new chat when nothing was answered. The
+    /// view calls it from its `.task`; once the chat has started it does nothing.
     public func load() async {
-        guard pending == nil, trades == nil else { return }
+        guard !hasStarted else { return }
         status = .loading
         await ready()
         do {
             let begun = try await coach.begin()
-            guard pending == nil, trades == nil else { return }
-            if let begun, !begun.session.history.isEmpty { show(begun) } else { chooseTrade() }
+            guard !hasStarted else { return }
+            if let begun, !begun.session.history.isEmpty { show(begun) } else { start() }
         } catch {
-            guard pending == nil else { return }
+            guard !hasStarted else { return }
             status = .unreadable
         }
     }
 
-    /// Starts from the person's trade, when the session kept could not be read.
+    /// Starts a new chat, when the session kept could not be read.
     public func startAgain() {
         guard status == .unreadable else { return }
-        chooseTrade()
+        start()
+    }
+
+    private var hasStarted: Bool { pending != nil || trades != nil || status == .choosingLanguage }
+
+    /// The first question of a new chat: the language of the CV, or the trade when there is no language to choose.
+    private func start() {
+        if asksLanguage { status = .choosingLanguage } else { chooseTrade() }
     }
 
     /// Sends the words of the field; in a multiple pick it adds them to the items, chosen. With nothing written it does
@@ -222,6 +246,7 @@ public final class CoachChatViewModel {
     /// it. Another change that was open is left as `cancelChange()` leaves it.
     /// The answer being changed already stays open, with what is written in it.
     public func change(_ turn: CoachTurn) {
+        leaveTheLanguage()
         guard status == .asking, let pending, !(isChanging && turn.id == question?.id) else { return }
         let ids = pending.session.history.map(\.question.id)
         guard let id = ids.first(where: { String(describing: $0) == turn.id }) else { return }
@@ -232,25 +257,44 @@ public final class CoachChatViewModel {
     /// Opens the search again, to change the trade. Another change that was open is left as `cancelChange()` leaves it,
     /// and what is half written in the question asked waits for it.
     public func changeTrade() {
-        guard status == .asking else { return }
+        leaveTheLanguage()
+        guard leaveTheQuestion() else { return }
+        chooseTrade()
+    }
+
+    /// Asks for the language of the CV again (#968), as `changeTrade()` does for the trade.
+    public func changeLanguage() {
+        guard asksLanguage, leaveTheQuestion() else { return }
+        status = .choosingLanguage
+    }
+
+    /// Leaves the question asked for one of the chat's own, the trade or the language, and keeps what is half written.
+    private func leaveTheQuestion() -> Bool {
+        guard status == .asking else { return false }
         cancelChange()
         if let question { unsent[question.id] = Unsent(text: text, picks: picks) }
         question = nil
         answerEdited()
         isChanging = true
-        chooseTrade()
+        return true
     }
 
-    /// "Annulla": leaves the answer, or the trade, as it was, and goes back to the question the chat was at.
+    /// The answers stand above the language asked again too: a tap on one leaves the language as it was.
+    private func leaveTheLanguage() {
+        if status == .choosingLanguage { cancelChange() }
+    }
+
+    /// "Annulla": leaves the answer, the trade or the language as it was, and goes back to the question the chat was
+    /// at.
     public func cancelChange() {
         guard isChanging, let pending else { return }
-        if trades == nil { apply(.cancelEdit, to: pending) } else { show(pending) }
+        if status == .asking { apply(.cancelEdit, to: pending) } else { show(pending) }
     }
 
     /// Takes the change that leaves other answers out of the CV (`leavesOut`), once the person was told.
     public func changeAnyway() {
         guard let proposed else { return }
-        if trades == nil { take(proposed) } else { takeTrade(proposed) }
+        if status == .asking { take(proposed) } else { takeOver(proposed) }
     }
 
     /// Makes the CV again, when it could not be made.
@@ -270,6 +314,49 @@ public final class CoachChatViewModel {
     /// Waits until every answer given so far was kept, or could not be.
     func settled() async { await writes?.value }
 
+    // MARK: The language
+
+    /// The first tap goes on to the trade. Over questions already started it changes the language of their CV, once the
+    /// person was told how many answers the change leaves out; the same language changes nothing.
+    public func pick(_ picked: CoachLanguage) {
+        guard status == .choosingLanguage else { return }
+        guard let pending else {
+            use(picked.language)
+            return chooseTrade()
+        }
+        if picked == languageInUse { return cancelChange() }
+        answerEdited()
+        let script = pending.session.script
+        let trade = script.trade?.trade ?? leftTrade
+        let finder = makeTrades(picked.language)
+        translating = Task { [weak self] in
+            let start = await Self.start(of: trade, searchedFor: script.searchedFor, in: finder)
+            guard let self, !Task.isCancelled else { return }
+            propose(coach.changing(pending, to: start, language: picked.language.language), over: pending)
+        }
+    }
+
+    /// The trade of the questions in the bank of another language. One that bank does not have goes on in the person's
+    /// own words: its name is not offered to them, since it is in the language they leave.
+    private static func start(
+        of trade: String?, searchedFor words: String, in finder: any TradeFinding
+    ) async -> CoachStart {
+        guard let trade, let found = await finder.trade(trade) else { return .noTrade(searchedFor: words) }
+        return .trade(found)
+    }
+
+    /// The language of the CV among those offered. A chat taken up again can hold a variety the app no longer runs in,
+    /// "pt-PT" where "pt" is offered: it is the same language.
+    public var languageInUse: CoachLanguage? {
+        languages.first { $0.language == language } ?? languages.first { $0.language.primary == language.primary }
+    }
+
+    /// The trades searched are those of the CV's language.
+    private func use(_ next: ExportLanguage) {
+        if next != language { finder = nil }
+        language = next
+    }
+
     // MARK: The trade
 
     private func chooseTrade() {
@@ -287,7 +374,11 @@ public final class CoachChatViewModel {
         guard status == .choosingTrade else { return }
         guard let pending else { return show(coach.begin(from: start, language: language.language)) }
         if Self.isTheTrade(start, of: pending.session.script) { return cancelChange() }
-        let next = coach.changing(pending, to: start, language: language.language)
+        propose(coach.changing(pending, to: start, language: language.language), over: pending)
+    }
+
+    /// Takes the questions of another trade or language, or tells first how many answers they leave out.
+    private func propose(_ next: PendingCoachSession, over pending: PendingCoachSession) {
         let left = pending.session.history.count {
             $0.outcome != .skipped && next.session.answer(for: $0.question.id) == nil
         }
@@ -295,7 +386,7 @@ public final class CoachChatViewModel {
             warn(of: left, leftOutBy: next)
             return
         }
-        takeTrade(next)
+        takeOver(next)
     }
 
     /// Whether `start` gives the questions the chat already asks. A session taken up again knows its trade by its id,
@@ -310,11 +401,16 @@ public final class CoachChatViewModel {
         }
     }
 
-    /// Goes on over the new trade's questions. What was half written for the role was for the trade before. With no
-    /// question answered nothing is kept yet, as in a new chat.
-    private func takeTrade(_ next: PendingCoachSession) {
-        unsent[String(describing: QuestionID.roleForm)] = nil
-        unsent[String(describing: QuestionID.roleWithout)] = nil
+    /// Goes on over the questions of the new trade or language. What was half written for the role was for the trade
+    /// before. With no question answered nothing is kept yet, as in a new chat.
+    private func takeOver(_ next: PendingCoachSession) {
+        if let pending, !next.session.script.isOfTheSameTrade(as: pending.session.script) {
+            unsent[String(describing: QuestionID.roleForm)] = nil
+            unsent[String(describing: QuestionID.roleWithout)] = nil
+        }
+        // A trade changed by the person is the one they want: only a change of language can leave one
+        let left = next.language == pending?.language ? nil : pending?.session.script.trade?.trade ?? leftTrade
+        leftTrade = next.session.script.trade == nil ? left : nil
         if !next.session.history.isEmpty { keep(next) }
         show(next)
     }
@@ -370,11 +466,12 @@ public final class CoachChatViewModel {
         problem = nil
         leavesOut = nil
         proposed = nil
+        translating?.cancel()
     }
 
     private func show(_ next: PendingCoachSession) {
         pending = next
-        language = ExportLanguage(language: next.language)
+        use(ExportLanguage(language: next.language))
         trades = nil
         let script = next.session.script
         trade = script.trade.map { .words($0.names.shown) } ?? .key("coach.trades.notListed")

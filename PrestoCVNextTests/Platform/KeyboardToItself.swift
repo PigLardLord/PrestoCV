@@ -13,7 +13,7 @@ struct SharedThingToItself: SuiteTrait, TestTrait, TestScoping {
         for test: Test, testCase: Test.Case?, performing function: @Sendable () async throws -> Void
     ) async throws {
         await Turns.take(thing)
-        if thing == .keyboard { await RealKeyboard.watch() }
+        if thing == .keyboard { await RealKeyboard.startTheTest() }
         let ended: Result<Void, any Error>
         do {
             ended = .success(try await SharedThing.$held.withValue(SharedThing.held.union([thing])) {
@@ -32,7 +32,9 @@ struct SharedThingToItself: SuiteTrait, TestTrait, TestScoping {
 extension Trait where Self == SharedThingToItself {
     /// A field a test types in brings the keyboard's own notices to every view of the process, and a view that waits
     /// for a keyboard would take them for its own. A test that opens an alert or a sheet
-    /// has the trait too, so that none opens beside a test that types.
+    /// has the trait too, so that none opens beside a test that types: UIKit takes the scene's keyboard away for a
+    /// sheet in any of its windows, and as the sheet goes it puts the cursor back where it was, also in a field that
+    /// was left meanwhile (#972). `ScreenInProcess` fails a test that opens one without the trait.
     static var keyboardToItself: Self { SharedThingToItself(thing: .keyboard) }
 
     /// A test that reads what a button copied would read what another test's button copied.
@@ -61,24 +63,41 @@ extension UIWindow {
     }
 }
 
-/// Whether UIKit's own keyboard is up, as its notices tell. Those carry the screen they come from; the ones a test posts
-/// (`KeyboardNotices`) carry no object, and do not count.
+/// Whether UIKit's own keyboard is up and which notices it posted, as those tell. Those carry the screen they come
+/// from; the ones a test posts (`KeyboardNotices`) carry no object, and do not count.
 @MainActor
-private final class RealKeyboard: NSObject {
+final class RealKeyboard: NSObject {
     private static let shared = RealKeyboard()
-    private var isUp = false
+    private var place = KeyboardPlace()
+    private var notices: [(notice: KeyboardPlace.Notice, at: ContinuousClock.Instant)] = []
+    /// Where the last notice said the keyboard would end up; nil before the test's first notice.
+    private var frame: CGRect?
 
-    /// Starts to listen, once for the process.
-    static func watch() {
-        _ = shared
+    /// Starts to listen, once for the process, and forgets the notices of the test before.
+    static func startTheTest() {
+        shared.notices = []
+        shared.frame = nil
     }
 
-    /// Waits for the notice that the keyboard is down, five seconds at most: the next test would take it for its own.
+    /// Whether the keyboard is up, the frame its last notice gave it, and the running test's notices in the order they
+    /// came, each with its seconds after `instant`; a minus is before it.
+    static func story(since instant: ContinuousClock.Instant) -> String {
+        let told = shared.notices.map { heard in
+            let passed = instant.duration(to: heard.at) / .seconds(1)
+            return "\(heard.notice.rawValue) \(passed < 0 ? "" : "+")\((passed * 100).rounded() / 100) s"
+        }
+        let frame = shared.frame.map { "\($0)" } ?? "none"
+        return "keyboard up: \(shared.place.isDown ? "no" : "yes"), last frame: \(frame); notices, timed from the tap: "
+            + (told.isEmpty ? "none" : told.joined(separator: ", "))
+    }
+
+    /// Waits for the notice that ends the keyboard's way down (`KeyboardPlace`), five seconds at most: the next test
+    /// would take it for its own.
     static func waitUntilDown() async {
-        for _ in 0..<500 where shared.isUp {
+        for _ in 0..<500 where !shared.place.isDown {
             do { try await Task.sleep(for: .milliseconds(10)) } catch { return }
         }
-        if shared.isUp { Issue.record("The test's keyboard is still up five seconds after the test") }
+        if !shared.place.isDown { Issue.record("The test's keyboard is still up five seconds after the test") }
     }
 
     override private init() {
@@ -88,14 +107,25 @@ private final class RealKeyboard: NSObject {
             self, selector: #selector(comesUp), name: UIResponder.keyboardWillShowNotification, object: nil)
         notices.addObserver(
             self, selector: #selector(isDown), name: UIResponder.keyboardDidHideNotification, object: nil)
+        notices.addObserver(
+            self, selector: #selector(isShown), name: UIResponder.keyboardDidShowNotification, object: nil)
+        notices.addObserver(
+            self, selector: #selector(goesDown), name: UIResponder.keyboardWillHideNotification, object: nil)
     }
 
-    @objc private func comesUp(_ notice: Notification) {
-        if notice.object != nil { isUp = true }
-    }
+    @objc private func comesUp(_ notice: Notification) { hear(.willShow, notice) }
 
-    @objc private func isDown(_ notice: Notification) {
-        if notice.object != nil { isUp = false }
+    @objc private func isShown(_ notice: Notification) { hear(.didShow, notice) }
+
+    @objc private func goesDown(_ notice: Notification) { hear(.willHide, notice) }
+
+    @objc private func isDown(_ notice: Notification) { hear(.didHide, notice) }
+
+    private func hear(_ notice: KeyboardPlace.Notice, _ posted: Notification) {
+        guard posted.object != nil else { return }
+        place.hear(notice)
+        notices.append((notice, ContinuousClock.now))
+        frame = posted.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
     }
 }
 

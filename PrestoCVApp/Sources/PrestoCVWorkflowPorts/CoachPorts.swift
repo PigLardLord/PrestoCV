@@ -56,6 +56,9 @@ public enum TradesFound: Sendable, Equatable {
 public protocol TradeFinding: Sendable {
     /// The trades for the words typed, or the common ones when `words` is nil. The first call waits for the bank.
     func find(_ words: String?) async -> TradesFound
+
+    /// The trade with this id, for a CV that changes its language (#968); nil when the bank has none.
+    func trade(_ id: String) async -> TradeEntry?
 }
 
 /// What a new chat starts from.
