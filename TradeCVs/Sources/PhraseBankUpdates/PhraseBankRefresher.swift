@@ -29,8 +29,8 @@ extension BankTrustReport {
     var isSuccessfulCheck: Bool {
         trust.list != nil && faults.allSatisfy { fault in
             switch fault {
-            // A copy on the device that was refused says nothing of the site.
-            case .stateUnreadable, .stateRefused: true
+            // What the device could not read says nothing of the site.
+            case .stateUnreadable, .stateRefused, .floorDamaged: true
             case .stateNotSaved, .floorNotSaved, .siteUnreachable, .rootMessageRefused, .manifestMissing,
                  .manifestRefused: false
             }

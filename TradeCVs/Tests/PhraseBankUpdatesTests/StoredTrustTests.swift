@@ -10,7 +10,7 @@ struct StoredTrustTests {
     init() throws { device = try Device() }
 
     private func corrupt(copy index: Int) {
-        device.states.copies.withLock { $0[index] = .unreadable }
+        device.states.copies.withLock { $0[index] = .damaged }
     }
 
     // MARK: 7. A stored state lost
