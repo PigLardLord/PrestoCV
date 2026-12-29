@@ -137,30 +137,29 @@ struct DiskTests {
 
     // MARK: The state
 
-    @Test("Each launch writes over the older of the two states")
+    @Test("Each launch writes in place of the older of the two states")
     func turns() async throws {
         for number in 1...5 as ClosedRange<UInt8> {
             try await scratch.states.save(state(number))
             #expect(try await newest() == number)
         }
-        #expect(try scratch.names(scratch.bank) == ["state-a.json", "state-b.json"])
+        #expect(try scratch.names(scratch.bank) == ["state-4.json", "state-5.json"])
         #expect(try await scratch.states.load() == [.state(state(5)), .state(state(4))])
     }
 
     @Test("A damaged copy is told, leaves the other, and is the one written over", arguments: [
         "", "{", "[]", #"{"schemaVersion":1}"#,
-        #"{"schemaVersion":1,"sequence":9,"generation":1,"rootMessages":[],"extra":1}"#,
-        #"{"schemaVersion":1,"sequence":9,"generation":1,"rootMessages":["?"]}"#,
-        #"{"schemaVersion":1,"sequence":9,"generation":1,"rootMessages":[],"manifest":null}"#,
-        #"{"schemaVersion":1,"sequence":9223372036854775807,"generation":1,"rootMessages":[]}"#,
-        #"{"schemaVersion":1,"sequence":9007199254740991,"generation":1,"rootMessages":[]}"#,
-        #"{"schemaVersion":1,"sequence":0,"generation":1,"rootMessages":[]}"#,
-        #"{"schemaVersion":0,"sequence":9,"generation":1,"rootMessages":[]}"#,
+        #"{"schemaVersion":1,"generation":1,"rootMessages":[],"extra":1}"#,
+        #"{"schemaVersion":1,"generation":1,"rootMessages":["?"]}"#,
+        #"{"schemaVersion":1,"generation":1,"rootMessages":[],"manifest":null}"#,
+        #"{"schemaVersion":1,"generation":0,"rootMessages":[]}"#,
+        #"{"schemaVersion":1,"generation":9007199254740992,"rootMessages":[]}"#,
+        #"{"schemaVersion":0,"generation":1,"rootMessages":[]}"#,
     ])
     func damagedState(text: String) async throws {
         try await scratch.states.save(state(1))
         try await scratch.states.save(state(2))
-        try scratch.put(text, "state-b.json")
+        try scratch.put(text, "state-2.json")
         #expect(try await scratch.states.load() == [.unreadable, .state(state(1))])
         try await scratch.states.save(state(3))
         #expect(try await scratch.states.load() == [.state(state(3)), .state(state(1))])
@@ -168,7 +167,7 @@ struct DiskTests {
 
     @Test("A state file over its limit is not taken whole, and is damaged")
     func largeState() async throws {
-        try scratch.put(String(repeating: " ", count: BankStateFileV1.maxBytes + 1), "state-a.json")
+        try scratch.put(String(repeating: " ", count: BankStateFileV1.maxBytes + 1), "state-1.json")
         #expect(try await scratch.states.load() == [.unreadable])
     }
 
@@ -193,68 +192,97 @@ struct DiskTests {
     @Test("A state of a newer version is left as it is, and the other copy is written")
     func newerState() async throws {
         let newer = #"{"schemaVersion":2,"anything":true}"#
-        try scratch.put(newer, "state-a.json")
+        try scratch.put(newer, "state-1.json")
         #expect(try await scratch.states.load() == [.unreadable])
         for number in 1...3 as ClosedRange<UInt8> { try await scratch.states.save(state(number)) }
-        #expect(try await scratch.states.load() == [.unreadable, .state(state(3))])
-        #expect(try scratch.text("state-a.json") == newer)
-        try scratch.put(newer, "state-b.json")
+        #expect(try await scratch.states.load() == [.state(state(3)), .unreadable])
+        #expect(try scratch.names(scratch.bank) == ["state-1.json", "state-4.json"])
+        #expect(try scratch.text("state-1.json") == newer)
+        try scratch.put(newer, "state-4.json")
         await #expect(throws: BankDiskFailure.newerSchema(2)) { try await scratch.states.save(state(4)) }
-        #expect(try scratch.text("state-b.json") == newer)
+        #expect(try scratch.text("state-4.json") == newer)
     }
 
-    @Test("What is written while the other copy cannot be read is the newer one once it reads again",
-          arguments: [#"{"schemaVersion":2}"#, nil], [false, true])
-    func hiddenCopy(newer: String?, besideDamaged: Bool) async throws {
-        for number in 1...3 as ClosedRange<UInt8> { try await scratch.states.save(state(number)) }
-        // A holds 3 and B holds 2. A link in its place is what cannot be read now.
-        let hidden = scratch.bank.appendingPathComponent("state-a.json")
-        let aside = scratch.root.appendingPathComponent("aside.json")
-        try FileManager.default.moveItem(at: hidden, to: aside)
-        if let newer {
-            try scratch.put(newer, "state-a.json")
+    /// Hides a copy while `action` runs, by a link or a newer format in its place, and puts it back.
+    private func hiding(_ name: String, newer: Bool, _ action: () async throws -> Void) async throws {
+        let copy = scratch.bank.appendingPathComponent(name), aside = scratch.root.appendingPathComponent("aside.json")
+        try FileManager.default.moveItem(at: copy, to: aside)
+        if newer {
+            try scratch.put(#"{"schemaVersion":2}"#, name)
         } else {
-            try FileManager.default.createSymbolicLink(at: hidden, withDestinationURL: aside)
+            try FileManager.default.createSymbolicLink(at: copy, withDestinationURL: aside)
         }
-        if besideDamaged { try scratch.put("{", "state-b.json") }
-        try await scratch.states.save(state(4))
-        try FileManager.default.removeItem(at: hidden)
-        try FileManager.default.moveItem(at: aside, to: hidden)
+        try await action()
+        try FileManager.default.removeItem(at: copy)
+        try FileManager.default.moveItem(at: aside, to: copy)
+    }
+
+    @Test("What is saved while the other copy cannot be read is the newer one once it reads again",
+          arguments: [true, false], [false, true])
+    func hiddenCopy(newer: Bool, besideDamaged: Bool) async throws {
+        for number in 1...3 as ClosedRange<UInt8> { try await scratch.states.save(state(number)) }
+        if besideDamaged { try scratch.put("{", "state-2.json") }
+        try await hiding("state-3.json", newer: newer) { try await scratch.states.save(state(4)) }
         #expect(try await scratch.states.load() == [.state(state(4)), .state(state(3))])
     }
 
-    @Test("Of two different states with one number neither is given, and the next save ends it")
-    func sameNumber() async throws {
-        func put(_ number: UInt8, _ name: String) throws {
-            let message = Data([number]).base64EncodedString()
-            try scratch.put(
-                #"{"schemaVersion":1,"sequence":7,"generation":1,"rootMessages":["\#(message)"]}"#, name)
+    @Test("With each copy hidden in turn, and no save while both read, the last saved is still the newest",
+          arguments: [true, false])
+    func hiddenInTurn(newer: Bool) async throws {
+        for number in 1...2 as ClosedRange<UInt8> { try await scratch.states.save(state(number)) }
+        // The older one is hidden first, for several saves, so that the other gets far above it.
+        try await hiding("state-1.json", newer: newer) {
+            for number in 3...6 as ClosedRange<UInt8> { try await scratch.states.save(state(number)) }
         }
-        try put(1, "state-a.json")
-        try put(2, "state-b.json")
-        #expect(try await scratch.states.load() == [.unreadable, .unreadable])
+        #expect(try scratch.names(scratch.bank) == ["state-1.json", "state-6.json"])
+        try await hiding("state-6.json", newer: newer) { try await scratch.states.save(state(7)) }
+        #expect(try await scratch.states.load() == [.state(state(7)), .state(state(6))])
+        try await hiding("state-7.json", newer: newer) {
+            // The hidden one is told in its place, as the newest.
+            let found = try await scratch.states.load()
+            #expect(found == [.unreadable, .state(state(6))])
+        }
+    }
+
+    @Test("A third copy, left by a save that ended before it could remove it, does no harm and goes at the next one")
+    func leftover() async throws {
+        for number in 1...2 as ClosedRange<UInt8> { try await scratch.states.save(state(number)) }
+        let oldest = try scratch.text("state-1.json")
         try await scratch.states.save(state(3))
-        #expect(try await scratch.states.load().first == .state(state(3)))
+        try scratch.put(oldest, "state-1.json")
+        #expect(try await scratch.states.load() == [.state(state(3)), .state(state(2)), .state(state(1))])
+        try await scratch.states.save(state(4))
+        #expect(try scratch.names(scratch.bank) == ["state-3.json", "state-4.json"])
+    }
+
+    @Test("Only a name that a save gives is that of a copy", arguments: [
+        "state-0.json", "state-01.json", "state-+1.json", "state--1.json", "state-a.json", "state-.json",
+        "state-1.json.partial", "state-9007199254740992.json", "state-99999999999999999999.json", "other-1.json",
+    ])
+    func otherNames(name: String) async throws {
+        try scratch.put(#"{"schemaVersion":1,"generation":1,"rootMessages":[]}"#, name)
+        #expect(try await scratch.states.load().isEmpty)
     }
 
     @Test("A state with the last number, or near it, stops no later save", arguments: [
-        (9_007_199_254_740_990, 1), (9_007_199_254_740_990, 9_007_199_254_740_990), (9_007_199_254_740_989, 5),
+        (9_007_199_254_740_991, 1), (9_007_199_254_740_990, 9_007_199_254_740_989), (9_007_199_254_740_990, 5),
     ], [false, true])
     func lastNumber(numbers: (Int, Int), hidden: Bool) async throws {
-        func put(_ number: Int, _ name: String) throws {
-            try scratch.put(
-                #"{"schemaVersion":1,"sequence":\#(number),"generation":1,"rootMessages":[]}"#, name)
-        }
-        try put(numbers.0, "state-a.json")
-        if hidden {
-            try scratch.put(#"{"schemaVersion":2}"#, "state-b.json")
-        } else {
-            try put(numbers.1, "state-b.json")
-        }
+        let empty = #"{"schemaVersion":1,"generation":1,"rootMessages":[]}"#
+        try scratch.put(empty, "state-\(numbers.0).json")
+        try scratch.put(hidden ? #"{"schemaVersion":2}"# : empty, "state-\(numbers.1).json")
         for number in 1...4 as ClosedRange<UInt8> {
             try await scratch.states.save(state(number))
             #expect(try await newest() == number)
         }
+    }
+
+    @Test("A hidden copy with the last number is never written over")
+    func hiddenLastNumber() async throws {
+        let newer = #"{"schemaVersion":2}"#, name = "state-9007199254740991.json"
+        try scratch.put(newer, name)
+        await #expect(throws: BankDiskFailure.newerSchema(2)) { try await scratch.states.save(state(1)) }
+        #expect(try scratch.text(name) == newer)
     }
 
     // MARK: The record
@@ -326,7 +354,7 @@ struct DiskTests {
         try await scratch.downloads.save(Data("first".utf8), as: try bankHash(1))
         try await scratch.downloads.keepOnly([])
         #expect(try scratch.names(scratch.files).isEmpty)
-        #expect(try scratch.names(scratch.bank) == ["Files", "refresh.json", "state-a.json"])
+        #expect(try scratch.names(scratch.bank) == ["Files", "refresh.json", "state-1.json"])
     }
 
     @Test("The clean-up goes on past what it cannot remove, and then throws",
@@ -414,18 +442,18 @@ struct DiskTests {
         await #expect(throws: BankDiskFailure.self) { try await scratch.records.remove() }
         #expect(try scratch.text("refresh.json") == before)
         #expect(try await newest() == 1)
-        #expect(try scratch.names(scratch.bank) == ["refresh.json", "state-a.json"])
+        #expect(try scratch.names(scratch.bank) == ["refresh.json", "state-1.json"])
     }
 
     @Test("A folder in the way of a write's own file is cleared, so that no write fails for ever")
     func blockedPartial() async throws {
-        for name in ["state-a.json.partial/x", "state-b.json.partial/x", "refresh.json.partial/x"] {
+        for name in ["state-1.json.partial/x", "state-2.json.partial/x", "refresh.json.partial/x"] {
             try FileManager.default.createDirectory(
                 at: scratch.bank.appendingPathComponent(name), withIntermediateDirectories: true)
         }
         for number in 1...2 as ClosedRange<UInt8> { try await scratch.states.save(state(number)) }
         try await scratch.records.save(BankRefreshRecord(lastCheck: nil, lastSuccess: nil, setAside: [:]))
-        #expect(try scratch.names(scratch.bank) == ["refresh.json", "state-a.json", "state-b.json"])
+        #expect(try scratch.names(scratch.bank) == ["refresh.json", "state-1.json", "state-2.json"])
     }
 
     @Test("A folder in place of a file is cleared by the next write, and what a link in it points to stays")
@@ -433,7 +461,7 @@ struct DiskTests {
         let one = try bankHash(1), outside = scratch.root.appendingPathComponent("Outside")
         try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
         try Data("kept".utf8).write(to: outside.appendingPathComponent("a.json"))
-        for name in ["Files/\(one.hex).json", "state-a.json", "state-b.json", "refresh.json"] {
+        for name in ["Files/\(one.hex).json", "state-1.json", "state-2.json", "refresh.json"] {
             let folder = scratch.bank.appendingPathComponent(name)
             try FileManager.default.createDirectory(
                 at: folder.appendingPathComponent("inside"), withIntermediateDirectories: true)
