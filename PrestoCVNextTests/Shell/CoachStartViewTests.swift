@@ -3,7 +3,7 @@
 import SwiftUI
 import Testing
 
-/// The coach before the other ways to start (#719), in a build that may show it.
+/// The coach before the other ways to start (#719), in every install.
 @MainActor
 @Suite("The coach leads the ways to start", .keyboardToItself)
 struct CoachStartViewTests {
@@ -30,12 +30,12 @@ struct CoachStartViewTests {
         }
     }
 
-    @Test("An App Store install shows no coach, and the ways it always had")
-    func hiddenInTheAppStore() async throws {
-        try await ShellInProcess.show([], arguments: ["-PrestoCVNextDistribution", "production"]) { app in
+    @Test("An App Store install, and one whose store gives no answer that verifies, read the coach first too",
+          arguments: ["production", "unverified"])
+    func inTheAppStore(answer: String) async throws {
+        try await ShellInProcess.show([], arguments: ["-PrestoCVNextDistribution", answer]) { app in
             try await app.screen.wait(for: examples)
-            try await app.screen.stays("No coach shows") { !app.screen.shows(coach) }
-            #expect(app.screen.shows(importing) && app.screen.shows(blank))
+            expectOrder(in: app.screen)
         }
     }
 

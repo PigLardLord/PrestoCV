@@ -146,6 +146,21 @@ struct CorrectionsPageTests {
         }
     }
 
+    @Test("An App Store install shows no card, nothing in the menu and no row over the export, whatever is to correct")
+    func hiddenInTheAppStore() async throws {
+        let arguments = Self.arguments + ["-PrestoCVNextDistribution", "production"]
+        try await ShellInProcess.show([Self.cv], arguments: arguments, in: .longForm) { app in
+            let editor = try await app.openFirst()
+            try await app.screen.wait("The form shows") { app.screen.showsTheCard(of: editor) }
+            await app.shell.corrections?.load()
+            try await app.screen.stays("No card shows") { !app.screen.shows(card) }
+            #expect(app.shell.corrections?.isInTheMenu == false)
+            app.shell.openExport()
+            try await app.screen.wait("The export opens") { app.shell.exportSheet != nil }
+            try await app.screen.stays("No row over the export") { !app.screen.shows(card) }
+        }
+    }
+
     @Test("At the largest text the buttons stand one under the other, inside the screen, each a full tap target")
     func largestText() async throws {
         try await open(in: .longFormAtTheLargestText) { app, _ in

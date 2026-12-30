@@ -135,11 +135,8 @@ struct Browsing {
         )
     }
 
-    func firstRun(
-        coach: CoachFake = CoachFake(isOffered: false), offersImport: Bool = true, offersScan: Bool = false
-    ) -> FirstRunViewModel {
-        FirstRunViewModel(
-            browsing: browsing, editing: editing, coach: coach, offersImport: offersImport, offersScan: offersScan)
+    func firstRun(offersImport: Bool = true, offersScan: Bool = false) -> FirstRunViewModel {
+        FirstRunViewModel(browsing: browsing, editing: editing, offersImport: offersImport, offersScan: offersScan)
     }
 
     func look(of cv: CV) -> LookViewModel {

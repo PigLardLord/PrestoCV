@@ -17,18 +17,16 @@ public struct CoachInterview: CoachInterviewing {
     private let languages: [String]
     private let region: String?
     private let bank: (any PhraseBankRefreshing)?
-    private let offered: @Sendable () async -> Bool
 
     /// - Parameters:
     ///   - languages: The tags of the languages the app supports, offered among those the person speaks after the
     ///     language of the CV.
     ///   - region: The country the person's device is set to, which says the market of a CV's language.
     ///   - bank: What brings the ready lines up to date; nil while the app ships no keys for its updates (ADR 0048).
-    ///   - offered: Whether this build offers the coach. It may wait for the store's answer.
     public init(
         sessions: any CoachSessionStore, records: any CoachRecordStore, repository: any CVRepository,
         ids: any IDGenerator, clock: any TimeSource, languages: [String], region: String?,
-        bank: (any PhraseBankRefreshing)?, offered: @escaping @Sendable () async -> Bool
+        bank: (any PhraseBankRefreshing)?
     ) {
         self.sessions = sessions
         self.records = records
@@ -38,10 +36,7 @@ public struct CoachInterview: CoachInterviewing {
         self.languages = languages
         self.region = region
         self.bank = bank
-        self.offered = offered
     }
-
-    @concurrent public func isOffered() async -> Bool { await offered() }
 
     @concurrent public func begin(
         words: @Sendable (Choice, DocumentLanguage) -> String?

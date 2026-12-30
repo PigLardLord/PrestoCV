@@ -18,8 +18,8 @@ public enum CoachReminderOutcome: Hashable, Sendable {
 }
 
 /// The notice "You left the questions halfway" (#719), over the list and among the ways to start. It shows while a
-/// session of the coach is kept that has something left to give, in a build that offers the coach; any other build
-/// never reads the session. When to read is the shell's, which knows the chat (`ShellNavigationModel.readReminder()`).
+/// session of the coach is kept that has something left to give. When to read is the shell's, which knows the chat
+/// (`ShellNavigationModel.readReminder()`).
 @MainActor
 @Observable
 public final class CoachReminderViewModel {
@@ -47,10 +47,6 @@ public final class CoachReminderViewModel {
         generation += 1
         let mine = generation
         let begunAfter = endings
-        guard await coach.isOffered() else {
-            if mine == generation { shown = nil }
-            return
-        }
         do {
             let isLeft = try await coach.isLeftHalfway()
             guard mine == generation else { return }

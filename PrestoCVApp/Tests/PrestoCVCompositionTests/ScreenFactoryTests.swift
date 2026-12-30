@@ -156,9 +156,9 @@ struct ScreenFactoryTests {
         await firstRun.load()
 
         #expect(firstRun.state == .firstRun)
-        guard firstRun.entries.count == 3, firstRun.entries[0] == .importCV,
-              case .examples(let examples) = firstRun.entries[1] else {
-            Issue.record("expected the import, then the examples, then blank, got \(firstRun.entries)")
+        guard firstRun.entries.count == 4, firstRun.entries.prefix(2) == [.coach, .importCV],
+              case .examples(let examples) = firstRun.entries[2] else {
+            Issue.record("expected the coach, the import, the examples, then blank, got \(firstRun.entries)")
             return
         }
         #expect(examples.count == 2)
@@ -173,7 +173,7 @@ struct ScreenFactoryTests {
 
         await firstRun.load()
 
-        #expect(firstRun.entries == [.importCV, .examplesIssue(.unavailable), .blank])
+        #expect(firstRun.entries == [.coach, .importCV, .examplesIssue(.unavailable), .blank])
     }
 
     @Test("Blank and an example give a draft under an id of the composition's source, and store nothing")

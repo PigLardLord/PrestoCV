@@ -67,8 +67,8 @@ struct ComposedProfileWorkflowTests {
             cv: id, market: market, trade: trade, gender: nil, years: years, qualifications: [:], profile: profile))
     }
 
-    private func workflow(_ texts: TextsStub = TextsStub(), isOffered: Bool = true) -> ComposedProfileWorkflow {
-        ComposedProfileWorkflow(records: records, texts: texts, offered: { isOffered })
+    private func workflow(_ texts: TextsStub = TextsStub()) -> ComposedProfileWorkflow {
+        ComposedProfileWorkflow(records: records, texts: texts)
     }
 
     /// The CV of a person of `trade` who ticked every profile line of the bank that has no gap.
@@ -76,7 +76,7 @@ struct ComposedProfileWorkflowTests {
         var cv = CV(id: id, personal: PersonalDetails(fullName: "Ada", summary: Self.words),
                     sections: CVSections(skills: [Skill(name: "Affidabilità"), Skill(name: "Pazienza")]))
         try await keepRecord(trade, years: years)
-        let bank = ReadyLinesWorkflow(bank: try BankStub(), records: records, kinds: .standard, offered: { true })
+        let bank = ReadyLinesWorkflow(bank: try BankStub(), records: records, kinds: .standard)
         guard case .lines(let offer) = await bank.offer(for: id, in: nil, job: nil, qualifications: [:])
         else { return (cv, []) }
         let lines = offer.lines.filter { !$0.hasEmptyGap }
@@ -101,12 +101,11 @@ struct ComposedProfileWorkflowTests {
         #expect(counts.allSatisfy { Int($0) == years })
     }
 
-    @Test("a CV with nothing kept beside it has no profile to propose, nor has any in a build without the coach")
+    @Test("a CV with nothing kept beside it has no profile to propose")
     func nothingToPropose() async throws {
         let cv = CV(id: id, personal: PersonalDetails(summary: Self.words))
         #expect(await workflow().composer(for: cv) == nil)
         try await keepRecord(years: 5)
-        #expect(await workflow(isOffered: false).composer(for: cv) == nil)
         #expect(await workflow().composer(for: cv)?.profile(of: cv)?.text == "5 anni di esperienza. " + Self.words)
     }
 

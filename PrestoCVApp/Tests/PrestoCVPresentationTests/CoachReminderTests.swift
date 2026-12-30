@@ -25,16 +25,6 @@ struct CoachReminderTests {
         #expect(reminder.shown == nil)
     }
 
-    @Test("a build that does not offer the coach shows none, and reads no answer")
-    func notOffered() async {
-        let hidden = CoachFake(isOffered: false)
-        hidden.kept.withLock { $0 = CoachFake.session(over: nil) }
-        let reminder = hidden.reminder()
-        await reminder.read()
-        #expect(reminder.shown == nil)
-        #expect(hidden.halfwayReads.withLock { $0 } == 0)
-    }
-
     @Test("deleting removes the session, takes the notice away and says so")
     func deletes() async {
         leaveHalfway()

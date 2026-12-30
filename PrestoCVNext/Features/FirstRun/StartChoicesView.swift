@@ -7,7 +7,7 @@ import SwiftUI
 /// the import with its camera. When the examples cannot be read, a line says why in their place. The first run shows
 /// the ways under its welcome, "+" in the sidebar in a sheet of its own.
 ///
-/// Where the build offers the coach it comes first, in a card of its own (#719).
+/// The coach comes first, in a card of its own (#719).
 struct StartChoicesView: View {
     let firstRun: FirstRunViewModel
     /// Opens what the person chose, once the examples sheet has closed.
@@ -18,9 +18,7 @@ struct StartChoicesView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.medium) {
-            if firstRun.entries.contains(.coach) {
-                coachWay
-            }
+            coachWay
             otherWays
         }
         .sheet(isPresented: $showingExamples, onDismiss: openPickedExample) {

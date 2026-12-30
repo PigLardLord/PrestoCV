@@ -233,10 +233,9 @@ public final class ScreenFactory {
 
     /// The first run and the ways to start another CV, the import first and, where the device's camera scans, the scan
     /// right after it: the shell shows the import (`showImport()`), with its camera open for the scan (#679). The coach
-    /// comes before them where it is offered (#719).
+    /// comes before them (#719).
     public func makeFirstRun() -> FirstRunViewModel {
-        FirstRunViewModel(
-            browsing: browsing, editing: editing, coach: coach, offersImport: true, offersScan: scanning.canScan)
+        FirstRunViewModel(browsing: browsing, editing: editing, offersImport: true, offersScan: scanning.canScan)
     }
 
     /// The report of what the launch's import of the released app's store left out.

@@ -19,7 +19,7 @@ final class FirstRunUITests: RuntimeIssueFailingTestCase {
     @MainActor
     private func launch(largestText: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
-        // The screen of an App Store install, which does not offer the coach: `CoachStartViewTests` covers it with one
+        // The screen of an App Store install
         app.launchArguments += ["-PrestoCVNextEmptyStorage", "-PrestoCVNextDistribution", "production"]
         if largestText {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
@@ -88,8 +88,9 @@ final class FirstRunUITests: RuntimeIssueFailingTestCase {
 
     // MARK: Text size and height
 
-    /// At the largest text size the ways to start come before the welcome. The first can be tapped at once; each row
-    /// keeps its line under the title, so the others are reached by scrolling through the ways, never past the welcome.
+    /// At the largest text size the ways to start come before the welcome. The first, the coach, can be tapped at once;
+    /// each row keeps its line under the title, so the others are reached by scrolling through the ways, never past the
+    /// welcome.
     @MainActor
     func testTheWaysToStartComeFirstAtTheLargestTextSize() throws {
         let app = launch(largestText: true)
@@ -98,19 +99,24 @@ final class FirstRunUITests: RuntimeIssueFailingTestCase {
 
         XCTAssertEqual(firstOf("firstRun.title", "start.examples", in: app), "start.examples")
         XCTAssertEqual(firstOf("firstRun.title", "start.blank", in: app), "start.blank")
-        XCTAssertTrue(app.buttons["start.import"].canBeTapped(in: app), "The first way can be tapped at once")
-        for way in [examples, app.buttons["start.blank"]] {
-            for _ in 0..<6 {
-                if way.canBeTapped(in: app) { break }
-                app.swipeUp(velocity: .slow)
-            }
-            XCTAssertTrue(way.canBeTapped(in: app), "\(way.identifier) is reached by scrolling through the ways")
-        }
+        XCTAssertTrue(app.buttons["start.coach"].canBeTapped(in: app), "The first way can be tapped at once")
+        for way in [app.buttons["start.import"], examples, app.buttons["start.blank"]] { reach(way, in: app) }
     }
 
-    /// In compact height, an iPhone turned on its side, the ways to start come first and can be tapped without scrolling.
-    /// Upright again, and on an iPad at once, Blank opens a draft in the detail and the welcome goes. Nothing is
-    /// stored: where the list shows beside the detail, it is empty.
+    /// Scrolls through the ways to start until `way` can be tapped.
+    @MainActor
+    private func reach(_ way: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<6 {
+            if way.canBeTapped(in: app) { break }
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(way.canBeTapped(in: app), "\(way.identifier) is reached by scrolling through the ways")
+    }
+
+    /// In compact height, an iPhone turned on its side, the ways to start come first: the coach can be tapped at once
+    /// and the others by scrolling through the ways, never past the welcome. Upright again, and on an iPad at once,
+    /// Blank opens a draft in the detail and the welcome goes. Nothing is stored: where the list shows beside the
+    /// detail, it is empty.
     @MainActor
     func testTheWaysComeFirstOnItsSideAndBlankOpensADraftThatIsNotStored() throws {
         let app = launch()
@@ -124,8 +130,8 @@ final class FirstRunUITests: RuntimeIssueFailingTestCase {
             XCTAssertTrue(examples.waitForExistence(timeout: 30))
             XCTAssertEqual(app.windows.firstMatch.verticalSizeClass, .compact, "The iPhone turned")
             XCTAssertEqual(firstOf("firstRun.title", "start.examples", in: app), "start.examples")
-            XCTAssertTrue(examples.canBeTapped(in: app))
-            XCTAssertTrue(blank.canBeTapped(in: app))
+            XCTAssertTrue(app.buttons["start.coach"].canBeTapped(in: app), "The first way can be tapped at once")
+            for way in [examples, blank] { reach(way, in: app) }
             XCTAssertTrue(app.turn(to: .portrait), "The first run turns back upright")
         }
         XCTAssertTrue(blank.waitForExistence(timeout: 30))

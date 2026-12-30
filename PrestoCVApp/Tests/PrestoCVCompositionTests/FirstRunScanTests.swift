@@ -34,7 +34,7 @@ struct FirstRunScanTests {
         let firstRun = factory.makeFirstRun()
         await firstRun.load()
 
-        #expect(firstRun.entries == [.importCV, .scan, .blank])
+        #expect(firstRun.entries == [.coach, .importCV, .scan, .blank])
 
         let shell = factory.makeShell(
             list: factory.makeCVList(untitled: "Untitled", barUntitled: "Untitled", barNewCV: "New", numbered: { "\($0) \($1)" }),
@@ -54,6 +54,6 @@ struct FirstRunScanTests {
         let firstRun = Self.factory(scanning: NoScanning()).makeFirstRun()
         await firstRun.load()
 
-        #expect(firstRun.entries == [.importCV, .blank])
+        #expect(firstRun.entries == [.coach, .importCV, .blank])
     }
 }
