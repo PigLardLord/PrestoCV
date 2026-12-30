@@ -183,6 +183,16 @@ final class ScreenInProcess {
         VoiceOverTree.element(named: start, under: front) ?? VoiceOverTree.element(startingWith: start, under: front)
     }
 
+    /// The language VoiceOver reads the element called `name` in, from its start or from the last `part` of it; nil for
+    /// that of the device.
+    func voice(of name: String, at part: String? = nil) -> String? {
+        guard let label = element(name)?.accessibilityAttributedLabel else { return nil }
+        let place = part.map { (label.string as NSString).range(of: $0, options: .backwards).location } ?? 0
+        guard place < label.length else { return nil }
+        let tag = label.attribute(.accessibilitySpeechLanguage, at: place, effectiveRange: nil) as? String
+        return tag.map { String($0.prefix { $0 != "-" }) }
+    }
+
     private func close() {
         window.isHidden = true
         window.rootViewController = nil

@@ -106,6 +106,26 @@ extension ScreenInProcess {
         inputs(named: label).contains { $0.isFirstResponder }
     }
 
+    /// Whether the top of the field named `label` stands on the screen. Asked of the field's own view: a list keeps the
+    /// row with the cursor also when it is scrolled away, and VoiceOver's frame of that row is at infinity.
+    func isInSight(_ label: String) -> Bool {
+        guard let field = inputs(named: label).first, field.window != nil else { return false }
+        let hidden = sequence(first: field as UIView, next: \.superview).contains { $0.isHidden || $0.alpha == 0 }
+        let top = field.convert(field.bounds, to: window).minY
+        return !hidden && top >= 0 && top < window.bounds.maxY
+    }
+
+    /// Selects all the text of the field named `label`, a text view, and gives whether the system offers to copy it
+    /// then. The cursor leaves the field after.
+    func selects(_ label: String) -> Bool {
+        guard let view = inputs(named: label).first as? UITextView, view.isSelectable, view.becomeFirstResponder()
+        else { return false }
+        defer { view.resignFirstResponder() }
+        view.selectAll(nil)
+        return view.selectedRange.length == view.text.utf16.count
+            && view.canPerformAction(#selector(UIResponderStandardEditActions.copy(_:)), withSender: nil)
+    }
+
     /// Leaves the field typed in with the Done above the keyboard, once the screen offers it: it shows when the field
     /// has the focus, and it goes when the focus has left.
     func leaveTheField(sourceLocation: SourceLocation = #_sourceLocation) async throws {
@@ -139,6 +159,34 @@ extension ScreenInProcess {
     private static func inputs(under view: UIView) -> [any TextInput] {
         if let input = view as? any TextInput { return [input] }
         return view.subviews.flatMap(inputs(under:))
+    }
+
+    // MARK: Scrolling
+
+    /// What scrolls the most on the screen: a form or a list, whose rows are cells, or a page.
+    var scroller: UIScrollView? {
+        func scrollers(in view: UIView) -> [UIScrollView] {
+            view.subviews.flatMap(scrollers(in:)) + [view as? UIScrollView].compactMap { $0 }
+        }
+        return scrollers(in: front).max { $0.contentSize.height < $1.contentSize.height }
+    }
+
+    /// Puts the end of what scrolls on the screen, as far as a finger can leave it. A test does it again at each look:
+    /// the rows above are measured as they come.
+    func scrollToTheEnd() {
+        guard let scroller else { return }
+        let highest = -scroller.adjustedContentInset.top
+        let end = scroller.contentSize.height + scroller.adjustedContentInset.bottom - scroller.bounds.height
+        scroller.contentOffset.y = max(highest, end)
+    }
+
+    /// Puts the top of what is called `name` just under `edge`, or as near as a finger can bring it: `scroller` never
+    /// goes past its end.
+    func scroll(_ scroller: UIScrollView, to name: String, below edge: CGFloat) {
+        let highest = -scroller.adjustedContentInset.top
+        let end = scroller.contentSize.height + scroller.adjustedContentInset.bottom - scroller.bounds.height
+        let wanted = scroller.contentOffset.y + frame(of: name).minY - edge
+        scroller.contentOffset.y = min(max(highest, end), max(highest, wanted.rounded(.down)))
     }
 
     // MARK: Menus

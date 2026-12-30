@@ -38,6 +38,10 @@ private extension CV {
     var texts: [OwnText] { ownTexts(isCutOff: isCutOff) }
     var decisions: [TextDecision] { draft?.decisions ?? [] }
     var job: String { sections.experiences.first?.description ?? "" }
+    @discardableResult
+    mutating func answer(_ answer: TextAnswer, to text: OwnText) throws(TextAnswerError) -> AnswerChange? {
+        try self.answer(answer, to: text, isCutOff: isCutOff)
+    }
     func text(_ words: String) throws -> OwnText { try #require(texts.first { $0.text == words }) }
     var jobPlace: ValuePlace {
         get throws { .entry(.experienceDescription, try #require(sections.experiences.first?.id)) }
@@ -130,6 +134,32 @@ struct OwnTextsTests {
     func brokenLine(work: String, texts: [String]) throws {
         let cv = try lucasCV(work: work), place = try cv.jobPlace
         #expect(cv.texts.filter { $0.place == place }.map(\.text) == texts)
+    }
+
+    @Test("a text is found again on its line, or where it moved if one alone reads the same, as an answer finds it",
+          arguments: [("Scarico\nCarico", 1), ("Turni\nScarico\nCarico", 2), ("Carico\nScarico\nCarico", nil),
+                      ("Carico\nCarico", 1), ("Scarico\nCarico merci", nil)] as [(String, Int?)])
+    func foundAgain(work: String, line: Int?) throws {
+        let text = try lucasCV(work: "Scarico\nCarico").text("Carico")
+        var cv = try lucasCV(work: work)
+        #expect(cv.current(text, isCutOff: isCutOff)?.line == line)
+        let answered = Result { try cv.answer(.use(proposal: "Carico."), to: text) }
+        #expect(try line == nil || answered.get()?.line == line)
+        if line == nil { #expect(throws: TextAnswerError.textChanged) { try answered.get() } }
+    }
+
+    @Test("a sentence cut off that goes on in the next line now is no text to answer, nor is its twin in its place")
+    func goesOnNow() throws {
+        let text = try lucasCV(work: "Scarico con").text("Scarico con")
+        for work in ["Scarico con\ni colleghi", "Turni\nScarico con\ni colleghi\nScarico con"] {
+            var cv = try lucasCV(work: work)
+            let before = cv
+            #expect(cv.current(text, isCutOff: isCutOff) == nil, "\(work)")
+            for answer in [TextAnswer.complete(words: "Scarico con cura."), .leaveAsItIs] {
+                #expect(throws: TextAnswerError.textChanged) { try cv.answer(answer, to: text) }
+            }
+            #expect(cv == before)
+        }
     }
 
     // MARK: Answers

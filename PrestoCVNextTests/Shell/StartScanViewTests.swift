@@ -51,6 +51,24 @@ struct StartScanViewTests {
         }
     }
 
+    @Test("At the largest text the sheet goes on under its first screen, and scrolling brings the scan whole on it")
+    func reachedByScrolling() async throws {
+        let phone = ScreenShape(width: 402, height: 874, textSize: .accessibilityExtraExtraExtraLarge)
+        try await ShellInProcess.show([.foreman], arguments: camera, in: phone) { app in
+            try await openSheet(in: app)
+            let first = app.screen.frame(of: scan)
+            #expect(first.maxY > phone.height, "\(first) is not whole on the first screen")
+            let sheet = try #require(app.screen.scroller, "The sheet scrolls")
+            #expect(sheet.isScrollEnabled && sheet.panGestureRecognizer.isEnabled, "A finger scrolls the sheet")
+            let bar = app.screen.frame(of: String(localized: "export.close")).maxY
+            try await app.screen.wait("The scan is whole under the bar") {
+                app.screen.scroll(sheet, to: scan, below: bar)
+                let row = app.screen.frame(of: scan)
+                return !row.isEmpty && row.minY >= bar - 1 && row.maxY <= phone.height
+            }
+        }
+    }
+
     @Test("Without a camera that scans the sheet offers the other ways only")
     func noCamera() async throws {
         try await ShellInProcess.show([.foreman]) { app in

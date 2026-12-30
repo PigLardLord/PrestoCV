@@ -30,7 +30,8 @@ extension Text {
     }
 
     /// Words shown as they are, which VoiceOver reads in `language`; nil for the app's own. The typesetting language is
-    /// what reaches VoiceOver (iOS 27); the `languageIdentifier` of an attributed string does not.
+    /// what reaches VoiceOver (iOS 27); the `languageIdentifier` of an attributed string does not. A text
+    /// that can be selected (`textSelection`) loses it: give it an `accessibilityLabel` of these words.
     init(verbatim words: String, spokenIn language: String?) {
         guard let language else {
             self.init(verbatim: words)

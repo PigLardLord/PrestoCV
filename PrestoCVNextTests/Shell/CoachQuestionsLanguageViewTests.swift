@@ -31,12 +31,12 @@ struct CoachQuestionsLanguageViewTests {
             for key in ["coach.skip", "coach.close", "coach.send", "coach.footnote", "coach.change.howTo"] {
                 let words = italian(key, chat)
                 #expect(app.screen.shows(words), "\(key)")
-                #expect(voice(of: words, in: app) == "it", "\(key)")
+                #expect(app.screen.voice(of: words) == "it", "\(key)")
             }
-            #expect(voice(of: name, in: app) == "it")
+            #expect(app.screen.voice(of: name) == "it")
             // The two questions on the languages stay in the app's
             #expect(app.screen.shows(question) && app.screen.shows(String(localized: "coach.question.cvLanguage")))
-            #expect(voice(of: question, in: app) != "it")
+            #expect(app.screen.voice(of: question) != "it")
         }
     }
 
@@ -52,9 +52,9 @@ struct CoachQuestionsLanguageViewTests {
             try app.screen.type("chef", into: search)
             let line = String(localized: "coach.trades.also \("Chef")")
             try await app.screen.wait(for: "Cook, \(line)")
-            #expect(voice(of: "Cook, \(line)", in: app) == "it", "The trade is named in the CV's language")
-            #expect(voice(of: "Cook, \(line)", at: line, in: app) != "it", "The words before the name are the chat's")
-            #expect(voice(of: "Cook, \(line)", at: "Chef", in: app) == "it", "The other name is the CV's too")
+            #expect(app.screen.voice(of: "Cook, \(line)") == "it", "The trade is named in the CV's language")
+            #expect(app.screen.voice(of: "Cook, \(line)", at: line) != "it", "The words before the name are the chat's")
+            #expect(app.screen.voice(of: "Cook, \(line)", at: "Chef") == "it", "The other name is the CV's too")
             try app.screen.type("Escape room host", into: search)
             try await app.screen.wait(for: String(localized: "coach.trades.none"))
             #expect(!app.screen.names.contains { $0.contains("Escape room host") && $0 != search })
@@ -67,8 +67,8 @@ struct CoachQuestionsLanguageViewTests {
             chat.text = "Marta Blu"
             chat.sendText()
             try await app.screen.wait(for: "Marta Blu")
-            #expect(voice(of: "Marta Blu", in: app) == "it", "An answer is in the CV's language")
-            #expect(voice(of: String(localized: "coach.footnote.writeIn \(sentenceName(of: "it"))"), in: app) != "it")
+            #expect(app.screen.voice(of: "Marta Blu") == "it", "An answer is in the CV's language")
+            #expect(app.screen.voice(of: String(localized: "coach.footnote.writeIn \(sentenceName(of: "it"))")) != "it")
         }
     }
 
@@ -137,15 +137,5 @@ struct CoachQuestionsLanguageViewTests {
     }
 
     private func sentenceName(of tag: String) -> String { LanguageName.inSentence(tag, in: .current) }
-
-    /// The language VoiceOver reads the element called `name` in, from its start or from the last `part` of it; nil for
-    /// that of the device.
-    private func voice(of name: String, at part: String? = nil, in app: ShellInProcess) -> String? {
-        guard let label = app.screen.element(name)?.accessibilityAttributedLabel else { return nil }
-        let place = part.map { (label.string as NSString).range(of: $0, options: .backwards).location } ?? 0
-        guard place < label.length else { return nil }
-        let tag = label.attribute(.accessibilitySpeechLanguage, at: place, effectiveRange: nil) as? String
-        return tag.map { String($0.prefix { $0 != "-" }) }
-    }
 }
 #endif
