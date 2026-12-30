@@ -28,12 +28,14 @@ struct BundledPhraseBankTests {
         let screens = composition.screens
         let shell = screens.makeShell(
             list: screens.makeCVList(untitled: "", barUntitled: "", barNewCV: "", numbered: { title, _ in title }),
-            firstRun: screens.makeFirstRun(), copyTitle: { $0 }, fileNamePattern: { _ in "%@" }, coachWords: { $0 },
-            coachCVWords: { key, _ in key },
+            firstRun: screens.makeFirstRun(), copyTitle: { $0 }, fileNamePattern: { _ in "%@" },
+            coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
             support: supportStub)
         #expect(shell.showCoach() == .left)
         let chat = try #require(shell.coach)
         await chat.load()
+        #expect(chat.status == .choosingLanguage)
+        chat.pick(try #require(chat.languages.first))
         let search = try #require(chat.trades)
         while search.state == .reading { await Task.yield() }
         try await body(chat, search)
@@ -49,8 +51,19 @@ struct BundledPhraseBankTests {
         }
     }
 
+    @Test("Where English is spoken a new chat offers the developers and the tester, and one picked starts its questions",
+          arguments: Market.allCases.filter { $0.languageTag == "en" })
+    func english(market: Market) async throws {
+        try await search(in: market, over: Composition.bundledPhraseBanks(logger:)) { chat, search in
+            #expect(search.state == .common)
+            #expect(search.rows.count == 5)
+            search.pick(try #require(search.rows.first))
+            #expect(chat.status == .asking)
+        }
+    }
+
     @Test("In another market there is no trade to search, and the person's own words start the questions",
-          arguments: Market.allCases.filter { $0 != .italy })
+          arguments: Market.allCases.filter { $0 != .italy && $0.languageTag != "en" })
     func otherMarkets(market: Market) async throws {
         try await search(in: market, over: Composition.bundledPhraseBanks(logger:)) { chat, search in
             try goesOnWithOwnWords(chat, search)

@@ -143,8 +143,18 @@ struct BankUpdatesTests {
         let screens = composition.screens
         return screens.makeShell(
             list: screens.makeCVList(untitled: "", barUntitled: "", barNewCV: "", numbered: { title, _ in title }),
-            firstRun: screens.makeFirstRun(), copyTitle: { $0 }, fileNamePattern: { _ in "%@" }, coachWords: { $0 },
-            coachCVWords: { key, _ in key }, support: supportStub)
+            firstRun: screens.makeFirstRun(), copyTitle: { $0 }, fileNamePattern: { _ in "%@" },
+            coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag }, support: supportStub)
+    }
+
+    /// The search of a new chat in the first language offered, the app's, once it has read the bank.
+    private func search(of chat: CoachChatViewModel) async throws -> TradeSearchViewModel {
+        await chat.load()
+        #expect(chat.status == .choosingLanguage)
+        chat.pick(try #require(chat.languages.first))
+        let search = try #require(chat.trades)
+        while search.state == .reading { await Task.yield() }
+        return search
     }
 
     /// Types these words, again and again as a person would, until the search answers so. False when it never does.
@@ -184,9 +194,7 @@ struct BankUpdatesTests {
             let shell = shell(of: composition)
             shell.showCoach()
             let chat = try #require(shell.coach)
-            await chat.load()
-            let search = try #require(chat.trades)
-            while search.state == .reading { await Task.yield() }
+            let search = try await search(of: chat)
             #expect(search.rows.count == 16)
             #expect(try await composition.eraseEverything() == .erased(0))
             #expect(!FileManager.default.fileExists(atPath: paths.phraseBank.path))
@@ -210,9 +218,7 @@ struct BankUpdatesTests {
             let shell = shell(of: composition)
             shell.showCoach()
             let chat = try #require(shell.coach)
-            await chat.load()
-            let search = try #require(chat.trades)
-            while search.state == .reading { await Task.yield() }
+            let search = try await search(of: chat)
             #expect(search.state == .common)
             try await waitForTheDownload(in: paths)
             let finds = try await typing("panettiere", in: search, comesTo: .found)

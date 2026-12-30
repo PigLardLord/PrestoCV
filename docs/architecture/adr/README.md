@@ -47,5 +47,6 @@ Status is one of **Proposed**, **Accepted**, **Superseded by NNNN**, **Rejected*
 | [0046](0046-update-the-trade-cvs-between-releases.md) | Update the trade CVs between releases | Superseded by 0048 |
 | [0047](0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md) | Let the person write the CV, with the coach's questions and a bank of ready lines | Accepted |
 | [0048](0048-update-the-phrase-bank-from-our-own-site.md) | Update the phrase bank from our own site | Accepted |
+| [0049](0049-let-a-cloud-model-propose-the-profile-when-the-person-asks.md) | Let a cloud model propose the profile, when the person asks | Accepted |
 
 New ADRs copy [template.md](template.md).

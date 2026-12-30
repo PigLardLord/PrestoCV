@@ -24,6 +24,8 @@ public actor FindTrade: TradeFinding {
         return .matches(search.results(for: words))
     }
 
+    public func trade(_ id: String) async -> TradeEntry? { await indexed().trade(id) }
+
     /// The new index takes the place of the old one once it is made, so that no search waits for it. With nothing read
     /// yet there is nothing to do: the first search reads the bank as it is then.
     public func readAgain() async {

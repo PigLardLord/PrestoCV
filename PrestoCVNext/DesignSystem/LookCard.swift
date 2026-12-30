@@ -114,7 +114,7 @@ struct LookCard: View {
             .overlay(alignment: .topTrailing) {
                 if isChosen && !textSize.isAccessibilitySize {
                     Image(symbol: .selectedBadge)
-                        .foregroundStyle(.accentInk, .tint)
+                        .foregroundStyle(.tileSymbol, Color.filledControl)
                         .accessibilityHidden(true)
                 }
             }

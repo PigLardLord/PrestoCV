@@ -68,10 +68,6 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 ],
                 "import.linkedin.step2": ["Richiedi", "Seleccionar", "Demander", "Solicitar"],
                 "import.pdf.button.hint": ["Archivos", "Fichiers", "File", "Arquivos"],
-                "settings.openSource.statement": ["Apache"],
-                // The footnote of the CV list names the device by the name Apple gives it
-                "list.footer.device.mac": ["Mac"],
-                "settings.tips.footer": ["App", "Store"],
                 "settings.tips.loading": ["App", "Store"],
                 "settings.tips.row.hint": ["App", "Store"],
                 "settings.tips.unreachable": ["App", "Store"],
@@ -89,7 +85,16 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                     ValueTypes(["%lld", "%lld"], "the chat's position and total are Ints"),
                 #"coach.trades.also \(name)"#: ValueTypes(["%@"], "TradeRow's otherName is a String"),
                 #"coach.trades.goOn \(words)"#: ValueTypes(["%@"], "TradeSearchViewModel's ownWords is a String"),
-                #"coach.change.losing \(count)"#: ValueTypes(["%lld"], "CoachChatViewModel's leavesOut is an Int"),
+                #"coach.change.losing \(count)"#: ValueTypes(["%lld"], "CoachChangeNotice's leavesOut is an Int"),
+                #"coach.change.staying \(count) \(name)"#:
+                    ValueTypes(["%lld", "%@"], "CoachChangeNotice counts with an Int, and LanguageName gives a String"),
+                #"coach.change.rewriting.one \(name)"#: ValueTypes(["%@"], "LanguageName gives a String"),
+                #"coach.change.rewriting.several \(name)"#: ValueTypes(["%@"], "LanguageName gives a String"),
+                #"coach.change.rewrite \(language)"#: ValueTypes(["%@"], "LanguageName gives a String"),
+                #"coach.footnote.writeIn \(language)"#: ValueTypes(["%@"], "LanguageName gives a String"),
+                #"coach.footnote.writeJob \(job) \(language)"#:
+                    ValueTypes(["%@", "%@"], "CoachFootnote holds the job's name as a String, and LanguageName gives one"),
+                #"coach.questionsLanguage.always \(language)"#: ValueTypes(["%@"], "LanguageName gives a String"),
                 #"coach.question.languageLevel \(language)"#: ValueTypes(["%@"], "CoachText's shown is a String"),
                 #"coach.problem.numberOutOfRange \(first) \(last)"#:
                     ValueTypes(["%lld", "%lld"], "CoachProblem holds two Ints"),
@@ -105,7 +110,6 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"list.action.duplicate.label \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
                 #"list.action.edit.label \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
                 #"list.action.export.label \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
-                #"list.footer.private \(deviceWord)"#: ValueTypes(["%@"], "the device's word is a String"),
                 #"editor.entry.since \(since)"#: ValueTypes(["%@"], "EntryYears' first year is a String"),
                 #"list.delete.title \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
                 #"list.copy.title \(row.label)"#: ValueTypes(["%@"], "CVRow's label is a String"),
@@ -130,8 +134,6 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"editor.row.moveDown.named \(name)"#: ValueTypes(["%@"], "EditorRowView's name is a String"),
                 #"settings.about.versionBuild \(settings.version) \(settings.build)"#:
                     ValueTypes(["%@", "%@"], "SettingsViewModel's version and build are Strings"),
-                #"settings.support.footer \(settings.supportAddress)"#: ValueTypes(
-                    ["%@"], "SettingsViewModel's supportAddress is a String"),
                 #"editor.level \(level) \(EditorChoices.skillLevels.count)"#: ValueTypes(
                     ["%lld", "%lld"], "a skill level and the number of levels are Ints"),
                 #"editor.chip.level \(level.value) \(level.scale)"#: ValueTypes(

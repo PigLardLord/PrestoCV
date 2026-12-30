@@ -8,14 +8,18 @@ import TradeCoach
 struct NoCoach: CoachInterviewing {
     func isOffered() async -> Bool { false }
     func begin() async throws(CoachSessionFailure) -> PendingCoachSession? { throw .unreadable }
-    func begin(from start: CoachStart, language: DocumentLanguage) -> PendingCoachSession {
-        PendingCoachSession(language: language, market: nil, seed: CVID(UUID()), form: nil,
+    func begin(
+        from start: CoachStart, language: DocumentLanguage, questions: DocumentLanguage
+    ) -> PendingCoachSession {
+        PendingCoachSession(language: language, questions: questions, leftIn: [:], market: nil,
+                            seed: CVID(UUID()), form: nil,
                             session: CoachSession(script: .withoutForm(searchedFor: "", languages: ["en"])),
                             started: .distantPast, changed: .distantPast)
     }
     func changing(
-        _ pending: PendingCoachSession, to start: CoachStart, language: DocumentLanguage
+        _ pending: PendingCoachSession, to start: CoachStart, language: DocumentLanguage, questions: DocumentLanguage
     ) -> PendingCoachSession { pending }
+    func asking(_ pending: PendingCoachSession, in questions: DocumentLanguage) -> PendingCoachSession { pending }
     func applying(
         _ event: CoachSession.Event, to pending: PendingCoachSession
     ) throws(SessionRefusal) -> PendingCoachSession { pending }
@@ -34,5 +38,6 @@ struct NoCoach: CoachInterviewing {
 /// A search of the trades that has none, for the same factory.
 struct NoTrades: TradeFinding {
     func find(_ words: String?) async -> TradesFound { .nothingToSearch }
+    func trade(_ id: String) async -> TradeEntry? { nil }
     func readAgain() async {}
 }

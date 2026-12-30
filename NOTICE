@@ -63,12 +63,13 @@ under the License, except the app icon and the files of the phrase bank.
   copied from https://github.com/PigLardLord/PrestoCV-data and stay under its
   licence, the Creative Commons Attribution 4.0 International licence (CC BY 4.0,
   https://creativecommons.org/licenses/by/4.0/), not under the Apache License.
-  Their lines were written for this project from the descriptions of two public
-  databases of occupations. The app shows these notices on its Licences screen:
+  Their lines were written for this project, for most trades from the
+  descriptions of two public databases of occupations. The app shows these
+  notices on its Licences screen:
 
     This service uses the ESCO classification of the European Commission.
 
-    The trades of the ready lines are occupations of ESCO
+    Most trades of the ready lines are occupations of ESCO
     (https://esco.ec.europa.eu), used under the Creative Commons Attribution
     4.0 International licence. PrestoCV has modified all or some of this
     information.

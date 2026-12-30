@@ -13,7 +13,7 @@ public struct CV: Hashable, Sendable {
     public private(set) var design: DesignChoice?
     public private(set) var language: DocumentLanguage?
     /// What the CV keeps of the way its values were made: never printed, not content (`DraftBlock`). Nil: no draft.
-    public private(set) var draft: DraftBlock?
+    public internal(set) var draft: DraftBlock?
 
     public init(id: CVID, title: String = "", personal: PersonalDetails = PersonalDetails(), sections: CVSections = CVSections(),
                 design: DesignChoice? = nil, language: DocumentLanguage? = nil) {
@@ -53,18 +53,18 @@ public struct CV: Hashable, Sendable {
 
     public mutating func rename(_ newTitle: String) { title = TextRules.singleLine(newTitle) }
     /// A detail with another value loses its draft mark, and a record of the coach whose line the summary no longer
-    /// holds goes (`DraftBlock.held(by:_:)`).
+    /// holds goes (`DraftBlock.held(by:_:from:)`).
     public mutating func setPersonalDetails(_ details: PersonalDetails) {
-        draft = draft?.keeping(personal, changedTo: details)?.held(by: details, sections)
+        draft = draft?.keeping(personal, changedTo: details)?.held(by: details, sections, from: personal)
         personal = details
     }
     /// Every edit of the entries goes through here; the order is the one the user chose. An entry keeps its id; an
     /// entry with none (a new one), or with one that an entry before it has (a copy), gets one that no entry of the CV
     /// has or had before this edit. The draft's marks and the coach's proposals follow the ids
-    /// (`DraftBlock.anchored(from:to:)`, `DraftBlock.held(by:_:)`).
+    /// (`DraftBlock.anchored(from:to:)`, `DraftBlock.held(by:_:from:)`).
     public mutating func setSections(_ newSections: CVSections) {
         let numbered = newSections.numbered(after: sections)
-        draft = draft?.anchored(from: sections, to: numbered)?.held(by: personal, numbered)
+        draft = draft?.anchored(from: sections, to: numbered)?.held(by: personal, numbered, from: personal)
         sections = numbered
     }
     public mutating func choose(design: DesignChoice?) { self.design = design }
@@ -91,28 +91,33 @@ public struct CV: Hashable, Sendable {
     public mutating func confirm(line id: LineID) throws(ProposalError) {
         let block = try coachDraft()
         guard let record = try block.record(confirming: id) else { return }
-        if record.isHeld(by: personal, sections) {
+        if says(record.text, at: record.place) {
             draft = block.handling(record)
             return
         }
-        guard canTake(record) else { throw .lineTooLong }
-        try write(record)
+        guard canTake(record.text, at: record.place) else { throw .lineTooLong }
+        try write(record.text, at: record.place)
         draft = (draft ?? DraftBlock(origins: [:], notPlaced: [])).confirming(record)
     }
 
     /// Removes the confirmed line `id` from the content and proposes it again, as it was confirmed, and not handled. A
     /// record goes when the person edits or deletes its line, which is then handled, so after an edit there is nothing
     /// to take back (`unknownLine`); a line that waits is left as it is. Another record whose line went with this one,
-    /// the same text at the same place, is handled.
+    /// the same text at the same place, is handled. A skill the person gave a level is theirs: it stays, and its line
+    /// is handled.
     public mutating func unconfirm(line id: LineID) throws(ProposalError) {
         guard let record = try coachDraft().record(takingBack: id) else { return }
-        erase(record)
+        guard record.isUntouched(in: personal, sections) else {
+            settle(id, handled: true)
+            return
+        }
+        erase(record.text, at: record.place)
         draft = (draft ?? DraftBlock(origins: [:], notPlaced: [])).takingBack(record)
     }
 
     /// Puts the person's `answer` in the slot `token` of the proposed line `id`, as one line without the white space
-    /// around it; a blank answer leaves a gap again, and one longer than any text of the CV, in characters or in bytes,
-    /// is refused.
+    /// around it; a blank answer, or a zero in a slot that counts, leaves a gap again, and one longer than any text of
+    /// the CV, in characters or in bytes, is refused.
     public mutating func fillGap(_ token: String, inLine id: LineID, with answer: String) throws(ProposalError) {
         draft = try coachDraft().answering(token, ofLine: id, with: answer)
     }
@@ -137,14 +142,17 @@ public struct CV: Hashable, Sendable {
     /// from without undoing a look or a language chosen since; the entries keep the ids `other` gives them, and the
     /// draft's marks follow the new text as in `setSections(_:)`. Marks only ever go away after the import, so a mark
     /// survives only when both keep it: this CV's marks moved to the new text, and the marks that `other`'s own draft
-    /// still holds (an `other` with no draft holds none). Comparing the two texts alone could give a mark back to a
-    /// value the person edited and then changed back.
+    /// still holds (an `other` with no draft holds none). Only the mark of a composed profile is `other`'s alone.
+    /// Comparing the two texts alone could give a mark back to a value the person edited and then changed back. The
+    /// coach's lines are `other`'s, with the text they belong to: the person ticks, removes and answers them in the
+    /// editor, whose copy says how they stand (#720).
     public func holding(contentOf other: CV) -> CV {
         var result = self
         result.rename(other.title)
         result.setPersonalDetails(other.personal)
         result.setSections(other.sections)
-        result.draft = result.draft?.keeping(marksOf: other.draft)
+        result.draft = (result.draft ?? DraftBlock(origins: [:], notPlaced: []))
+            .keeping(marksAndLinesOf: other.draft)?.held(by: result.personal, result.sections, from: result.personal)
         return result
     }
 

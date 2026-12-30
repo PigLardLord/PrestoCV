@@ -1,0 +1,60 @@
+// This file imports nothing of the domain or the application layer, and not `@testable`: what it uses is what a view
+// sees.
+import Testing
+import PrestoCVPresentation
+
+/// Every public member of the page of the ready lines, each with its type spelled out. It compiles only while each type
+/// is one a view may see.
+@MainActor
+func useEveryPublicMember(of page: ReadyLinesViewModel, job: RowID) async {
+    if case .lines(let heading) = page.status as ReadyLinesStatus {
+        let _: String = heading.trade
+        let _: String? = heading.missing
+        let _: [String] = heading.unanswered
+        let _: Bool = heading.needsAJob
+    }
+    let count: ReadyLinesCount = page.count
+    let _: [Int] = [count.offered, count.inTheCV, count.waiting]
+    let _: RowID? = page.job
+    let _: Bool = page.asksForTheJob
+    let _: ReadyLineChange? = page.undoable
+    let _: ReadyLineID? = page.problem?.line
+    let _: ReadyLineProblem.Code? = page.problem?.code
+    let _: ReadyLineID? = page.firstWaiting
+    await page.load()
+    await page.answer("haccp", holds: true)
+    await page.pickJob(job)
+    for row in page.rows as [ReadyLineRow] {
+        let _: ReadyLineRow.Place = row.place
+        let _: ReadyLineRow.Standing = row.standing
+        let _: ReadyLineRow.Basis = row.basis
+        let _: [ReadyLineRow.Piece] = row.pieces
+        let _: Bool = row.hasGap
+        let source: ReadyLineRow.Source? = row.source
+        let _: ReadyLineRow.Source.Origin? = source?.origin
+        let _: [Bool?] = [source?.isCurated, source?.isMachineTranslated]
+        await page.tick(row.id)
+        await page.fill("years", of: row.id, with: "4")
+        await page.edit(row.id, as: "Cucina")
+        await page.untick(row.id)
+        await page.remove(row.id)
+        await page.undo()
+    }
+}
+
+@MainActor
+@Suite("Ready lines public surface")
+struct ReadyLinesSurfaceTests {
+    @Test("The ready lines' API holds no domain type: this file uses all of it importing only the presentation")
+    func noDomainType() async throws {
+        let world = Editing()
+        let editor = world.editor(.blank)
+        await editor.load()
+        let bank = OfferingFake()
+        bank.offers { job, _ in CookLines.offer(CookLines.all(job: job)) }
+        let page = ReadyLinesViewModel(editor: editor, offering: bank)
+        editor.addRow(to: .experiences)
+        await useEveryPublicMember(of: page, job: editor.content.experiences[0].id)
+        #expect(page.rows.count == 3, "each removal was undone")
+    }
+}
