@@ -9,22 +9,18 @@ import TradeCoach
 public struct ComposedProfileWorkflow: ProfileComposing {
     private let records: any CoachRecordStore
     private let texts: any ProfileTextsReading
-    private let offered: @Sendable () async -> Bool
 
     /// - Parameters:
     ///   - records: What each CV made with the coach keeps beside it. Its market is the language of a CV that says
     ///     none, and the variety of one that names only its language, such as the Portuguese of Portugal. With none the
     ///     texts are those of the CV's own language, and a CV that says none either is composed without them.
-    ///   - offered: Whether this build offers the profile. It may wait for the store's answer.
-    public init(records: any CoachRecordStore, texts: any ProfileTextsReading,
-                offered: @escaping @Sendable () async -> Bool) {
+    public init(records: any CoachRecordStore, texts: any ProfileTextsReading) {
         self.records = records
         self.texts = texts
-        self.offered = offered
     }
 
     @concurrent public func composer(for cv: CV) async -> ProfileComposer? {
-        guard await offered(), let record = await records.record(of: cv.id) else { return nil }
+        guard let record = await records.record(of: cv.id) else { return nil }
         let known: ProfileTexts? = if let tag = tag(of: cv, in: record.market) {
             await texts.texts(for: tag)
         } else {

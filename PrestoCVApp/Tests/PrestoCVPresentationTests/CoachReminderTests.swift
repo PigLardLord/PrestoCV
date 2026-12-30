@@ -25,16 +25,6 @@ struct CoachReminderTests {
         #expect(reminder.shown == nil)
     }
 
-    @Test("a build that does not offer the coach shows none, and reads no answer")
-    func notOffered() async {
-        let hidden = CoachFake(isOffered: false)
-        hidden.kept.withLock { $0 = CoachFake.session(over: nil) }
-        let reminder = hidden.reminder()
-        await reminder.read()
-        #expect(reminder.shown == nil)
-        #expect(hidden.halfwayReads.withLock { $0 } == 0)
-    }
-
     @Test("deleting removes the session, takes the notice away and says so")
     func deletes() async {
         leaveHalfway()
@@ -44,6 +34,24 @@ struct CoachReminderTests {
         #expect(coach.kept.withLock { $0 } == nil)
         #expect(reminder.shown == nil)
         #expect(reminder.outcome == .deleted)
+    }
+
+    @Test("a look at the answers while they are being deleted does not bring the notice back", arguments: [false, true])
+    func readWhileDeleting(fails: Bool) async {
+        leaveHalfway()
+        coach.discardError.withLock { $0 = fails ? .writeFailed : nil }
+        let reminder = coach.reminder()
+        await reminder.read()
+        await coach.discardGate.close()
+        let deleting = Task { await reminder.delete() }
+        await waitUntil("the deletion") { await coach.discardGate.waiting == 1 }
+
+        await reminder.read()
+        await coach.discardGate.open()
+        await deleting.value
+
+        #expect(reminder.shown == (fails ? .notDeleted : nil))
+        #expect(reminder.outcome == (fails ? .notDeleted : .deleted))
     }
 
     @Test("answers that could not be deleted keep the notice, which says so, and can be deleted again")

@@ -1,4 +1,3 @@
-#if DEBUG
 import CryptoKit
 import DiagnosticLoggingTestSupport
 import Foundation
@@ -105,8 +104,7 @@ private final class BankTestFloor: BankFloorStore {
 }
 
 /// The updates of the phrase bank (#868, ADR 0048), from the composition a launch makes to the chat's search: off as
-/// the app ships, and on with keys of the test's own. Debug builds only, as the composition offers the coach there
-/// without a store's answer.
+/// the app ships, and on with keys of the test's own.
 @MainActor
 @Suite("The phrase bank's updates in the composition")
 struct BankUpdatesTests {
@@ -134,7 +132,7 @@ struct BankUpdatesTests {
         defer { try? FileManager.default.removeItem(at: paths.temporary) }
         let counter = CompositionTests.CompileCounter()
         let composition = try CompositionTests.ready(await Composition.make(CompositionTests.inputs(
-            paths, compileRules: CompositionTests.counting(counter), gate: .debug, appLanguage: .preferred(["it"]),
+            paths, compileRules: CompositionTests.counting(counter), appLanguage: .preferred(["it"]),
             region: "IT", makePhraseBanks: Composition.bundledPhraseBanks(logger:), bankUpdates: updates)))
         try await body(composition, paths)
     }
@@ -253,4 +251,3 @@ struct BankUpdatesTests {
         #expect(BankUpdates.onDevice(pins: updates.pins, site: try #require(URL(string: "http://bank.example"))) == nil)
     }
 }
-#endif

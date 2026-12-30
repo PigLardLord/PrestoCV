@@ -44,15 +44,14 @@ struct CoachReminderViewTests {
         }
     }
 
-    @Test("An App Store install shows none, whatever is kept")
-    func hiddenInTheAppStore() async throws {
+    @Test("An App Store install shows it at the next launch, among the ways to start")
+    func inTheAppStore() async throws {
         let storage = "coach-\(UUID())"
         try await ShellInProcess.show([], storage: storage) { app in try await leaveHalfway(app) }
         let production = ["-PrestoCVNextDistribution", "production"]
         try await ShellInProcess.show([], storage: storage, arguments: production) { app in
-            try await app.screen.wait(for: String(localized: "start.blank"))
-            await app.shell.readReminder()
-            try await app.screen.stays("No notice shows") { !app.screen.shows(title) }
+            try await app.screen.wait(for: title)
+            #expect(app.screen.shows(String(localized: "start.blank")))
         }
     }
 

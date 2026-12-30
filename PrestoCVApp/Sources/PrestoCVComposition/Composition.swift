@@ -306,31 +306,31 @@ public final class Composition {
             region: inputs.region,
             // The lines of a trade are the ones of the bank its search reads
             readyLines: inputs.readyLines ?? ReadyLinesWorkflow(
-                bank: banks, records: coachSessions, kinds: .standard, offered: Self.isCoachOffered(inputs)),
+                bank: banks, records: coachSessions, kinds: .standard),
             corrections: Self.corrections(inputs, logger: trace.logger),
             profile: inputs.profile ?? ComposedProfileWorkflow(
-                records: coachSessions, texts: BundledProfileTexts(logger: trace.logger),
-                offered: Self.isCoachOffered(inputs)),
+                records: coachSessions, texts: BundledProfileTexts(logger: trace.logger)),
             wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
             backgroundTime: inputs.backgroundTime, appLanguage: inputs.appLanguage, legacyImport: legacyImport,
             rating: rating, logger: trace.logger
         )
     }
 
-    /// The coach's interview (#719), offered only where the diagnostics may record too: in a Debug build, and in a
-    /// verified TestFlight install (ADR 0032). An App Store install, and one whose store gives no answer, never shows it.
+    /// The coach's interview (#719), in every install.
     private static func coach(
         _ inputs: Inputs, sessions: CoachSessionFiles, repository: any CVRepository, languages: [String],
         bank: (any PhraseBankRefreshing)?
     ) -> CoachInterview {
         CoachInterview(
             sessions: sessions, records: sessions, repository: repository, ids: inputs.ids, clock: inputs.clock,
-            languages: languages, region: inputs.region, bank: bank, offered: isCoachOffered(inputs)
+            languages: languages, region: inputs.region, bank: bank
         )
     }
 
-    /// Where the coach is: what comes with it, such as the corrections, asks the same.
-    private static func isCoachOffered(_ inputs: Inputs) -> @Sendable () async -> Bool {
+    /// Whether this is a test build, where the diagnostics may record too: a Debug build, or a verified TestFlight
+    /// install (ADR 0032). An App Store install is none, nor is one whose store gives no answer. It may wait for that
+    /// answer.
+    private static func isTestBuild(_ inputs: Inputs) -> @Sendable () async -> Bool {
         let gate = inputs.gate
         return {
             await gate.answered()
@@ -338,7 +338,8 @@ public final class Composition {
         }
     }
 
-    /// The corrections of the person's own texts (#993), only where the coach is until they are heard on a real iPhone.
+    /// The corrections of the person's own texts (#993), only in a test build until they are tried on a real iPhone:
+    /// `offered: { true }` then gives them to every install.
     /// Without the model they propose nothing: the spelling checker only says which words exist. A CV that names no
     /// language has none.
     private static func corrections(_ inputs: Inputs, logger: any DiagnosticLogger) -> OwnTextCorrectionWorkflow {
@@ -346,7 +347,7 @@ public final class Composition {
             correct: CorrectOwnWords(
                 corrector: inputs.corrector, dictionary: inputs.dictionary, limit: longestCorrection,
                 clock: ContinuousClock(), logger: logger),
-            market: nil, offered: isCoachOffered(inputs)
+            market: nil, offered: isTestBuild(inputs)
         )
     }
 

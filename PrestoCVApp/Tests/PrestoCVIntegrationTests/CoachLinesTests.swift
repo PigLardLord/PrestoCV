@@ -37,7 +37,7 @@ struct CoachLinesTests {
         CoachInterview(
             sessions: NoSessions(), records: records, repository: InMemoryCVRepository(), ids: SequentialIDGenerator(),
             clock: FixedTimeSource(Date(timeIntervalSince1970: 1_797_000_000)), languages: ["it"], region: region,
-            bank: bank) { true }
+            bank: bank)
     }
 
     private func made(in markets: Market...) async throws {

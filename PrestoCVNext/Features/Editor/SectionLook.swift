@@ -31,11 +31,13 @@ extension EditorFormSection {
     }
 
     /// The header of the section, with the count the editor gives: none for the summary and for a section with no row.
+    @MainActor
     func header(count: Int?) -> TiledSectionHeader {
         TiledSectionHeader(title, symbol: symbol, colour: hue.tile, count: count.map { ($0, Self.countWords($0)) })
     }
 
     /// The header of the section in the page of the phrases (#720), with how many of them are taken.
+    @MainActor
     func header(taken: Int, of total: Int) -> TiledSectionHeader {
         TiledSectionHeader(
             title, symbol: symbol, colour: hue.tile, taken: "readyLines.section.taken \(taken) \(total)",

@@ -4,9 +4,8 @@ import PrestoCVWorkflowPorts
 import TradeCVs
 import TradeCoach
 
-/// A coach that no build offers, for a factory whose test shows none.
+/// A coach with no session to give, for a factory whose test opens none.
 struct NoCoach: CoachInterviewing {
-    func isOffered() async -> Bool { false }
     func begin(
         words: @Sendable (Choice, DocumentLanguage) -> String?
     ) async throws(CoachSessionFailure) -> PendingCoachSession? { throw .unreadable }

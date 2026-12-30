@@ -1,4 +1,3 @@
-#if DEBUG
 import DiagnosticLoggingTestSupport
 import Foundation
 import PrestoCVCoachFiles
@@ -9,7 +8,7 @@ import TradeCVsBundled
 @testable import PrestoCVComposition
 
 /// The coach's search over the files the app bundles (#718), from the composition a launch makes to the chat's first
-/// question. Debug builds only, as the composition offers the coach there without a store's answer.
+/// question.
 @MainActor
 @Suite("The bundled phrase bank in the coach's search")
 struct BundledPhraseBankTests {
@@ -22,7 +21,7 @@ struct BundledPhraseBankTests {
         defer { try? FileManager.default.removeItem(at: paths.temporary) }
         let counter = CompositionTests.CompileCounter()
         let composition = try CompositionTests.ready(await Composition.make(CompositionTests.inputs(
-            paths, compileRules: CompositionTests.counting(counter), gate: .debug,
+            paths, compileRules: CompositionTests.counting(counter),
             appLanguage: .preferred([market.languageTag]), region: String(market.rawValue.suffix(2)),
             makePhraseBanks: makePhraseBanks)))
         let screens = composition.screens
@@ -95,4 +94,3 @@ struct BundledPhraseBankTests {
         #expect(chat.status == .asking)
     }
 }
-#endif
