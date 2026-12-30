@@ -4775,7 +4775,7 @@
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuéntame algo de ese trabajo que te haga sentir orgullo."
+            "value" : "Cuéntame algo de ese trabajo que te enorgullezca."
           }
         },
         "fr" : {
@@ -5358,7 +5358,7 @@
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cuéntame algo de este trabajo que te haga sentir orgullo."
+            "value" : "Cuéntame algo de este trabajo que te enorgullezca."
           }
         },
         "fr" : {
@@ -7767,7 +7767,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As correções são propostas pela IA (inteligência artificial) deste dispositivo: o texto não sai daqui. Pode enganar-se, releia antes de as usar."
+            "value" : "As correções são propostas pela IA (inteligência artificial) deste dispositivo: o texto não sai daqui. A IA pode enganar-se: releia antes de as usar."
           }
         }
       }
@@ -9168,7 +9168,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Só a própria pessoa sabe o final: a app não o escreve."
+            "value" : "O final é consigo: a app não o escreve."
           }
         }
       }
