@@ -34,7 +34,7 @@ The texts of PrestoCV's App Store product page for version 1.1.4, one section pe
 | Spanish (Spain) | es-ES | The default of Spain. |
 | Spanish (Mexico) | es-MX | Worth it: Apple's storefront table makes Spanish (Mexico), not Spanish (Spain), the default language of Mexico and of every Spanish-speaking storefront of Latin America, and an additional language of the United States. The app's Spanish reads naturally there ("tú", "Agrega"). Its copy uses Latin American usage: "vacante", "hoja de vida". |
 | French | fr-FR | The default of France. |
-| Portuguese (Portugal) | pt-PT | The default of Portugal. Up to 1.1.3 the app's only Portuguese is Brazilian ("você", "salvar", "Carregando"), so this copy describes the buttons instead of quoting them. From 1.2 the app has its own texts for Portugal (#590). |
+| Portuguese (Portugal) | pt-PT | The default of Portugal. Before 1.2 the app's only Portuguese is Brazilian ("você", "salvar", "Carregando"), so this copy describes the buttons instead of quoting them. From 1.2 the app has its own texts for Portugal (#590). |
 | Portuguese (Brazil) | pt-BR | Worth it: it is the default language of Brazil and an additional language of the United States, and it is the variety of the app's `pt` texts, so the listing and the app match. |
 
 ## Screenshots
