@@ -174,6 +174,34 @@ struct ChangedFactTests {
     ])
     func respellsUnknownWords(sample: Case) async { await sample.check() }
 
+    @Test("A spelling the dictionary offers first is refused when it offers one as near or nearer", arguments: [
+        (Case(.english, "i work anormal day shift", "I work abnormal day shift.", .otherWord), "abnormal"),
+        (Case(.english, "i was a maneger in a cafe", "I was a manger in a cafe.", .otherWord), "manger"),
+        (Case(.english, "i did sparging and grouting", "I did sparring and grouting.", .otherWord), "sparring"),
+        (Case(.italian, "un colega", "Un colga.", .otherWord), "colga"),
+        (Case(.italian, "faccio il saldatre a filo", "Faccio il saldare a filo.", .otherWord), "saldare"),
+        (Case(.german, "ich habe maschinen gerustet", "Ich habe Maschinen gerostet.", .otherWord), "gerostet"),
+        (Case(.french, "le controle des caisses", "Le contrôlé des caisses.", .otherWord), "contrôlé"),
+        (Case(.spanish, "un acidente en la obra", "Un accidenté en la obra.", .otherWord), "accidenté"),
+        (Case(.portuguese, "faço portoes", "Faço portes.", .otherWord), "portes"),
+        (Case(.english, "i was a maneger in a cafe", "I was a manager in a cafe."), "manager"),
+        (Case(.spanish, "estube dos años", "Estuve dos años."), "estuve"),
+    ])
+    func trustsNoOrder(sample: Case, first: String) async {
+        await sample.check(with: SampleDictionary(offeringFirst: first))
+    }
+
+    @Test("One variety's first spelling is enough, but no other variety may offer a nearer one", arguments: [
+        (Case(.english, "a licenced electrician", "A licensed electrician."), [["licences", "licence"], ["licensed"]]),
+        (Case(.english, "two years of experiance", "Two years of experience.", .otherWord),
+         [["expedience", "experience"]]),
+        (Case(.english, "i was a maneger", "I was a manger.", .otherWord), [["manger"], ["manager"]]),
+        (Case(.english, "two years of experiance", "Two years of experience.", .otherWord), []),
+    ])
+    func readsEachVariety(sample: Case, offered: [[String]]) async {
+        await sample.check(with: SampleDictionary(offering: offered))
+    }
+
     @Test("A known word takes the ending the word before it asks for, and no other", arguments: [
         Case(.english, "i works in several warehouse", "I work in several warehouses."),
         Case(.english, "he work here", "He works here.", .otherWord),

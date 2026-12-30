@@ -378,9 +378,9 @@ The store also records each design's origin, `bundled` (installed by the catalog
   - `CorrectionCheck` compares the answer with the person's text word by word, and refuses it when in doubt.
     - Every word of the person stays. The only words that may come in are the French "ne" of a negation and the English "a".
     - A word the language has is not replaced by another. It may change its capital, take the ending that the word before asks for, never a number (`CorrectionAgreement`: "des client", "je prend"), or give its place to one it is confused with, accents included, where only that one can be meant (`CorrectionWords.swaps`: "o fatto", "ho fatto"). The lists are closed, for each language.
-    - A word the language does not have may be respelled only into the first spelling its dictionary offers, when that sounds alike and begins and ends the same; or be parted, letter for letter, into words it has. One that may be a name is not.
+    - A word the language does not have may be respelled only into the first spelling its dictionary offers, when it offers none as near or nearer (the order changes from one moment to the next), and when that sounds alike and begins and ends the same; or be parted, letter for letter, into words it has. One that may be a name is not.
     - Numbers, names, negations, limiting words, the letter of a licence and the signs beside a word ("C++", "20%") stay, and no sign comes in. No comma goes or moves, and none comes in beside a negation, a limiting word or a yes. A sentence is not cut, joined or continued, and the language does not change.
-  - The port `KnownWords` says which words a language has, and the first spelling its dictionary offers for one it has not. Without a dictionary for the language every word counts as known, so nothing is respelled.
+  - The port `KnownWords` says which words a language has, and the spellings its dictionary offers for one it has not, the likeliest first. Without a dictionary for the language every word counts as known, so nothing is respelled.
   - `CutOffText` tells a text left in the middle of a sentence by its last word, with no model; such a text is not sent until the person leaves it as it is.
   - `TextChange` lists the words added, taken away and changed between two texts, with the places a screen marks.
   - The corrections' page uses it, through `OwnTextCorrectionWorkflow` and `CorrectionsViewModel` (#993).
@@ -396,7 +396,7 @@ The store also records each design's origin, `bundled` (installed by the catalog
 **Test support and tests**
 
 - **`CVDraftingTestSupport`** may import `CVDrafting`. It holds `SampleWords`, what the system's checker answered about the words of the tests, and `SampleDictionary`, the `KnownWords` made of them.
-- **`CVDraftingSpellCheckerTests`** (Apple hosts) may import `CVDraftingSpellChecker`, `CVDrafting`, `CVDraftingTestSupport` and Testing. They ask the system's checker about the words of `SampleWords`, so that the stand-in on Linux stays true.
+- **`CVDraftingSpellCheckerTests`** (Apple hosts) may import `CVDraftingSpellChecker`, `CVDrafting`, `CVDraftingTestSupport` and Testing. They ask the system's checker which words of `SampleWords` it has, so that the stand-in on Linux stays true, and whether it offers the right word for the clear misspellings; the order of its other spellings changes with the system and the moment.
 - **`CVDraftingTests`** may import `CVDrafting`, `CVDraftingTestSupport`, `DiagnosticLogging`, `DiagnosticLoggingTestSupport` and Testing. They test the check of a correction on a table of right and wrong ones in the six languages, the texts cut off, the changes between two texts, and the use case with a corrector in memory, on Linux too.
 - **`CVDraftingFoundationModelsTests`** (Apple hosts) may import `CVDraftingFoundationModels`, `CVDrafting`, Testing and `FoundationModels`. They test the instructions of each language and how the framework's errors read; they never run the model.
 

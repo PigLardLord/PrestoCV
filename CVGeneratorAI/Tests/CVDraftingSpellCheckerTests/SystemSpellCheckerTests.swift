@@ -4,7 +4,8 @@ import CVDraftingSpellChecker
 import CVDraftingTestSupport
 import Testing
 
-/// The system's checker answers as `SampleWords`, the stand-in of the tests on Linux, says it does.
+/// The system's checker has and lacks the words that `SampleWords`, the stand-in of the tests on Linux, says it does.
+/// Of the spellings it offers these tests hold only what does not change with the system or the moment.
 @Suite("The system's spelling checker")
 struct SystemSpellCheckerTests {
     @Test("Has none of the misspelt words, in small letters or with a capital", arguments: CorrectionLanguage.allCases)
@@ -36,14 +37,32 @@ struct SystemSpellCheckerTests {
         #expect(known == names, "\(known.symmetricDifference(names).sorted())")
     }
 
-    @Test("Offers the first spelling that the sample has for each unknown word", arguments: CorrectionLanguage.allCases)
+    @Test("Offers the right word for each clear misspelling", arguments: CorrectionLanguage.allCases)
     func guesses(language: CorrectionLanguage) async {
-        var found: [String: Set<String>] = [:]
-        for word in SampleWords.unknown(language).keys {
-            found[word] = await SystemSpellChecker().guesses(for: word, in: language)
-        }
+        for (word, right) in SampleWords.clear(language) {
+            let offered = await SystemSpellChecker().guesses(for: word, in: language)
 
-        #expect(found == SampleWords.unknown(language))
+            #expect(offered.contains { $0.contains(right) }, "\(word): \(offered)")
+        }
+    }
+
+    /// Only words whose first spelling stayed the same while the checker's language model was still loading.
+    @Test("Keeps the checker's order, the likeliest spelling first", arguments: [
+        (CorrectionLanguage.english, "maneger", "manager"), (.italian, "pasticeria", "pasticceria"),
+        (.italian, "colega", "collega"), (.italian, "saldatre", "saldatore"),
+    ])
+    func order(language: CorrectionLanguage, word: String, right: String) async {
+        let offered = await SystemSpellChecker().guesses(for: word, in: language)
+
+        #expect(!offered.isEmpty)
+        #expect(offered.allSatisfy { $0.first == right && $0.count > 1 }, "\(offered)")
+    }
+
+    @Test("Offers nothing for a word the checker has no spelling for")
+    func noGuess() async {
+        let offered = await SystemSpellChecker().guesses(for: "unofficcina", in: .italian)
+
+        #expect(offered.isEmpty, "\(offered)")
     }
 
     @Test("A cancelled question has no answer, rather than half of one")
