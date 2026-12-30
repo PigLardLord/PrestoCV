@@ -54,20 +54,27 @@ public struct CoachInterview: CoachInterviewing {
         return nil
     }
 
-    public func begin(from start: CoachStart, language: DocumentLanguage) -> PendingCoachSession {
+    public func begin(
+        from start: CoachStart, language: DocumentLanguage, questions: DocumentLanguage
+    ) -> PendingCoachSession {
         let now = clock.now()
         return PendingCoachSession(
-            language: language, market: .closest(language: language.tag, region: region), seed: ids.next(), form: nil,
+            language: language, questions: questions, leftIn: [:],
+            market: .closest(language: language.tag, region: region),
+            seed: ids.next(), form: nil,
             session: CoachSession(script: script(from: start, in: language)), started: now, changed: now)
     }
 
     public func changing(
-        _ pending: PendingCoachSession, to start: CoachStart, language: DocumentLanguage
+        _ pending: PendingCoachSession, to start: CoachStart, language: DocumentLanguage, questions: DocumentLanguage
     ) -> PendingCoachSession {
-        let session = pending.session.changed(to: script(from: start, in: language), thisYear: thisYear)
-        return PendingCoachSession(
-            language: language, market: .closest(language: language.tag, region: region), seed: pending.seed, form: nil,
-            session: session, started: pending.started, changed: clock.now())
+        pending.moved(
+            to: script(from: start, in: language), language: language, questions: questions,
+            market: .closest(language: language.tag, region: region), thisYear: thisYear, at: clock.now())
+    }
+
+    public func asking(_ pending: PendingCoachSession, in questions: DocumentLanguage) -> PendingCoachSession {
+        pending.asked(in: questions, at: clock.now())
     }
 
     private func script(from start: CoachStart, in language: DocumentLanguage) -> Script {
@@ -81,10 +88,7 @@ public struct CoachInterview: CoachInterviewing {
     public func applying(
         _ event: CoachSession.Event, to pending: PendingCoachSession
     ) throws(SessionRefusal) -> PendingCoachSession {
-        var next = pending
-        try next.session.handle(event, thisYear: thisYear)
-        next.changed = clock.now()
-        return next
+        try pending.applying(event, thisYear: thisYear, at: clock.now())
     }
 
     @concurrent public func keep(_ pending: PendingCoachSession) async throws(CoachSessionFailure) {

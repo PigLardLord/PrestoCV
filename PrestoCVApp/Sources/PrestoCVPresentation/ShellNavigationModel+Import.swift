@@ -29,8 +29,8 @@ extension ShellNavigationModel {
     }
 
     /// Opens the draft of an import in the editor, through the path of any draft, with the import's review: the import is
-    /// told it was opened, so its draft is not opened again, and goes. Like any draft, it is not in the list, so a change
-    /// of the list leaves it open, and the editor stores it when the person leaves it, edited or not (decision 6 of #404).
+    /// told it was opened, so its draft is not opened again, and goes. Like any draft, a change of the list leaves it
+    /// open; the editor stores it by itself, edited or not (#278).
     func open(_ imported: ImportedDraft) {
         importer?.opened()
         open(imported.start, review: imported.review)

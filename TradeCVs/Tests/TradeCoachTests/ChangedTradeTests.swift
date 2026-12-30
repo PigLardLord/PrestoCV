@@ -57,4 +57,62 @@ struct ChangedTradeTests {
         #expect(after.asked?.id == .roleForm)
         #expect(after.prefill(for: .roleForm) == .text("Pizzaiolo"))
     }
+
+    @Test("The same trade in another language keeps what the job is called, under its name there", arguments: [
+        TradeNames(shown: "Nurse", aliases: []),
+        TradeNames(shown: "Nurse", gendered: GenderedName(masculine: "Nurse", feminine: "Nurse"), aliases: []),
+    ])
+    func sameTrade(names: TradeNames) throws {
+        let before = try nurse()
+        let english = TradeEntry(trade: ScriptTests.nurse.trade, names: names, qualifications: ["bls-d"])
+
+        let after = before.changed(
+            to: Script(trade: english, languages: CoachFixtures.languages), thisYear: thisYear)
+
+        #expect(after.answer(for: .roleForm) == .choice(.roleName(.shown)))
+        #expect(after.answer(for: .flag("bls-d")) == .yes)
+        #expect(after.answer(for: .flag("nursing-degree")) == nil)
+        #expect(after.asked?.id == before.asked?.id)
+    }
+
+    @Test("The job named without the qualification keeps its name too, where a man and a woman are called the same")
+    func sameCloseTrade() throws {
+        func nurse(orElse names: TradeNames) -> Script {
+            Script(
+                trade: TradeEntry(
+                    trade: ScriptTests.nurse.trade, names: TradeNames(shown: "Nurse", aliases: []),
+                    needs: ["nursing-degree"], qualifications: ["nursing-degree"], close: CloseTrade(names: names)),
+                languages: CoachFixtures.languages)
+        }
+        let gendered = GenderedName(masculine: "Operatore", feminine: "Operatrice")
+        var before = CoachSession(
+            script: nurse(orElse: TradeNames(shown: "Operatore/trice", gendered: gendered, aliases: [])))
+        try before.walk(until: .years) { question in
+            switch question.id {
+            case .roleForm: .choice(.roleName(.shown))
+            case .flag("nursing-degree"): .no
+            case .roleWithout: .choice(.roleName(.feminine))
+            default: plainReply(question)
+            }
+        }
+        let same = GenderedName(masculine: "Carer", feminine: "Carer")
+
+        let after = before.changed(
+            to: nurse(orElse: TradeNames(shown: "Carer", gendered: same, aliases: [])), thisYear: thisYear)
+
+        #expect(after.answer(for: .roleWithout) == .choice(.roleName(.shown)))
+    }
+
+    @Test("Two scripts are of one trade by its id, or by the words typed when it is not in the list")
+    func sameTradeOrNot() {
+        func own(_ words: String) -> Script {
+            .withoutForm(searchedFor: words, languages: CoachFixtures.languages)
+        }
+        let carer = Script(trade: Self.carer, languages: CoachFixtures.languages)
+        #expect(carer.isOfTheSameTrade(as: Script(trade: Self.carer, languages: ["en"])))
+        #expect(!carer.isOfTheSameTrade(as: Script(trade: ScriptTests.nurse, languages: CoachFixtures.languages)))
+        #expect(own("Giostraio").isOfTheSameTrade(as: own("Giostraio")))
+        #expect(!own("Giostraio").isOfTheSameTrade(as: own("Pizzaiolo")))
+        #expect(!own("").isOfTheSameTrade(as: carer))
+    }
 }

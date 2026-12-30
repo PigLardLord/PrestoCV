@@ -4,11 +4,20 @@ import SwiftUI
 // The words of the coach's chat: the view model gives catalog keys, codes and the person's own text, and only the view
 // turns them into words (R13).
 
+extension LocalizedStringResource {
+    /// The words in the language of the chat, which can be another than the app's (#968).
+    func words(in locale: Locale) -> String {
+        var resource = self
+        resource.locale = locale
+        return String(localized: resource)
+    }
+}
+
 extension CoachText {
-    /// The words as they are shown: the catalog's, or the person's own.
-    var shown: String {
+    /// The words as they are shown: the catalog's in the language of the chat, or the person's own.
+    func shown(in locale: Locale) -> String {
         switch self {
-        case .key(let key): String(localized: String.LocalizationValue(key))
+        case .key(let key): LocalizedStringResource(String.LocalizationValue(key)).words(in: locale)
         case .words(let words): words
         }
     }
@@ -16,9 +25,9 @@ extension CoachText {
 
 extension CoachQuestion {
     /// The question's words. The one about a language's level names the language.
-    var words: LocalizedStringResource {
+    func words(in locale: Locale) -> LocalizedStringResource {
         if let subject {
-            let language = subject.shown
+            let language = subject.shown(in: locale)
             return "coach.question.languageLevel \(language)"
         }
         return LocalizedStringResource(String.LocalizationValue(key))
@@ -35,13 +44,37 @@ extension CoachQuestion {
 
 extension CoachReply {
     /// What the person's bubble says.
-    var shown: String {
+    func shown(in locale: Locale) -> String {
         switch self {
-        case .skipped: String(localized: "coach.skipped")
-        case .yes: String(localized: "coach.yes")
-        case .no: String(localized: "coach.no")
-        case .texts(let texts): texts.map(\.shown).joined(separator: ", ")
+        case .skipped: Self.skippedWords.words(in: locale)
+        case .yes: Self.yesWords.words(in: locale)
+        case .no: Self.noWords.words(in: locale)
+        case .texts(let texts): texts.map { $0.shown(in: locale) }.joined(separator: ", ")
         }
+    }
+
+    private static let skippedWords: LocalizedStringResource = "coach.skipped"
+    private static let yesWords: LocalizedStringResource = "coach.yes"
+    private static let noWords: LocalizedStringResource = "coach.no"
+}
+
+extension CoachFootnote {
+    /// What the chat says of the answers written, with the names of the languages as `locale` words them.
+    func words(in locale: Locale) -> LocalizedStringResource {
+        switch self {
+        case .asWritten: "coach.footnote"
+        case .write(let language): Self.write(in: LanguageName.inSentence(language.tag, in: locale))
+        case .writeJob(let job, let language):
+            Self.writeJob(chosen: job, in: LanguageName.inSentence(language.tag, in: locale))
+        }
+    }
+
+    private static func write(in language: String) -> LocalizedStringResource {
+        "coach.footnote.writeIn \(language)"
+    }
+
+    private static func writeJob(chosen job: String, in language: String) -> LocalizedStringResource {
+        "coach.footnote.writeJob \(job) \(language)"
     }
 }
 

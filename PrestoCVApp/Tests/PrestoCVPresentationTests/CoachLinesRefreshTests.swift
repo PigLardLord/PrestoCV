@@ -57,6 +57,33 @@ struct CoachLinesRefreshTests {
         await coach.refreshGate.open()
     }
 
+    @Test("A chat whose CV changes language asks for the lines of the new one, in place of those of the one before")
+    func anotherLanguage() async throws {
+        let italian = CoachLanguage(language: .preferred(["it"]), country: "IT")
+        let english = CoachLanguage(language: .preferred(["en"]), country: "GB")
+        let chat = CoachChatViewModel(
+            coach: coach, language: english.language, languages: [english, italian],
+            makeTrades: { [trades = coach.trades] _ in trades }, words: { key, _ in key }, ready: {})
+        await coach.refreshGate.close()
+        await chat.load()
+        #expect(asked.isEmpty, "The language is not chosen yet")
+        chat.pick(english)
+        await waitUntil("the first refresh") { asked.count == 1 }
+        let first = try #require(chat.lines.running)
+        chat.trades?.goOnWithoutATrade()
+        chat.changeLanguage()
+        chat.pick(italian)
+        try await #require(chat.translating).value
+        await coach.refreshGate.open()
+        await first.value
+        await waitUntil("the second refresh") { asked.count == 2 }
+        #expect(asked == [
+            CoachFake.LinesRefresh(language: "en", market: nil),
+            CoachFake.LinesRefresh(language: "it", market: .italy),
+        ])
+        #expect(cutShort == 1)
+    }
+
     @Test("When a refresh ends, the trades shown stay and the bank is read again for the next search")
     func linesArrive() async throws {
         let (_, chat) = try await opened()

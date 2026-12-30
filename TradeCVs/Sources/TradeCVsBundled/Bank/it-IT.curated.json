@@ -889,7 +889,7 @@
     "driving-licence",
     "hybrid-electric",
     "pes-pav",
-    "f-gas",
+    "f-gas-vehicles",
     "inspector",
     "technical-manager"
    ],
@@ -1167,6 +1167,36 @@
    ]
   }
  ],
+ "qualificationNames": {
+  "adr": "Patentino ADR",
+  "bls-d": "Attestato BLSD",
+  "ce-licence": "Patente CE",
+  "cqc": "Patente C e CQC merci",
+  "crane": "Abilitazione all’uso della gru su autocarro",
+  "dm37-requirements": "Requisiti di responsabile tecnico degli impianti",
+  "driving-licence": "Patente di guida",
+  "earthmoving": "Patentino macchine movimento terra",
+  "f-gas": "Certificazione gas fluorurati",
+  "f-gas-vehicles": "Attestato FGAS per climatizzatori dei veicoli",
+  "family-assistant-qualification": "Attestato regionale di assistente familiare",
+  "forklift": "Patentino del muletto (carrelli elevatori)",
+  "haccp": "Attestato HACCP",
+  "inspector": "Certificato di ispettore dei centri di revisione",
+  "iso-9606-1": "Patentino di saldatura per acciai",
+  "iso-9606-2": "Patentino di saldatura per alluminio",
+  "nido-qualification": "Titolo per i servizi educativi per l’infanzia",
+  "nursing-degree": "Laurea in infermieristica o titolo equipollente",
+  "opi-registration": "Iscrizione all’albo OPI",
+  "oss-qualification": "Attestato di qualifica OSS",
+  "paediatric-first-aid": "Attestato di primo soccorso pediatrico",
+  "pes-pav": "Qualifica PES o PAV (norma CEI)",
+  "safety-course": "Formazione sicurezza lavoratori (rischio alto)",
+  "scaffolding": "Corso montaggio e smontaggio ponteggi",
+  "sommelier": "Qualifica di sommelier",
+  "tachograph-card": "Carta tachigrafica del conducente",
+  "technical-manager": "Requisiti di responsabile tecnico meccatronica",
+  "work-at-height": "Corso lavori in quota e DPI anticaduta"
+ },
  "lines": [
   {
    "id": "it.administrative-clerk.sj1p",

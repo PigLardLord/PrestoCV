@@ -46,7 +46,7 @@ struct CoachInterviewTests {
 
     /// A new session of an Italian CV with no trade.
     private func startAgain() -> PendingCoachSession {
-        interview.begin(from: .noTrade(searchedFor: ""), language: Self.italian)
+        interview.begin(from: .noTrade(searchedFor: ""), language: Self.italian, questions: Self.italian)
     }
 
     /// A session with every question settled, answering the name alone when there is one.
@@ -79,11 +79,12 @@ struct CoachInterviewTests {
     func startsFrom() throws {
         let nurse = TradeEntry(
             trade: "nurse", names: TradeNames(shown: "Infermiere/a", aliases: []), needs: ["nursing-degree"])
-        let picked = interview.begin(from: .trade(nurse), language: Self.italian)
+        let picked = interview.begin(from: .trade(nurse), language: Self.italian, questions: Self.italian)
         #expect(picked.session.script.trade == nurse)
         #expect(picked.form == nil && picked.market == .italy)
 
-        let own = interview.begin(from: .noTrade(searchedFor: "Pizzaiolo"), language: Self.italian)
+        let own = interview.begin(
+            from: .noTrade(searchedFor: "Pizzaiolo"), language: Self.italian, questions: Self.italian)
         #expect(own.session.script.trade == nil)
         #expect(own.seed != picked.seed)
         let named = try interview.applying(.answer(.text("Marta Galli")), to: own)
@@ -96,16 +97,17 @@ struct CoachInterviewTests {
         let nurse = TradeEntry(trade: "nurse", names: TradeNames(shown: "Infermiere/a", aliases: []))
         let cook = TradeEntry(trade: "cook", names: TradeNames(shown: "Cuoco/a", aliases: []))
         var pending = try interview.applying(
-            .answer(.text("Marta Galli")), to: interview.begin(from: .trade(nurse), language: Self.italian))
+            .answer(.text("Marta Galli")), to: interview.begin(
+                from: .trade(nurse), language: Self.italian, questions: Self.italian))
         pending = try interview.applying(.answer(.choice(.roleName(.shown))), to: pending)
 
-        let changed = interview.changing(pending, to: .trade(cook), language: Self.italian)
+        let changed = interview.changing(pending, to: .trade(cook), language: Self.italian, questions: Self.italian)
 
         #expect(changed.session.script.trade == cook)
         #expect(changed.session.history.map(\.question.id) == [.name])
         #expect(changed.seed == pending.seed && changed.started == pending.started && changed.market == .italy)
 
-        let english = interview.changing(pending, to: .trade(cook), language: .english)
+        let english = interview.changing(pending, to: .trade(cook), language: .english, questions: Self.italian)
         #expect(english.language == .english && english.market == .unitedKingdom)
     }
 
@@ -155,7 +157,8 @@ struct CoachInterviewTests {
         #expect(sessions.kept.withLock { $0 } == nil)
     }
 
-    /// A finished session over a trade of the bank: a woman with 6 years, no needed qualification, the close trade's one.
+    /// A finished session over a trade of the bank: a woman with 6 years, no needed qualification, the close trade's
+    /// one.
     private func nurse() throws -> PendingCoachSession {
         let trade = TradeEntry(
             trade: "nurse",
@@ -165,7 +168,8 @@ struct CoachInterviewTests {
             close: CloseTrade(names: nil, qualifications: ["driving-licence"]))
         let blank = startAgain()
         var pending = PendingCoachSession(
-            language: blank.language, market: .italy, seed: blank.seed, form: nil,
+            language: blank.language, questions: blank.questions, leftIn: [:], market: .italy,
+            seed: blank.seed, form: nil,
             session: CoachSession(script: Script(trade: trade, languages: CoachForms.languages)),
             started: blank.started,
             changed: blank.changed)
@@ -315,7 +319,7 @@ struct CoachInterviewTests {
     @Test("a CV in a language no market speaks has no trade to search, and the coach goes on all the same")
     func languageWithNoMarket() async throws {
         let klingon = try #require(DocumentLanguage("tlh"))
-        var pending = interview.begin(from: .noTrade(searchedFor: ""), language: klingon)
+        var pending = interview.begin(from: .noTrade(searchedFor: ""), language: klingon, questions: Self.italian)
         #expect(pending.market == nil)
         pending = try interview.applying(.answer(.text("Marta Galli")), to: pending)
         while case .asking = pending.session.state { pending = try interview.applying(.skip, to: pending) }
@@ -331,7 +335,7 @@ struct CoachInterviewTests {
         let developer = TradeEntry(
             trade: "ios-developer",
             names: TradeNames(shown: "iOS developer", aliases: ["Sviluppatore iOS"]))
-        var pending = interview.begin(from: .trade(developer), language: .english)
+        var pending = interview.begin(from: .trade(developer), language: .english, questions: Self.italian)
         #expect(pending.market == .unitedKingdom)
         var offered: [Choice] = []
         while case .asking(let question, _, _) = pending.session.state {

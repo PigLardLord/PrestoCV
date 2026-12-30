@@ -9,7 +9,7 @@ import TradeCVs
 /// are still given. Until the signed manifest takes its place (#868), `approved.json` beside them lists the files the
 /// owner approved, which the tests hold them to.
 public struct BundledPhraseBanks: Sendable {
-    /// The most bytes a bundled file may have: 1 MiB. The first one, Italy's curated part, has 230,514.
+    /// The most bytes a bundled file may have: 1 MiB. The first one, Italy's curated part, has 232,090.
     public static let fileLimit = 1_048_576
 
     /// The folder of the files.

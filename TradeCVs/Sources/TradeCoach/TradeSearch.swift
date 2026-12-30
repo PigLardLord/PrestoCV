@@ -171,6 +171,9 @@ public struct TradeSearch: Sendable {
     /// The common trades, for before anything is typed: those with curated lines, in the order of the list.
     public var common: [TradeEntry] { read.map(\.entry).filter(\.isCurated) }
 
+    /// The trade with this id, as the market names it; nil when the market has none.
+    public func trade(_ id: String) -> TradeEntry? { read.first { $0.entry.trade == id }?.entry }
+
     public init(_ entries: [TradeEntry]) {
         read = entries
             .map { (entry: $0, folded: Folding.folded($0.names.shown)) }

@@ -24,7 +24,7 @@
       "title": "ESCO",
       "licence": "CC-BY-4.0",
       "thirdParty": true,
-      "text": "This service uses the ESCO classification of the European Commission.\n\nThe trades of the ready lines are occupations of ESCO (https://esco.ec.europa.eu), used under the Creative Commons Attribution 4.0 International licence. PrestoCV has modified all or some of this information."
+      "text": "This service uses the ESCO classification of the European Commission.\n\nMost trades of the ready lines are occupations of ESCO (https://esco.ec.europa.eu), used under the Creative Commons Attribution 4.0 International licence. PrestoCV has modified all or some of this information."
     },
     {
       "id": "onet",

@@ -99,7 +99,7 @@ public struct Script: Sendable, Equatable {
     }
 
     /// The names of a trade of the bank as options: one name when a man and a woman are called the same.
-    private static func offered(_ names: TradeNames) -> TradeNames {
+    static func offered(_ names: TradeNames) -> TradeNames {
         guard let gendered = names.gendered, gendered.masculine == gendered.feminine else { return names }
         return TradeNames(shown: gendered.masculine, aliases: names.aliases)
     }
@@ -115,6 +115,12 @@ public struct Script: Sendable, Equatable {
     /// the search had typed, cut to what one answer holds: the search's field has no limit.
     public static func withoutForm(searchedFor text: String, languages: [String]) -> Script {
         Script(role: .open, languages: languages, searchedFor: searched(text))
+    }
+
+    /// Whether this script asks about the trade of `before`: the same of the list, in whatever language its names are,
+    /// or one that is not in it, with the same words or with none, which name no other.
+    public func isOfTheSameTrade(as before: Script) -> Bool {
+        trade?.trade == before.trade?.trade && (searchedFor.isEmpty || searchedFor == before.searchedFor)
     }
 
     /// What a script keeps of the words the search had typed.

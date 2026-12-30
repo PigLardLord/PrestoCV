@@ -27,7 +27,7 @@ public enum ShellScreen: Hashable, Sendable {
 
 /// What the shell has open, which column a compact screen shows first, and whether the welcome or the split view shows.
 /// The views bind to it and forward the person's taps; the rules that a stored CV closes when its row goes and that a
-/// draft stays are here (R5).
+/// draft stays until the list showed it are here (R5).
 ///
 /// The shell owns the open CV's editor. Leaving it never waits for the store: the editor left is handed to its
 /// `saveNow()`, which stores every change, and the shell keeps it alive until that ended. Opening that CV again
@@ -231,16 +231,18 @@ public final class ShellNavigationModel {
     }
 
     /// Opens a stored CV or a draft in the detail, in place of what was open. Opening the stored CV that is open changes
-    /// nothing; a draft is new each time, so it always replaces. Opening a CV whose editor was left and still stores it,
+    /// nothing, and opening the row of the draft that is open, once stored, only selects it: its editor and its review
+    /// stay. A draft is new each time, so it always replaces. Opening a CV whose editor was left and still stores it,
     /// or is kept, gets that editor back. The editor that was open stays when its text cannot be stored as it is.
     @discardableResult
     public func open(_ start: EditorStart) -> LeaveVerdict { open(start, review: nil) }
 
     /// Opens `start` as `open(_:)` does, with the review of the import it comes from, if any. The review ends at the
     /// editor's first write the store took that held a change the person made: a draft has nothing another save could
-    /// change before it is stored, and a store of the draft as it was imported, as the list's read or the app leaving
-    /// the foreground makes, leaves the review shown. The hook holds this review only, so that a late write of an editor
-    /// left behind ends no other; while the shell shows this review, its editor is the one made here.
+    /// change before it is stored, and a store of the draft as it was imported, as the editor's own, the list's read or
+    /// the app leaving the foreground makes, leaves the review shown. The hook holds this review only, so that a late
+    /// write of an editor left behind ends no other; while the shell shows this review, its editor is the one made
+    /// here.
     @discardableResult
     func open(_ start: EditorStart, review: ImportReview?) -> LeaveVerdict { open(start, review: review, stored: {}) }
 
@@ -249,6 +251,10 @@ public final class ShellNavigationModel {
     func open(_ start: EditorStart, review: ImportReview?, stored: @escaping @MainActor () -> Void) -> LeaveVerdict {
         if case .stored(let reference) = start, reference == selection { return .left }
         if let status = blockingStatus { return .stayed(status) }
+        if case .stored(let reference) = start, reference == editor?.storedReference {
+            detail = start
+            return .left
+        }
         letGo()
         detail = start
         let shown = review.map(ImportReviewViewModel.init(review:))
@@ -471,16 +477,29 @@ public final class ShellNavigationModel {
     }
 
     /// Closes the open CV when the list no longer has it, such as after it was deleted or the store lost it, unless its
-    /// text cannot be stored as it is: the person can still keep it as a copy. A draft is not in the list, so it stays.
-    /// So does a copy the editor just stored, until a row showed it: the rows may have been read before it was stored.
+    /// text cannot be stored as it is: the person can still keep it as a copy. A draft stays until a row showed the CV
+    /// its editor stored, and closes in the same way once that row goes (#985); it never becomes the CV selected, which
+    /// would close the page the person is typing in. A copy the editor just stored stays until a row showed it too: the
+    /// rows may have been read before it was stored.
     public func reconcile(with rows: [CVRow]) {
-        guard let selection else { return }
+        guard let selection else { return closeDraft(goneFrom: rows) }
         if selectedRow(in: rows) != nil {
             editor?.unlistedCopy = nil
             return
         }
         guard selection != editor?.unlistedCopy else { return }
         _ = deselect()
+    }
+
+    /// Closes the open draft when the rows showed its CV before and no longer hold it. A row is proof enough that the
+    /// CV is stored: the list may show it before the editor hears that its first write ended, and is not told again.
+    private func closeDraft(goneFrom rows: [CVRow]) {
+        guard let editor, let own = editor.base.map({ CVReference(id: $0.id) }) else { return }
+        if rows.contains(where: { $0.reference == own }) {
+            editor.listedDraft = own
+        } else if editor.listedDraft == own {
+            _ = deselect()
+        }
     }
 
     // MARK: Discarding

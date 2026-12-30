@@ -36,14 +36,16 @@ struct InventedPhraseBankTests {
         let screens = composition.screens
         let shell = screens.makeShell(
             list: screens.makeCVList(untitled: "", barUntitled: "", barNewCV: "", numbered: { title, _ in title }),
-            firstRun: screens.makeFirstRun(), copyTitle: { $0 }, fileNamePattern: { _ in "%@" }, coachWords: { $0 },
-            coachCVWords: { key, _ in key },
+            firstRun: screens.makeFirstRun(), copyTitle: { $0 }, fileNamePattern: { _ in "%@" },
+            coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
             support: supportStub)
         #expect(shell.showCoach() == .left)
         let chat = try #require(shell.coach)
 
         await chat.load()
 
+        #expect(chat.status == .choosingLanguage)
+        chat.pick(try #require(chat.languages.first))
         let search = try #require(chat.trades)
         while search.state == .reading { await Task.yield() }
         #expect(search.state == .common)

@@ -1,0 +1,3050 @@
+{
+ "schema": 1,
+ "market": "en-IE",
+ "part": "curated",
+ "minimumBuild": 1,
+ "trades": [
+  {
+   "id": "ios-developer",
+   "names": {
+    "shown": "iOS developer",
+    "aliases": [
+     "iOS engineer",
+     "iOS software engineer",
+     "iPhone developer",
+     "app developer",
+     "mobile developer",
+     "mobile engineer",
+     "Swift developer",
+     "sviluppatore iOS",
+     "sviluppatrice iOS",
+     "programmatore iOS",
+     "sviluppatore di app",
+     "sviluppatrice di app",
+     "programmatore",
+     "programmatrice",
+     "iOS-Entwickler",
+     "iOS-Entwicklerin",
+     "App-Entwickler",
+     "App-Entwicklerin",
+     "développeur iOS",
+     "développeuse iOS",
+     "desarrollador iOS",
+     "desarrolladora iOS",
+     "programador iOS"
+    ]
+   },
+   "occupations": [],
+   "qualifications": [],
+   "lines": [
+    "en.ios-developer.p1",
+    "en.ios-developer.p2",
+    "en.ios-developer.p3",
+    "en.ios-developer.p4",
+    "en.ios-developer.p5",
+    "en.ios-developer.p6",
+    "en.ios-developer.p7",
+    "en.ios-developer.features",
+    "en.ios-developer.screens",
+    "en.ios-developer.services",
+    "en.ios-developer.bugs",
+    "en.ios-developer.unit",
+    "en.ios-developer.review",
+    "en.ios-developer.release",
+    "en.ios-developer.refactor",
+    "en.ios-developer.states",
+    "en.ios-developer.contracts",
+    "en.ios-developer.plan",
+    "en.ios-developer.components",
+    "en.ios-developer.performance",
+    "en.ios-developer.accessibility",
+    "en.ios-developer.offline",
+    "en.ios-developer.updates",
+    "en.ios-developer.migration",
+    "en.ios-developer.ui-tests",
+    "en.ios-developer.monitoring",
+    "en.ios-developer.rollout",
+    "en.ios-developer.push",
+    "en.ios-developer.purchases",
+    "en.ios-developer.sign-in",
+    "en.ios-developer.privacy",
+    "en.ios-developer.ci",
+    "en.ios-developer.beta",
+    "en.ios-developer.libraries",
+    "en.ios-developer.analytics",
+    "en.ios-developer.flags",
+    "en.ios-developer.ab",
+    "en.ios-developer.languages",
+    "en.ios-developer.modules",
+    "en.ios-developer.architecture",
+    "en.ios-developer.onboarding",
+    "en.ios-developer.mentoring",
+    "en.ios-developer.lead",
+    "en.ios-developer.k1",
+    "en.ios-developer.k2",
+    "en.ios-developer.k3",
+    "en.ios-developer.k4",
+    "en.ios-developer.k5",
+    "en.ios-developer.k6",
+    "en.ios-developer.k7",
+    "en.ios-developer.k8",
+    "en.ios-developer.k9",
+    "en.ios-developer.k10",
+    "en.ios-developer.k11",
+    "en.ios-developer.k12",
+    "en.ios-developer.k13",
+    "en.ios-developer.k14"
+   ]
+  },
+  {
+   "id": "qa-engineer",
+   "names": {
+    "shown": "QA engineer",
+    "aliases": [
+     "quality assurance engineer",
+     "QA tester",
+     "QA analyst",
+     "software tester",
+     "test engineer",
+     "test analyst",
+     "manual tester",
+     "test automation engineer",
+     "tester",
+     "tester software",
+     "collaudatore software",
+     "collaudatrice software",
+     "ingegnere QA",
+     "Softwaretester",
+     "Softwaretesterin",
+     "Testingenieur",
+     "Testingenieurin",
+     "testeur logiciel",
+     "testeuse logiciel",
+     "ingénieur QA",
+     "ingeniero QA",
+     "ingeniera QA",
+     "probador de software",
+     "engenheiro de testes"
+    ]
+   },
+   "occupations": [
+    "http://data.europa.eu/esco/occupation/106f79e4-6264-45f1-9e7a-297435cd684b"
+   ],
+   "qualifications": [],
+   "lines": [
+    "en.qa-engineer.p1",
+    "en.qa-engineer.p2",
+    "en.qa-engineer.p3",
+    "en.qa-engineer.p4",
+    "en.qa-engineer.p5",
+    "en.qa-engineer.p6",
+    "en.qa-engineer.p7",
+    "en.qa-engineer.features",
+    "en.qa-engineer.cases",
+    "en.qa-engineer.defects",
+    "en.qa-engineer.regression",
+    "en.qa-engineer.exploratory",
+    "en.qa-engineer.retest",
+    "en.qa-engineer.automation",
+    "en.qa-engineer.api",
+    "en.qa-engineer.requirements",
+    "en.qa-engineer.causes",
+    "en.qa-engineer.devices",
+    "en.qa-engineer.criteria",
+    "en.qa-engineer.failures",
+    "en.qa-engineer.reports",
+    "en.qa-engineer.plans",
+    "en.qa-engineer.estimates",
+    "en.qa-engineer.smoke",
+    "en.qa-engineer.data",
+    "en.qa-engineer.integrations",
+    "en.qa-engineer.roles",
+    "en.qa-engineer.environments",
+    "en.qa-engineer.support",
+    "en.qa-engineer.triage",
+    "en.qa-engineer.accessibility",
+    "en.qa-engineer.performance",
+    "en.qa-engineer.acceptance",
+    "en.qa-engineer.suite",
+    "en.qa-engineer.pipeline",
+    "en.qa-engineer.test-review",
+    "en.qa-engineer.strategy",
+    "en.qa-engineer.mentoring",
+    "en.qa-engineer.lead",
+    "en.qa-engineer.k1",
+    "en.qa-engineer.k2",
+    "en.qa-engineer.k3",
+    "en.qa-engineer.k4",
+    "en.qa-engineer.k5",
+    "en.qa-engineer.k6",
+    "en.qa-engineer.k7",
+    "en.qa-engineer.k8",
+    "en.qa-engineer.k9",
+    "en.qa-engineer.k10",
+    "en.qa-engineer.k11",
+    "en.qa-engineer.k12",
+    "en.qa-engineer.k13",
+    "en.qa-engineer.k14",
+    "en.qa-engineer.k15",
+    "en.qa-engineer.k16"
+   ]
+  },
+  {
+   "id": "web-developer",
+   "names": {
+    "shown": "Web developer",
+    "aliases": [
+     "web engineer",
+     "web programmer",
+     "web application developer",
+     "website developer",
+     "front-end developer",
+     "front end developer",
+     "frontend developer",
+     "front-end engineer",
+     "front-end web developer",
+     "UI developer",
+     "JavaScript developer",
+     "sviluppatore web",
+     "sviluppatrice web",
+     "programmatore web",
+     "programmatrice web",
+     "sviluppatore front-end",
+     "sviluppatrice front-end",
+     "sviluppatore frontend",
+     "sviluppatrice frontend",
+     "Webentwickler",
+     "Webentwicklerin",
+     "Web-Entwickler",
+     "Web-Entwicklerin",
+     "Frontend-Entwickler",
+     "Frontend-Entwicklerin",
+     "développeur web",
+     "développeuse web",
+     "développeur front-end",
+     "développeuse front-end",
+     "intégrateur web",
+     "intégratrice web",
+     "desarrollador web",
+     "desarrolladora web",
+     "programador web",
+     "programadora web",
+     "desarrollador front-end",
+     "desarrolladora front-end",
+     "desarrollador frontend",
+     "desarrolladora frontend",
+     "programador front-end",
+     "programadora front-end"
+    ]
+   },
+   "occupations": [
+    "http://data.europa.eu/esco/occupation/c40a2919-48a9-40ea-b506-1f34f693496d",
+    "http://data.europa.eu/esco/occupation/866c7813-2c03-47d7-9bdc-192cfbace57c"
+   ],
+   "qualifications": [],
+   "lines": [
+    "en.web-developer.p1",
+    "en.web-developer.p3",
+    "en.web-developer.p4",
+    "en.web-developer.p5",
+    "en.web-developer.p6",
+    "en.web-developer.p7",
+    "en.web-developer.features",
+    "en.web-developer.pages",
+    "en.web-developer.services",
+    "en.web-developer.bugs",
+    "en.web-developer.components",
+    "en.web-developer.browsers",
+    "en.web-developer.review",
+    "en.web-developer.unit",
+    "en.web-developer.forms",
+    "en.web-developer.accessibility",
+    "en.web-developer.performance",
+    "en.web-developer.maintenance",
+    "en.web-developer.design",
+    "en.web-developer.states",
+    "en.web-developer.state",
+    "en.web-developer.plan",
+    "en.web-developer.contracts",
+    "en.web-developer.release",
+    "en.web-developer.refactor",
+    "en.web-developer.libraries",
+    "en.web-developer.ui-tests",
+    "en.web-developer.cms",
+    "en.web-developer.seo",
+    "en.web-developer.monitoring",
+    "en.web-developer.sign-in",
+    "en.web-developer.payments",
+    "en.web-developer.backend",
+    "en.web-developer.security",
+    "en.web-developer.design-system",
+    "en.web-developer.ci",
+    "en.web-developer.analytics",
+    "en.web-developer.ab",
+    "en.web-developer.languages",
+    "en.web-developer.clients",
+    "en.web-developer.migration",
+    "en.web-developer.architecture",
+    "en.web-developer.onboarding",
+    "en.web-developer.mentoring",
+    "en.web-developer.lead",
+    "en.web-developer.k1",
+    "en.web-developer.k2",
+    "en.web-developer.k3",
+    "en.web-developer.k4",
+    "en.web-developer.k5",
+    "en.web-developer.k6",
+    "en.web-developer.k7",
+    "en.web-developer.k8",
+    "en.web-developer.k9",
+    "en.web-developer.k10",
+    "en.web-developer.k11",
+    "en.web-developer.k12",
+    "en.web-developer.k13",
+    "en.web-developer.k14"
+   ]
+  },
+  {
+   "id": "android-developer",
+   "names": {
+    "shown": "Android developer",
+    "aliases": [
+     "Android engineer",
+     "Android software engineer",
+     "Android app developer",
+     "Android programmer",
+     "app developer",
+     "mobile developer",
+     "mobile engineer",
+     "Kotlin developer",
+     "sviluppatore Android",
+     "sviluppatrice Android",
+     "programmatore Android",
+     "programmatrice Android",
+     "sviluppatore di app",
+     "sviluppatrice di app",
+     "Android-Entwickler",
+     "Android-Entwicklerin",
+     "App-Entwickler",
+     "App-Entwicklerin",
+     "développeur Android",
+     "développeuse Android",
+     "desarrollador Android",
+     "desarrolladora Android",
+     "programador Android",
+     "programadora Android"
+    ]
+   },
+   "occupations": [],
+   "qualifications": [],
+   "lines": [
+    "en.android-developer.p1",
+    "en.android-developer.p2",
+    "en.android-developer.p3",
+    "en.android-developer.p4",
+    "en.android-developer.p5",
+    "en.android-developer.p7",
+    "en.android-developer.features",
+    "en.android-developer.screens",
+    "en.android-developer.services",
+    "en.android-developer.bugs",
+    "en.android-developer.unit",
+    "en.android-developer.review",
+    "en.android-developer.release",
+    "en.android-developer.devices",
+    "en.android-developer.versions",
+    "en.android-developer.updates",
+    "en.android-developer.refactor",
+    "en.android-developer.libraries",
+    "en.android-developer.states",
+    "en.android-developer.lifecycle",
+    "en.android-developer.plan",
+    "en.android-developer.contracts",
+    "en.android-developer.components",
+    "en.android-developer.offline",
+    "en.android-developer.background",
+    "en.android-developer.async",
+    "en.android-developer.performance",
+    "en.android-developer.monitoring",
+    "en.android-developer.accessibility",
+    "en.android-developer.ui-tests",
+    "en.android-developer.sign-in",
+    "en.android-developer.permissions",
+    "en.android-developer.push",
+    "en.android-developer.rollout",
+    "en.android-developer.ci",
+    "en.android-developer.privacy",
+    "en.android-developer.hardware",
+    "en.android-developer.large",
+    "en.android-developer.purchases",
+    "en.android-developer.analytics",
+    "en.android-developer.languages",
+    "en.android-developer.modules",
+    "en.android-developer.architecture",
+    "en.android-developer.onboarding",
+    "en.android-developer.mentoring",
+    "en.android-developer.lead",
+    "en.android-developer.k1",
+    "en.android-developer.k2",
+    "en.android-developer.k3",
+    "en.android-developer.k4",
+    "en.android-developer.k5",
+    "en.android-developer.k6",
+    "en.android-developer.k7",
+    "en.android-developer.k8",
+    "en.android-developer.k9",
+    "en.android-developer.k10",
+    "en.android-developer.k11",
+    "en.android-developer.k12",
+    "en.android-developer.k13",
+    "en.android-developer.k14"
+   ]
+  },
+  {
+   "id": "full-stack-developer",
+   "names": {
+    "shown": "Full stack developer",
+    "aliases": [
+     "full-stack developer",
+     "fullstack developer",
+     "full stack engineer",
+     "full stack software engineer",
+     "full stack web developer",
+     "sviluppatore full stack",
+     "sviluppatrice full stack",
+     "programmatore full stack",
+     "programmatrice full stack",
+     "sviluppatore fullstack",
+     "sviluppatrice fullstack",
+     "Full-Stack-Entwickler",
+     "Full-Stack-Entwicklerin",
+     "Fullstack-Entwickler",
+     "Fullstack-Entwicklerin",
+     "développeur full stack",
+     "développeuse full stack",
+     "développeur fullstack",
+     "développeuse fullstack",
+     "desarrollador full stack",
+     "desarrolladora full stack",
+     "desarrollador fullstack",
+     "desarrolladora fullstack",
+     "programador full stack",
+     "programadora full stack"
+    ]
+   },
+   "occupations": [],
+   "qualifications": [],
+   "lines": [
+    "en.full-stack-developer.p1",
+    "en.full-stack-developer.p2",
+    "en.full-stack-developer.p4",
+    "en.full-stack-developer.p5",
+    "en.full-stack-developer.p6",
+    "en.full-stack-developer.p7",
+    "en.full-stack-developer.features",
+    "en.full-stack-developer.api",
+    "en.full-stack-developer.interface",
+    "en.full-stack-developer.data",
+    "en.full-stack-developer.logic",
+    "en.full-stack-developer.bugs",
+    "en.full-stack-developer.tests",
+    "en.full-stack-developer.review",
+    "en.full-stack-developer.deploy",
+    "en.full-stack-developer.requirements",
+    "en.full-stack-developer.plan",
+    "en.full-stack-developer.queries",
+    "en.full-stack-developer.performance",
+    "en.full-stack-developer.integrations",
+    "en.full-stack-developer.access",
+    "en.full-stack-developer.forms",
+    "en.full-stack-developer.refactor",
+    "en.full-stack-developer.libraries",
+    "en.full-stack-developer.documentation",
+    "en.full-stack-developer.monitoring",
+    "en.full-stack-developer.ci",
+    "en.full-stack-developer.incidents",
+    "en.full-stack-developer.schema",
+    "en.full-stack-developer.contracts",
+    "en.full-stack-developer.security",
+    "en.full-stack-developer.ui-tests",
+    "en.full-stack-developer.accessibility",
+    "en.full-stack-developer.jobs",
+    "en.full-stack-developer.privacy",
+    "en.full-stack-developer.admin",
+    "en.full-stack-developer.environments",
+    "en.full-stack-developer.infrastructure",
+    "en.full-stack-developer.on-call",
+    "en.full-stack-developer.support",
+    "en.full-stack-developer.migration",
+    "en.full-stack-developer.architecture",
+    "en.full-stack-developer.onboarding",
+    "en.full-stack-developer.mentoring",
+    "en.full-stack-developer.lead",
+    "en.full-stack-developer.k1",
+    "en.full-stack-developer.k2",
+    "en.full-stack-developer.k3",
+    "en.full-stack-developer.k4",
+    "en.full-stack-developer.k5",
+    "en.full-stack-developer.k6",
+    "en.full-stack-developer.k7",
+    "en.full-stack-developer.k8",
+    "en.full-stack-developer.k9",
+    "en.full-stack-developer.k10",
+    "en.full-stack-developer.k11",
+    "en.full-stack-developer.k12",
+    "en.full-stack-developer.k13",
+    "en.full-stack-developer.k14",
+    "en.full-stack-developer.k15"
+   ]
+  }
+ ],
+ "qualificationNames": {},
+ "lines": [
+  {
+   "id": "en.ios-developer.p1",
+   "section": "profile",
+   "texts": [
+    "iOS developer with {years|year|years} of experience.",
+    "iOS developer, {years|year|years} of experience."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p2",
+   "section": "profile",
+   "texts": [
+    "Used to taking features from technical design to release.",
+    "Accustomed to taking a feature from technical design to release."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p3",
+   "section": "profile",
+   "texts": [
+    "I write readable, tested code that other developers can pick up easily.",
+    "I write clear, tested code that other developers can easily pick up."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p4",
+   "section": "profile",
+   "texts": [
+    "Experienced in working with designers, product managers and back-end developers.",
+    "Used to working with designers, product managers and back-end developers."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p5",
+   "section": "profile",
+   "texts": [
+    "Experience with both new apps and established codebases.",
+    "Has worked on new apps as well as established codebases."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p6",
+   "section": "profile",
+   "texts": [
+    "Particular interest in fast, accessible apps.",
+    "Particular interest in making apps fast and accessible."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.p7",
+   "section": "profile",
+   "texts": [
+    "Experience helping less experienced developers through code reviews and pairing.",
+    "I have supported less experienced developers through code reviews and pairing."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.features",
+   "section": "duty",
+   "texts": [
+    "Developed new app features, from technical design to release.",
+    "Built new app features, from technical design to release."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.screens",
+   "section": "duty",
+   "texts": [
+    "Built app screens from the designs for different screen and text sizes.",
+    "Turned designs into working screens for different screen and text sizes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.services",
+   "section": "duty",
+   "texts": [
+    "Connected the app to back-end services, handling errors, retries and slow connections.",
+    "Integrated back-end services into the app, handling errors, retries and slow connections."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.bugs",
+   "section": "duty",
+   "texts": [
+    "Reproduced and fixed crashes and bugs reported by users.",
+    "Reproduced and resolved crashes and bugs reported by users."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.unit",
+   "section": "duty",
+   "texts": [
+    "Wrote unit tests for new code and bug fixes.",
+    "Added unit tests with new code and bug fixes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.review",
+   "section": "duty",
+   "texts": [
+    "Reviewed other developers' code and received feedback on mine.",
+    "Took part in code reviews, giving and receiving feedback."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.release",
+   "section": "duty",
+   "texts": [
+    "Prepared app releases, from release candidate to store submission.",
+    "Took app releases from release candidate to store submission."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.refactor",
+   "section": "duty",
+   "texts": [
+    "Refactored older parts of the app in small steps, alongside feature work.",
+    "Refactored older code step by step, alongside feature work."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.states",
+   "section": "duty",
+   "texts": [
+    "Built the loading, empty and error states of the app's screens.",
+    "Implemented loading, empty and error states for the app's screens."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.contracts",
+   "section": "duty",
+   "texts": [
+    "Agreed data formats with back-end developers.",
+    "Worked with back-end developers to agree the data formats the app uses."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.plan",
+   "section": "duty",
+   "texts": [
+    "Broke features down into tasks and estimated the work with the team.",
+    "Broke features into smaller tasks and estimated them with the team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.components",
+   "section": "duty",
+   "texts": [
+    "Built reusable interface components shared across the app.",
+    "Created interface components reused across the app's screens."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.performance",
+   "section": "duty",
+   "texts": [
+    "Diagnosed performance problems with profiling tools and fixed the causes.",
+    "Profiled the app and fixed the causes of poor performance."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.accessibility",
+   "section": "duty",
+   "texts": [
+    "Tested and improved accessibility: labels, contrast, larger text and screen reader order.",
+    "Checked and corrected labels, contrast, larger text and screen reader order."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.offline",
+   "section": "duty",
+   "texts": [
+    "Built local storage and sync so that the app works offline.",
+    "Implemented local storage and synchronisation for offline use."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.updates",
+   "section": "duty",
+   "texts": [
+    "Updated the app for new operating system versions.",
+    "Prepared the app for new operating system versions."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.migration",
+   "section": "duty",
+   "texts": [
+    "Migrated existing screens to newer platform technologies, a few at a time.",
+    "Moved existing screens to newer platform technologies step by step."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.ui-tests",
+   "section": "duty",
+   "texts": [
+    "Wrote UI tests for the app's main user journeys.",
+    "Added UI tests for the app's main user journeys."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.monitoring",
+   "section": "duty",
+   "texts": [
+    "Monitored crash reports after each release and prioritised fixes.",
+    "Followed crash reports after each release and decided what to fix first."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.rollout",
+   "section": "duty",
+   "texts": [
+    "Released new versions in stages and watched for problems before full rollout.",
+    "Used phased releases and checked for problems before full rollout."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.push",
+   "section": "duty",
+   "texts": [
+    "Implemented push notifications and links that open the right screen in the app.",
+    "Built push notifications and deep links into the app."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.purchases",
+   "section": "duty",
+   "texts": [
+    "Implemented in-app purchases and subscriptions.",
+    "Built in-app purchases and subscriptions into the app."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.sign-in",
+   "section": "duty",
+   "texts": [
+    "Implemented sign-in and permission requests.",
+    "Built the app's sign-in and its permission requests."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.privacy",
+   "section": "duty",
+   "texts": [
+    "Stored and handled personal data securely, in line with privacy requirements.",
+    "Handled and stored personal data securely, in line with privacy requirements."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.ci",
+   "section": "duty",
+   "texts": [
+    "Maintained the app's automated builds and tests.",
+    "Looked after the app's automated builds and tests."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.beta",
+   "section": "duty",
+   "texts": [
+    "Distributed beta builds and collected testers' feedback.",
+    "Sent out beta builds and gathered testers' feedback."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.libraries",
+   "section": "duty",
+   "texts": [
+    "Integrated third-party libraries and kept them up to date.",
+    "Added third-party libraries and kept them up to date."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.analytics",
+   "section": "duty",
+   "texts": [
+    "Added analytics events and reviewed the results with the product team.",
+    "Implemented analytics events and went through the results with the product team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.flags",
+   "section": "duty",
+   "texts": [
+    "Released features gradually using feature flags.",
+    "Used feature flags to release features gradually."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.ab",
+   "section": "duty",
+   "texts": [
+    "Built A/B tests agreed with the product team.",
+    "Implemented A/B tests agreed with the product team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.languages",
+   "section": "duty",
+   "texts": [
+    "Localised the app, including plurals, dates and currencies.",
+    "Prepared the app for other languages, including plurals, dates and currencies."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.modules",
+   "section": "duty",
+   "texts": [
+    "Split the app into modules with clear boundaries.",
+    "Divided the app's code into modules with clear boundaries."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.architecture",
+   "section": "duty",
+   "texts": [
+    "Helped shape the app's architecture and documented the main decisions.",
+    "Contributed to the app's architecture and wrote down the main decisions."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.onboarding",
+   "section": "duty",
+   "texts": [
+    "Helped new developers get to know the codebase and the team's way of working.",
+    "Introduced new developers to the codebase and the team's practices."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.mentoring",
+   "section": "duty",
+   "texts": [
+    "Mentored less experienced developers through pairing and code reviews.",
+    "Mentored less experienced developers by pairing with them and reviewing their code."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.lead",
+   "section": "duty",
+   "texts": [
+    "Led technical planning and delivery on projects.",
+    "Led the technical side of projects, from planning to delivery."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k1",
+   "section": "skill",
+   "texts": [
+    "App architecture"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k2",
+   "section": "skill",
+   "texts": [
+    "Unit and UI testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k3",
+   "section": "skill",
+   "texts": [
+    "Code review"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k4",
+   "section": "skill",
+   "texts": [
+    "API integration"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k5",
+   "section": "skill",
+   "texts": [
+    "Debugging and profiling"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k6",
+   "section": "skill",
+   "texts": [
+    "Accessibility"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k7",
+   "section": "skill",
+   "texts": [
+    "App submission and release"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k8",
+   "section": "skill",
+   "texts": [
+    "Continuous integration"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k9",
+   "section": "skill",
+   "texts": [
+    "Asynchronous programming"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k10",
+   "section": "skill",
+   "texts": [
+    "Offline storage and sync"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k11",
+   "section": "skill",
+   "texts": [
+    "Modular app design"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k12",
+   "section": "skill",
+   "texts": [
+    "Performance optimisation"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k13",
+   "section": "skill",
+   "texts": [
+    "Localisation"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.ios-developer.k14",
+   "section": "skill",
+   "texts": [
+    "Technical documentation"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.p1",
+   "section": "profile",
+   "texts": [
+    "QA engineer with {years|year|years} of experience.",
+    "QA engineer, {years|year|years} of experience."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.p2",
+   "section": "profile",
+   "texts": [
+    "Experience in both manual and automated testing.",
+    "Experienced in both manual and automated testing."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.p3",
+   "section": "profile",
+   "texts": [
+    "Curious and methodical, with an eye for edge cases.",
+    "Methodical and curious, attentive to edge cases."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.p4",
+   "section": "profile",
+   "texts": [
+    "Involved in testing from the first discussions of a feature.",
+    "Involved in testing from the initial feature discussions onwards."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.p5",
+   "section": "profile",
+   "texts": [
+    "Able to report problems and explain risks clearly and factually.",
+    "Clear and factual when reporting problems and explaining risks."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.p6",
+   "section": "profile",
+   "texts": [
+    "Experience testing web and mobile applications.",
+    "Experienced in testing both web and mobile applications."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.p7",
+   "section": "profile",
+   "texts": [
+    "Experience organising test work and priorities for a team.",
+    "Experience organising a team's testing and its priorities."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.features",
+   "section": "duty",
+   "texts": [
+    "Tested new features against requirements before each release.",
+    "Checked new features against their requirements before each release."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.cases",
+   "section": "duty",
+   "texts": [
+    "Wrote test cases from requirements and user journeys, and kept them up to date.",
+    "Wrote and maintained test cases based on requirements and user journeys."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.defects",
+   "section": "duty",
+   "texts": [
+    "Reported defects with steps to reproduce, expected and actual results.",
+    "Reported defects, including steps to reproduce, expected and actual results."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.regression",
+   "section": "duty",
+   "texts": [
+    "Ran regression tests before each release and reported any failures.",
+    "Carried out regression testing before each release and reported any failures."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.exploratory",
+   "section": "duty",
+   "texts": [
+    "Carried out exploratory testing to find problems that scripted tests miss.",
+    "Used exploratory testing to find problems that scripted tests miss."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.retest",
+   "section": "duty",
+   "texts": [
+    "Retested fixes and followed defects until they were closed.",
+    "Retested fixes and tracked defects through to closure."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.automation",
+   "section": "duty",
+   "texts": [
+    "Wrote and maintained automated tests for the main user journeys.",
+    "Built automated tests for the main user journeys and kept them up to date."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.api",
+   "section": "duty",
+   "texts": [
+    "Tested APIs, checking responses, error codes and data.",
+    "Carried out API testing, checking responses, error codes and data."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.requirements",
+   "section": "duty",
+   "texts": [
+    "Reviewed requirements with product managers and developers before development began.",
+    "Went through requirements with product managers and developers before development began."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.causes",
+   "section": "duty",
+   "texts": [
+    "Worked with developers to reproduce defects and find their causes.",
+    "Helped developers reproduce defects and find their causes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.devices",
+   "section": "duty",
+   "texts": [
+    "Tested on different browsers, devices and screen sizes.",
+    "Carried out testing across browsers, devices and screen sizes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.criteria",
+   "section": "duty",
+   "texts": [
+    "Helped define acceptance criteria and raised unclear points early.",
+    "Helped establish acceptance criteria and flagged unclear points early."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.failures",
+   "section": "duty",
+   "texts": [
+    "Investigated failed automated tests and fixed the unreliable ones.",
+    "Looked into automated test failures and fixed unreliable tests."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.reports",
+   "section": "duty",
+   "texts": [
+    "Reported test results and outstanding risks before each release decision.",
+    "Communicated test results and outstanding risks before each release decision."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.plans",
+   "section": "duty",
+   "texts": [
+    "Wrote test plans covering scope, risks and test environments.",
+    "Prepared test plans covering scope, risks and test environments."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.estimates",
+   "section": "duty",
+   "texts": [
+    "Estimated testing effort and agreed priorities with the team.",
+    "Estimated the effort needed for testing and agreed priorities with the team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.smoke",
+   "section": "duty",
+   "texts": [
+    "Carried out smoke tests after each deployment.",
+    "Ran smoke tests after each deployment."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.data",
+   "section": "duty",
+   "texts": [
+    "Checked that data was stored, updated and retrieved correctly.",
+    "Verified that the application stored, updated and retrieved data correctly."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.integrations",
+   "section": "duty",
+   "texts": [
+    "Tested integrations between services and external systems.",
+    "Carried out integration testing across services and external systems."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.roles",
+   "section": "duty",
+   "texts": [
+    "Tested access permissions for different user roles.",
+    "Checked access permissions for different user roles."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.environments",
+   "section": "duty",
+   "texts": [
+    "Prepared and maintained test data and test environments.",
+    "Set up test data and test environments and kept them ready for use."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.support",
+   "section": "duty",
+   "texts": [
+    "Reproduced problems reported by customers and added tests for them.",
+    "Turned problems reported by customers into new tests after reproducing them."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.triage",
+   "section": "duty",
+   "texts": [
+    "Reviewed and prioritised defects with developers and product managers.",
+    "Reviewed defects with developers and product managers and prioritised them together."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.accessibility",
+   "section": "duty",
+   "texts": [
+    "Checked accessibility, including keyboard use, contrast and screen readers.",
+    "Tested accessibility, including keyboard use, contrast and screen readers."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.performance",
+   "section": "duty",
+   "texts": [
+    "Ran performance and load tests and reported the results.",
+    "Carried out performance and load testing and reported the results."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.acceptance",
+   "section": "duty",
+   "texts": [
+    "Supported user acceptance testing, from preparation to resolving the issues raised.",
+    "Helped with user acceptance testing, from preparation to resolving the issues raised."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.suite",
+   "section": "duty",
+   "texts": [
+    "Maintained the regression suite and chose what to run for each release according to risk.",
+    "Looked after the regression suite and selected what to run for each release based on risk."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.pipeline",
+   "section": "duty",
+   "texts": [
+    "Integrated automated tests into the build and release pipeline.",
+    "Added automated tests to the build and release pipeline."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.test-review",
+   "section": "duty",
+   "texts": [
+    "Reviewed automated test code written by other team members.",
+    "Reviewed teammates' automated test code."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.strategy",
+   "section": "duty",
+   "texts": [
+    "Defined the test approach for a product: what to automate, what to test by hand and when.",
+    "Decided on the test approach for a product: what to automate, what to test by hand and when."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.mentoring",
+   "section": "duty",
+   "texts": [
+    "Mentored junior testers through pairing and feedback on their work.",
+    "Mentored junior testers by pairing with them and giving feedback on their work."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.lead",
+   "section": "duty",
+   "texts": [
+    "Coordinated testing across the team, from planning to release.",
+    "Coordinated the team's testing, from planning to release."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k1",
+   "section": "skill",
+   "texts": [
+    "Manual testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k2",
+   "section": "skill",
+   "texts": [
+    "Test automation"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k3",
+   "section": "skill",
+   "texts": [
+    "Exploratory testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k4",
+   "section": "skill",
+   "texts": [
+    "Regression testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k5",
+   "section": "skill",
+   "texts": [
+    "API testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k6",
+   "section": "skill",
+   "texts": [
+    "Test planning"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k7",
+   "section": "skill",
+   "texts": [
+    "Test case design"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k8",
+   "section": "skill",
+   "texts": [
+    "Defect reporting"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k9",
+   "section": "skill",
+   "texts": [
+    "Agile testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k10",
+   "section": "skill",
+   "texts": [
+    "Mobile testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k11",
+   "section": "skill",
+   "texts": [
+    "Cross-browser testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k12",
+   "section": "skill",
+   "texts": [
+    "Accessibility testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k13",
+   "section": "skill",
+   "texts": [
+    "Performance testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k14",
+   "section": "skill",
+   "texts": [
+    "Risk-based testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k15",
+   "section": "skill",
+   "texts": [
+    "User acceptance testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.qa-engineer.k16",
+   "section": "skill",
+   "texts": [
+    "Continuous integration"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.p1",
+   "section": "profile",
+   "texts": [
+    "Web developer with {years|year|years} of experience.",
+    "Web developer, {years|year|years} of experience."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.p3",
+   "section": "profile",
+   "texts": [
+    "I write readable, tested code that other developers can pick up easily.",
+    "I write clear, tested code that other developers can easily pick up."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.p4",
+   "section": "profile",
+   "texts": [
+    "Experienced in working with designers, product managers and back-end developers.",
+    "Used to working with designers, product managers and back-end developers."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.p5",
+   "section": "profile",
+   "texts": [
+    "Experience with both new websites and established codebases.",
+    "Experienced with new websites as well as established codebases."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.p6",
+   "section": "profile",
+   "texts": [
+    "Particular interest in fast, accessible websites.",
+    "Particular interest in making websites fast and accessible."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.p7",
+   "section": "profile",
+   "texts": [
+    "Experience helping less experienced developers through code reviews and pairing.",
+    "I have supported less experienced developers through code reviews and pairing."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.features",
+   "section": "duty",
+   "texts": [
+    "Developed new web features, from technical design to release.",
+    "Built new web features, from technical design to release."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.pages",
+   "section": "duty",
+   "texts": [
+    "Turned designs into responsive pages for phones, tablets and desktops.",
+    "Built responsive pages from the designs, for phones, tablets and desktops."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.services",
+   "section": "duty",
+   "texts": [
+    "Connected the front end to back-end services, handling errors and slow connections.",
+    "Integrated the front end with back-end services, handling errors and slow connections."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.bugs",
+   "section": "duty",
+   "texts": [
+    "Reproduced and fixed bugs reported by users.",
+    "Reproduced and resolved bugs reported by users."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.components",
+   "section": "duty",
+   "texts": [
+    "Built reusable interface components shared across the site.",
+    "Created interface components reused across the site's pages."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.browsers",
+   "section": "duty",
+   "texts": [
+    "Tested pages in different browsers and fixed inconsistencies.",
+    "Checked pages across browsers and fixed inconsistencies."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.review",
+   "section": "duty",
+   "texts": [
+    "Reviewed other developers' code and received feedback on mine.",
+    "Took part in code reviews, giving and receiving feedback."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.unit",
+   "section": "duty",
+   "texts": [
+    "Wrote unit tests for new code and bug fixes.",
+    "Added unit tests alongside new code and bug fixes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.forms",
+   "section": "duty",
+   "texts": [
+    "Built forms with input validation and clear error messages.",
+    "Developed forms that validate input and show clear error messages."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.accessibility",
+   "section": "duty",
+   "texts": [
+    "Tested and improved accessibility: keyboard use, contrast, labels and screen reader support.",
+    "Checked and improved accessibility, including keyboard use, contrast, labels and screen reader support."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.performance",
+   "section": "duty",
+   "texts": [
+    "Measured page loading times and fixed the causes of slow pages.",
+    "Measured how quickly pages loaded and fixed what slowed them down."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.maintenance",
+   "section": "duty",
+   "texts": [
+    "Maintained existing websites, including updates and content changes.",
+    "Looked after existing websites, including updates and content changes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.design",
+   "section": "duty",
+   "texts": [
+    "Agreed design details with designers and pointed out technical constraints.",
+    "Worked with designers to agree details and pointed out technical constraints."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.states",
+   "section": "duty",
+   "texts": [
+    "Built the loading, empty and error states of the site's pages.",
+    "Implemented loading, empty and error states for the site's pages."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.state",
+   "section": "duty",
+   "texts": [
+    "Managed the data shared between the site's pages and components.",
+    "Handled data shared across the site's pages and components."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.plan",
+   "section": "duty",
+   "texts": [
+    "Broke features down into tasks and estimated the work with the team.",
+    "Broke features into smaller tasks and estimated them with the team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.contracts",
+   "section": "duty",
+   "texts": [
+    "Agreed data formats with back-end developers.",
+    "Worked with back-end developers to agree data formats."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.release",
+   "section": "duty",
+   "texts": [
+    "Deployed new versions of the site and checked it after each release.",
+    "Deployed new site versions and checked the site after each release."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.refactor",
+   "section": "duty",
+   "texts": [
+    "Refactored older parts of the site's code in small steps, alongside feature work.",
+    "Refactored older code step by step, alongside feature work."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.libraries",
+   "section": "duty",
+   "texts": [
+    "Integrated third-party libraries and kept them up to date.",
+    "Added third-party libraries and kept them up to date."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.ui-tests",
+   "section": "duty",
+   "texts": [
+    "Wrote automated browser tests for the main user journeys.",
+    "Added automated browser tests for the main user journeys."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.cms",
+   "section": "duty",
+   "texts": [
+    "Built page templates and content blocks that editors could manage themselves.",
+    "Created page templates and content blocks for editors to manage themselves."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.seo",
+   "section": "duty",
+   "texts": [
+    "Improved page structure, titles and descriptions for search engines.",
+    "Optimised page structure, titles and descriptions for search engines."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.monitoring",
+   "section": "duty",
+   "texts": [
+    "Monitored front-end errors in production and prioritised fixes.",
+    "Tracked front-end errors in production and decided what to fix first."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.sign-in",
+   "section": "duty",
+   "texts": [
+    "Built registration, sign-in and account pages.",
+    "Developed pages for registration, sign-in and user accounts."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.payments",
+   "section": "duty",
+   "texts": [
+    "Built checkout and online payment pages.",
+    "Developed pages for checkout and online payment."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.backend",
+   "section": "duty",
+   "texts": [
+    "Made small back-end changes needed for front-end features.",
+    "Made small back-end changes to support front-end features."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.security",
+   "section": "duty",
+   "texts": [
+    "Implemented protections against common web vulnerabilities in pages and forms.",
+    "Built protections against common web vulnerabilities into pages and forms."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.design-system",
+   "section": "duty",
+   "texts": [
+    "Helped build and document the team's design system.",
+    "Contributed to building and documenting the team's design system."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.ci",
+   "section": "duty",
+   "texts": [
+    "Maintained the site's automated builds, tests and deployments.",
+    "Looked after the site's automated builds, tests and deployments."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.analytics",
+   "section": "duty",
+   "texts": [
+    "Added analytics events and reviewed the results with the product team.",
+    "Implemented analytics events and went through the results with the product team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.ab",
+   "section": "duty",
+   "texts": [
+    "Built A/B tests agreed with the product team.",
+    "Implemented A/B tests agreed with the product team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.languages",
+   "section": "duty",
+   "texts": [
+    "Localised the site, including plurals, dates and currencies.",
+    "Localised the site, handling plurals, dates and currencies."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.clients",
+   "section": "duty",
+   "texts": [
+    "Discussed requirements with clients and explained technical options in plain language.",
+    "Went through requirements with clients and explained technical options in plain language."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.migration",
+   "section": "duty",
+   "texts": [
+    "Migrated existing pages to newer technologies, a few at a time.",
+    "Moved existing pages to newer technologies in small batches."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.architecture",
+   "section": "duty",
+   "texts": [
+    "Helped shape the front-end architecture and documented the main decisions.",
+    "Contributed to the front-end architecture and wrote down the main decisions."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.onboarding",
+   "section": "duty",
+   "texts": [
+    "Helped new developers get to know the codebase and the team's way of working.",
+    "Introduced new developers to the codebase and the team's practices."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.mentoring",
+   "section": "duty",
+   "texts": [
+    "Mentored less experienced developers through pairing and code reviews.",
+    "Mentored less experienced developers by pairing with them and reviewing their code."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.lead",
+   "section": "duty",
+   "texts": [
+    "Led technical planning and delivery on projects.",
+    "Led the technical side of projects, from planning to delivery."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.k1",
+   "section": "skill",
+   "texts": [
+    "Front-end development"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.k2",
+   "section": "skill",
+   "texts": [
+    "Responsive web design"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.k3",
+   "section": "skill",
+   "texts": [
+    "API integration"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.k4",
+   "section": "skill",
+   "texts": [
+    "Web accessibility"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.k5",
+   "section": "skill",
+   "texts": [
+    "Cross-browser compatibility"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.k6",
+   "section": "skill",
+   "texts": [
+    "Unit and browser testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.k7",
+   "section": "skill",
+   "texts": [
+    "Code review"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.k8",
+   "section": "skill",
+   "texts": [
+    "Version control"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.k9",
+   "section": "skill",
+   "texts": [
+    "Debugging"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.k10",
+   "section": "skill",
+   "texts": [
+    "Web performance"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.k11",
+   "section": "skill",
+   "texts": [
+    "Search engine optimisation (SEO)"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.k12",
+   "section": "skill",
+   "texts": [
+    "Web security"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.k13",
+   "section": "skill",
+   "texts": [
+    "Continuous integration"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.web-developer.k14",
+   "section": "skill",
+   "texts": [
+    "Technical documentation"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.p1",
+   "section": "profile",
+   "texts": [
+    "Android developer with {years|year|years} of experience.",
+    "Android developer, {years|year|years} of experience."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.p2",
+   "section": "profile",
+   "texts": [
+    "Used to taking features from technical design to release.",
+    "Accustomed to taking a feature from technical design to release."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.p3",
+   "section": "profile",
+   "texts": [
+    "I write readable, tested code that other developers can pick up easily.",
+    "I write clear, tested code that other developers can easily pick up."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.p4",
+   "section": "profile",
+   "texts": [
+    "Experienced in working with designers, product managers and back-end developers.",
+    "Used to working with designers, product managers and back-end developers."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.p5",
+   "section": "profile",
+   "texts": [
+    "Experience with both new apps and established codebases.",
+    "Experienced with new apps as well as established codebases."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.p7",
+   "section": "profile",
+   "texts": [
+    "Experience helping less experienced developers through code reviews and pairing.",
+    "I have supported less experienced developers through code reviews and pairing."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.features",
+   "section": "duty",
+   "texts": [
+    "Developed new app features, from technical design to release.",
+    "Built new app features, from technical design to release."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.screens",
+   "section": "duty",
+   "texts": [
+    "Built app screens from designs and adapted them to different screen and text sizes.",
+    "Turned designs into working screens that adapt to different screen and text sizes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.services",
+   "section": "duty",
+   "texts": [
+    "Connected the app to back-end services, handling errors, retries and slow connections.",
+    "Integrated back-end services into the app, handling errors, retries and slow connections."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.bugs",
+   "section": "duty",
+   "texts": [
+    "Reproduced and fixed crashes and bugs reported by users.",
+    "Reproduced and resolved crashes and bugs reported by users."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.unit",
+   "section": "duty",
+   "texts": [
+    "Wrote unit tests for new code and bug fixes.",
+    "Added unit tests alongside new code and bug fixes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.review",
+   "section": "duty",
+   "texts": [
+    "Reviewed other developers' code and received feedback on mine.",
+    "Took part in code reviews, giving and receiving feedback."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.release",
+   "section": "duty",
+   "texts": [
+    "Prepared app releases, from release candidate to store submission.",
+    "Took app releases from release candidate to store submission."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.devices",
+   "section": "duty",
+   "texts": [
+    "Tested the app on devices from different manufacturers and fixed device-specific problems.",
+    "Checked the app on different manufacturers' devices and fixed device-specific problems."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.versions",
+   "section": "duty",
+   "texts": [
+    "Kept new features working on older Android versions as well as the latest.",
+    "Made sure new features worked on older Android versions as well as the latest."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.updates",
+   "section": "duty",
+   "texts": [
+    "Updated the app for new Android versions and store requirements.",
+    "Updated the app to support new Android versions and meet store requirements."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.refactor",
+   "section": "duty",
+   "texts": [
+    "Refactored older parts of the app in small steps, alongside feature work.",
+    "Refactored older code step by step, alongside feature work."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.libraries",
+   "section": "duty",
+   "texts": [
+    "Integrated third-party libraries and kept them up to date.",
+    "Added third-party libraries and kept them up to date."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.states",
+   "section": "duty",
+   "texts": [
+    "Built the loading, empty and error states of the app's screens.",
+    "Implemented loading, empty and error states for the app's screens."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.lifecycle",
+   "section": "duty",
+   "texts": [
+    "Preserved users' input when the screen rotated or the system closed the app.",
+    "Made sure users kept their input when the screen rotated or the system closed the app."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.plan",
+   "section": "duty",
+   "texts": [
+    "Broke features down into tasks and estimated the work with the team.",
+    "Broke features into smaller tasks and estimated them with the team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.contracts",
+   "section": "duty",
+   "texts": [
+    "Agreed data formats with back-end developers.",
+    "Worked with back-end developers to agree data formats."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.components",
+   "section": "duty",
+   "texts": [
+    "Built reusable interface components shared across the app.",
+    "Created interface components reused across the app's screens."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.offline",
+   "section": "duty",
+   "texts": [
+    "Built local storage and sync so that the app worked offline.",
+    "Implemented local storage and synchronisation for offline use."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.background",
+   "section": "duty",
+   "texts": [
+    "Implemented background tasks, such as sync or uploads, with battery use in mind.",
+    "Built background tasks, such as sync or uploads, taking battery use into account."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.async",
+   "section": "duty",
+   "texts": [
+    "Moved slow work off the main thread to keep the app responsive.",
+    "Kept the app responsive by moving slow work off the main thread."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.performance",
+   "section": "duty",
+   "texts": [
+    "Diagnosed slow start-up, stuttering and memory problems, and fixed the causes.",
+    "Investigated slow start-up, stuttering and memory problems, and fixed the causes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.monitoring",
+   "section": "duty",
+   "texts": [
+    "Monitored crash and freeze reports after each release and prioritised fixes.",
+    "Tracked crash and freeze reports after each release and decided what to fix first."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.accessibility",
+   "section": "duty",
+   "texts": [
+    "Tested and improved accessibility: labels, contrast, larger text and screen reader order.",
+    "Checked and improved accessibility, including labels, contrast, larger text and screen reader order."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.ui-tests",
+   "section": "duty",
+   "texts": [
+    "Wrote UI tests for the app's main user journeys.",
+    "Added UI tests for the app's main user journeys."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.sign-in",
+   "section": "duty",
+   "texts": [
+    "Implemented the app's sign-in and sign-out.",
+    "Built sign-in and sign-out for the app."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.permissions",
+   "section": "duty",
+   "texts": [
+    "Implemented permission requests, including what happens when the user refuses.",
+    "Built permission requests and handled cases where the user refuses."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.push",
+   "section": "duty",
+   "texts": [
+    "Implemented push notifications and deep links that open the right screen in the app.",
+    "Built push notifications and deep links to the right screen in the app."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.rollout",
+   "section": "duty",
+   "texts": [
+    "Released new versions in stages and watched for problems before full rollout.",
+    "Used staged rollouts and checked for problems before full release."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.ci",
+   "section": "duty",
+   "texts": [
+    "Maintained the app's automated builds and tests.",
+    "Looked after the app's automated builds and tests."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.privacy",
+   "section": "duty",
+   "texts": [
+    "Stored and handled personal data securely, in line with privacy requirements.",
+    "Handled and stored personal data securely, in line with privacy requirements."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.hardware",
+   "section": "duty",
+   "texts": [
+    "Integrated device features such as the camera or location.",
+    "Built app features that use the device's camera, location or similar functions."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.large",
+   "section": "duty",
+   "texts": [
+    "Adapted the app's layouts for tablets and foldable phones.",
+    "Adjusted the app's layouts to suit tablets and foldable phones."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.purchases",
+   "section": "duty",
+   "texts": [
+    "Implemented in-app purchases and subscriptions.",
+    "Built support for in-app purchases and subscriptions."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.analytics",
+   "section": "duty",
+   "texts": [
+    "Added analytics events and reviewed the results with the product team.",
+    "Implemented analytics events and went through the results with the product team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.languages",
+   "section": "duty",
+   "texts": [
+    "Localised the app, including plurals, dates and currencies.",
+    "Localised the app, handling plurals, dates and currencies."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.modules",
+   "section": "duty",
+   "texts": [
+    "Split the app into modules with clear boundaries.",
+    "Divided the app's code into modules with clear boundaries."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.architecture",
+   "section": "duty",
+   "texts": [
+    "Helped shape the app's architecture and documented the main decisions.",
+    "Contributed to the app's architecture and wrote down the main decisions."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.onboarding",
+   "section": "duty",
+   "texts": [
+    "Helped new developers get to know the codebase and the team's way of working.",
+    "Introduced new developers to the codebase and the team's practices."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.mentoring",
+   "section": "duty",
+   "texts": [
+    "Mentored less experienced developers through pairing and code reviews.",
+    "Mentored less experienced developers by pairing with them and reviewing their code."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.lead",
+   "section": "duty",
+   "texts": [
+    "Led technical planning and delivery on projects.",
+    "Led the technical side of projects, from planning to delivery."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.k1",
+   "section": "skill",
+   "texts": [
+    "App architecture"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.k2",
+   "section": "skill",
+   "texts": [
+    "Unit and UI testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.k3",
+   "section": "skill",
+   "texts": [
+    "Code review"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.k4",
+   "section": "skill",
+   "texts": [
+    "API integration"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.k5",
+   "section": "skill",
+   "texts": [
+    "Debugging and profiling"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.k6",
+   "section": "skill",
+   "texts": [
+    "Offline storage and sync"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.k7",
+   "section": "skill",
+   "texts": [
+    "Asynchronous programming"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.k8",
+   "section": "skill",
+   "texts": [
+    "Background processing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.k9",
+   "section": "skill",
+   "texts": [
+    "App release and store submission"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.k10",
+   "section": "skill",
+   "texts": [
+    "Accessibility"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.k11",
+   "section": "skill",
+   "texts": [
+    "Continuous integration"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.k12",
+   "section": "skill",
+   "texts": [
+    "Modular app design"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.k13",
+   "section": "skill",
+   "texts": [
+    "Performance optimisation"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.android-developer.k14",
+   "section": "skill",
+   "texts": [
+    "Localisation"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.p1",
+   "section": "profile",
+   "texts": [
+    "Full stack developer with {years|year|years} of experience.",
+    "Full stack developer, {years|year|years} of experience."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.p2",
+   "section": "profile",
+   "texts": [
+    "Used to owning a feature from the database to the screen.",
+    "Accustomed to owning a feature from the database to the screen."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.p4",
+   "section": "profile",
+   "texts": [
+    "Experience running applications in production as well as building them.",
+    "Experienced in running applications in production as well as building them."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.p5",
+   "section": "profile",
+   "texts": [
+    "I write readable, tested code that other developers can pick up easily.",
+    "I write clear, tested code that other developers can easily pick up."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.p6",
+   "section": "profile",
+   "texts": [
+    "Experienced in working with designers, product managers and other developers.",
+    "Used to working with designers, product managers and other developers."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.p7",
+   "section": "profile",
+   "texts": [
+    "Experience helping less experienced developers through code reviews and pairing.",
+    "I have supported less experienced developers through code reviews and pairing."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.features",
+   "section": "duty",
+   "texts": [
+    "Built features end to end, from the data model to the screen.",
+    "Developed complete features, from the data model to the screen."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.api",
+   "section": "duty",
+   "texts": [
+    "Designed and built APIs for the front end and other services.",
+    "Designed and developed APIs for the front end and other services."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.interface",
+   "section": "duty",
+   "texts": [
+    "Built responsive interfaces and connected them to back-end services.",
+    "Developed responsive interfaces and integrated them with back-end services."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.data",
+   "section": "duty",
+   "texts": [
+    "Designed the data model and database structure for new features.",
+    "Modelled the data and designed the database structure for new features."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.logic",
+   "section": "duty",
+   "texts": [
+    "Implemented business rules on the server and covered them with tests.",
+    "Wrote and tested the server-side code for business rules."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.bugs",
+   "section": "duty",
+   "texts": [
+    "Traced bugs through the interface, server and database, and fixed the causes.",
+    "Tracked bugs down across the interface, server and database, and fixed the causes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.tests",
+   "section": "duty",
+   "texts": [
+    "Wrote unit and integration tests for new code and bug fixes.",
+    "Added unit and integration tests alongside new code and bug fixes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.review",
+   "section": "duty",
+   "texts": [
+    "Reviewed other developers' code and received feedback on mine.",
+    "Took part in code reviews, giving and receiving feedback."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.deploy",
+   "section": "duty",
+   "texts": [
+    "Deployed features to production and checked them after release.",
+    "Released features to production and checked them after deployment."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.requirements",
+   "section": "duty",
+   "texts": [
+    "Went through requirements with product managers and suggested simpler options where possible.",
+    "Discussed requirements with product managers and proposed simpler options where possible."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.plan",
+   "section": "duty",
+   "texts": [
+    "Broke features down into front-end, back-end and data tasks, and estimated them with the team.",
+    "Split features into front-end, back-end and data tasks, and estimated them with the team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.queries",
+   "section": "duty",
+   "texts": [
+    "Found and improved slow database queries.",
+    "Identified and optimised slow database queries."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.performance",
+   "section": "duty",
+   "texts": [
+    "Traced slow pages through the browser, server and database, and fixed the causes.",
+    "Investigated slow pages across the browser, server and database, and fixed the causes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.integrations",
+   "section": "duty",
+   "texts": [
+    "Integrated third-party services, such as payments, email or maps.",
+    "Connected the application to third-party services, such as payments, email or maps."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.access",
+   "section": "duty",
+   "texts": [
+    "Implemented sign-in, user roles and access permissions.",
+    "Built sign-in, user roles and access permissions."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.forms",
+   "section": "duty",
+   "texts": [
+    "Built forms with validation both in the browser and on the server.",
+    "Developed forms validated both in the browser and on the server."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.refactor",
+   "section": "duty",
+   "texts": [
+    "Refactored older parts of the application in small steps, alongside feature work.",
+    "Refactored older code step by step, alongside feature work."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.libraries",
+   "section": "duty",
+   "texts": [
+    "Kept the application's libraries up to date, including security updates.",
+    "Kept the application's libraries current, including security updates."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.documentation",
+   "section": "duty",
+   "texts": [
+    "Documented how to run, deploy and troubleshoot the application.",
+    "Wrote documentation on running, deploying and troubleshooting the application."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.monitoring",
+   "section": "duty",
+   "texts": [
+    "Monitored the application in production using logs, metrics and alerts.",
+    "Used logs, metrics and alerts to monitor the application in production."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.ci",
+   "section": "duty",
+   "texts": [
+    "Maintained the pipeline that builds, tests and deploys the application.",
+    "Looked after the application's build, test and deployment pipeline."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.incidents",
+   "section": "duty",
+   "texts": [
+    "Investigated production incidents, helped restore the service and followed up on the causes.",
+    "Investigated production incidents, helped get the service running again and followed up on the causes."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.schema",
+   "section": "duty",
+   "texts": [
+    "Wrote database migrations and planned them to avoid downtime.",
+    "Created database migrations and planned them to avoid downtime."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.contracts",
+   "section": "duty",
+   "texts": [
+    "Agreed and documented the interfaces between services with other teams.",
+    "Worked with other teams to agree and document the interfaces between services."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.security",
+   "section": "duty",
+   "texts": [
+    "Protected the application against common vulnerabilities by checking input and permissions on the server.",
+    "Checked input and permissions on the server to protect against common vulnerabilities."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.ui-tests",
+   "section": "duty",
+   "texts": [
+    "Wrote end-to-end tests for the main user journeys.",
+    "Added end-to-end tests for the main user journeys."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.accessibility",
+   "section": "duty",
+   "texts": [
+    "Tested and improved the accessibility of the application's pages.",
+    "Checked the accessibility of the application's pages and improved it."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.jobs",
+   "section": "duty",
+   "texts": [
+    "Built background jobs for long-running or scheduled work.",
+    "Developed background jobs to handle long-running or scheduled work."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.privacy",
+   "section": "duty",
+   "texts": [
+    "Stored and handled personal data securely, in line with privacy requirements.",
+    "Handled and stored personal data securely, in line with privacy requirements."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.admin",
+   "section": "duty",
+   "texts": [
+    "Built internal tools and admin pages for other teams.",
+    "Developed internal tools and admin pages for other teams."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.environments",
+   "section": "duty",
+   "texts": [
+    "Set up and maintained development, test and production environments.",
+    "Configured and maintained development, test and production environments."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.infrastructure",
+   "section": "duty",
+   "texts": [
+    "Defined cloud infrastructure as code, with changes reviewed by the team.",
+    "Defined cloud infrastructure in code and had the changes reviewed by the team."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.on-call",
+   "section": "duty",
+   "texts": [
+    "Took part in the on-call rota for the team's services.",
+    "Shared the on-call rota for the team's services."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.support",
+   "section": "duty",
+   "texts": [
+    "Helped customer support investigate problems reported by users.",
+    "Worked with customer support to investigate problems reported by users."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.migration",
+   "section": "duty",
+   "texts": [
+    "Migrated parts of an older system to a new one in stages.",
+    "Moved parts of an older system to a new one step by step."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.architecture",
+   "section": "duty",
+   "texts": [
+    "Helped shape the application's architecture and documented the main decisions.",
+    "Contributed to the application's architecture and wrote down the main decisions."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.onboarding",
+   "section": "duty",
+   "texts": [
+    "Helped new developers get to know the codebase and the team's way of working.",
+    "Introduced new developers to the codebase and the team's practices."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.mentoring",
+   "section": "duty",
+   "texts": [
+    "Mentored less experienced developers through pairing and code reviews.",
+    "Mentored less experienced developers by pairing with them and reviewing their code."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.lead",
+   "section": "duty",
+   "texts": [
+    "Led technical planning and delivery on projects.",
+    "Led the technical side of projects, from planning to delivery."
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.k1",
+   "section": "skill",
+   "texts": [
+    "Front-end development"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.k2",
+   "section": "skill",
+   "texts": [
+    "Back-end development"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.k3",
+   "section": "skill",
+   "texts": [
+    "API design"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.k4",
+   "section": "skill",
+   "texts": [
+    "Data modelling"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.k5",
+   "section": "skill",
+   "texts": [
+    "Database design and optimisation"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.k6",
+   "section": "skill",
+   "texts": [
+    "Unit and integration testing"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.k7",
+   "section": "skill",
+   "texts": [
+    "Code review"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.k8",
+   "section": "skill",
+   "texts": [
+    "Deployment and release"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.k9",
+   "section": "skill",
+   "texts": [
+    "Continuous integration and delivery"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.k10",
+   "section": "skill",
+   "texts": [
+    "Monitoring and troubleshooting"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.k11",
+   "section": "skill",
+   "texts": [
+    "Web application security"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.k12",
+   "section": "skill",
+   "texts": [
+    "Cloud infrastructure"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.k13",
+   "section": "skill",
+   "texts": [
+    "Application architecture"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.k14",
+   "section": "skill",
+   "texts": [
+    "Performance optimisation"
+   ],
+   "source": "prestocv"
+  },
+  {
+   "id": "en.full-stack-developer.k15",
+   "section": "skill",
+   "texts": [
+    "Technical documentation"
+   ],
+   "source": "prestocv"
+  }
+ ]
+}
