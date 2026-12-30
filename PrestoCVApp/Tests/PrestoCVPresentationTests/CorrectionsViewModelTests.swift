@@ -647,6 +647,19 @@ struct CorrectionsViewModelTests {
         #expect(page.page.items.count == 3 && page.page.problem == nil)
     }
 
+    @Test("the end typed for a sentence that goes on in the line written under it since is not put in it",
+          arguments: [true, false])
+    func fieldOfASentenceThatGoesOn(isLeft: Bool) async throws {
+        let page = try await CorrectionsPage(), goesOn = profile + "\ni miei colleghi."
+        try page.type(profile + " i colleghi.", on: profile)
+        page.editor.content.summary = goesOn
+        if isLeft { page.leaveAndOpen() }
+        await page.page.useEdited()
+        #expect(page.editor.content.summary == goesOn)
+        #expect(page.page.editing?.words == profile + " i colleghi." && page.fieldCard?.written == profile)
+        #expect(page.page.problem == .textChanged)
+    }
+
     @Test("words typed go in the CV once their text, changed since, is back")
     func fieldOfATextThatComesBack() async throws {
         let page = try await CorrectionsPage()
@@ -658,6 +671,36 @@ struct CorrectionsViewModelTests {
         #expect(try page.fieldCard == page.item(orders) && page.page.items.count == 3)
         await page.page.useEdited()
         #expect(page.work == "Parole mie.\n" + trucks)
+    }
+
+    @Test("a decided card with words typed on it stays under Already decided when its text goes and comes back")
+    func fieldInAReviewOfATextThatComesBack() async throws {
+        let page = try await CorrectionsPage()
+        await page.page.use(try page.item(orders))
+        page.leaveAndOpen()
+        await page.page.review(try page.before(orders))
+        page.page.startEditing(try page.before(orders))
+        page.page.editing?.words = "Parole mie."
+        page.editor.content.experiences[0].description = "Preparo pacchi\n" + trucks
+        page.leaveAndOpen()
+        #expect(page.fieldCard?.isToDecide == true && page.page.alreadyDecided.isEmpty)
+        page.editor.content.experiences[0].description = ordersRight + "\n" + trucks
+        page.leaveAndOpen()
+        #expect(try page.fieldCard == page.before(orders) && page.page.editing?.item == page.before(orders))
+        await page.page.useEdited()
+        #expect(page.work == "Parole mie.\n" + trucks)
+        #expect(page.page.items.map(\.written) == [profile, trucks])
+        #expect(try page.before(orders).decision == CorrectionDecision(kind: .edited, text: "Parole mie.", action: .undo))
+    }
+
+    @Test("the field is under the name its job has at the next visit")
+    func fieldOfAJobRenamed() async throws {
+        let page = try await CorrectionsPage()
+        try page.type("Parole mie.", on: orders)
+        page.editor.content.experiences[0].company = "Venn Logistica"
+        page.leaveAndOpen()
+        #expect(page.page.editing?.item.place == .entry(.experiences, .text("Venn Logistica")))
+        #expect(try page.page.editing?.item == page.item(orders))
     }
 
     @Test("words typed for a job taken out of the CV can still be read, under its name, also with no other card")

@@ -75,6 +75,8 @@ public final class CorrectionsViewModel {
     /// The language the texts are corrected in now; nil with no corrections in the CV's.
     var language: DocumentLanguage? { correcting.correctionLanguage(for: editor.held?.language) }
 
+    private func isCutOff(_ text: String) -> Bool { correcting.isCutOff(text, in: editor.held?.language) }
+
     /// Whether the texts were looked at, and in another language: the page cannot say yet that nothing is to decide.
     private var isUnread: Bool { editor.corrections != nil && language != nil && language != readLanguage }
 
@@ -149,27 +151,30 @@ public final class CorrectionsViewModel {
     /// The page is opened: the cards decided before are under "Already decided", and what was open is closed. A field
     /// with words of theirs stays open with them, on the card of its text.
     public func startVisit() {
+        let field = editing, opened = reopened
         visit = []
-        let former = reopened
         reopened = [:]
-        editing = editing.flatMap { $0.isTyped ? $0.moved(to: itemNow(of: $0.item)) : nil }
-        if let field = editing?.item, let old = former.first(where: { $0.key.found(in: [field.text]) != nil }) {
-            reopened.updateValue(old.value, forKey: field.text)
+        editing = nil
+        if let field, field.isTyped {
+            let review = opened[field.item.text], item = itemNow(of: field.item, isReview: review != nil)
+            editing = field.moved(to: item)
+            if let review { reopened.updateValue(review, forKey: item.text) }
         }
         problem = nil
         focus = nil
     }
 
     /// `item` at a new visit, on its text as the CV has it now. When the CV has another text there, or another decision
-    /// on it, the item keeps the text it was made on, so that its words are refused and never go over the other.
-    private func itemNow(of item: CorrectionItem) -> CorrectionItem {
-        let now = cv.flatMap { cv in editor.corrections.flatMap { item.text.found(in: $0.texts(of: cv)) } }
+    /// on it, the item keeps the text it was made on, so that its words are refused.
+    /// - Parameter isReview: Whether it is a decided card opened again, which is not to decide once its text is there.
+    private func itemNow(of item: CorrectionItem, isReview: Bool) -> CorrectionItem {
+        let now = cv?.current(item.text, isCutOff: isCutOff)
         let text = now ?? item.text
         let step = now == nil ? CorrectionItem.ID.textGone : 0
         let place = now.flatMap { now in cv.map { CorrectionItem.Place(now.place, in: $0) } } ?? item.place
         return CorrectionItem(id: CorrectionItem.ID(place: text.place, line: text.line, step: step), place: place,
                               written: item.written, standing: item.standing,
-                              isToDecide: now == nil || item.isToDecide, text: text)
+                              isToDecide: now == nil || !isReview, text: text)
     }
 
     /// Puts the correction in the CV as it is proposed.
@@ -266,7 +271,9 @@ public final class CorrectionsViewModel {
         guard !visit.contains(where: { $0.id == item.id && $0.reloads == editor.reloads && isShown($0) }) else {
             return false
         }
-        let result = await editor.changeLines { cv throws(TextAnswerError) in try cv.answer(answer, to: item.text) }
+        let result = await editor.changeLines { cv throws(TextAnswerError) in
+            try cv.answer(answer, to: item.text, isCutOff: isCutOff)
+        }
         switch result {
         case .success(let change):
             if let change {

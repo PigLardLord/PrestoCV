@@ -65,7 +65,7 @@ public struct DraftBlock: Hashable, Sendable {
     /// The marks that `other` holds too, with the texts this block did not place, and the coach's lines and the
     /// decisions as `other` has them: a mark goes away with either side. The mark of a composed profile and that of a
     /// correction are `other`'s, with the text they belong to: the person uses both in the editor (`CV.use(_:)`,
-    /// `CV.answer(_:to:)`).
+    /// `CV.answer(_:to:isCutOff:)`).
     func keeping(marksAndLinesOf other: DraftBlock?) -> DraftBlock? {
         var kept = origins.filter { place, origin in other?.origins[place] == origin }
         for (place, origin) in other?.origins ?? [:] where origin == .composed || origin == .corrected {

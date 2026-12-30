@@ -1,6 +1,6 @@
 /// The texts of a CV that the person wrote, one line each, and what they decided on them (ADR 0047, #993): a correction
 /// of the spelling and grammar is a proposal, and a sentence that seems cut off waits for its end. Nothing here changes
-/// a text by itself: only `CV.answer(_:to:)` does, and the text as written stays in the decision (`TextDecision`).
+/// a text by itself: only `CV.answer(_:to:isCutOff:)` does, and the text as written stays in the decision (`TextDecision`).
 
 // MARK: - A decision
 
@@ -103,14 +103,6 @@ public struct OwnText: Hashable, Sendable {
 
     /// Whether a correction can be proposed: nothing was decided on one, and the text ends, or the person said it does.
     public var waitsForACorrection: Bool { decision.map { $0.kind == .endMeant } ?? !seemsCutOff }
-
-    /// This text among `texts`, those of the CV now, on the line where an edit of the others moved it. Nil when the
-    /// text or its decision is another, or when it is not where it was and more than one could be it: an answer to it
-    /// is refused then (`CV.answer`).
-    public func found(in texts: [OwnText]) -> OwnText? {
-        let same = texts.filter { $0.place == place && $0.text == text && $0.decision.isSame(as: decision) }
-        return same.first { $0.line == line } ?? (same.count == 1 ? same[0] : nil)
-    }
 }
 
 extension CV {
@@ -141,6 +133,16 @@ extension CV {
         }
     }
 
+    /// `text` as the CV has it now, on the line where an edit of the others moved it: the one rule of whether a text is
+    /// still there, by which a screen shows it and an answer to it is taken (`answer(_:to:isCutOff:)`). Nil when the
+    /// text or its decision is another, when it goes on in the next line now, or when it is not where it was and more
+    /// than one could be it.
+    /// - Parameter isCutOff: Whether a text seems cut off, as in `ownTexts(isCutOff:)`.
+    public func current(_ text: OwnText, isCutOff: (String) -> Bool) -> OwnText? {
+        guard let line = line(of: text) else { return nil }
+        return ownTexts(isCutOff: isCutOff).first { $0.place == text.place && $0.line == line.index }
+    }
+
     /// Whether the person said that `text`, one of the summary, ends where they meant it to. The mark at the start of
     /// its line can be in `text` alone, or in the decision alone.
     func isEndMeant(ofSummaryText text: String) -> Bool {
@@ -164,10 +166,13 @@ extension CV {
 
     /// Puts the person's answer about `text` in the CV, with its decision in place of the one before. A corrected text
     /// marks its value (`ValueOrigin.corrected`).
+    /// - Parameter isCutOff: Whether a text seems cut off, as in the `ownTexts(isCutOff:)` that gave `text`.
     /// - Returns: What takes the answer back, or nil when the CV is as it was.
     @discardableResult
-    public mutating func answer(_ answer: TextAnswer, to text: OwnText) throws(TextAnswerError) -> AnswerChange? {
-        guard let line = line(of: text) else { throw .textChanged }
+    public mutating func answer(
+        _ answer: TextAnswer, to text: OwnText, isCutOff: (String) -> Bool
+    ) throws(TextAnswerError) -> AnswerChange? {
+        guard current(text, isCutOff: isCutOff) != nil, let line = line(of: text) else { throw .textChanged }
         let before = line.decision, written = before?.written ?? text.text
         let isEndMeant = before?.isEndMeant ?? false
         let raw = TextLines.lines(of: text.place.text(in: personal, sections) ?? "")[line.index]

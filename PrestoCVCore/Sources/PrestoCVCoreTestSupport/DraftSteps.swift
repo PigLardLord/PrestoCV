@@ -169,7 +169,7 @@ public enum DraftSteps {
         ])
         let undoing = random.chance(50), done = "answer \(answer) to '\(text.text)'"
         do throws(TextAnswerError) {
-            let change = try cv.answer(answer, to: text)
+            let change = try cv.answer(answer, to: text, isCutOff: { _ in false })
             guard undoing, let change else { return TakenDraftStep(done: done, refusalChangedTheCV: false) }
             let undone = cv.undo(change)
             return TakenDraftStep(done: done + " and undo", refusalChangedTheCV: !undone || cv != before)
