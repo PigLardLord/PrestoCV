@@ -58,8 +58,8 @@ final class SettingsUITests: RuntimeIssueFailingTestCase {
     // MARK: The way through Settings
 
     /// One way through the sheet. The gear opens it with its title. Contact support and Licences stay in the app;
-    /// Licences lists the app's own notice with its licence, says that nothing by others is included, and opens the
-    /// notice's text, from which Back returns to the list and to Settings. The privacy policy and the source code open
+    /// Licences lists the app's own notice with its licence and those of the works by others, and opens the text of the
+    /// app's notice, from which Back returns to the list and to Settings. The privacy policy and the source code open
     /// in the browser: a link in a form row reaches the test as a button, so the browser coming forward is what shows
     /// that it leaves the app. The X closes the sheet over the list.
     @MainActor
@@ -91,7 +91,12 @@ final class SettingsUITests: RuntimeIssueFailingTestCase {
         let row = app.buttons["settings.licences.row.prestocv"]
         XCTAssertTrue(row.waitForExistence(timeout: 30))
         XCTAssertTrue(row.label.contains("PrestoCV") && row.label.contains("Apache License 2.0"), row.label)
-        XCTAssertTrue(element("settings.licences.noOthers", in: app).exists)
+        for (work, name) in [("esco", "ESCO"), ("onet", "O*NET")] {
+            let other = app.buttons["settings.licences.row.\(work)"]
+            XCTAssertTrue(other.exists, name)
+            XCTAssertTrue(other.label.contains(name) && other.label.contains("Creative Commons"), other.label)
+        }
+        XCTAssertFalse(element("settings.licences.noOthers", in: app).exists)
 
         row.tap()
         XCTAssertTrue(text(containing: "This product includes PrestoCV", in: app).waitForExistence(timeout: 30))

@@ -110,7 +110,7 @@ cat > "$BIN/xcodebuild" <<'FAKE'
 echo "xcodebuild $*" >> "$FAKE_LOG"
 if [ "$*" = -version ]; then
     [ "${FAKE_NO_XCODE:-}" != 1 ] || { echo "xcode-select: error: no Xcode" >&2; exit 1; }
-    echo "Xcode 27.2"; exit 0
+    echo "Xcode 27.3"; exit 0
 fi
 for wanted in "-project $FAKE_ROOT/PrestoCV.xcodeproj" "-scheme PrestoCV" "-testPlan ScreenWalk" "-derivedDataPath "; do
     case " $* " in *" $wanted"*) ;; *) echo "stand-in xcodebuild: no '$wanted' in: $*" >&2; exit 4 ;; esac
