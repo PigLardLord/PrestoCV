@@ -54,9 +54,12 @@ struct SupportView: View {
             }
             Section {
                 DisclosureRow("support.preview", identifier: "support.preview", isExpanded: $showsFile) {
-                    Text(english(support.file))
+                    // In English for support, inside a localised screen: VoiceOver reads it with an English voice. A text
+                    // that can be selected loses its language, so the label says it
+                    Text(verbatim: support.file)
                         .font(.code)
                         .textSelection(.enabled)
+                        .accessibilityLabel(Text(verbatim: support.file, spokenIn: support.fileLanguage))
                         .accessibilityIdentifier("support.file")
                 }
             }
@@ -113,13 +116,6 @@ struct SupportView: View {
             LinkRow("support.without", hint: "support.without.hint", destination: mail)
                 .accessibilityIdentifier("support.without")
         }
-    }
-
-    /// The file's text in the language it is written in, for VoiceOver: English for support, inside a localised screen.
-    private func english(_ text: String) -> AttributedString {
-        var spoken = AttributedString(text)
-        spoken.languageIdentifier = support.fileLanguage
-        return spoken
     }
 
     /// When the last Clear failed, that, before the button; then Clear while the record holds something to empty, else that it

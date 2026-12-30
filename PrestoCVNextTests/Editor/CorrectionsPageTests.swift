@@ -81,6 +81,75 @@ struct CorrectionsPageTests {
         }
     }
 
+    @Test("Words typed for a text changed since are on the page when it opens again, to copy: the card says why first")
+    func fieldKept() async throws {
+        try await open { app, editor in
+            try await app.screen.tap(exactly: button("corrections.edit", job))
+            let field = String(localized: "corrections.proposed"), words = "Preparo ordini."
+            try await app.screen.wait("The field opens on the correction") {
+                app.screen.hasTheCursor(field) && app.screen.text(in: field) == Self.corrected
+            }
+            try app.screen.type(words, into: field)
+            try await app.screen.wait("The words are typed") { app.shell.corrections?.editing?.words == words }
+            editor.pagesChanged(to: [])
+            try await app.screen.wait("The form is back") { app.screen.showsTheCard(of: editor) }
+            editor.content.experiences[0].description = "Preparo pacchi."
+            app.shell.corrections?.open()
+            try await app.screen.wait("The page shows the field with the words, and the text they were typed for") {
+                app.screen.shows(intro) && app.screen.text(in: field) == words && app.screen.shows(Self.written)
+            }
+            let line = String(localized: "corrections.field.textGone"), cancel = button("editor.cancel", job)
+            // All in waits: an `#expect` of a text after waits compares with the words of one of them (Swift 6.4)
+            try await app.screen.wait("VoiceOver reads why, then the words, then the one way on, under each other") {
+                app.screen.names.filter { [line, field, cancel].contains($0) } == [line, field, cancel]
+                    && app.screen.frame(of: line).maxY <= app.screen.frame(of: field).minY
+                    && !app.screen.shows(button("corrections.useEdited", job))
+            }
+            try await app.screen.stays("The keyboard stays down") { !app.screen.hasTheCursor(field) }
+            try await app.screen.wait("The words can be selected, and copied from there") { app.screen.selects(field) }
+            try await app.screen.tap(exactly: button("corrections.complete", summary))
+            try await app.screen.wait("The words stay when another field is asked for, and the new text too") {
+                app.screen.text(in: field) == words && !app.screen.shows(button("corrections.useEdited", summary))
+                    && editor.content.experiences[0].description == "Preparo pacchi."
+            }
+            try await app.screen.tap(exactly: cancel)
+            try await app.screen.wait("Cancel ends it") {
+                !app.screen.shows(line) && app.shell.corrections?.editing == nil
+            }
+        }
+    }
+
+    @Test("With words typed in a field out of sight, a tap to open another one brings it back, with the words")
+    func anotherField() async throws {
+        // Jobs enough for the last one's card to be more than a screen under the sentence cut off, which comes first
+        let companies = ["Venn Logistica", "Prova Trasporti", "Esempio Depositi", "Campione Magazzini"]
+        let jobs = companies.map { Self.storeman.dropFirst().dropLast().replacing("Venn Logistica", with: $0) }
+        var cv = Self.cv
+        cv.sections["experiences"] = "[" + jobs.joined(separator: ",") + "]"
+        let last = String(localized: "editor.section.experience") + " · " + companies[3]
+        try await ShellInProcess.show([cv], arguments: Self.arguments, in: ScreenShape(height: 700)) { app in
+            _ = try await app.openFirst()
+            let corrections = try #require(app.shell.corrections)
+            try await app.screen.wait("The texts are read") { corrections.status == .toDecide(5) }
+            corrections.open()
+            try await app.screen.tap(exactly: button("corrections.complete", summary))
+            let field = String(localized: "corrections.written"), words = Self.cutOff + " i colleghi."
+            try await app.screen.wait("The field opens") { app.screen.hasTheCursor(field) }
+            try app.screen.type(words, into: field)
+            try await app.screen.wait("The words are typed") { corrections.editing?.words == words }
+            let edit = button("corrections.edit", last)
+            try await app.screen.wait("Edit of the other card is reached, with the field out of sight") {
+                app.screen.scrollToTheEnd()
+                return app.screen.shows(edit) && !app.screen.isInSight(field)
+            }
+            try await app.screen.tap(exactly: edit)
+            try await app.screen.wait("The field is on the screen, with the cursor and the words") {
+                app.screen.hasTheCursor(field) && app.screen.text(in: field) == words && app.screen.isInSight(field)
+            }
+            #expect(corrections.editing?.isCompleting == true, "The other field did not open")
+        }
+    }
+
     @Test("What was decided on an earlier visit stands under its own header, with Review, and the menu leads there")
     func decidedBefore() async throws {
         try await open { app, editor in
@@ -158,6 +227,40 @@ struct CorrectionsPageTests {
             app.shell.openExport()
             try await app.screen.wait("The export opens") { app.shell.exportSheet != nil }
             try await app.screen.stays("No row over the export") { !app.screen.shows(card) }
+        }
+    }
+
+    @Test("An App Store install shows none of the corrections decided in the CV by another install")
+    func decidedCorrectionsHiddenInTheAppStore() async throws {
+        let storage = "corrections-\(UUID().uuidString)"
+        try await ShellInProcess.show([Self.cv], storage: storage, arguments: Self.arguments, in: .longForm) { app in
+            let editor = try await app.openFirst()
+            let corrections = try #require(app.shell.corrections)
+            try await app.screen.wait("The texts are read") { corrections.status == .toDecide(2) }
+            await corrections.keep(try #require(corrections.items.last))
+            await corrections.leaveAsItIs(try #require(corrections.items.first))
+            #expect(corrections.isInTheMenu && corrections.status == .allDecided)
+            await editor.saveNow()
+        }
+        let file = ShellInProcess.storeFolder(of: storage).appending(path: Self.cv.fileName)
+        #expect(try String(contentsOf: file, encoding: .utf8).contains(#""decisions""#), "The CV holds them")
+        let store = Self.arguments + ["-PrestoCVNextDistribution", "production"]
+        try await ShellInProcess.show([], storage: storage, arguments: store, in: .longForm) { app in
+            let editor = try await app.openFirst()
+            let corrections = try #require(app.shell.corrections)
+            await corrections.load()
+            corrections.open()
+            try await app.screen.wait("The page has nothing") {
+                app.screen.reads(String(localized: "corrections.nothing.title"))
+            }
+            #expect(corrections.items.isEmpty && corrections.alreadyDecided.isEmpty && !corrections.isInTheMenu)
+            #expect(!app.screen.shows(String(localized: "corrections.decided.header")))
+            #expect(!app.screen.shows(Self.written) && !app.screen.shows(Self.cutOff))
+            editor.pagesChanged(to: [])
+            try await app.screen.wait("The form shows") { app.screen.showsTheCard(of: editor) }
+            try await app.screen.stays("No card shows") {
+                !app.screen.shows(card) && !app.screen.shows(String(localized: "corrections.card.cutOff \(1)"))
+            }
         }
     }
 

@@ -39,8 +39,9 @@ struct ExportSheetFlowTests {
         await waitUntil("the export to end") { sheet.status != .exporting }
         #expect(sheet.notice == [.corrections(CorrectionCounts(corrections: 0, cutOffs: 1))])
         #expect(sheet.status == .done(pages: 1))
-        let text = try #require(world.cv.ownTexts { $0.hasSuffix(" con") }.first)
-        try world.cv.answer(.leaveAsItIs, to: text)
+        let isCutOff = { (text: String) in text.hasSuffix(" con") }
+        let text = try #require(world.cv.ownTexts(isCutOff: isCutOff).first)
+        try world.cv.answer(.leaveAsItIs, to: text, isCutOff: isCutOff)
         sheet.refresh()
         await world.passThePause(thenExports: 2)
         await waitUntil("the second export to end") { sheet.status != .exporting }

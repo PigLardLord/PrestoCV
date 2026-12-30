@@ -88,11 +88,22 @@ struct CorrectionsPageView: View {
             }
             .formStyle(.grouped)
             .readableScrollContent()
-        case .cards(let saysAllDecided): form(saysAllDecided: saysAllDecided)
+        case .cards(let saysAllDecided):
+            ScrollViewReader { scroll in
+                form(saysAllDecided: saysAllDecided) { showField(in: scroll) }
+            }
         }
     }
 
-    private func form(saysAllDecided: Bool) -> some View {
+    /// Leads to the open field, which keeps the words typed in it when the person taps to open another. One whose text
+    /// is gone is read from its head, with what to do with the words.
+    private func showField(in scroll: ScrollViewProxy) {
+        guard let field = corrections.editing else { return }
+        scroll.scrollTo(field.item.id, anchor: .top)
+        if field.isTextGone { spoken = .card(field.item.id) } else { focus = .field }
+    }
+
+    private func form(saysAllDecided: Bool, showField: @escaping () -> Void) -> some View {
         Form {
             SaveStatusInForm(isBrief: corrections.barLine.isBrief) {
                 WholeWordsText(corrections.barLine.words)
@@ -112,11 +123,11 @@ struct CorrectionsPageView: View {
                 }
             }
             ForEach(corrections.items) { item in
-                Section { row(item) }
+                Section { row(item, showField) }
             }
             if !corrections.alreadyDecided.isEmpty {
                 Section {
-                    ForEach(corrections.alreadyDecided) { row($0) }
+                    ForEach(corrections.alreadyDecided) { row($0, showField) }
                 } header: {
                     SectionHeader("corrections.decided.header")
                 }
@@ -132,8 +143,8 @@ struct CorrectionsPageView: View {
         .doneAboveTheKeyboard("editor.done", focus: DoneFields(typing: focus, in: pageFocus), afterDone: $afterDone)
     }
 
-    private func row(_ item: CorrectionItem) -> some View {
-        CorrectionRow(corrections: corrections, item: item, focus: pageFocus)
+    private func row(_ item: CorrectionItem, _ showField: @escaping () -> Void) -> some View {
+        CorrectionRow(corrections: corrections, item: item, focus: pageFocus, showField: showField)
     }
 }
 
@@ -171,6 +182,8 @@ private struct CorrectionRow: View {
     @Bindable var corrections: CorrectionsViewModel
     let item: CorrectionItem
     let focus: FieldFocus<CorrectionsFocus>
+    /// Leads to the field open on another card.
+    let showField: () -> Void
 
     var body: some View {
         if corrections.editing?.item.id == item.id {
@@ -237,26 +250,36 @@ private struct CorrectionRow: View {
     @ViewBuilder
     private var editing: some View {
         let isCompleting = corrections.editing?.isCompleting == true
-        card(isCompleting ? unfinishedHead : ProposalCardHead.place(item.place.words), actions: [
-            ProposalCardAction(
-                action("corrections.useEdited") { Task { await corrections.useEdited() } },
-                isOn: corrections.editing?.canBeUsed == true),
-            ProposalCardAction(action("editor.cancel") {
-                focus.keyboard.wrappedValue = nil
-                corrections.stopEditing()
-            }),
-        ]) {
+        let use = ProposalCardAction(
+            action("corrections.useEdited") { Task { await corrections.useEdited() } },
+            isOn: corrections.editing?.canBeUsed == true)
+        let cancel = ProposalCardAction(action("editor.cancel") {
+            focus.keyboard.wrappedValue = nil
+            corrections.stopEditing()
+        })
+        // With its text gone there is nothing to complete or to put the words in: they can be copied, from a field that
+        // leaves the keyboard down, so that VoiceOver reads the line first
+        let isTextGone = item.isTextGone
+        card(isCompleting && !isTextGone ? unfinishedHead : ProposalCardHead.place(item.place.words),
+             actions: isTextGone ? [cancel] : [use, cancel]) {
+            if isTextGone {
+                WholeWordsText("corrections.field.textGone")
+                    .font(.detail)
+                    .foregroundStyle(Color.secondary)
+            }
             if !isCompleting {
                 CaptionedText(own: item.written, caption: "corrections.written")
             }
             ParagraphField(
                 boxed: isCompleting ? "corrections.written" : "corrections.proposed", text: words, focus: focus,
                 as: CorrectionsFocus.field)
-            if isCompleting {
+            if isCompleting, !isTextGone {
                 unfinishedLine
             }
         }
-        .task { focus.keyboard.wrappedValue = .field }
+        .task {
+            if !isTextGone { focus.keyboard.wrappedValue = .field }
+        }
     }
 
     private func decided(_ decision: CorrectionDecision) -> some View {
@@ -284,7 +307,9 @@ private struct CorrectionRow: View {
             label: "corrections.action \(String(localized: title)) \(item.place.words)", perform: perform)
     }
 
-    private func startEditing() { corrections.startEditing(item) }
+    private func startEditing() {
+        if !corrections.startEditing(item) { showField() }
+    }
 
     /// What the open field holds.
     private var words: Binding<String> {

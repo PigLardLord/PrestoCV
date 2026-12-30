@@ -291,7 +291,7 @@ struct ComposedProfileTests {
         func isCutOff(_ text: String) -> Bool { text.hasSuffix(" con") }
         var cv = try cv("1. Lavoro con")
         let text = try #require(cv.ownTexts(isCutOff: isCutOff).first)
-        try cv.answer(.leaveAsItIs, to: text)
+        try cv.answer(.leaveAsItIs, to: text, isCutOff: isCutOff)
         let profile = try #require(cv.composedProfile(from: told(), texts: italian, isCutOff: isCutOff))
         #expect(profile.leftOut.isEmpty && profile.sentences.last?.text == "1. Lavoro con.")
     }

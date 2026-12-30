@@ -122,6 +122,18 @@ struct SupportViewTests {
         }
     }
 
+    @Test("VoiceOver reads the file in English, and the rows around it in the person's language")
+    func theFileIsReadInEnglish() async throws {
+        try await open(["-PrestoCVNextMail", "standIn"]) { screen, support in
+            try screen.tap(String(localized: "support.preview"))
+            try await screen.wait(for: "App: ")
+            #expect(screen.voice(of: support.file) == "en")
+            let row = String(localized: "support.explain")
+            #expect(screen.shows(row), "The row whose voice is asked for is there")
+            #expect(screen.voice(of: row) == nil)
+        }
+    }
+
     @Test("A record that cannot be cleared says so and stays, and clearing it later empties it")
     func failedClear() async throws {
         let storage = "support-\(UUID().uuidString)"

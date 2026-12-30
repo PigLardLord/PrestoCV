@@ -13,6 +13,8 @@ public struct CorrectionItem: Identifiable, Hashable, Sendable {
         let line: Int
         /// A text completed or left as it is can then have a correction, on a card of its own after the first.
         let step: Int
+        /// The step of a card whose text the CV no longer has: another text can be at its place.
+        static let textGone = -1
     }
 
     /// Where the text is in the CV.
@@ -40,6 +42,9 @@ public struct CorrectionItem: Identifiable, Hashable, Sendable {
     public let isToDecide: Bool
     /// The text and its decision when this card was made: an action holds only while the CV still has them.
     let text: OwnText
+
+    /// Whether the CV had no such text when the page was opened: only the words typed for it are left.
+    public var isTextGone: Bool { id.step == ID.textGone }
 }
 
 /// What the person decided on a text.
@@ -127,10 +132,29 @@ public struct CorrectionEditing: Hashable, Sendable {
     public let item: CorrectionItem
     /// What the person types.
     public var words: String
+    /// What the field was opened with.
+    private let opened: String
+    /// Whether the person changed what the field was opened with.
+    var isTyped: Bool { words != opened }
     /// Whether the field completes a text cut off; else it changes the correction.
     public var isCompleting: Bool { item.standing == .cutOff }
-    /// Whether there is something to use: words, and other than the text that lacks its end.
+    /// Whether the text it was opened for is gone: its words can be copied, never used.
+    public var isTextGone: Bool { item.isTextGone }
+    /// Whether there is something to use: words, and other than the text that lacks its end, for a text still there.
     public var canBeUsed: Bool {
-        !words.isBlank && !(isCompleting && words.trimmed == item.text.text)
+        !isTextGone && !words.isBlank && !(isCompleting && words.trimmed == item.text.text)
+    }
+
+    init(item: CorrectionItem, words: String) {
+        self.item = item
+        self.words = words
+        opened = words
+    }
+
+    /// The same field on `item`.
+    func moved(to item: CorrectionItem) -> CorrectionEditing {
+        var moved = CorrectionEditing(item: item, words: opened)
+        moved.words = words
+        return moved
     }
 }

@@ -9703,6 +9703,59 @@
         }
       }
     },
+    "corrections.field.textGone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Text im Lebenslauf hat sich geändert oder ist nicht mehr da. Falls Sie Ihre Worte brauchen, kopieren Sie sie."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The text in the CV has changed or is gone. If you need your words, copy them."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto del CV cambió o ya no está. Si necesitas tus palabras, cópialas."
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El texto del CV ha cambiado o ya no está. Si necesitas tus palabras, cópialas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le texte a changé dans le CV ou n’y est plus. Si vous avez besoin de vos mots, copiez-les."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il testo nel CV è cambiato o non c’è più. Se ti servono, copia le tue parole."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O texto no CV mudou ou não está mais lá. Se precisar das suas palavras, copie-as."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O texto no CV mudou ou já não está lá. Se precisar das suas palavras, copie-as."
+          }
+        }
+      }
+    },
     "corrections.intro" : {
       "extractionState" : "manual",
       "localizations" : {
