@@ -60,7 +60,7 @@ struct LoggedAutosaveWriter: CVAutosaveWriting {
         self.logger = logger
     }
 
-    @concurrent func write(_ content: CV) async throws {
+    @concurrent func write(_ content: CV) async throws -> CV {
         try await logged("text") { try await inner.write(content) }
     }
 

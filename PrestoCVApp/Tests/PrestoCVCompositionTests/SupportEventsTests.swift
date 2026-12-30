@@ -21,7 +21,7 @@ struct SupportEventsTests {
     private struct Writer: CVAutosaveWriting {
         let outcome: Result<Void, any Error>
 
-        func write(_ content: CV) async throws { try outcome.get() }
+        func write(_ content: CV) async throws -> CV { try outcome.get(); return content }
         func changeLook(_ change: LookChange, of content: CV) async throws -> CV { try outcome.get(); return content }
         func setDocumentLanguage(_ language: DocumentLanguage?, of content: CV) async throws -> CV { try outcome.get(); return content }
     }

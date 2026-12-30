@@ -92,9 +92,9 @@ public final class CVListViewModel {
     @ObservationIgnored private let editorsStored: @MainActor () async -> Void
     /// The CVs as the store listed them. A change reads its CV here, when the intent comes.
     @ObservationIgnored private var listed: [CV] = []
-    /// What each listed CV is called, and the label that gives it in the editor's bar: the list's numbering with the
-    /// bar's word for no title.
-    private var barLabels: [CVID: (title: CVTitle, label: String)] = [:]
+    /// What each listed CV is called, the label that gives it in the editor's bar (the list's numbering with the bar's
+    /// word for no title), and the revision the list read.
+    private var barLabels: [CVID: (title: CVTitle, label: String, revision: Int)] = [:]
     @ObservationIgnored private var generation = 0
     /// The reads that passed the wait for the editors and have not ended.
     @ObservationIgnored private var running = 0
@@ -174,18 +174,23 @@ public final class CVListViewModel {
     }
 
     /// The title the editor's bar shows for what the detail holds. The words are those of the text in the editor, so
-    /// that a new name reads at once; the list only numbers them, once it holds the CV under the same words. A CV that
-    /// began as a draft and has no name of its own reads with the bar's word for a new CV while it is open, and any
-    /// other CV with no title with the bar's word for that.
+    /// that a new name reads at once; the list only numbers them, once it holds the CV under the same words. A name the
+    /// CV was given outside the editor, such as on its row, reads instead of one the person has not changed here. A CV
+    /// that began as a draft and has no name of its own reads with the bar's word for a new CV while it is open, and
+    /// any other CV with no title with the bar's word for that.
     public func barTitle(of detail: EditorStart?, editor: EditorViewModel) -> String {
         if case .stored(let reference)? = detail, editor.opening != .open {
             return barLabels[reference.id]?.label ?? barUntitled
         }
-        let title = editor.content.cvTitle
+        let listed = editor.base.flatMap { barLabels[$0.id] }
+        var title = editor.content.cvTitle
+        if let listed, let last = editor.lastStored, listed.revision > last.revision, title == Self.title(of: last) {
+            title = listed.title
+        }
         if !isStored(detail) {
             guard case .name = title else { return barNewCV }
         }
-        if let listed = editor.base.flatMap({ barLabels[$0.id] }), listed.title == title { return listed.label }
+        if let listed, listed.title == title { return listed.label }
         return title.text(untitled: barUntitled)
     }
 
@@ -241,7 +246,7 @@ public final class CVListViewModel {
         let labels = Self.labels(of: listed, untitled: untitled, numbered: numbered)
         let inTheBar = Self.labels(of: listed, untitled: barUntitled, numbered: numbered)
         barLabels = Dictionary(
-            listed.map { ($0.id, (title: Self.title(of: $0), label: inTheBar[$0.id] ?? barUntitled)) },
+            listed.map { ($0.id, (Self.title(of: $0), inTheBar[$0.id] ?? barUntitled, $0.revision)) },
             uniquingKeysWith: { first, _ in first }
         )
         rows = listed.map { cv in

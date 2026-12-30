@@ -118,7 +118,7 @@ final class EditingFake: CVEditing {
 
         init(editing: EditingFake, latest: CV?) { self.editing = editing; self.latest = latest }
 
-        func write(_ content: CV) async throws {
+        func write(_ content: CV) async throws -> CV {
             // Counted from the call, not from its turn, so that two writes the editor overlaps are seen
             let running = editing.writesRunning.withLock { $0 += 1; return $0 }
             editing.mostWritesAtOnce.withLock { $0 = max($0, running) }
@@ -130,8 +130,10 @@ final class EditingFake: CVEditing {
             editing.writes.withLock { $0.append(target) }
             await editing.gate.pass()
             if let error = editing.writeErrors.withLock({ $0.isEmpty ? nil : $0.removeFirst() }) { throw error }
-            latest = try await editing.save(target)
+            let stored = try await editing.save(target)
+            latest = stored
             unsaved = nil
+            return stored
         }
 
         func changeLook(_ change: LookChange, of content: CV) async throws -> CV {

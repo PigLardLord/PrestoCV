@@ -83,13 +83,15 @@ actor AutosaveWriter: CVAutosaveWriting {
         latest = stored
     }
 
-    func write(_ content: CV) async throws {
+    func write(_ content: CV) async throws -> CV {
         await turn()
         defer { next() }
         try Task.checkCancellation()
         let target = (latest ?? unsaved).map { $0.holding(contentOf: content) } ?? content
-        latest = try await settled { () async throws(AuthoringError) -> CV in try await save(target) }
+        let stored = try await settled { () async throws(AuthoringError) -> CV in try await save(target) }
+        latest = stored
         unsaved = nil
+        return stored
     }
 
     func changeLook(_ look: LookChange, of content: CV) async throws -> CV {

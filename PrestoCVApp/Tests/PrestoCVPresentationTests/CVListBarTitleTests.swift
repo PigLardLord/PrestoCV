@@ -90,6 +90,42 @@ struct CVListBarTitleTests {
         #expect(list.barTitle(of: start, editor: editor) == "Platform")
     }
 
+    @Test("a CV renamed on its row while it is open reads with the row's name, also after a save, until it is typed")
+    func renamedOnItsRow() async throws {
+        let editors = Editing()
+        let world = Browsing(editing: editors.editing)
+        let start = EditorStart.stored(world.reference(try await world.stored(title: "Backend")))
+        let list = await world.loadedList()
+        let editor = editors.editor(start)
+        await editor.load()
+        editor.type(\.title, "Payments")
+        await editor.saveNow()
+        #expect(list.rows.map(\.label) == ["Backend"])
+        #expect(list.barTitle(of: start, editor: editor) == "Payments", "The list has not read the store again")
+        await list.load()
+
+        await list.rename(try #require(editor.storedReference), to: "Platform")
+        #expect(list.barTitle(of: start, editor: editor) == "Platform")
+
+        editor.type(\.title, "Mobile")
+        #expect(list.barTitle(of: start, editor: editor) == "Mobile")
+    }
+
+    @Test("a new CV renamed on its row while it is open reads with the row's name")
+    func newCVRenamedOnItsRow() async throws {
+        let editors = Editing()
+        let world = Browsing(editing: editors.editing)
+        let list = await world.loadedList()
+        let editor = editors.editor(.blank)
+        await editor.load()
+        editor.type(\.fullName, "Mara Ellison")
+        await editor.saveNow()
+        await list.load()
+
+        await list.rename(try #require(editor.storedReference), to: "Platform")
+        #expect(list.barTitle(of: .blank, editor: editor) == "Platform")
+    }
+
     @Test("a CV with no name reads with the bar's word, and the list keeps its own")
     func untitledUsesTheBarWord() async throws {
         let editors = Editing()

@@ -125,6 +125,9 @@ public final class EditorViewModel {
         }
         return cv
     }
+    /// The CV as the store last gave it to this editor, nil while it stored none: a later one in the list was changed
+    /// somewhere else.
+    var lastStored: CV?
     /// Counts the times the form took the stored CV in place of its own (`reload`): what was done to the ready lines
     /// before is not to be undone on it.
     var reloads = 0
@@ -302,7 +305,8 @@ public final class EditorViewModel {
             // The writer and the callback held strongly: a write that ends after the editor is gone still stores what it
             // was given, and still tells it
             write: { [weak self] content, _ in
-                try await mineWrites.run { try await writer.write(content) }
+                let stored = try await mineWrites.run { try await writer.write(content) }
+                if self?.generation == mine { self?.lastStored = stored }
                 if content != cv || self?.choiceToStore == true { self?.storedAChange = true }
                 storeChanged()
             }
@@ -312,6 +316,7 @@ public final class EditorViewModel {
         self.writer = writer
         self.writes = mineWrites
         base = cv
+        lastStored = isStored ? cv : nil
         restyled = nil
         choiceToStore = false
         given = cv

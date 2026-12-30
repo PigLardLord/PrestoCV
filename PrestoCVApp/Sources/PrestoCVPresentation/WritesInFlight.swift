@@ -12,7 +12,7 @@ final class WritesInFlight {
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
     /// Runs `write`, unless the autosave was replaced.
-    func run(_ write: () async throws -> Void) async throws {
+    func run<Stored>(_ write: () async throws -> Stored) async throws -> Stored {
         guard !isReplaced else { throw Replaced() }
         running += 1
         defer {
@@ -23,7 +23,7 @@ final class WritesInFlight {
                 released.forEach { $0.resume() }
             }
         }
-        try await write()
+        return try await write()
     }
 
     /// Returns once no write runs.
