@@ -60,6 +60,20 @@ struct ExportSheetLanguageTests {
         #expect(sheet.automaticLanguage.map(sheet.offeredLanguages.contains) == true)
     }
 
+    @Test("A CV kept in a variety of a language shows the language the sheet offers, and is exported in its own (#590)")
+    func theCVsVarietyShowsTheOfferedLanguage() async {
+        let world = SheetWorld()
+        world.cv = SheetWorld.cv(language: "fr-CA")
+        let sheet = world.sheet()
+
+        sheet.start()
+        await world.passThePause(thenExports: 1)
+        await settle()
+
+        #expect(world.exporter.languages.map(\.tag) == ["fr-CA"])
+        #expect(sheet.effectiveLanguage?.tag == "fr")
+    }
+
     @Test("A CV that keeps a language is exported in it, and its words are not read")
     func theCVsLanguageIsNotRead() async {
         let world = SheetWorld()

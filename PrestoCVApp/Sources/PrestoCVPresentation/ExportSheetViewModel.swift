@@ -579,7 +579,8 @@ public final class ExportSheetViewModel {
             shownLook = EditorLook(design)
             showsTheDefaultLook = false
         }
-        automaticLanguage = automatic
+        // A CV made with the coach can keep "pt-PT" or "es-ES": the menu shows the language it offers for it
+        automaticLanguage = automatic.offered(among: offeredLanguages)
         missing = ExportMissing(cv)
         guard missing.blockers.isEmpty else {
             replaced = nil
