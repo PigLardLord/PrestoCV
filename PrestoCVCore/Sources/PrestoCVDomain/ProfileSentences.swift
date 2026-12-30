@@ -53,20 +53,22 @@ extension TextLines {
 
     /// `text` without the mark of a list at its start: a bullet, or a dash, a star or a short number before a space.
     static func withoutListMark(_ text: String) -> String {
+        listMark(of: text).map { LineID.trimmedLine(String(text[$0.endIndex...])) } ?? text
+    }
+
+    /// The mark of a list at the start of `text`, nil when it has none.
+    static func listMark(of text: String) -> Substring? {
+        if let first = text.first, "•◦▪‣●○■·".contains(first) { return text.prefix(1) }
         let digits = text.prefix { "0123456789".contains($0) }
         let mark: Substring
-        if let first = text.first, "•◦▪‣●○■·".contains(first) {
-            return LineID.trimmedLine(String(text.dropFirst()))
-        } else if (1...2).contains(digits.count) {
+        if (1...2).contains(digits.count) {
             mark = text.prefix(digits.count + 1)
-            guard mark.hasSuffix(".") || mark.hasSuffix(")") else { return text }
+            guard mark.hasSuffix(".") || mark.hasSuffix(")") else { return nil }
         } else {
             mark = text.prefix(1)
-            guard ["-", "–", "—", "*", "+"].contains(mark) else { return text }
+            guard ["-", "–", "—", "*", "+"].contains(mark) else { return nil }
         }
-        let words = text[mark.endIndex...]
-        guard words.first?.isWhitespace ?? true else { return text }
-        return LineID.trimmedLine(String(words))
+        return text[mark.endIndex...].first?.isWhitespace ?? true ? mark : nil
     }
 
     // MARK: Finding one

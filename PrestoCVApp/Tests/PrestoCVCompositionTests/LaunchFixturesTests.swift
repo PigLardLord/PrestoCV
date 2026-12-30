@@ -1,4 +1,8 @@
 #if DEBUG
+import CVDrafting
+import CVDraftingFoundationModels
+import CVDraftingSpellChecker
+import DiagnosticLogging
 import DiagnosticTrace
 import Foundation
 import PrestoCVApplication
@@ -450,6 +454,25 @@ struct LaunchFixturesTests {
         #expect(await offered(.asks, job) == nil)
         #expect(await offered(.asks, job, [token: true])?.missing == nil)
         #expect(await offered(.asks, job, [token: false])?.missing == token)
+    }
+
+    @Test("The corrections' argument, or a test's store, gives invented answers for the model's")
+    func corrections() async throws {
+        let plain = try LaunchFixtures.parse([Self.program]), given = InventedCorrections()
+        #expect(!plain.inventsCorrections)
+        let fixtures = try LaunchFixtures.parse([Self.program, "-PrestoCVNextCorrections"])
+        #expect(fixtures.inventsCorrections && fixtures.storage == .device && fixtures.unknownArguments.isEmpty)
+        #expect(fixtures.corrector(FoundationModelsCorrector()) is InventedCorrections)
+        #expect(fixtures.dictionary(SystemSpellChecker()) is InventedCorrections)
+        #expect(plain.corrector(FoundationModelsCorrector()) is FoundationModelsCorrector)
+        #expect(plain.dictionary(SystemSpellChecker()) is SystemSpellChecker)
+        let ofATest = try LaunchFixtures.parse([Self.program, "-PrestoCVNextEmptyStorage"])
+        #expect(ofATest.corrector(FoundationModelsCorrector()) is InventedCorrections, "No test runs the model")
+        let correct = CorrectOwnWords(
+            corrector: given, dictionary: given, limit: .seconds(20), clock: ContinuousClock(), logger: SilentLogger())
+        let written = "preparo gli ordini con il lettore di codici perche sono precisa"
+        let outcome = try await correct.correct(CorrectionRequest(text: written, language: .italian), isEndMeant: false)
+        #expect(outcome == .proposal("Preparo gli ordini con il lettore di codici perché sono precisa."))
     }
 
     @Test("Ready lines that are not in the list of the fixture are a failure of the launch")

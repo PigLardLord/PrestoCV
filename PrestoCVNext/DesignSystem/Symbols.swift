@@ -125,6 +125,10 @@ enum Symbol: CaseIterable, Sendable {
     case undo
     /// Phrases written for the person's trade, ready to take
     case readyPhrases
+    /// The corrections proposed on the person's own texts (#993)
+    case corrections
+    /// Changes a proposed text before it is used
+    case changeText
     /// The language a text is written in, such as the headings of the PDF
     case language
     /// Writes to the support
@@ -208,7 +212,9 @@ enum Symbol: CaseIterable, Sendable {
         case .notTaken: "circle"
         case .waits: "circle.dashed"
         case .undo: "arrow.uturn.backward"
-        case .readyPhrases: "text.badge.checkmark"
+        case .readyPhrases: "checklist"
+        case .corrections: "text.badge.checkmark"
+        case .changeText: "pencil"
         case .language: "globe"
         case .support: "envelope.fill"
         case .tips: "heart.fill"

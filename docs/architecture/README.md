@@ -67,7 +67,7 @@ PrestoCVCore package        PrestoCVDomain ◀── PrestoCVApplication ◀─�
 CVPDFExporter package   CVDocumentModel ◀── CVRendering ──▶ CVDesignCatalog ◀── CVDesignCatalogFileStore, CVBundledDesigns
                         CVRendering ◀── CVRenderingWebKitSupport ◀── CVRenderingIOS / CVRenderingMacOS
                         CVRendering ◀── CVRenderingPDFKitInspector, CVBundledHeadings
-CVGeneratorAI package   CVDrafting ◀── CVDraftingFoundationModels
+CVGeneratorAI package   CVDrafting ◀── CVDraftingFoundationModels, CVDraftingSpellChecker
 ```
 
 Arrows point from the importer to the imported module. The authoritative list is [modules.md](modules.md).
@@ -99,6 +99,7 @@ Dependencies point inwards only. The domain knows nothing about storage, UI, loc
 | `CVRenderingMacOS` | | ✓ | | |
 | Test-support targets | ✓ | ✓ | ✓ | ✓ must build |
 | `CVDraftingFoundationModels` | ✓ 26 | ✓ 26 | | |
+| `CVDraftingSpellChecker` | ✓ | ✓ | | |
 | `PrestoCVImportingPDFKit` | ✓ | ✓ | | |
 | Xcode app target | ✓ 26 | ✓ 26 | | |
 

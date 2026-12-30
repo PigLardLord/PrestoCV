@@ -6,15 +6,16 @@ import SwiftUI
 /// words.
 struct OfferRow: View {
     private let title: LocalizedStringResource
-    private let line: LocalizedStringResource
+    private let line: LocalizedStringResource?
     private let symbol: Symbol
     private let colour: TileColour
     private let opening: NoticeAction
     private let dismissal: NoticeAction
 
-    /// `opening` is what a tap on the row does, and `dismissal` what the X does, whose title VoiceOver reads.
+    /// `line` is nil when the title says it all. `opening` is what a tap on the row does, and `dismissal` what the X
+    /// does, whose title VoiceOver reads.
     init(
-        _ title: LocalizedStringResource, line: LocalizedStringResource, symbol: Symbol, colour: TileColour,
+        _ title: LocalizedStringResource, line: LocalizedStringResource?, symbol: Symbol, colour: TileColour,
         opening: NoticeAction, dismissal: NoticeAction
     ) {
         self.title = title
@@ -62,9 +63,11 @@ struct OfferRow: View {
             WholeWordsText(title)
                 .font(.lead)
                 .foregroundStyle(Color.primary)
-            WholeWordsText(line)
-                .font(.detail)
-                .foregroundStyle(Color.secondary)
+            if let line {
+                WholeWordsText(line)
+                    .font(.detail)
+                    .foregroundStyle(Color.secondary)
+            }
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)

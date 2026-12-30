@@ -24,7 +24,8 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             // with their publishers, which no translation changes (#720).
             sameInEveryLanguage: [
                 "shell.numbered %@ %lld", "editor.chip.level %lld %lld", "step.numbered %lld %@",
-                "readyLines.both %@ %@", "readyLines.source.esco", "readyLines.source.onet", "readyLines.source.rome",
+                "corrections.action %@ %@", "readyLines.both %@ %@", "readyLines.source.esco",
+                "readyLines.source.onet", "readyLines.source.rome",
                 "readyLines.source.noc",
                 "readyLines.source.nationalCareers", "readyLines.source.prestoCV", "readyLines.credit.onet",
                 "readyLines.credit.rome", "readyLines.credit.noc",
@@ -44,7 +45,8 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "editor.field.certification": ["fr"], "editor.section.certifications": ["fr"],
                 "export.file_name": ["es", "fr", "it"], "export.pages %lld": ["fr"],
                 "editor.entry.title.certification": ["fr"], "import.review.field.certification %lld": ["fr"],
-                "design.compact": ["fr"], "design.minimal": ["de"], "design.modern": ["de"], "fonts.system": ["de"],
+                "corrections.title": ["fr"], "design.compact": ["fr"], "design.minimal": ["de"],
+                "design.modern": ["de"], "fonts.system": ["de"],
                 "import.error.ok": ["de", "fr", "it", "pt"],
                 // Two credits after each other: French puts a no-break space before the semicolon
                 "readyLines.credits.next %@ %@": ["de", "es", "it", "pt"],
@@ -175,6 +177,23 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"legacyImport.result.kept \(count)"#: ValueTypes(["%lld"], "LegacyReportState.keptSome holds an Int"),
                 #"legacyImport.failed.count \(report.notImportedTotal)"#: ValueTypes(["%lld"], "notImportedTotal is an Int"),
                 #"legacyImport.failed.damaged \(line.count)"#: ValueTypes(["%lld"], "NotImportedCount's count is an Int"),
+                #"corrections.card.title \(count)"#: ValueTypes(["%lld"], "a number of the page, an Int"),
+                #"corrections.card.cutOff \(count)"#: ValueTypes(["%lld"], "a number of the page, an Int"),
+                #"corrections.card.andCutOffs \(cutOffs)"#: ValueTypes(["%lld"], "a number of the page, an Int"),
+                #"corrections.toDecide \(count)"#: ValueTypes(["%lld"], "a number of the page, an Int"),
+                #"corrections.change.accent \(word)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.capital \(word)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.small \(word)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.commaAdded \(word)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.commaRemoved \(word)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.fullStopAdded \(word)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.punctuation \(word)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.added \(words)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.removed \(words)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.becomes \(written) \(proposed)"#: ValueTypes(
+                    ["%@", "%@"], "WordChange holds words"),
+                #"corrections.action \(String(localized: title)) \(item.place.words)"#: ValueTypes(
+                    ["%@", "%@"], "a button's words and the text's place, two Strings"),
                 #"readyLines.card.title \(offered)"#: ValueTypes(["%lld"], "ReadyLinesCard's offered is an Int"),
                 #"readyLines.card.inTheCV \(taken)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),
                 #"readyLines.inTheCV \(count)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),

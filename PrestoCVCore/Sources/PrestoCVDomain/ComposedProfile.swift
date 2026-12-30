@@ -91,10 +91,17 @@ public struct ProfileChange: Hashable, Sendable {
     let origin: ValueOrigin?
     /// The lines ticked in the profile as they were before, each with its place among the records.
     let records: [IndexedRecord]
+    /// The decisions on the texts it took the place of, each with its place among the decisions.
+    let decisions: [IndexedDecision]
 
     struct IndexedRecord: Hashable, Sendable {
         let index: Int
         let record: ConfirmedLine
+    }
+
+    struct IndexedDecision: Hashable, Sendable {
+        let index: Int
+        let decision: TextDecision
     }
 
     /// Whether the profile of `cv` is still the one this change wrote.
@@ -112,19 +119,20 @@ extension CV {
     /// - The years are said only when no sentence of the profile says them, and never as zero.
     /// - Parameters:
     ///   - texts: The fixed texts in the CV's language; nil when the app has none, and then none is used.
-    ///   - isCutOff: Whether a text seems cut off: it is then left out.
+    ///   - isCutOff: Whether a text seems cut off: it is then left out, unless the person said that it ends there.
     public func composedProfile(from answers: ProfileAnswers, texts: ProfileTexts?,
                                 isCutOff: (String) -> Bool) -> ComposedProfile? {
         guard draft?.origins[.personal(.summary)] != .composed else { return nil }
+        func seemsCutOff(_ text: String) -> Bool { isCutOff(text) && !isEndMeant(ofSummaryText: text) }
         let ticked = (draft?.records ?? []).filter { $0.place == .summary }
         let answered = Set(TextLines.sentences(
-            in: TextLines.lines(of: TextRules.multiLine(answers.aboutThem ?? "")), isCutOff: isCutOff))
-        let present = presentTexts(ticked: ticked, isCutOff: isCutOff)
+            in: TextLines.lines(of: TextRules.multiLine(answers.aboutThem ?? "")), isCutOff: seemsCutOff))
+        let present = presentTexts(ticked: ticked, isCutOff: seemsCutOff)
         var seen: Set<String> = []
         var lines: [ProfileSentence] = [], own: [ProfileSentence] = [], leftOut: [String] = []
         for (text, line) in present {
             let sentence = TextLines.ended(text)
-            if isCutOff(text) {
+            if seemsCutOff(text) {
                 leftOut.append(text)
             } else if !seen.insert(sentence).inserted {
                 continue
@@ -203,7 +211,10 @@ extension CV {
         let lines = profile.sentences.compactMap { if case .line(let id) = $0.source { id } else { nil } }
         let change = ProfileChange(before: personal.summary, after: profile.text,
                                    origin: draft?.origins[.personal(.summary)],
-                                   records: records.map { .init(index: $0.offset, record: $0.element) })
+                                   records: records.map { .init(index: $0.offset, record: $0.element) },
+                                   decisions: (draft?.decisions ?? []).enumerated()
+                                       .filter { $0.element.place == .personal(.summary) }
+                                       .map { .init(index: $0.offset, decision: $0.element) })
         writeProfile(profile.text, origin: .composed)
         // A line of its own that was not taken as the line's sentence is the person's: they wrote the same words
         keepTicked(ticked.filter { record in
@@ -218,14 +229,17 @@ extension CV {
         guard change.isHeld(by: self) else { return false }
         writeProfile(change.before, origin: change.origin)
         for kept in change.records { settle(kept.record.line.id, handled: false) }
-        guard !change.records.isEmpty else { return true }
+        guard !change.records.isEmpty || !change.decisions.isEmpty else { return true }
         let block = draft ?? DraftBlock(origins: [:], notPlaced: [])
-        var records = block.records
+        var records = block.records, decisions = block.decisions
         for kept in change.records { records.insert(kept.record, at: min(kept.index, records.count)) }
-        draft = block.changing(proposals: block.proposals, records: records)
+        for kept in change.decisions { decisions.insert(kept.decision, at: min(kept.index, decisions.count)) }
+        draft = block.changing(proposals: block.proposals, records: records).changing(decisions: decisions)
         return true
     }
 
+    /// Writes the profile. A composed one is another text than each it joins, so what the person decided on those goes
+    /// (`DraftBlock.heldDecisions`).
     private mutating func writeProfile(_ text: String, origin: ValueOrigin?) {
         var details = personal
         details.summary = text

@@ -193,7 +193,7 @@ struct MigrationTests {
         struct Peek: Decodable { let schemaVersion: Int; struct Block: Decodable { let version: Int }; let draft: Block? }
         let peek = try JSONDecoder().decode(Peek.self, from: data)
         #expect(peek.schemaVersion == 2 && peek.schemaVersion > CVFileV1.version)
-        #expect(peek.draft?.version == 2)
+        #expect(peek.draft?.version == 4)
     }
 
     @Test("a schema-2 file whose entry ids are damaged is corrupt, with its reason; its values are checked as in schema 1",
@@ -295,6 +295,17 @@ struct MigrationTests {
         let was = try #require(try draftObject(Data(before.utf8)))
         let written = try #require(try draftObject(Data(contentsOf: file)))
         #expect(written as NSDictionary == was as NSDictionary)
+    }
+
+    @Test("a draft of version 3 opens with its profile and the line inside it, and is written byte for byte as it was")
+    func draftVersion3IsKept() throws {
+        let before = ReleasedFixtures.draftVersion3
+        let cv = try decodeV2(before), draft = try #require(cv.draft)
+        #expect(draft.origins == [.personal(.summary): .composed] && draft.decisions.isEmpty)
+        #expect(draft.records.map(\.text) == ["Lavoro in cucina."] && draft.handled.map(\.value) == ["r7"])
+        let created = try #require(cv.createdAt), updated = try #require(cv.updatedAt)
+        let bytes = try CVFileV2(cv, createdAt: created, updatedAt: updated).encoded()
+        #expect(String(decoding: bytes, as: UTF8.self) == before)
     }
 }
 

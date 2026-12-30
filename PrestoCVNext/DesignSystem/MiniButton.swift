@@ -8,12 +8,24 @@ import SwiftUI
 struct MiniButton: View {
     private let title: LocalizedStringResource
     private let emphasis: ButtonEmphasis
+    /// Whether it takes the width it is given, and a full tap target's height.
+    private let fills: Bool
     private let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
 
     init(_ title: LocalizedStringResource, emphasis: ButtonEmphasis, action: @escaping () -> Void) {
         self.title = title
         self.emphasis = emphasis
+        fills = false
+        self.action = action
+    }
+
+    /// One of the ways on under a card, which share its width (`ProposalCard`): the capsule is as tall as its tap
+    /// target.
+    init(filling title: LocalizedStringResource, action: @escaping () -> Void) {
+        self.title = title
+        emphasis = .standard
+        fills = true
         self.action = action
     }
 
@@ -24,7 +36,9 @@ struct MiniButton: View {
                 .foregroundStyle(words)
                 .padding(.horizontal, Spacing.medium)
                 .padding(.vertical, Spacing.tight)
-                .frame(minHeight: MiniButtonSize.height)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: fills ? .infinity : nil,
+                       minHeight: fills ? TapTarget.minimumHeight : MiniButtonSize.height)
                 .background(isFilled ? Color.filledControl : Color.chipFill, in: .capsule)
                 .frame(minHeight: TapTarget.minimumHeight)
                 .contentShape(.rect)

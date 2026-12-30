@@ -71,8 +71,8 @@
 - **A model only corrects, and only as a proposal.**
   - **Where the on-device model is available,** it corrects the text of one field at a time: spelling, grammar, punctuation, and a light polish that keeps the person's words, meaning and style. The request holds only that text and its language.
   - **It does not change the style.** It does not move a sentence out of the first person, turn it into a noun phrase or change its register: the coach's tips and the bank's lines show how a CV line is written. The Service Desk's answer may widen this, by a new decision.
-  - **Code keeps a correction only if** it holds each number, number word and name of the person's text, adds none, is in the person's language and keeps at least a set share of the person's words; the probe below sets the share. Otherwise, and after a failure, a refusal or the deadline, the person's text stays as written.
-  - **The app shows the correction beside the person's text.** The person accepts it, edits it or keeps their own; the text as written stays saved with the CV. Nothing is applied by itself.
+  - **Code keeps a correction only if** it holds each number, number word and name of the person's text, adds none, is in the person's language and keeps every word: a word the dictionary has may change only as short closed lists say, one it does not have only into the dictionary's first spelling, when it offers none as near, and no comma goes or moves. When in doubt, and after a failure, a refusal or the deadline, the person's text stays as written.
+  - **The app shows the correction beside the person's text.** The person accepts it, edits it or keeps their own; the text as written stays saved with the CV. When the person then rewrites a decided text in the editor, the decision leaves "Already decided", and the older original goes with it. Nothing is applied by itself.
   - **Without the on-device model** the app offers the system's spell checker, which only suggests, and the bank's lines. It calls no model elsewhere.
   - **The model does nothing else.** It fits no line of the bank to the person's words, chooses no line and no occupation, gives no kind to a sentence, and extracts no fact from a free text.
   - **The system's own tools in a text field** (the keyboard's dictation, the writing tools a person starts themselves) are the person's, under their own settings; the app adds nothing to them.
@@ -94,7 +94,7 @@
   - [ADR 0031](0031-let-the-ai-draft-write-around-the-facts.md) as the rule of the v1 draft in the legacy app ([ADR 0033](0033-change-the-legacy-app-only-to-fix-the-published-version.md));
   - ADR 0035 (proposed in #502): what it lets a draft infer, the typical duties, tools and skills of a trade, is offered by the bank and enters the CV only by the person's tick.
 - **The gates.** Each part ships only once its gate has passed; after two rounds of fixes that do not pass, the approach is thought over again instead of tried a third time.
-  - **The correction:** on an iPhone, on new invented texts set aside and fingerprinted before the run, in each language of the release, code keeps no correction that adds, changes or loses a fact. The probe also reports the errors left and the seconds a field takes, and sets the share of words above.
+  - **The correction:** on an iPhone, on new invented texts set aside and fingerprinted before the run, in each language of the release, code keeps no correction that adds, changes or loses a fact. The probe also reports the errors left and the seconds a field takes.
   - **The translation:** on an iPhone, in each pair the release offers, no translated CV changes a name, a date, a number or a contact.
   - **The curated lines and the coach's questions:** the pipeline's checks (no fact, no address, no repeated line, a source and a licence on every line), then a blind panel of simulated readers of each language, on two model families. Every report of a panel says that no person who hires has read the lines: the owner decided against a paid reader (2026-12-27).
   - **The machine translation of the open layer:** a sample of each language read the same way, with its figures in the report.
@@ -126,7 +126,7 @@
 - **Checks.**
   - A test that every answer reaches the CV word for word, and that the text as written stays saved when a correction or a translation is accepted.
   - A test that the export prints only the person's own and confirmed values, never a placeholder or an open proposal.
-  - A table-driven test of the check of a correction: a lost or added number, number word or name, another language and too few of the person's words each keep the person's text, and so do a failure, a refusal and the deadline.
+  - A table-driven test of the check of a correction: a lost or added number, number word or name, another language, and a word lost, added or put in place of another each keep the person's text, and so do a failure, a refusal and the deadline.
   - A source check that only the adapter of the bank's site names a network client, and a test that the correction's request holds only the field's text and its language.
   - A test that a ticked line stores its id and source, and that an edited line stays the person's.
   - A test that a legal qualification is never a line of the bank, and that the lines of a trade the bank marks as regulated wait for its yes.

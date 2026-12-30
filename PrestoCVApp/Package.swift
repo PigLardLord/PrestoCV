@@ -82,6 +82,8 @@ targets.append(.testTarget(name: "PrestoCVIntegrationTests", dependencies: [
     .product(name: "CVRendering", package: "CVPDFExporter"),
     .product(name: "CVRenderingTestSupport", package: "CVPDFExporter"),
     .product(name: "CVBundledHeadings", package: "CVPDFExporter"),
+    // The corrections' use case with a model and a dictionary of the test (#993)
+    .product(name: "CVDrafting", package: "CVGeneratorAI"),
     // The coach's CV, saved and read back through the file store; the bundled forms and the pilot's, in CoachForms
     // (#874)
     tradeCVs, tradeCoach, .product(name: "TradeCVsBundled", package: "TradeCVs"),
@@ -157,6 +159,7 @@ targets.append(.target(name: "PrestoCVComposition", dependencies: [
     .product(name: "CVRenderingPDFKitInspector", package: "CVPDFExporter"),
     .product(name: "CVDrafting", package: "CVGeneratorAI"),
     .product(name: "CVDraftingFoundationModels", package: "CVGeneratorAI"),
+    .product(name: "CVDraftingSpellChecker", package: "CVGeneratorAI"),
     .product(name: "CVBundledHeadings", package: "CVPDFExporter"),
     .product(name: "DiagnosticLogging", package: "DiagnosticLogging"),
     .product(name: "DiagnosticLoggingOSLog", package: "DiagnosticLogging"),
@@ -180,6 +183,9 @@ targets.append(.testTarget(name: "PrestoCVCompositionTests", dependencies: [
     .product(name: "CVRendering", package: "CVPDFExporter"),
     .product(name: "CVRenderingTestSupport", package: "CVPDFExporter"),
     .product(name: "CVRenderingWebKitSupport", package: "CVPDFExporter"),
+    .product(name: "CVDrafting", package: "CVGeneratorAI"),
+    .product(name: "CVDraftingFoundationModels", package: "CVGeneratorAI"),
+    .product(name: "CVDraftingSpellChecker", package: "CVGeneratorAI"),
     .product(name: "DiagnosticLogging", package: "DiagnosticLogging"),
     .product(name: "DiagnosticLoggingTestSupport", package: "DiagnosticLogging"),
     .product(name: "DiagnosticEvents", package: "DiagnosticLogging"),

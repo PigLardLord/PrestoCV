@@ -53,6 +53,7 @@ public final class ScreenFactory {
     private let region: String?
     /// The ready lines of the person's trade, beside the open CV (#720).
     private let readyLines: any ReadyLinesOffering
+    private let corrections: any OwnTextCorrecting
     private let clock: any TimeSource
     /// The clock the editors' autosave pause runs on.
     private let editorClock: any Clock<Duration>
@@ -86,6 +87,7 @@ public final class ScreenFactory {
     ///   - makeTrades: Makes the search of the trades of a new chat, for the language of its CV (#718, #968).
     ///   - region: The country the device is set to, for the flags beside the languages the coach asks about.
     ///   - readyLines: The ready lines of the person's trade, beside the open CV (#720).
+    ///   - corrections: The corrections of the person's own texts, beside the open CV (#993).
     ///   - wrapListEditing: Gives the list's editing from the workflow: the composition gives it back as it is, and a UI test's
     ///     launch fixture wraps it.
     ///   - wrapImport: Gives the import screens' reading from the workflow: the composition gives it back as it is, and a UI
@@ -103,7 +105,7 @@ public final class ScreenFactory {
         scanning: any DocumentScanning, exportFiles: any ExportFileSharing, exporter: any CVExporting,
         lookOptions: any LookOptionsProviding, languages: [ExportLanguage], languageDetector: any CVLanguageDetecting,
         coach: any CoachInterviewing, makeTrades: @escaping @MainActor (ExportLanguage) -> any TradeFinding,
-        region: String?, readyLines: any ReadyLinesOffering,
+        region: String?, readyLines: any ReadyLinesOffering, corrections: any OwnTextCorrecting,
         wrapListEditing: (any CVEditing) -> any CVEditing, wrapImport: (any CVImporting) -> any CVImporting,
         autosavePause: Duration, backgroundTime: any BackgroundTime, appLanguage: ExportLanguage, legacyImport: LegacyImportAtLaunch,
         rating: RatingViewModel, logger: any DiagnosticLogger
@@ -125,6 +127,7 @@ public final class ScreenFactory {
         self.makeTrades = makeTrades
         self.region = region
         self.readyLines = readyLines
+        self.corrections = corrections
         self.clock = clock
         self.editorClock = editorClock
         self.autosavePause = autosavePause
@@ -210,6 +213,8 @@ public final class ScreenFactory {
             LivePreviewViewModel(sheet: sheet, clock: self.editorClock, pause: Self.previewPause)
         }, makeReadyLines: { editor in
             ReadyLinesViewModel(editor: editor, offering: self.readyLines)
+        }, makeCorrections: { editor in
+            CorrectionsViewModel(editor: editor, correcting: self.corrections)
         }, makeImporter: { self.makeImport(support: support) }, makeCoach: { ready in
             CoachChatViewModel(
                 coach: self.coach, language: self.appLanguage,

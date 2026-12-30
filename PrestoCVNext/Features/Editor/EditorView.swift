@@ -27,6 +27,8 @@ struct EditorView: View {
     let pageLook: PageLook?
     /// The phrases for the person's trade, beside the CV (#720).
     let readyLines: ReadyLinesViewModel?
+    /// The corrections proposed on the person's own texts (#993).
+    let corrections: CorrectionsViewModel?
     /// The review of the import whose draft this is, nil for any other CV.
     let review: ImportReviewViewModel?
     /// Opens the export of this CV.
@@ -66,6 +68,8 @@ struct EditorView: View {
             .task { await editor.load() }
             // Read once the CV is open, and again when its duties have another job to go in
             .task(id: readyLines?.occasion) { await readyLines?.load() }
+            // The same for the corrections, and once a page over the form closes with a text just written
+            .task(id: corrections?.occasion) { await corrections?.load() }
             // A narrow screen opens a job, a study and the like on a page of its own
             .onNarrowScreen { editor.layoutChanged(isNarrow: $0) }
             .announce(editor.announcement, sentences: { $0.sentences(in: locale) }) { editor.announcementWasTold($0) }
@@ -133,6 +137,9 @@ struct EditorView: View {
                     .accessibilityHint(Text("editor.card.hint"))
                     .accessibilityIdentifier("editor.card")
                 }
+                if let corrections {
+                    CorrectionsCardSection(corrections: corrections)
+                }
                 if let readyLines {
                     ReadyLinesCardSection(lines: readyLines)
                 }
@@ -162,6 +169,10 @@ struct EditorView: View {
                             Button("readyLines.title", symbol: .readyPhrases) { readyLines.open() }
                                 .accessibilityIdentifier("editor.menu.readyLines")
                         }
+                        if let corrections, corrections.isInTheMenu {
+                            Button("corrections.title", symbol: .corrections) { corrections.open() }
+                                .accessibilityIdentifier("editor.menu.corrections")
+                        }
                     } label: {
                         Label("editor.menu.more", symbol: .moreActions)
                     }
@@ -175,8 +186,8 @@ struct EditorView: View {
                     .accessibilityIdentifier("editor.export")
                 }
             }
-            // Over the form, the page of the phrases has the Export the share hangs from
-            .sharePresentationFromTheLastBarButton(editor.pages.contains(.readyLines) ? nil : share)
+            // Over the form, the pages of the phrases and of the corrections have the Export the share hangs from
+            .sharePresentationFromTheLastBarButton(editor.pages.contains(where: \.hasExport) ? nil : share)
             .rowEditing(isOn: reordering)
             .haptic(.addition, trigger: editor.rowsAdded)
             .haptic(.removal, trigger: editor.rowsRemoved)
@@ -236,6 +247,10 @@ struct EditorView: View {
                 case .readyLines:
                     if let readyLines {
                         ReadyLinesPageView(lines: readyLines, editor: editor, export: export, share: share)
+                    }
+                case .corrections:
+                    if let corrections {
+                        CorrectionsPageView(corrections: corrections, export: export, share: share)
                     }
                 }
             }

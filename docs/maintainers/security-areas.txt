@@ -53,6 +53,7 @@ DiagnosticTrace/Sources/*
 # Text given to a language model
 CVGeneratorAI/Sources/CVDrafting/*
 CVGeneratorAI/Sources/CVDraftingFoundationModels/*
+CVGeneratorAI/Sources/CVDraftingSpellChecker/*
 
 # Payments (ADR 0040)
 PrestoCVApp/Sources/PrestoCVTipsStoreKit/*

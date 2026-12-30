@@ -39,6 +39,19 @@ extension Text {
         monospacedDigit()
     }
 
+    /// A text with some words changed for the person to see, such as a correction of theirs (#993): bold and
+    /// underlined, so that the ground under them is never the only sign. It keeps the font of its place.
+    init(_ text: String, changed: [Range<String.Index>]) {
+        var words = AttributedString(text)
+        for range in changed {
+            guard let place = Range(range, in: words) else { continue }
+            words[place].inlinePresentationIntent = .stronglyEmphasized
+            words[place].underlineStyle = .single
+            words[place].backgroundColor = Color.accentWash
+        }
+        self.init(words)
+    }
+
     /// The word on the bar above the keyboard that puts the keyboard away. It keeps the font of its place.
     func barAction() -> Text {
         fontWeight(.semibold)

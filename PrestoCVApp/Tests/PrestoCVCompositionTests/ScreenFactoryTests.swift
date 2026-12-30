@@ -354,7 +354,7 @@ struct ScreenFactoryTests {
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
-            readyLines: NoReadyLines(),
+            readyLines: NoReadyLines(), corrections: NoCorrections(),
             wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
@@ -386,7 +386,7 @@ struct ScreenFactoryTests {
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
-            readyLines: NoReadyLines(),
+            readyLines: NoReadyLines(), corrections: NoCorrections(),
             wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
@@ -424,7 +424,7 @@ struct ScreenFactoryTests {
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
-            readyLines: NoReadyLines(),
+            readyLines: NoReadyLines(), corrections: NoCorrections(),
             wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
@@ -458,7 +458,7 @@ struct ScreenFactoryTests {
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
-            readyLines: NoReadyLines(),
+            readyLines: NoReadyLines(), corrections: NoCorrections(),
             wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
@@ -967,5 +967,18 @@ struct ScreenFactoryTests {
 
         #expect(minimal != none)
         #expect(professional == none)
+    }
+}
+
+/// An install without the corrections of the person's own texts
+struct NoCorrections: OwnTextCorrecting {
+    func isOffered() async -> Bool { false }
+    func isCutOff(_ text: String, in language: DocumentLanguage?) -> Bool { false }
+    func correctionLanguage(for language: DocumentLanguage?) -> DocumentLanguage? { nil }
+    func correction(
+        of text: String, in language: DocumentLanguage?, isEndMeant: Bool
+    ) async throws(CancellationError) -> CorrectionAnswer { .nothing }
+    func correction(from written: String, to proposal: String) async -> TextCorrection {
+        TextCorrection(text: proposal, changes: [])
     }
 }

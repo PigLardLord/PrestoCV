@@ -126,7 +126,7 @@
     { "name": "amberTileOnRaisedRow", "foreground": "AmberTileFill", "background": "raisedRow", "floor": 3, "role": "amberTile",
       "where": "the tile of the large tip, on a row of the settings sheet (TipJarView.swift)" },
     { "name": "labelOnAccentWash", "foreground": "label", "background": "AccentWashFill", "floor": 4.5, "role": "accentWash",
-      "where": "the lines of the selected row of the list beside the editor; what the person answered in the chat, and a chosen quick answer" },
+      "where": "the lines of the selected row of the list beside the editor; what the person answered in the chat, and a chosen quick answer; the changed words of a proposed correction" },
     { "name": "cautionMarkOnAccentWash", "foreground": "CautionMarkColor", "background": "AccentWashFill", "floor": 3,
       "where": "the mark of a CV whose import left details out, on the selected row of the list beside the editor" },
     { "name": "cautionMark", "foreground": "CautionMarkColor", "background": "row", "floor": 3, "role": "statusCaution",

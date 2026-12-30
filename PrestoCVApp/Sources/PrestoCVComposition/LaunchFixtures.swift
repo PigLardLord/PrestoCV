@@ -1,5 +1,6 @@
 #if DEBUG
 import CVDesignCatalog
+import CVDrafting
 import DiagnosticTrace
 import Foundation
 import PrestoCVApplication
@@ -71,6 +72,8 @@ import PrestoCVWorkflowPorts
 /// - `-PrestoCVNextStartInCV <identity>`: once the shell shows, it opens the stored CV of that identity, as a tap on
 ///   its row does, so that a UI test of the editor does not wait for the list first. It needs one of the two storage
 ///   arguments, as the seed does: a CV of the device's own store is the person's to open.
+/// - `-PrestoCVNextCorrections`: the answers of the on-device model and of the spelling checker on the person's texts
+///   are invented (`InventedCorrections`, #993).
 /// - `-PrestoCVNextReadyLines <curated|open|both|asks>`: the ready lines offered for the person's trade are invented
 ///   (`InventedReadyLines`): written for the bank, of the public databases only, both, or after the question on the
 ///   trade's qualification (#720). It writes nothing, so it needs no folder.
@@ -217,6 +220,7 @@ struct LaunchFixtures: Equatable, Sendable {
     static let pasteboardArgument = "-PrestoCVNextPasteboard"
     static let startingCVArgument = "-PrestoCVNextStartInCV"
     static let readyLinesArgument = "-PrestoCVNextReadyLines"
+    static let correctionsArgument = "-PrestoCVNextCorrections"
     static let traceRunsArgument = "-PrestoCVNextTraceRuns"
     static let readyDesignsArgument = "-PrestoCVNextReadyDesigns"
     private static let prefix = "-PrestoCVNext"
@@ -261,6 +265,8 @@ struct LaunchFixtures: Equatable, Sendable {
     var startingCV: UUID?
     /// The invented ready lines offered, nil when the app offers its own
     var readyLines: InventedReadyLines.Bank?
+    /// The corrections of the person's texts are invented ones: no model runs
+    var inventsCorrections = false
     /// Two invented runs of the diagnostics are stored before the app starts
     var storesTraceRuns = false
     /// The bundled designs are accepted without the renders that check them
@@ -361,6 +367,8 @@ struct LaunchFixtures: Equatable, Sendable {
                 let name = try value(after: argument, in: arguments, at: &index)
                 guard let bank = InventedReadyLines.Bank(rawValue: name) else { throw .unreadableReadyLines }
                 fixtures.readyLines = bank
+            case correctionsArgument:
+                fixtures.inventsCorrections = true
             case readyDesignsArgument:
                 fixtures.acceptsBundledDesigns = true
             case _ where argument.hasPrefix(prefix):
@@ -491,6 +499,19 @@ struct LaunchFixtures: Equatable, Sendable {
     func readyLinesOffering(_ offering: any ReadyLinesOffering) -> any ReadyLinesOffering {
         readyLines.map(InventedReadyLines.init(bank:)) ?? offering
     }
+
+    /// What corrects the person's texts: the one it is given, or invented answers with the fixture and in any launch on
+    /// a store of a test, which never runs the model.
+    func corrector(_ corrector: any TextCorrecting) -> any TextCorrecting {
+        givesInventedAnswers ? InventedCorrections() : corrector
+    }
+
+    /// The dictionary of the corrections: the one it is given, or an invented one where the answers are.
+    func dictionary(_ dictionary: any KnownWords) -> any KnownWords {
+        givesInventedAnswers ? InventedCorrections() : dictionary
+    }
+
+    private var givesInventedAnswers: Bool { inventsCorrections || storage != .device }
 
     /// What checks a bundled design before the sync saves it: the gate it is given, or with the fixture one that accepts
     /// every design without rendering it.

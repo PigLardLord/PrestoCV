@@ -21,23 +21,3 @@ struct ReadyLinesCardSection: View {
         }
     }
 }
-
-/// What the export says of the phrases that wait for a value (#720): they are not in the PDF, and Review leads to them.
-/// The export stays on: nothing is wrong with the PDF.
-struct ReadyLinesExportNotice: View {
-    let waiting: Int
-    let review: () -> Void
-
-    var body: some View {
-        if waiting > 0 {
-            StateMarkCard(
-                StateMark.waiting, title: "readyLines.export.waiting \(waiting)",
-                line: "readyLines.export.left",
-                action: NoticeAction(
-                    "readyLines.export.review", actionIdentifier: "readyLines.export.review",
-                    label: "readyLines.export.review.label", perform: review
-                )
-            )
-        }
-    }
-}
