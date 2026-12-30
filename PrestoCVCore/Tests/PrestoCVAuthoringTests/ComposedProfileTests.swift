@@ -255,6 +255,19 @@ struct ComposedProfileTests {
         #expect(try sentences(of: words).own == expected)
     }
 
+    @Test("the entries of a list of numbers are read whatever ends the line before", arguments: [
+        ("1. precisione,\n2. puntualità,\n3. ordine.", ["precisione, puntualità, ordine."]),
+        ("1. precisione;\n2. puntualità;\n3. ordine.", ["precisione; puntualità; ordine."]),
+        ("1. precisione\n2. puntualità\n3. ordine", ["precisione, puntualità, ordine."]),
+        ("1) precisione,\n2) puntualità,\n3) ordine", ["precisione, puntualità, ordine."]),
+        ("1. Lavoro in una\n2. Uso del muletto", ["Uso del muletto."]),
+        ("1. precisione,\nanche fine,\n2. ordine", ["precisione, anche fine, ordine."]),
+    ])
+    func entries(words: String, expected: [String]) throws {
+        let own = try sentences(of: words).own
+        #expect(own == expected)
+    }
+
     @Test("a German date broken after its article keeps its day")
     func dateAcrossLines() throws {
         let german = ProfileTexts(

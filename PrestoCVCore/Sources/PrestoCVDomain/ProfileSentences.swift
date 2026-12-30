@@ -38,8 +38,10 @@ extension TextLines {
             let open = goesOn ? sentences.last.flatMap { endsASentence($0[...]) ? nil : $0 } : nil
             let number = listNumber(of: text)
             let isOwnNumber = number.map { number in
+                // The entry after the last one, whatever ends the line before
+                if item == number - 1 { return false }
                 let isInTheMiddle = open.map { $0.last == "," || isUnfinished($0) } ?? false
-                return isInTheMiddle || !isInAList(number, after: item, before: texts[(index + 1)...])
+                return isInTheMiddle || !isInAList(number, before: texts[(index + 1)...])
             } ?? false
             if !isOwnNumber, let number { item = number }
             let words = isOwnNumber ? text : withoutListMark(text)
@@ -62,10 +64,9 @@ extension TextLines {
         return sentences
     }
 
-    /// Whether a line that starts with `number` is an entry of a list of numbers: the one after `item`, or one with the
-    /// next number on a line `later`.
-    private static func isInAList(_ number: Int, after item: Int?, before later: ArraySlice<String>) -> Bool {
-        item == number - 1 || later.contains { listNumber(of: $0) == number + 1 }
+    /// Whether a line that starts with `number` starts a list of numbers: the next number is on a line `later`.
+    private static func isInAList(_ number: Int, before later: ArraySlice<String>) -> Bool {
+        later.contains { listNumber(of: $0) == number + 1 }
     }
 
     /// The number that is the mark at the start of `text`, nil when it has another mark or none.
