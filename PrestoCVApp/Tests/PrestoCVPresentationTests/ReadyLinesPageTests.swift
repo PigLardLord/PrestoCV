@@ -327,19 +327,97 @@ struct ReadyLinesPageTests {
         #expect(page.editor.saveStatus == .conflict && page.bank.kept == [["haccp": false]])
     }
 
-    @Test("an answer that cannot be kept shows as not saved, and the next thing the person does keeps it")
-    func answerNotKept() async throws {
+    @Test("a no that cannot be kept changes nothing and shows as not saved, until the person goes on or answers again")
+    func noNotKept() async throws {
         let page = try await page(told: true)
+        let line = try page.id("p1")
+        await page.page.tick(line)
+        let undoable = page.page.undoable
         page.bank.failsToKeep.withLock { $0 = true }
         await page.page.answer("haccp", holds: false)
         await page.editor.saveNow()
-        #expect(page.page.answers.map(\.holds) == [false] && page.bank.kept.isEmpty)
+        #expect(page.page.answers.map(\.holds) == [true] && page.bank.kept.isEmpty)
+        #expect(page.page.firstWaiting == line && page.page.undoable == undoable)
         #expect(page.page.barLine == .saving(.failed))
         page.bank.failsToKeep.withLock { $0 = false }
         await page.page.tick(try page.id("d1"))
         await page.editor.saveNow()
-        #expect(page.bank.kept == [["haccp": false]])
+        #expect(page.bank.kept.isEmpty && page.page.barLine != .saving(.failed))
+        await page.page.answer("haccp", holds: false)
+        #expect(page.bank.kept == [["haccp": false]] && page.page.answers.map(\.holds) == [false])
+        #expect(page.page.undoable == .letGo(1) && page.page.firstWaiting == nil)
+    }
+
+    @Test("a yes that cannot be kept shows as not saved, and the next thing the person does keeps it")
+    func yesNotKept() async throws {
+        let page = try await page(told: false)
+        page.bank.failsToKeep.withLock { $0 = true }
+        await page.page.answer("haccp", holds: true)
+        await page.editor.saveNow()
+        #expect(page.page.answers.map(\.holds) == [true] && page.bank.kept.isEmpty)
+        #expect(page.page.barLine == .saving(.failed))
+        page.bank.failsToKeep.withLock { $0 = false }
+        await page.page.tick(try page.id("d1"))
+        await page.editor.saveNow()
+        #expect(page.bank.kept == [["haccp": true]])
         #expect(page.page.barLine == .progress(.inTheCV(1)))
+    }
+
+    @Test("a read that ends while a no is being kept does not use it up: the lines that wait still go")
+    func readInFlightBeforeANo() async throws {
+        let page = try await page(told: true)
+        await page.page.tick(try page.id("p1"))
+        let reader = page.page, gate = page.bank.gate
+        await gate.close()
+        let before = Task { await reader.load() }
+        await waitUntil("the read before the no") { await gate.waiting == 1 }
+        page.bank.whenKeeping.withLock {
+            $0 = {
+                await gate.open()
+                await before.value
+            }
+        }
+        await page.page.answer("haccp", holds: false)
+        #expect(page.page.undoable == .letGo(1) && page.page.firstWaiting == nil)
+        #expect(page.page.answers.map(\.holds) == [false])
+    }
+
+    @Test("a yes that waits for the CV to be stored is not kept once the person said no meanwhile")
+    func noWhileTheCVIsStored() async throws {
+        let page = try await page(told: false)
+        await page.world.editing.gate.close()
+        await page.page.tick(try page.id("d1"))
+        let yes = await begun { await page.page.answer("haccp", holds: true) }
+        await waitUntil("the CV's write") { await page.world.editing.gate.waiting == 1 }
+        let no = await begun { await page.page.answer("haccp", holds: false) }
+        await page.world.editing.gate.open()
+        await yes.value
+        await no.value
+        #expect(page.bank.kept == [["haccp": false]])
+        #expect(page.page.answers.map(\.holds) == [false])
+    }
+
+    @Test("a yes given while a no is being kept is the answer, whether that no could be kept or not",
+          arguments: [true, false])
+    func yesWhileKeepingANo(noIsKept: Bool) async throws {
+        let page = try await page(told: true)
+        await page.page.tick(try page.id("p1"))
+        let reader = page.page, bank = page.bank, yes = Mutex<Task<Void, Never>?>(nil)
+        bank.failsToKeep.withLock { $0 = !noIsKept }
+        bank.whenKeeping.withLock {
+            $0 = {
+                guard yes.withLock({ $0 == nil }) else { return bank.failsToKeep.withLock { $0 = false } }
+                let task = await begun { await reader.answer("haccp", holds: true) }
+                yes.withLock { $0 = task }
+            }
+        }
+        await page.page.answer("haccp", holds: false)
+        await yes.withLock { $0 }?.value
+        await page.editor.saveNow()
+        #expect(bank.kept == (noIsKept ? [["haccp": false], ["haccp": true]] : [["haccp": true]]))
+        #expect(page.page.answers.map(\.holds) == [true])
+        #expect(try page.row("p1").standing == .waitsForValue)
+        #expect(page.page.barLine != .saving(.failed))
     }
 
     @Test("an answer already kept is never kept again: one given later in another window stays")
@@ -359,13 +437,8 @@ struct ReadyLinesPageTests {
         page.bank.whenKeeping.withLock {
             $0 = {
                 guard asked.withLock({ let first = !$0; $0 = true; return first }) else { return }
-                let started = AsyncStream<Void>.makeStream()
-                let task = Task { @MainActor in
-                    started.continuation.finish()
-                    await reader.answer("haccp", holds: false)
-                }
+                let task = await begun { await reader.answer("haccp", holds: false) }
                 second.withLock { $0 = task }
-                for await _ in started.stream {}
             }
         }
         await page.page.answer("haccp", holds: true)
@@ -578,4 +651,16 @@ struct ReadyLinesPageTests {
         _ = shell.deselect()
         #expect(shell.readyLines == nil)
     }
+}
+
+/// Starts `work`, and gives it back once it has run up to its first wait.
+@MainActor
+private func begun(_ work: @escaping @MainActor () async -> Void) async -> Task<Void, Never> {
+    let started = AsyncStream<Void>.makeStream()
+    let task = Task { @MainActor in
+        started.continuation.finish()
+        await work()
+    }
+    for await _ in started.stream {}
+    return task
 }

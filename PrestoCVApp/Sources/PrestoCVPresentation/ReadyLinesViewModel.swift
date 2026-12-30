@@ -54,16 +54,22 @@ public final class ReadyLinesViewModel {
     private var answered: [QualificationAnswer] = []
     /// The lines the person is not offered, by the qualification they lack for them.
     private var reserved: [String: Set<LineID>] = [:]
-    /// Whether an answer given here could not be kept beside the CV. Each thing the person does next tries again.
-    private(set) var hasAnUnkeptAnswer = false
-    /// What the person answered here on the qualifications, until it is kept beside the CV and read from there.
+    /// Whether an answer given here could not be kept beside the CV: a no, until the next thing the person does, or
+    /// another answer, which each thing they do next tries again.
+    var hasAnUnkeptAnswer: Bool { couldNotKeepANo || couldNotKeepAnother }
+    private var couldNotKeepANo = false
+    private var couldNotKeepAnother = false
+    /// What the person answered here on the qualifications, until it is kept beside the CV and read from there. A no is
+    /// here only once it is kept.
     @ObservationIgnored private var given: [String: Given] = [:]
+    /// The qualifications the person just said they do not hold, while that is still to be kept: until then the answer
+    /// before it counts.
+    @ObservationIgnored private var refusing: Set<String> = []
     /// Keeps the answers, while that runs.
     @ObservationIgnored private var keeping: Task<Void, Never>?
-    /// The qualification the person just said they do not hold, and their answer before it, until a read tells its
-    /// lines.
+    /// The qualification of the no kept last, and the answer before it, until a read tells its lines.
     @ObservationIgnored private var refusal: Refusal?
-    /// Counts the reads, so that only the last one asked for is shown.
+    /// Counts the reads as they are asked for, so that only the last one is shown.
     @ObservationIgnored private var reads = 0
 
     public init(editor: EditorViewModel, offering: any ReadyLinesOffering) {
@@ -78,10 +84,11 @@ public final class ReadyLinesViewModel {
     /// Reads the lines from the bank as it is now: the view calls it each time it appears, once the CV is open. The
     /// answers given here are kept first, so that what is read has them, with any given in another window.
     public func load() async {
-        await keepAnswers()
-        guard let cv = editor.shownCV else { return }
+        // Counted before the wait: a read begun before an answer does not know it, and is not shown after it
         reads += 1
         let read = reads
+        await keepAnswers()
+        guard let cv = editor.shownCV else { return }
         let unkept = given.filter { !$0.value.isKept }.mapValues(\.holds)
         let offer = await offering.offer(
             for: cv.id, in: editor.held?.language, job: editor.job(of: pickedJob), qualifications: unkept)
@@ -110,17 +117,30 @@ public final class ReadyLinesViewModel {
 
     /// The person says whether they hold `qualification`: a yes offers the lines that need it, a no those of the close
     /// trade, if there is one, and lets go of the lines that need it and wait for the person, which can be undone. A
-    /// line in the CV stays. The answer they had given changes nothing; another one takes the place of any undo.
+    /// line in the CV stays. The answer they had given changes nothing; another one takes the place of any undo. A no
+    /// that cannot be kept beside the CV changes nothing either (`hasAnUnkeptAnswer`): the person can answer again.
     public func answer(_ qualification: String, holds: Bool) async {
         closeQuestion()
-        let kept = answered.first { $0.qualification == qualification }?.holds
-        let before = given[qualification].map(\.holds) ?? kept
-        guard before != holds else { return }
-        undoing = nil
-        problem = nil
-        refusal = holds ? nil : Refusal(qualification: qualification, before: before)
-        give(holds, on: qualification, over: before)
+        couldNotKeepANo = false
+        let before = answerInForce(on: qualification)
+        let last = refusing.contains(qualification) ? Bool?.some(false) : before
+        guard last != holds else { return }
+        if holds {
+            refusing.remove(qualification)
+            undoing = nil
+            problem = nil
+            refusal = nil
+            give(true, on: qualification, over: before)
+        } else {
+            refusing.insert(qualification)
+        }
         await load()
+    }
+
+    /// The person's answer on `qualification` now: given here, else as the last read told.
+    private func answerInForce(on qualification: String) -> Bool? {
+        if let given = given[qualification] { return given.holds }
+        return answered.first { $0.qualification == qualification }?.holds
     }
 
     /// Takes `holds` as the answer on `qualification`, still to be kept beside the CV over `before`, or over what is
@@ -135,40 +155,61 @@ public final class ReadyLinesViewModel {
 
     private func closeQuestion() { editor.reopenedQualification = nil }
 
-    /// Keeps the answers beside the CV, one after the other: a no at once, before the CV changes for it, and any other
-    /// once the CV is stored. One that cannot be kept yet is tried again at the next call.
+    /// Keeps the answers beside the CV, one after the other: a no first, before the CV changes for it, and any other
+    /// once the CV is stored. A no that cannot be kept is dropped; another answer is tried again at the next call, and
+    /// meanwhile what is kept is the stricter one.
     private func keepAnswers() async {
         while let keeping { await keeping.value }
-        guard given.contains(where: { !$0.value.isKept }) else { return }
+        guard !refusing.isEmpty || given.contains(where: { !$0.value.isKept }) else { return }
         let task = Task {
+            for qualification in refusing.sorted() { await keepNo(on: qualification) }
             for qualification in given.keys.sorted() { await keepAnswer(on: qualification) }
-            hasAnUnkeptAnswer = given.contains { $0.value.hasFailed }
+            couldNotKeepAnother = given.contains { $0.value.hasFailed }
             keeping = nil
         }
         keeping = task
         await task.value
     }
 
+    /// Keeps a no, which takes effect only then.
+    private func keepNo(on qualification: String) async {
+        let isKept = await keep(false, on: qualification, over: answerInForce(on: qualification))
+        // The person may have said yes meanwhile: that is still to be kept, over this no
+        guard refusing.remove(qualification) != nil else {
+            if isKept { given[qualification]?.before = false }
+            return
+        }
+        guard isKept else { return couldNotKeepANo = true }
+        refusal = Refusal(qualification: qualification, before: answerInForce(on: qualification))
+        given[qualification] = Given(holds: false, before: false, isKept: true)
+        undoing = nil
+        problem = nil
+    }
+
+    /// Keeps a yes, or an answer taken back, once the CV is stored, if it is still the answer then.
     private func keepAnswer(on qualification: String) async {
-        guard let answer = given[qualification], !answer.isKept else { return }
-        if answer.holds != false {
-            await editor.saveWhatItShows()
-            guard editor.storeHoldsWhatItShows else { return }
-        }
-        guard let cv = editor.shownCV?.id else { return }
-        let changed = ChangedAnswer(qualification: qualification, holds: answer.holds, before: answer.before)
-        let isKept: Bool
-        do {
-            try await offering.keep(changed, for: cv)
-            isKept = true
-        } catch {
-            isKept = false   // the store logged why; the page says so, and the next call tries again
-        }
+        guard given[qualification]?.isKept == false else { return }
+        await editor.saveWhatItShows()
+        guard editor.storeHoldsWhatItShows, !refusing.contains(qualification),
+              let answer = given[qualification], !answer.isKept else { return }
+        let isKept = await keep(answer.holds, on: qualification, over: answer.before)
         // Another answer may have been given meanwhile: it is still to be kept, over this one
-        let isStillGiven = given[qualification]?.holds == answer.holds
-        if isStillGiven { given[qualification]?.isKept = isKept }
-        if isStillGiven { given[qualification]?.hasFailed = !isKept }
-        if isKept, !isStillGiven { given[qualification]?.before = answer.holds }
+        if given[qualification]?.holds == answer.holds {
+            given[qualification]?.isKept = isKept
+            given[qualification]?.hasFailed = !isKept
+        } else if isKept {
+            given[qualification]?.before = answer.holds
+        }
+    }
+
+    private func keep(_ holds: Bool?, on qualification: String, over before: Bool?) async -> Bool {
+        guard let cv = editor.shownCV?.id else { return false }
+        do {
+            try await offering.keep(ChangedAnswer(qualification: qualification, holds: holds, before: before), for: cv)
+            return true
+        } catch {
+            return false   // the store logged why, and the page says so
+        }
     }
 
     /// The answers on the qualifications, each with how many lines in the CV ask for one the person lacks.
@@ -296,6 +337,7 @@ public final class ReadyLinesViewModel {
         guard let undoing else { return [] }
         self.undoing = nil
         problem = nil
+        couldNotKeepANo = false
         let result = await editor.changeLines { cv throws(ProposalError) -> ReadyLineProblem? in
             guard undoing.reloads == editor.reloads else { return nil }
             var first: ReadyLineProblem?
@@ -322,6 +364,7 @@ public final class ReadyLinesViewModel {
         _ id: ReadyLineID, _ change: (inout CV, LineProposal?) throws(ProposalError) -> ReadyLineChange
     ) async {
         problem = nil
+        couldNotKeepANo = false
         let offered = editor.offeredLines?.first { $0.line.id == id.line }
         let result = await editor.changeLines { cv throws(ProposalError) in
             var kind = ReadyLineChange.edited
