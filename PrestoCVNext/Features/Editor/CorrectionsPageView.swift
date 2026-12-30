@@ -95,11 +95,12 @@ struct CorrectionsPageView: View {
         }
     }
 
-    /// Leads to the open field, which keeps the words typed in it when the person taps to open another.
+    /// Leads to the open field, which keeps the words typed in it when the person taps to open another. One whose text
+    /// is gone is read from its head, with what to do with the words.
     private func showField(in scroll: ScrollViewProxy) {
         guard let field = corrections.editing else { return }
         scroll.scrollTo(field.item.id, anchor: .top)
-        focus = .field
+        if field.isTextGone { spoken = .card(field.item.id) } else { focus = .field }
     }
 
     private func form(saysAllDecided: Bool, showField: @escaping () -> Void) -> some View {
@@ -249,26 +250,36 @@ private struct CorrectionRow: View {
     @ViewBuilder
     private var editing: some View {
         let isCompleting = corrections.editing?.isCompleting == true
-        card(isCompleting ? unfinishedHead : ProposalCardHead.place(item.place.words), actions: [
-            ProposalCardAction(
-                action("corrections.useEdited") { Task { await corrections.useEdited() } },
-                isOn: corrections.editing?.canBeUsed == true),
-            ProposalCardAction(action("editor.cancel") {
-                focus.keyboard.wrappedValue = nil
-                corrections.stopEditing()
-            }),
-        ]) {
+        let use = ProposalCardAction(
+            action("corrections.useEdited") { Task { await corrections.useEdited() } },
+            isOn: corrections.editing?.canBeUsed == true)
+        let cancel = ProposalCardAction(action("editor.cancel") {
+            focus.keyboard.wrappedValue = nil
+            corrections.stopEditing()
+        })
+        // With its text gone there is nothing to complete or to put the words in: they can be copied, from a field that
+        // leaves the keyboard down, so that VoiceOver reads the line first
+        let isTextGone = item.isTextGone
+        card(isCompleting && !isTextGone ? unfinishedHead : ProposalCardHead.place(item.place.words),
+             actions: isTextGone ? [cancel] : [use, cancel]) {
+            if isTextGone {
+                WholeWordsText("corrections.field.textGone")
+                    .font(.detail)
+                    .foregroundStyle(Color.secondary)
+            }
             if !isCompleting {
                 CaptionedText(own: item.written, caption: "corrections.written")
             }
             ParagraphField(
                 boxed: isCompleting ? "corrections.written" : "corrections.proposed", text: words, focus: focus,
                 as: CorrectionsFocus.field)
-            if isCompleting {
+            if isCompleting, !isTextGone {
                 unfinishedLine
             }
         }
-        .task { focus.keyboard.wrappedValue = .field }
+        .task {
+            if !isTextGone { focus.keyboard.wrappedValue = .field }
+        }
     }
 
     private func decided(_ decision: CorrectionDecision) -> some View {

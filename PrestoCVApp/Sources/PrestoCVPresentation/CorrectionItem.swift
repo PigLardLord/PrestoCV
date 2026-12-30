@@ -42,6 +42,9 @@ public struct CorrectionItem: Identifiable, Hashable, Sendable {
     public let isToDecide: Bool
     /// The text and its decision when this card was made: an action holds only while the CV still has them.
     let text: OwnText
+
+    /// Whether the CV had no such text when the page was opened: only the words typed for it are left.
+    public var isTextGone: Bool { id.step == ID.textGone }
 }
 
 /// What the person decided on a text.
@@ -135,9 +138,11 @@ public struct CorrectionEditing: Hashable, Sendable {
     var isTyped: Bool { words != opened }
     /// Whether the field completes a text cut off; else it changes the correction.
     public var isCompleting: Bool { item.standing == .cutOff }
-    /// Whether there is something to use: words, and other than the text that lacks its end.
+    /// Whether the text it was opened for is gone: its words can be copied, never used.
+    public var isTextGone: Bool { item.isTextGone }
+    /// Whether there is something to use: words, and other than the text that lacks its end, for a text still there.
     public var canBeUsed: Bool {
-        !words.isBlank && !(isCompleting && words.trimmed == item.text.text)
+        !isTextGone && !words.isBlank && !(isCompleting && words.trimmed == item.text.text)
     }
 
     init(item: CorrectionItem, words: String) {

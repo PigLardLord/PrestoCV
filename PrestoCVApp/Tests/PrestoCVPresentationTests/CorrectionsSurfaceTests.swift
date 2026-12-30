@@ -48,6 +48,7 @@ struct CorrectionsSurfaceTests {
         page.editing?.words = "Preparo i pacchi"
         let _: Bool? = page.editing?.canBeUsed
         let _: Bool? = page.editing?.isCompleting
+        let _: (Bool?, Bool) = (page.editing?.isTextGone, item.isTextGone)
         page.stopEditing()
         await page.use(item)
         #expect(page.focus == CorrectionFocus.title)

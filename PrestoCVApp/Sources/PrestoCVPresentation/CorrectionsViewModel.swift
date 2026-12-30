@@ -165,7 +165,7 @@ public final class CorrectionsViewModel {
     }
 
     /// `item` at a new visit, on its text as the CV has it now. When the CV has another text there, or another decision
-    /// on it, the item keeps the text it was made on, so that its words are refused.
+    /// on it, the item keeps the text it was made on, and says that it is gone (`isTextGone`).
     /// - Parameter isReview: Whether it is a decided card opened again, which is not to decide once its text is there.
     private func itemNow(of item: CorrectionItem, isReview: Bool) -> CorrectionItem {
         let now = cv?.current(item.text, isCutOff: isCutOff)

@@ -106,6 +106,17 @@ extension ScreenInProcess {
         inputs(named: label).contains { $0.isFirstResponder }
     }
 
+    /// Selects all the text of the field named `label`, a text view, and gives whether the system offers to copy it
+    /// then. The cursor leaves the field after.
+    func selects(_ label: String) -> Bool {
+        guard let view = inputs(named: label).first as? UITextView, view.isSelectable, view.becomeFirstResponder()
+        else { return false }
+        defer { view.resignFirstResponder() }
+        view.selectAll(nil)
+        return view.selectedRange.length == view.text.utf16.count
+            && view.canPerformAction(#selector(UIResponderStandardEditActions.copy(_:)), withSender: nil)
+    }
+
     /// Leaves the field typed in with the Done above the keyboard, once the screen offers it: it shows when the field
     /// has the focus, and it goes when the focus has left.
     func leaveTheField(sourceLocation: SourceLocation = #_sourceLocation) async throws {

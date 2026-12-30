@@ -639,10 +639,9 @@ struct CorrectionsViewModelTests {
         #expect(page.page.editing?.words == "Parole mie." && page.fieldCard?.written == written)
         #expect(page.page.items.count == 4 && page.page.items.contains { $0.written == now }, "the new one has its own")
         #expect(Set(page.page.items.map(\.id)).count == 4 && page.page.status == .toDecide(4))
+        #expect(page.fieldCard?.isTextGone == true && page.page.editing?.canBeUsed == false, "the card says so at once")
         await page.page.useEdited()
-        #expect(page.editor.shownCV == shown && page.page.editing?.words == "Parole mie.")
-        #expect(page.fieldCard.map { page.page.problem(on: $0) } == .textChanged)
-        #expect(page.page.problem(on: try page.item(now)) == nil)
+        #expect(page.editor.shownCV == shown && page.page.editing?.words == "Parole mie." && page.page.problem == nil)
         page.page.stopEditing()
         #expect(page.page.items.count == 3 && page.page.problem == nil)
     }
@@ -657,7 +656,7 @@ struct CorrectionsViewModelTests {
         await page.page.useEdited()
         #expect(page.editor.content.summary == goesOn)
         #expect(page.page.editing?.words == profile + " i colleghi." && page.fieldCard?.written == profile)
-        #expect(page.page.problem == .textChanged)
+        #expect(page.page.problem == (isLeft ? nil : .textChanged), "on opening, the card itself says so")
     }
 
     @Test("words typed go in the CV once their text, changed since, is back")
@@ -669,6 +668,7 @@ struct CorrectionsViewModelTests {
         page.editor.content.experiences[0].description = orders + "\n" + trucks
         page.leaveAndOpen()
         #expect(try page.fieldCard == page.item(orders) && page.page.items.count == 3)
+        #expect(page.fieldCard?.isTextGone == false && page.page.editing?.canBeUsed == true)
         await page.page.useEdited()
         #expect(page.work == "Parole mie.\n" + trucks)
     }
@@ -725,8 +725,9 @@ struct CorrectionsViewModelTests {
         await other.keep(try #require(other.items.first { $0.written == orders }))
         page.leaveAndOpen()
         #expect(try page.page.editing?.words == "Parole mie." && page.fieldCard?.id != page.before(orders).id)
+        #expect(page.fieldCard?.isTextGone == true)
         await page.page.useEdited()
-        #expect(page.page.problem == .textChanged && page.decisions.map(\.kind) == [.kept])
+        #expect(page.decisions.map(\.kind) == [.kept])
         #expect(page.work == orders + "\n" + trucks)
     }
 
@@ -772,6 +773,7 @@ struct CorrectionsViewModelTests {
         try page.type("Parole mie.", on: whole)
         await page.page.undo(page.page.items[0])
         #expect(page.editor.content.summary == profile && page.fieldCard?.written == whole)
+        #expect(page.fieldCard?.isTextGone == false, "the page was open: a tap says so")
         await page.page.useEdited()
         #expect(page.editor.content.summary == profile && page.page.problem == .textChanged)
     }

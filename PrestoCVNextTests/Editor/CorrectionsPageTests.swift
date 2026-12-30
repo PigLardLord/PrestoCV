@@ -81,7 +81,7 @@ struct CorrectionsPageTests {
         }
     }
 
-    @Test("Words typed in a field are on the page when it opens again, beside the text they were for, now changed")
+    @Test("Words typed for a text changed since are on the page when it opens again, to copy: the card says why first")
     func fieldKept() async throws {
         try await open { app, editor in
             try await app.screen.tap(exactly: button("corrections.edit", job))
@@ -98,14 +98,23 @@ struct CorrectionsPageTests {
             try await app.screen.wait("The page shows the field with the words, and the text they were typed for") {
                 app.screen.shows(intro) && app.screen.text(in: field) == words && app.screen.shows(Self.written)
             }
-            try await app.screen.tap(exactly: button("corrections.useEdited", job))
-            // The note on the card is for the eye only: VoiceOver has it announced. All in one condition: an `#expect`
-            // of a text after these waits compares with the words of one of them (Swift 6.4)
-            try await app.screen.wait("The words are refused on the card of the field, and the new text stays") {
-                guard let corrections = app.shell.corrections, let card = corrections.items.first else { return false }
-                return card.id == corrections.editing?.item.id && corrections.problem(on: card) == .textChanged
+            let line = String(localized: "corrections.field.textGone"), cancel = button("editor.cancel", job)
+            // All in waits: an `#expect` of a text after waits compares with the words of one of them (Swift 6.4)
+            try await app.screen.wait("VoiceOver reads why, then the words, then the one way on, under each other") {
+                app.screen.names.filter { [line, field, cancel].contains($0) } == [line, field, cancel]
+                    && app.screen.frame(of: line).maxY <= app.screen.frame(of: field).minY
+                    && !app.screen.shows(button("corrections.useEdited", job))
+            }
+            try await app.screen.stays("The keyboard stays down") { !app.screen.hasTheCursor(field) }
+            try await app.screen.wait("The words can be selected, and copied from there") { app.screen.selects(field) }
+            try await app.screen.tap(exactly: button("corrections.complete", summary))
+            try await app.screen.wait("The words stay when another field is asked for, and the new text too") {
+                app.screen.text(in: field) == words && !app.screen.shows(button("corrections.useEdited", summary))
                     && editor.content.experiences[0].description == "Preparo pacchi."
-                    && app.screen.text(in: field) == words
+            }
+            try await app.screen.tap(exactly: cancel)
+            try await app.screen.wait("Cancel ends it") {
+                !app.screen.shows(line) && app.shell.corrections?.editing == nil
             }
         }
     }
