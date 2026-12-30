@@ -83,7 +83,8 @@ public final class ReadyLinesViewModel {
         reads += 1
         let read = reads
         let unkept = given.filter { !$0.value.isKept }.mapValues(\.holds)
-        let offer = await offering.offer(for: cv.id, job: editor.job(of: pickedJob), qualifications: unkept)
+        let offer = await offering.offer(
+            for: cv.id, in: editor.held?.language, job: editor.job(of: pickedJob), qualifications: unkept)
         guard read == reads else { return }
         given = given.filter { !$0.value.isKept }
         var offered: [LineProposal] = []
@@ -99,6 +100,7 @@ public final class ReadyLinesViewModel {
             answered = bank.answered
             reserved = bank.reserved
             status = .lines(ReadyLinesHeading(trade: bank.trade, isCloseTrade: bank.isCloseTrade,
+                                              isInAnotherLanguage: bank.isInAnotherLanguage,
                                               unanswered: bank.unanswered, needsAJob: bank.dutiesWithoutAJob > 0))
         }
         editor.offeredLines = offered

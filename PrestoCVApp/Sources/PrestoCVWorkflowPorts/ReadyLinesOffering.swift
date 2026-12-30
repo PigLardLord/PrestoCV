@@ -29,10 +29,13 @@ public protocol PhraseBankReading: Sendable {
 public protocol ReadyLinesOffering: Sendable {
     /// - Parameters:
     ///   - cv: The CV, whose id picks the wordings, so two people do not read the same list.
+    ///   - language: The language of the CV; nil for a CV that keeps none, which is taken as in the bank's.
     ///   - job: The job the duties are for; nil offers no duty.
     ///   - qualifications: The answers on the legal qualifications not kept beside the CV yet, true for one the
     ///     person holds and nil for an answer they took back: they count over what is kept there.
-    func offer(for cv: CVID, job: EntryID?, qualifications: [String: Bool?]) async -> ReadyLinesOffer
+    func offer(
+        for cv: CVID, in language: DocumentLanguage?, job: EntryID?, qualifications: [String: Bool?]
+    ) async -> ReadyLinesOffer
     /// Keeps an answer beside the CV, in what is kept there now: the other answers stay, whoever gave them, since the
     /// coach and every window share them. A no is always kept, and is asked before the CV changes for it. Any other
     /// answer is asked once the CV is stored, and is kept only over the one it took the place of: a later one, given in
@@ -89,6 +92,9 @@ public struct OfferedLines: Sendable, Equatable {
     public let trade: String
     /// Whether that is a close trade, because the person lacks the qualification of their own.
     public let isCloseTrade: Bool
+    /// Whether the CV is in another language than the lines of its trade: none is offered then, and the answers and the
+    /// lines `reserved` are told all the same, for the lines the CV has.
+    public let isInAnotherLanguage: Bool
     /// What the person answered on the qualifications of their trade, here or in the coach: the one the law asks for
     /// the trade first.
     public let answered: [QualificationAnswer]
@@ -103,11 +109,12 @@ public struct OfferedLines: Sendable, Equatable {
     /// The lines of the person's trade that are not offered, by the qualification they lack for them.
     public let reserved: [String: Set<LineID>]
 
-    public init(trade: String, isCloseTrade: Bool, answered: [QualificationAnswer], unanswered: [String],
-                lines: [LineProposal], sources: [LineID: ReadyLineSource], dutiesWithoutAJob: Int,
+    public init(trade: String, isCloseTrade: Bool, isInAnotherLanguage: Bool, answered: [QualificationAnswer],
+                unanswered: [String], lines: [LineProposal], sources: [LineID: ReadyLineSource], dutiesWithoutAJob: Int,
                 reserved: [String: Set<LineID>]) {
         self.trade = trade
         self.isCloseTrade = isCloseTrade
+        self.isInAnotherLanguage = isInAnotherLanguage
         self.answered = answered
         self.unanswered = unanswered
         self.lines = lines

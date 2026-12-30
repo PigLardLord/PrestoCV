@@ -7,7 +7,8 @@ import TradeCVs
 import TradeCoach
 
 /// A bank of invented lines: a driver, who needs a licence the app can ask for and has a close trade, a nurse, whose
-/// degree the app has no question for, and a warehouse worker.
+/// degree the app has no question for, a pilot, who needs a permit it has none for and has a close trade, and a
+/// warehouse worker.
 private struct BankStub: PhraseBankReading {
     static let curatedHash = FormHash(String(repeating: "a", count: 64))!
     static let openHash = FormHash(String(repeating: "b", count: 64))!
@@ -31,6 +32,9 @@ private struct BankStub: PhraseBankReading {
           {"id": "nurse", "names": {"shown": "Infermiere/a", "masculine": "Infermiere", "feminine": "Infermiera",
            "aliases": []}, "occupations": [], "needs": "invented-degree", "qualifications": ["invented-degree"],
            "lines": ["it.n1"]},
+          {"id": "pilot", "names": {"shown": "Pilota", "aliases": []}, "occupations": [],
+           "needs": "invented-permit", "closeTrade": "warehouse", "qualifications": ["invented-permit"],
+           "lines": ["it.d1"]},
           {"id": "warehouse", "names": {"shown": "Magazziniere", "aliases": []}, "occupations": [],
            "qualifications": [], "lines": ["it.w1", "it.gap"]}],
          "lines": [
@@ -65,12 +69,12 @@ struct ReadyLinesWorkflowTests {
     /// What the bank offers the CV of a person of `trade` who gave the coach these answers.
     private func offer(_ trade: String, holding flags: Set<String> = [], refused: Set<String> = [],
                        gender: Gender? = nil, years: Int? = nil, market: Market = .italy, job: EntryID?,
-                       told: [String: Bool?] = [:]) async throws -> ReadyLinesOffer {
+                       told: [String: Bool?] = [:], in language: DocumentLanguage? = nil) async throws -> ReadyLinesOffer {
         var qualifications = Dictionary(uniqueKeysWithValues: refused.map { ($0, false) })
         for flag in flags { qualifications[flag] = true }
         try await records.save(CoachRecord(
             cv: cv, market: market, trade: trade, gender: gender, years: years, qualifications: qualifications))
-        return await (try workflow()).offer(for: cv, job: job, qualifications: told)
+        return await (try workflow()).offer(for: cv, in: language, job: job, qualifications: told)
     }
 
     private func lines(_ offer: ReadyLinesOffer) throws -> OfferedLines {
@@ -95,13 +99,13 @@ struct ReadyLinesWorkflowTests {
 
     @Test("a CV with nothing kept beside it is offered no line: made by hand, imported, or of a trade of no list")
     func noRecord() async throws {
-        #expect(await (try workflow()).offer(for: cv, job: job, qualifications: [:]) == .none)
+        #expect(await (try workflow()).offer(for: cv, in: nil, job: job, qualifications: [:]) == .none)
     }
 
     @Test("a build that does not offer the coach offers no line")
     func notOffered() async throws {
         #expect(try await offer("warehouse", job: job) != .none)
-        #expect(await (try workflow(isOffered: false)).offer(for: cv, job: job, qualifications: [:]) == .none)
+        #expect(await (try workflow(isOffered: false)).offer(for: cv, in: nil, job: job, qualifications: [:]) == .none)
     }
 
     @Test("the trade goes by the name in the person's gender")
@@ -181,7 +185,7 @@ struct ReadyLinesWorkflowTests {
         }
         #expect(await records.record(of: cv) == CoachRecord(
             cv: cv, market: .italy, trade: "driver", gender: nil, years: 6, qualifications: ["haccp": false]))
-        #expect(await (try workflow()).offer(for: cv, job: job, qualifications: [:]) == asked)
+        #expect(await (try workflow()).offer(for: cv, in: nil, job: job, qualifications: [:]) == asked)
     }
 
     @Test("an answer makes no record for a CV that has none")
@@ -221,6 +225,35 @@ struct ReadyLinesWorkflowTests {
     func unknownQualification() async throws {
         let offered = try lines(try await offer("nurse", job: job))
         #expect(offered.lines.isEmpty && !offered.isCloseTrade && offered.answered.isEmpty)
+    }
+
+    @Test("a trade that needs what the app has no question for offers nothing, and no close trade as if after a no")
+    func unknownNeedWithACloseTrade() async throws {
+        let unasked = try lines(try await offer("pilot", job: nil))
+        #expect(unasked.trade == "Pilota" && !unasked.isCloseTrade && unasked.lines.isEmpty)
+        #expect(unasked.dutiesWithoutAJob == 0 && unasked.unanswered.isEmpty)
+        let refused = try lines(try await offer("pilot", refused: ["invented-permit"], job: job))
+        #expect(refused.trade == "Magazziniere" && refused.isCloseTrade, "The person did say no")
+    }
+
+    @Test("a CV in another language than its market's is offered nothing new, and keeps its answers and what they need",
+          arguments: ["en", "de-AT"])
+    func anotherLanguage(tag: String) async throws {
+        let language = DocumentLanguage(tag)
+        let offered = try lines(try await offer(
+            "driver", refused: ["driving-licence"], job: nil, in: language))
+        #expect(offered.lines.isEmpty && offered.isInAnotherLanguage && !offered.isCloseTrade)
+        #expect(offered.dutiesWithoutAJob == 0 && offered.unanswered.isEmpty)
+        #expect(offered.answered.map(\.holds) == [false])
+        #expect(offered.reserved["driving-licence"]?.map(\.value).sorted() == ["it.d1", "it.food", "it.p1", "open.d1"])
+        let unasked = try lines(try await offer("driver", job: job, in: language))
+        #expect(unasked.lines.isEmpty && unasked.answered.isEmpty, "Nothing is asked for lines that are not offered")
+    }
+
+    @Test("a CV in its market's language, in any region or not said, is offered the lines", arguments: ["it", "it-CH", nil])
+    func ownLanguage(tag: String?) async throws {
+        let offered = try lines(try await offer("warehouse", job: job, in: tag.flatMap { DocumentLanguage($0) }))
+        #expect(offered.lines.map(\.line.id.value) == ["it.w1"] && !offered.isInAnotherLanguage)
     }
 
     @Test("a trade or a market the bank does not have offers nothing")

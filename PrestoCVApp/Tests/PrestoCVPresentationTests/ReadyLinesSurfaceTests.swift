@@ -9,7 +9,7 @@ import PrestoCVPresentation
 func useEveryPublicMember(of page: ReadyLinesViewModel, job: RowID) async {
     if case .lines(let heading) = page.status as ReadyLinesStatus {
         let _: String = heading.trade
-        let _: Bool = heading.isCloseTrade
+        let _: [Bool] = [heading.isCloseTrade, heading.isInAnotherLanguage]
         let _: [String] = heading.unanswered
         let _: Bool = heading.needsAJob
     }

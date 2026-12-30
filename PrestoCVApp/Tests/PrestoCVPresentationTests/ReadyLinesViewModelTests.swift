@@ -69,7 +69,8 @@ struct ReadyLinesViewModelTests {
         #expect(page.standings == [.offered, .offered, .offered])
         #expect(page.page.count == ReadyLinesCount(offered: 3, inTheCV: 0, waiting: 0))
         #expect(page.page.status
-            == .lines(ReadyLinesHeading(trade: "Cuoca", isCloseTrade: false, unanswered: [], needsAJob: false)))
+            == .lines(ReadyLinesHeading(trade: "Cuoca", isCloseTrade: false, isInAnotherLanguage: false, unanswered: [],
+                                        needsAJob: false)))
         #expect(try page.row("p1").hasGap && page.row("p1").source
             == ReadyLineRow.Source(origin: .prestoCV, isCurated: true, isMachineTranslated: false))
         #expect(try await page.inStore() == page.stored)
@@ -96,7 +97,8 @@ struct ReadyLinesViewModelTests {
         let page = try await Page(jobs: [])
         #expect(page.page.job == nil && !page.page.asksForTheJob)
         #expect(page.page.status
-            == .lines(ReadyLinesHeading(trade: "Cuoca", isCloseTrade: false, unanswered: [], needsAJob: true)))
+            == .lines(ReadyLinesHeading(trade: "Cuoca", isCloseTrade: false, isInAnotherLanguage: false, unanswered: [],
+                                        needsAJob: true)))
         #expect(page.bank.asked.map(\.job) == [nil])
     }
 

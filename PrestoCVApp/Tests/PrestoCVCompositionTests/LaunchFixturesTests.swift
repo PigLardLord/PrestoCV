@@ -438,7 +438,7 @@ struct LaunchFixturesTests {
         func offered(
             _ bank: InventedReadyLines.Bank, _ job: EntryID?, _ told: [String: Bool] = [:]
         ) async -> OfferedLines? {
-            let offer = await InventedReadyLines(bank: bank).offer(for: cv, job: job, qualifications: told)
+            let offer = await InventedReadyLines(bank: bank).offer(for: cv, in: nil, job: job, qualifications: told)
             if case .lines(let lines) = offer { return lines }
             return nil
         }

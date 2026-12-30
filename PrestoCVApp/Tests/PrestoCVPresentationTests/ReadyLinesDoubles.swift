@@ -5,10 +5,11 @@ import PrestoCVDomain
 @testable import PrestoCVPresentation
 import PrestoCVWorkflowPorts
 
-/// The bank as a test sets it: it gives `offer` for the job it is asked for and the answers, those kept too, and records
-/// what it was asked.
+/// The bank as a test sets it: it gives `offer` for the job it is asked for and the answers, those kept too, and
+/// records what it was asked.
 final class OfferingFake: ReadyLinesOffering {
     struct Asked: Equatable {
+        let language: String?
         let job: EntryID?
         let qualifications: [String: Bool?]
     }
@@ -35,8 +36,10 @@ final class OfferingFake: ReadyLinesOffering {
         answer.withLock { $0 = offer }
     }
 
-    func offer(for cv: CVID, job: EntryID?, qualifications: [String: Bool?]) async -> ReadyLinesOffer {
-        received.withLock { $0.append(Asked(job: job, qualifications: qualifications)) }
+    func offer(
+        for cv: CVID, in language: DocumentLanguage?, job: EntryID?, qualifications: [String: Bool?]
+    ) async -> ReadyLinesOffer {
+        received.withLock { $0.append(Asked(language: language?.tag, job: job, qualifications: qualifications)) }
         var told = beside.withLock { $0 }
         for (qualification, holds) in qualifications { told[qualification] = holds }
         let offer = answer.withLock { $0 }(job, told)
@@ -67,14 +70,17 @@ enum CookLines {
 
     static func offer(_ lines: [LineProposal], withoutAJob duties: Int = 0,
                       answered: [QualificationAnswer] = [], reserved: Set<LineID> = [],
-                      from source: ReadyLineSource = source) -> ReadyLinesOffer {
-        offer(lines.map { ($0, source) }, withoutAJob: duties, answered: answered, reserved: reserved)
+                      from source: ReadyLineSource = source, inAnotherLanguage: Bool = false) -> ReadyLinesOffer {
+        offer(lines.map { ($0, source) }, withoutAJob: duties, answered: answered, reserved: reserved,
+              inAnotherLanguage: inAnotherLanguage)
     }
 
     /// The lines each from a source of its own.
     static func offer(_ lines: [(LineProposal, ReadyLineSource)], withoutAJob duties: Int = 0,
-                      answered: [QualificationAnswer] = [], reserved: Set<LineID> = []) -> ReadyLinesOffer {
-        .lines(OfferedLines(trade: "Cuoca", isCloseTrade: false, answered: answered, unanswered: [],
+                      answered: [QualificationAnswer] = [], reserved: Set<LineID> = [],
+                      inAnotherLanguage: Bool = false) -> ReadyLinesOffer {
+        .lines(OfferedLines(trade: "Cuoca", isCloseTrade: false, isInAnotherLanguage: inAnotherLanguage,
+                            answered: answered, unanswered: [],
                             lines: lines.map(\.0),
                             sources: Dictionary(uniqueKeysWithValues: lines.map { ($0.0.line.id, $0.1) }),
                             dutiesWithoutAJob: duties, reserved: ["haccp": reserved]))

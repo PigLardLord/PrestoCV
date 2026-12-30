@@ -397,6 +397,38 @@ struct ReadyLinesPageTests {
         #expect(page.page.card == nil)
     }
 
+    @Test("a CV put in another language has no card, and its page is in the menu with the lines it has and the warning")
+    func anotherLanguage() async throws {
+        let page = try await Page()
+        let needy = Set([try page.id("k1").line])
+        page.bank.offers { job, _ in
+            CookLines.offer(CookLines.all(job: job).filter { !needy.contains($0.line.id) }, answered: [
+                QualificationAnswer(qualification: "haccp", holds: false, isRequired: true)], reserved: needy)
+        }
+        await page.page.tick(try page.id("k1"))
+        await page.page.tick(try page.id("p1"))
+        await page.page.load()
+        #expect(page.page.card != nil && !page.page.isInTheMenu)
+        let before = page.page.occasion
+
+        await page.editor.setDocumentLanguage("en")
+        #expect(page.page.occasion != before, "The view reads the lines again")
+        page.bank.offers { _, _ in
+            CookLines.offer([] as [LineProposal], answered: [
+                QualificationAnswer(qualification: "haccp", holds: false, isRequired: true)], reserved: needy,
+                inAnotherLanguage: true)
+        }
+        await page.page.load()
+
+        #expect(page.bank.asked.last?.language == "en")
+        #expect(page.page.card == nil && page.page.isInTheMenu)
+        #expect(page.standings == [.waitsForValue, .inTheCV])
+        #expect(page.page.answers.map(\.toCheck) == [1])
+        await page.page.fill("years", of: try page.id("p1"), with: "4")
+        await page.page.tick(try page.id("p1"))
+        #expect(page.standings == [.inTheCV, .inTheCV] && page.page.count.waiting == 0)
+    }
+
     // MARK: A line with a gap
 
     @Test("a line with a gap goes in the CV once its value is written, as one change that undo takes back")

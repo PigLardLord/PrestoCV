@@ -80,7 +80,8 @@ struct ComposedProfileWorkflowTests {
         try await records.save(CoachRecord(
             cv: id, market: .italy, trade: trade, gender: nil, years: years.flatMap { Int($0) }, qualifications: [:]))
         let bank = ReadyLinesWorkflow(bank: try BankStub(), records: records, kinds: .standard, offered: { true })
-        guard case .lines(let offer) = await bank.offer(for: id, job: nil, qualifications: [:]) else { return (cv, []) }
+        guard case .lines(let offer) = await bank.offer(for: id, in: nil, job: nil, qualifications: [:])
+        else { return (cv, []) }
         let lines = offer.lines.filter { !$0.hasEmptyGap }
         for line in lines {
             try cv.keep(line)

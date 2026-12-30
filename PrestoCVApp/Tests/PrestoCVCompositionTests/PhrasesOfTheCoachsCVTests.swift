@@ -143,6 +143,20 @@ struct PhrasesOfTheCoachsCVTests {
         #expect(page.answers.first?.id == "oss-qualification" && page.answers.first?.holds == false)
     }
 
+    @Test("The CV put in another language is offered no phrase, and in its own again it finds them all",
+          .timeLimit(.minutes(1)))
+    func anotherLanguage() async throws {
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let shell = try await madeByTheCoach("warehouse-worker", in: .italy), page = try await page(of: shell)
+        let rows = page.rows.map(\.id), editor = try #require(shell.editor)
+        await editor.setDocumentLanguage("en")
+        await page.load()
+        #expect(page.card == nil && page.rows.isEmpty && page.answers.map(\.id) == ["forklift", "haccp"])
+        await editor.setDocumentLanguage("it")
+        await page.load()
+        #expect(page.card != nil && page.rows.map(\.id) == rows)
+    }
+
     @Test("An iOS developer finds the phrases of the trade in English", .timeLimit(.minutes(1)))
     func developer() async throws {
         defer { try? FileManager.default.removeItem(at: paths.temporary) }

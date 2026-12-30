@@ -27,7 +27,9 @@ final class InventedReadyLines: ReadyLinesOffering {
 
     init(bank: Bank) { self.bank = bank }
 
-    @concurrent func offer(for cv: CVID, job: EntryID?, qualifications: [String: Bool?]) async -> ReadyLinesOffer {
+    @concurrent func offer(
+        for cv: CVID, in language: DocumentLanguage?, job: EntryID?, qualifications: [String: Bool?]
+    ) async -> ReadyLinesOffer {
         switch bank {
         case .curated: Self.lines(Self.curated, trade: "Magazziniera", job: job)
         case .open: Self.lines(Self.open, trade: "Sarta", job: job)
@@ -82,7 +84,7 @@ final class InventedReadyLines: ReadyLinesOffering {
     ) -> ReadyLinesOffer {
         let offered = lines.compactMap { line in line.proposal(job: job).map { (proposal: $0, source: line.source) } }
         return .lines(OfferedLines(
-            trade: trade, isCloseTrade: holds == false,
+            trade: trade, isCloseTrade: holds == false, isInAnotherLanguage: false,
             answered: holds.map {
                 [QualificationAnswer(qualification: qualification, holds: $0, isRequired: true)]
             } ?? [],

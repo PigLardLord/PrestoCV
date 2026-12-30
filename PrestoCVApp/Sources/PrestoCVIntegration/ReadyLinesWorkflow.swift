@@ -7,8 +7,9 @@ import TradeCoach
 /// `offer(to:seed:knowing:)` chooses for the trade and the answers kept beside the CV, each line with its id, its
 /// source, its file's hash and its place. A CV with nothing beside it has none: one made by hand or imported, or of a
 /// trade the person wrote in their own words. A line is offered only with gaps the app knows how to ask for, and a
-/// qualification is asked only when the app has its question (`TokenKinds`): one it does not know is one the person
-/// does not hold.
+/// qualification is asked only when the app has its question (`TokenKinds`): what needs one it does not know is not
+/// offered, and nothing says that the person lacks it. A CV in another language than its market's is offered nothing
+/// new: the lines are written in the market's.
 public struct ReadyLinesWorkflow: ReadyLinesOffering {
     private let bank: any PhraseBankReading
     private let records: any CoachRecordStore
@@ -27,7 +28,7 @@ public struct ReadyLinesWorkflow: ReadyLinesOffering {
     }
 
     @concurrent public func offer(
-        for cv: CVID, job: EntryID?, qualifications: [String: Bool?]
+        for cv: CVID, in language: DocumentLanguage?, job: EntryID?, qualifications: [String: Bool?]
     ) async -> ReadyLinesOffer {
         guard await offered(), let record = await records.record(of: cv) else { return .none }
         let named = await bank.namedFiles(of: record.market)
@@ -40,9 +41,12 @@ public struct ReadyLinesWorkflow: ReadyLinesOffering {
         func isToAsk(_ qualification: String) -> Bool {
             told[qualification] == nil && kinds.flags[qualification] == .legalQualification
         }
-        if let missing = offer.missing, isToAsk(missing) {
+        let isInAnotherLanguage = language.map { $0.primary != record.market.languageTag } ?? false
+        if !isInAnotherLanguage, let missing = offer.missing, isToAsk(missing) {
             return .asks(qualification: missing, trade: picked.names.title(for: answers.gender))
         }
+        // Nobody said that they lack a qualification the app has no question for, so no close trade takes its place
+        let offersNone = isInAnotherLanguage || offer.missing.map { told[$0] == nil } ?? false
         let hashes = Dictionary(named.map { ($0.file.part, $0.hash) }, uniquingKeysWith: { first, _ in first })
         var lines: [LineProposal] = [], sources: [LineID: ReadyLineSource] = [:]
         for line in offer.lines {
@@ -67,8 +71,9 @@ public struct ReadyLinesWorkflow: ReadyLinesOffering {
                 withAll.subtracting(offeredIDs(lacking: [qualification])).compactMap(LineID.init))
         }
         return .lines(OfferedLines(
-            trade: offer.trade.names.title(for: answers.gender),
-            isCloseTrade: Set(offer.trade.identities).isDisjoint(with: picked.identities),
+            trade: (offersNone ? picked : offer.trade).names.title(for: answers.gender),
+            isCloseTrade: !offersNone && Set(offer.trade.identities).isDisjoint(with: picked.identities),
+            isInAnotherLanguage: isInAnotherLanguage,
             answered: asked.compactMap { qualification in
                 guard kinds.flags[qualification] == .legalQualification else { return nil }
                 return told[qualification].map {
@@ -76,8 +81,9 @@ public struct ReadyLinesWorkflow: ReadyLinesOffering {
                         qualification: qualification, holds: $0, isRequired: qualification == picked.needs)
                 }
             },
-            unanswered: offer.trade.qualifications.filter(isToAsk), lines: lines, sources: sources,
-            dutiesWithoutAJob: job == nil ? offer.lines.filter { $0.line.section == .duty }.count : 0,
+            unanswered: offersNone ? [] : offer.trade.qualifications.filter(isToAsk),
+            lines: offersNone ? [] : lines, sources: sources,
+            dutiesWithoutAJob: job == nil && !offersNone ? offer.lines.filter { $0.line.section == .duty }.count : 0,
             reserved: reserved))
     }
 

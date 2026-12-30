@@ -88,6 +88,8 @@ public struct ReadyLinesHeading: Hashable, Sendable {
     /// The trade the lines are of: the person's, or a close one when they lack the qualification of their own.
     public let trade: String
     public let isCloseTrade: Bool
+    /// Whether the CV is in another language than the lines: none is offered, and those of the CV are listed.
+    public let isInAnotherLanguage: Bool
     /// The qualifications that may be asked too, by their tokens: a yes can offer more lines.
     public let unanswered: [String]
     /// Whether the trade has duties that wait for the CV's first job.

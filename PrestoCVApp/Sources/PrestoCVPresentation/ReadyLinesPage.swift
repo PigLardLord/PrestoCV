@@ -121,10 +121,11 @@ public struct ReadyLinesJob: Hashable, Sendable, Identifiable {
     public let years: EntryYears?
 }
 
-/// When the lines are read again: the CV opened, or has another job for the duties.
+/// When the lines are read again: the CV opened, or has another job for the duties or another language.
 public struct ReadyLinesOccasion: Hashable, Sendable {
     let isOpen: Bool
     let job: RowID?
+    let language: String?
 }
 
 extension ReadyLineRow {
@@ -150,8 +151,13 @@ extension ReadyLinesViewModel {
     /// The card in the editor; nil while there is nothing to offer, and once the person closed it.
     public var card: ReadyLinesCard? { isCardClosed ? nil : offeredCard }
 
-    /// Whether the editor's menu leads to the page: once the card is closed.
-    public var isInTheMenu: Bool { isCardClosed && offeredCard != nil }
+    /// Whether the editor's menu leads to the page: while the card does not, once the person closed it or because there
+    /// is nothing new to offer, and the page has something to show.
+    public var isInTheMenu: Bool {
+        guard card == nil else { return false }
+        if case .lines(let heading) = status, heading.isInAnotherLanguage, !rows.isEmpty { return true }
+        return offeredCard != nil
+    }
 
     private var offeredCard: ReadyLinesCard? {
         let offered = count.offered
@@ -159,7 +165,7 @@ extension ReadyLinesViewModel {
         case .loading, .none: nil
         case .asksQualification: ReadyLinesCard(offered: nil, progress: progress)
         case .lines(let heading):
-            offered == 0 && !heading.needsAJob ? nil
+            heading.isInAnotherLanguage || (offered == 0 && !heading.needsAJob) ? nil
                 : ReadyLinesCard(offered: offered == 0 ? nil : offered, progress: progress)
         }
     }
@@ -220,7 +226,9 @@ extension ReadyLinesViewModel {
         return EntrySummary(title: summary.title, years: isTold ? nil : summary.years)
     }
 
-    public var occasion: ReadyLinesOccasion { ReadyLinesOccasion(isOpen: editor.shownCV != nil, job: job) }
+    public var occasion: ReadyLinesOccasion {
+        ReadyLinesOccasion(isOpen: editor.shownCV != nil, job: job, language: editor.held?.language?.tag)
+    }
 
     // MARK: - What the person does
 
