@@ -73,7 +73,7 @@ struct ValueMenuTests {
 struct QuietValueMenuTests {
     /// The name and the value start with the same letter, which leaves the same room at its left.
     private static let name = "Magazzino"
-    private static let long = "Magazziniera, Logistica Prova · 2017 – oggi"
+    private nonisolated static let long = "Magazziniera, Logistica Prova · 2017 – oggi"
 
     @Test("A long value goes under its name, level with it, with the room of any row above and below", arguments: [
         UIContentSizeCategory.large, .accessibilityExtraExtraExtraLarge,
@@ -117,8 +117,9 @@ struct QuietValueMenuTests {
             let row = try #require(screen.element(spoken))
             #expect(row.accessibilityTraits.contains(.button), "VoiceOver says it is a button")
 
-            #expect(row.accessibilityActivate(), "The row takes the double tap")
+            // Asked before it opens: the open menu is then what the screen has in front
             let menu = try #require(screen.menuControl(of: row)?.contextMenuInteraction, "The row has a menu")
+            #expect(row.accessibilityActivate(), "The row takes the double tap")
             var offered: [String] = []
             try await screen.wait("The menu opens with its choices") {
                 menu.updateVisibleMenu { visible in
