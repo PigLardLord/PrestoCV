@@ -36,10 +36,12 @@ struct ProposedProfilePageTests {
         shape.style = style
         try await open(in: shape) { app, _ in
             let question = String(localized: "coach.question.goals")
+            let caption = String(localized: "proposedProfile.proposal")
+            let quality = "Affidabilità e attenzione ai dettagli."
+            // The rows alone: a form lists its headers and footers after all of its rows, so these are told by place
             let expected = [
-                intro, String(localized: "proposedProfile.proposal"), String(localized: "corrections.edit"),
-                Self.proposed, use, keep, current, Self.own, String(localized: "proposedProfile.sources"),
-                "5 anni di esperienza.", "Affidabilità e attenzione ai dettagli.", Self.own,
+                caption, String(localized: "corrections.edit"), Self.proposed, use, keep, Self.own,
+                "5 anni di esperienza.", quality, Self.own,
             ]
             var names = app.screen.names[...]
             for name in expected {
@@ -47,6 +49,9 @@ struct ProposedProfilePageTests {
                 #expect(place != nil, "\(name) comes in its turn: \(app.screen.names)")
                 if let place { names = names[(place + 1)...] }
             }
+            let down = [intro, caption, use, current, Self.own, String(localized: "proposedProfile.sources"), quality]
+            let tops = down.map { app.screen.frame(of: $0).minY }
+            #expect(tops == tops.sorted() && Set(tops).count == down.count, "\(down) stand in this order: \(tops)")
             #expect(app.screen.names.contains {
                 $0.hasPrefix(Self.own) && $0.contains(String(localized: "proposedProfile.source.answer \(question)"))
             })
@@ -74,7 +79,8 @@ struct ProposedProfilePageTests {
             try await app.screen.waitToRead(kept)
             editor.pagesChanged(to: [])
             try await app.screen.wait("The form is back, and its row says the decision") {
-                app.screen.showsTheCard(of: editor)
+                // While the page slides away, the row under it takes no tap
+                app.screen.showsTheCard(of: editor) && !app.screen.shows(undo)
                     && app.screen.names.contains { $0.hasPrefix(row) && $0.contains(kept) }
             }
             try app.screen.tap(row)
