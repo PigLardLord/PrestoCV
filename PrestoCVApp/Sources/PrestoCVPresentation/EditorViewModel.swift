@@ -144,6 +144,9 @@ public final class EditorViewModel {
     /// starts with none.
     @ObservationIgnored var listedDraft: CVReference?
     @ObservationIgnored var autosave: Autosave<CV>?
+    /// What waits for the CV to be stored, called at the end of a `saveNow()` that stored it: every way out of the
+    /// editor goes through one. The editor holds it, so it outlives the page that asked.
+    @ObservationIgnored var whenSaved: (@MainActor () async -> Void)?
     /// The writer of the CV the form stands on, which keeps its revision.
     @ObservationIgnored var writer: (any CVAutosaveWriting)?
     /// The content last given to the autosave.

@@ -512,6 +512,40 @@ struct ProfileProposalViewModelTests {
         #expect(again.reviewed?.before == ComposingFake.aboutThem)
     }
 
+    /// How the CV gets stored after its writes failed, with no page to read it again.
+    enum StoredLater: CaseIterable {
+        case onThePage, afterThePageIsGone, asACopy
+    }
+
+    @Test("the text a new profile took the place of is beside the CV as soon as the CV is stored",
+          arguments: StoredLater.allCases)
+    func usedAgainThenStored(stored: StoredLater) async throws {
+        let page = try await ProposalPage()
+        await page.proposing.use(try page.proposal())
+        var later: ProfileProposalViewModel? = try await page.openedAgain()
+        let editor = try #require(later?.editor), editing = page.world.editing
+        if stored == .asACopy {
+            var other = try await editing.inStore(page.stored.id)
+            other.rename("Altrove")
+            _ = try await editing.store.update(other)
+        } else {
+            editing.writeErrors.withLock { $0 = Array(repeating: EditFailure.unavailable, count: 2) }
+        }
+        editor.content.summary = "Sono puntuale."
+        await later?.use(try #require(later?.proposal))
+        #expect(page.composing.choice.withLock { $0.used }?.before == ComposingFake.aboutThem)
+        weak let model = later
+        if stored != .onThePage { later = nil }
+        if stored == .asACopy { await editor.saveAsCopy() }
+        await editor.saveNow()
+        #expect(editor.saveStatus == .saved)
+        #expect(page.composing.choice.withLock { $0.used }?.before == "Sono puntuale.")
+        #expect(page.composing.choice.withLock { $0.used }?.text == editor.content.summary)
+        // Nothing waits any more, so the editor lets the page's model go
+        later = nil
+        #expect(model == nil)
+    }
+
     @Test("a used profile the person changed since has no Review, on this visit or a later one")
     func changedSinceUsed() async throws {
         let page = try await ProposalPage()

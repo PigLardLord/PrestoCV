@@ -567,6 +567,7 @@ public final class ShellNavigationModel {
     private func dropEditor() {
         dropQuestion()
         hidePreview()
+        editor?.whenSaved = nil
         editor = nil
         detail = nil
         review = nil
@@ -760,6 +761,9 @@ public final class ShellNavigationModel {
         guard let leaving = flushing.removeValue(forKey: number) else { return }
         if Self.keeps(leaving.editor.saveStatus) {
             kept[number] = Kept(editor: leaving.editor, start: leaving.start)
+        } else {
+            // It holds what holds the editor
+            leaving.editor.whenSaved = nil
         }
         prune()
     }

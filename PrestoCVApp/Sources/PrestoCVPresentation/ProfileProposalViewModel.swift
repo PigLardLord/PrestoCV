@@ -63,7 +63,12 @@ public final class ProfileProposalViewModel {
     private var choice = ProfileChoice.none
     /// The decision that lets go of the text of before, while the store may lack the CV without the used profile: until
     /// then `choice`, and what is kept beside the CV, still have that text.
-    @ObservationIgnored private var waiting: Waiting?
+    @ObservationIgnored private var waiting: Waiting? {
+        didSet {
+            editor.whenSaved = nil
+            if waiting != nil { editor.whenSaved = { await self.keepWhatWaits() } }
+        }
+    }
     /// Counts the decisions, so that one that waited is not kept over a later one.
     @ObservationIgnored private var decisions = 0
     /// Whether they kept their text in this visit of the page.
@@ -262,7 +267,8 @@ public final class ProfileProposalViewModel {
 
     /// Keeps what the person decided beside the CV. A decision that lets go of the text a used profile took the place
     /// of is kept in two steps: at once with that text, then without it once the store has the CV without that profile
-    /// (`keepWhatWaits`). So the text is always in one of the two, whatever happens to the save.
+    /// (`keepWhatWaits`). So a save that fails loses neither text: the last one is beside the CV once a `saveNow()`
+    /// stored it, as on every way out of the editor.
     /// - Parameter isStored: Whether the store already had the CV without the used profile before this decision.
     private func remember(_ decided: ProfileChoice, overAStoredCV isStored: Bool = false) async {
         hasDecided = true
@@ -278,12 +284,18 @@ public final class ProfileProposalViewModel {
         await keepWhatWaits()
     }
 
-    /// Keeps the decision that waits, if the store has the CV now. Otherwise it waits for the next read, and is dropped
-    /// when the editor took the stored CV, which can have the used profile.
+    /// Keeps the decision that waits, if the store has the CV now. Otherwise it waits for the next read or `saveNow()`,
+    /// also once the page is gone. It is dropped when the editor took the stored CV, which can have the used profile.
     private func keepWhatWaits() async {
-        guard let asked = waiting, await storeIsWithoutTheUsed(), asked.number == waiting?.number else { return }
+        guard let asked = waiting else { return }
+        let isStored = await storeIsWithoutTheUsed()
+        guard asked.number == waiting?.number else { return }
+        guard asked.reloads == editor.reloads else {
+            waiting = nil
+            return
+        }
+        guard isStored else { return }
         waiting = nil
-        guard asked.reloads == editor.reloads else { return }
         choice = asked.decided
         await write(asked.decided, isNews: asked.decided.used != nil)
     }
