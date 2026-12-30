@@ -1,5 +1,7 @@
 #if DEBUG
 import Foundation
+import PrestoCVApplication
+import PrestoCVCoreTestSupport
 import PrestoCVDomain
 import PrestoCVPresentation
 import Testing
@@ -14,10 +16,12 @@ import TradeCVs
 struct PhrasesOfTheCoachsCVTests {
     private let paths = CompositionTests.paths()
 
-    private func shell(in market: Market) async throws -> (shell: ShellNavigationModel, list: CVListViewModel) {
+    private func shell(
+        in market: Market, ids: any IDGenerator = SequentialIDGenerator()
+    ) async throws -> (shell: ShellNavigationModel, list: CVListViewModel) {
         let counter = CompositionTests.CompileCounter()
         let composition = try CompositionTests.ready(await Composition.make(CompositionTests.inputs(
-            paths, compileRules: CompositionTests.counting(counter), gate: .debug,
+            paths, ids: ids, compileRules: CompositionTests.counting(counter), gate: .debug,
             appLanguage: .preferred([market.languageTag]), region: String(market.rawValue.suffix(2)),
             makePhraseBanks: Composition.bundledPhraseBanks(logger:))))
         let screens = composition.screens
@@ -133,7 +137,8 @@ struct PhrasesOfTheCoachsCVTests {
     func copy() async throws {
         defer { try? FileManager.default.removeItem(at: paths.temporary) }
         _ = try await page(of: madeByTheCoach("healthcare-assistant", in: .italy, lacking: ["oss-qualification"]))
-        let (shell, list) = try await shell(in: .italy)
+        // The first launch took the first identifiers
+        let (shell, list) = try await shell(in: .italy, ids: UUIDGenerator())
         await list.load()
         let copy = await list.duplicate(try #require(list.rows.first).reference, title: "Copia")
         shell.open(.stored(try #require(copy)))
@@ -149,12 +154,16 @@ struct PhrasesOfTheCoachsCVTests {
         defer { try? FileManager.default.removeItem(at: paths.temporary) }
         let shell = try await madeByTheCoach("warehouse-worker", in: .italy), page = try await page(of: shell)
         let rows = page.rows.map(\.id), editor = try #require(shell.editor)
+        // Each store of a coach's CV reads the lines again, and a read overtaken by a later one shows nothing
         await editor.setDocumentLanguage("en")
         await page.load()
-        #expect(page.card == nil && page.rows.isEmpty && page.answers.map(\.id) == ["forklift", "haccp"])
+        while page.card != nil, !Task.isCancelled { await Task.yield() }
+        #expect(editor.documentLanguage == "en")
+        #expect(page.card == nil && page.answers.map(\.id) == ["forklift", "haccp"])
+        #expect(page.rows.isEmpty)
         await editor.setDocumentLanguage("it")
         await page.load()
-        #expect(page.card != nil && page.rows.map(\.id) == rows)
+        #expect(try await self.page(of: shell).rows.map(\.id) == rows)
     }
 
     @Test("An iOS developer finds the phrases of the trade in English", .timeLimit(.minutes(1)))

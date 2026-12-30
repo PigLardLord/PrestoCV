@@ -69,7 +69,8 @@ struct ReadyLinesWorkflowTests {
     /// What the bank offers the CV of a person of `trade` who gave the coach these answers.
     private func offer(_ trade: String, holding flags: Set<String> = [], refused: Set<String> = [],
                        gender: Gender? = nil, years: Int? = nil, market: Market = .italy, job: EntryID?,
-                       told: [String: Bool?] = [:], in language: DocumentLanguage? = nil) async throws -> ReadyLinesOffer {
+                       told: [String: Bool?] = [:],
+                       in language: DocumentLanguage? = nil) async throws -> ReadyLinesOffer {
         var qualifications = Dictionary(uniqueKeysWithValues: refused.map { ($0, false) })
         for flag in flags { qualifications[flag] = true }
         try await records.save(CoachRecord(
@@ -250,7 +251,8 @@ struct ReadyLinesWorkflowTests {
         #expect(unasked.lines.isEmpty && unasked.answered.isEmpty, "Nothing is asked for lines that are not offered")
     }
 
-    @Test("a CV in its market's language, in any region or not said, is offered the lines", arguments: ["it", "it-CH", nil])
+    @Test("a CV in its market's language, in any region or not said, is offered the lines",
+          arguments: ["it", "it-CH", nil])
     func ownLanguage(tag: String?) async throws {
         let offered = try lines(try await offer("warehouse", job: job, in: tag.flatMap { DocumentLanguage($0) }))
         #expect(offered.lines.map(\.line.id.value) == ["it.w1"] && !offered.isInAnotherLanguage)

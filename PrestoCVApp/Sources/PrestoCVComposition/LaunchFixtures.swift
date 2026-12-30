@@ -76,7 +76,8 @@ import PrestoCVWorkflowPorts
 ///   are invented (`InventedCorrections`, #993).
 /// - `-PrestoCVNextReadyLines <curated|open|both|asks|alone>`: the ready lines offered for the person's trade are
 ///   invented (`InventedReadyLines`): written for the bank, of the public databases only, both, or after the question
-///   on the trade's qualification, with a close trade for a no or none (#720). It writes nothing, so it needs no folder.
+///   on the trade's qualification, with a close trade for a no or none (#720). It writes nothing, so it needs no
+///   folder.
 /// - `-PrestoCVNextReadyDesigns`: the bundled designs are accepted without the renders that check them (`AcceptedDesigns`),
 ///   so that a UI test that is not about the designs or the first launch does not wait for those renders when it exports
 ///   soon after a launch of an empty folder: the app opens before the check, and an export waits for its design (#566). The sync, its validator and the design store stay the real ones. It needs one of the two storage
