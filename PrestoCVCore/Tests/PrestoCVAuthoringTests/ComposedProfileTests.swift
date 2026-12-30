@@ -242,6 +242,47 @@ struct ComposedProfileTests {
         #expect(try sentences(of: words).own == expected)
     }
 
+    @Test("a number at the start of a line is the mark of a list only in a list of numbers, else the person's own",
+          arguments: [("Cerco lavoro in una\n1. Classe come cuoco", ["Cerco lavoro in una 1. Classe come cuoco."]),
+                      ("Lavoro qui dal\n1. Mai 2019 come cuoco.", ["Lavoro qui dal 1. Mai 2019 come cuoco."]),
+                      ("Sono cuoco,\n1. Mai 2019\n2. Giugno", ["Sono cuoco, 1. Mai 2019 2. Giugno."]),
+                      ("Sono cuoco.\n1. Mai 2019 ho iniziato", ["Sono cuoco.", "1. Mai 2019 ho iniziato."]),
+                      ("3. Platz al concorso", ["3. Platz al concorso."]),
+                      ("Le mie doti:\n1. Preciso\n2. Puntuale", ["Le mie doti:", "Preciso.", "Puntuale."]),
+                      ("1. Preciso\n\n2. Uso del\nmuletto\n3) Puntuale",
+                       ["Preciso.", "Uso del muletto.", "Puntuale."])])
+    func numbers(words: String, expected: [String]) throws {
+        #expect(try sentences(of: words).own == expected)
+    }
+
+    @Test("a German date broken after its article keeps its day")
+    func dateAcrossLines() throws {
+        let german = ProfileTexts(
+            oneYear: "{years} Jahr.", years: "{years} Jahre.", yearWords: ["jahre"], ageBefore: [], ageAfter: [],
+            qualities: [:], and: "und", goesOnAfter: ["dem"])
+        let words = "Ich arbeite hier seit dem\n1. Mai 2019 als Koch."
+        let profile = try cv(words).composedProfile(from: told(aboutThem: nil), texts: german, isCutOff: whole)
+        #expect(profile?.sentences.last?.text == "Ich arbeite hier seit dem 1. Mai 2019 als Koch.")
+    }
+
+    @Test("a number in a quality of the person's own stays")
+    func numberInAQuality() throws {
+        let own = ProfileAnswers.Quality(label: "3. Platz al concorso", token: nil)
+        let profile = try cv("", skills: [own.label])
+            .composedProfile(from: told([own], aboutThem: nil), texts: italian, isCutOff: whole)
+        #expect(profile?.sentences.last?.text == "3. Platz al concorso.")
+    }
+
+    @Test("a text with a number that the person said ends there is not left out")
+    func endMeantWithANumber() throws {
+        func isCutOff(_ text: String) -> Bool { text.hasSuffix(" con") }
+        var cv = try cv("1. Lavoro con")
+        let text = try #require(cv.ownTexts(isCutOff: isCutOff).first)
+        try cv.answer(.leaveAsItIs, to: text)
+        let profile = try #require(cv.composedProfile(from: told(), texts: italian, isCutOff: isCutOff))
+        #expect(profile.leftOut.isEmpty && profile.sentences.last?.text == "1. Lavoro con.")
+    }
+
     @Test("only a sentence whose last line seems cut off is left out, whole")
     func cutOffAcrossLines() throws {
         let read = try sentences(of: "Lavoro bene.\nCerco lavoro in una cucina\ngrande e")

@@ -28,20 +28,30 @@ extension TextLines {
     /// The sentences of `lines`, the person's own text. A line break ends one only where the text does: a line that
     /// goes on in lower case, or after a comma or a line after which the text goes on (`goesOn`), is joined to the one
     /// before. A blank line always ends one. The marks of a list are left out; its items in lower case are joined as
-    /// one list, with commas.
+    /// one list, with commas. A number is such a mark only in a list of numbers (`isInAList`): any other is the
+    /// person's own, as the day of a date, and goes on with a sentence that has not ended.
     static func sentences(in lines: [String], goesOn isUnfinished: (String) -> Bool) -> [String] {
         var sentences: [String] = []
-        var goesOn = false
-        for line in lines {
-            let text = LineID.trimmedLine(line), words = withoutListMark(text)
+        var goesOn = false, item: Int?
+        let texts = lines.map(LineID.trimmedLine)
+        for (index, text) in texts.enumerated() {
+            let open = goesOn ? sentences.last.flatMap { endsASentence($0[...]) ? nil : $0 } : nil
+            let number = listNumber(of: text)
+            let isOwnNumber = number.map { number in
+                let isInTheMiddle = open.map { $0.last == "," || isUnfinished($0) } ?? false
+                return isInTheMiddle || !isInAList(number, after: item, before: texts[(index + 1)...])
+            } ?? false
+            if !isOwnNumber, let number { item = number }
+            let words = isOwnNumber ? text : withoutListMark(text)
             guard let first = words.first else {
                 goesOn = false
                 continue
             }
-            if goesOn, let before = sentences.last, !endsASentence(before[...]) {
+            if let before = open {
                 let isPaused = before.last.map(pauses.contains) ?? false
                 let isItem = words != text
-                if first.isLowercase || !isItem && (first == "(" || before.last == "," || isUnfinished(before)) {
+                if isOwnNumber || first.isLowercase
+                    || !isItem && (first == "(" || before.last == "," || isUnfinished(before)) {
                     sentences[sentences.count - 1] = before + (isItem && !isPaused ? ", " : " ") + words
                     continue
                 }
@@ -51,6 +61,15 @@ extension TextLines {
         }
         return sentences
     }
+
+    /// Whether a line that starts with `number` is an entry of a list of numbers: the one after `item`, or one with the
+    /// next number on a line `later`.
+    private static func isInAList(_ number: Int, after item: Int?, before later: ArraySlice<String>) -> Bool {
+        item == number - 1 || later.contains { listNumber(of: $0) == number + 1 }
+    }
+
+    /// The number that is the mark at the start of `text`, nil when it has another mark or none.
+    static func listNumber(of text: String) -> Int? { listMark(of: text).flatMap { Int($0.dropLast()) } }
 
     /// `text` without the mark of a list at its start: a bullet, or a dash, a star or a short number before a space.
     static func withoutListMark(_ text: String) -> String {

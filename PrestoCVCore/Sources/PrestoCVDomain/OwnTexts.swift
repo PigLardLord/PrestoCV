@@ -133,10 +133,12 @@ extension CV {
         }
     }
 
-    /// Whether the person said that `text`, one of the summary, ends where they meant it to.
+    /// Whether the person said that `text`, one of the summary, ends where they meant it to. The mark at the start of
+    /// its line can be in `text` alone, or in the decision alone.
     func isEndMeant(ofSummaryText text: String) -> Bool {
         draft?.decisions.contains {
-            $0.place == .personal(.summary) && $0.isEndMeant && TextLines.isRead(text, on: $0.text)
+            $0.place == .personal(.summary) && $0.isEndMeant
+                && (TextLines.isRead(text, on: $0.text) || TextLines.isRead($0.text, on: text))
         } ?? false
     }
 

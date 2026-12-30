@@ -196,7 +196,9 @@ extension CV {
             return true
         }
         let fixed = qualities.compactMap { $0.token.flatMap { texts?.qualities[$0] } }.filter(isNew)
-        let written = qualities.filter { $0.token == nil }.map { TextLines.withoutListMark($0.label) }
+        // A number at the start of one label is the person's own: there is no list of numbers
+        let written = qualities.filter { $0.token == nil }.map(\.label)
+            .map { TextLines.listNumber(of: $0) == nil ? TextLines.withoutListMark($0) : $0 }
             .filter { isNew(TextLines.withoutStop($0)) }
         let list = (written.dropLast().map(TextLines.withoutStop) + written.suffix(1)).joined(separator: ", ")
         return [texts.map { $0.list(fixed) } ?? "", list].filter { !$0.isEmpty }.map { list in
