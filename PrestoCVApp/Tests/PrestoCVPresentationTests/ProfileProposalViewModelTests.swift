@@ -113,6 +113,11 @@ private struct ProposalPage {
     }
 }
 
+/// Why the store does not have what the editor shows.
+enum Unstored: CaseIterable {
+    case conflict, failedWrite, closedBeforeTheSave
+}
+
 private extension ProfileProposalViewModel {
     /// The decision, while it can be taken back.
     var undoable: ProfileDecision.Kind? { decision.flatMap { $0.action == .undo ? $0.kind : nil } }
@@ -372,7 +377,8 @@ struct ProfileProposalViewModelTests {
         #expect(again.editor.content.summary == used, "days later, nothing goes back before both texts are seen")
         again.review()
         let review = ProfileReview(text: used, before: before.personal.summary, isEdited: false)
-        #expect(again.standing == .reviewed(review) && again.focus == .proposal && again.barLine == .toDecide)
+        #expect(again.standing == .reviewed(review) && again.focus == .proposal)
+        #expect(again.barLine == .decided, "the used profile stays decided until they tap")
         again.stayWithUsed()
         #expect(again.standing == .decided(try #require(again.decision)) && again.focus == .title)
         again.review()
@@ -390,6 +396,120 @@ struct ProfileProposalViewModelTests {
         #expect(again.editor.content.summary == used)
         #expect(again.decision == .init(kind: .used, text: used, action: .review), "the used profile is back")
         #expect(again.editor.shownCV?.draft?.origins[.personal(.summary)] == .composed)
+    }
+
+    /// Does `change` on `proposing` while the store cannot take the CV, then opens the CV again from what the store and
+    /// its record hold, as after the app was closed.
+    private func openedAgain(
+        _ page: ProposalPage, after unstored: Unstored, _ proposing: ProfileProposalViewModel,
+        _ change: @escaping @MainActor (ProfileProposalViewModel) async -> Void
+    ) async throws -> ProfileProposalViewModel {
+        let editing = page.world.editing
+        switch unstored {
+        case .conflict:
+            var other = try await editing.inStore(page.stored.id)
+            other.rename("Altrove")
+            _ = try await editing.store.update(other)
+        case .failedWrite: editing.writeErrors.withLock { $0 = [EditFailure.unavailable] }
+        case .closedBeforeTheSave: await editing.gate.close()
+        }
+        let changing = Task { await change(proposing) }
+        if unstored == .closedBeforeTheSave { await settle() } else { await changing.value }
+        let editor = await page.world.editor(on: try await editing.inStore(page.stored.id))
+        let again = ProfileProposalViewModel(editor: editor, composing: page.composing)
+        await again.load()
+        await editing.gate.open()
+        await changing.value
+        return again
+    }
+
+    @Test("going back keeps the text of before beside the CV until the CV with it is stored",
+          arguments: Unstored.allCases)
+    func goBackNotStored(unstored: Unstored) async throws {
+        let page = try await ProposalPage()
+        await page.proposing.use(try page.proposal())
+        let later = try await page.openedAgain(), used = later.editor.content.summary
+        later.review()
+        let again = try await openedAgain(page, after: unstored, later) { await $0.goBack() }
+        #expect(later.editor.content.summary == ComposingFake.aboutThem)
+        #expect(again.editor.content.summary == used && again.decision?.kind == .used)
+        again.review()
+        #expect(again.reviewed?.before == ComposingFake.aboutThem)
+    }
+
+    @Test("Undo keeps the text of before beside the CV until the CV with it is stored", arguments: Unstored.allCases)
+    func undoNotStored(unstored: Unstored) async throws {
+        let page = try await ProposalPage()
+        await page.proposing.use(try page.proposal())
+        let used = try await page.inStore().personal.summary
+        let again = try await openedAgain(page, after: unstored, page.proposing) { await $0.undo() }
+        #expect(page.editor.content.summary == ComposingFake.aboutThem)
+        #expect(again.editor.content.summary == used && again.decision?.kind == .used)
+        again.review()
+        #expect(again.reviewed?.before == ComposingFake.aboutThem)
+    }
+
+    @Test("a text of before that waited for the store goes from beside the CV at the next read, once the CV is stored")
+    func droppedOnceStored() async throws {
+        let page = try await ProposalPage()
+        await page.proposing.use(try page.proposal())
+        let later = try await page.openedAgain()
+        later.review()
+        page.world.editing.writeErrors.withLock { $0 = [EditFailure.unavailable] }
+        await later.goBack()
+        #expect(page.composing.choice.withLock { $0.used } != nil)
+        await later.load()
+        #expect(page.composing.choice.withLock { $0.used } == nil)
+        #expect(page.composing.choice.withLock { $0.declined } != nil && later.decision?.kind == .kept)
+        await later.undo()
+        #expect(page.composing.choice.withLock { $0.used }?.before == ComposingFake.aboutThem)
+    }
+
+    @Test("a way back undone while the CV is being stored keeps the text of before beside it")
+    func undoneWhileStoring() async throws {
+        let page = try await ProposalPage()
+        await page.proposing.use(try page.proposal())
+        let later = try await page.openedAgain(), used = later.editor.content.summary
+        later.review()
+        await page.world.editing.gate.close()
+        let goingBack = Task { await later.goBack() }
+        await settle()
+        await later.undo()
+        await page.world.editing.gate.open()
+        await goingBack.value
+        await later.editor.saveNow()
+        #expect(later.editor.content.summary == used && later.decision?.action == .review)
+        #expect(page.composing.choice.withLock { $0.used }?.before == ComposingFake.aboutThem)
+    }
+
+    @Test("the stored CV taken after a conflict still has its way back")
+    func wayBackAfterAConflict() async throws {
+        let page = try await ProposalPage()
+        await page.proposing.use(try page.proposal())
+        let later = try await page.openedAgain()
+        later.review()
+        _ = try await openedAgain(page, after: .conflict, later) { await $0.goBack() }
+        await later.editor.reload()
+        await later.load()
+        #expect(later.decision?.kind == .used)
+        later.review()
+        #expect(later.reviewed?.before == ComposingFake.aboutThem)
+        #expect(page.composing.choice.withLock { $0.used } != nil)
+    }
+
+    @Test("another profile used over an edit the store lacks does not take the place of the text of before")
+    func usedAgainNotStored() async throws {
+        let page = try await ProposalPage()
+        await page.proposing.use(try page.proposal())
+        let later = try await page.openedAgain()
+        later.editor.content.summary = "Sono puntuale."
+        let again = try await openedAgain(page, after: .conflict, later) { proposing in
+            guard let proposal = proposing.proposal else { return }
+            await proposing.use(proposal)
+        }
+        #expect(later.decision?.kind == .used && again.decision?.kind == .used)
+        again.review()
+        #expect(again.reviewed?.before == ComposingFake.aboutThem)
     }
 
     @Test("a used profile the person changed since has no Review, on this visit or a later one")
@@ -479,6 +599,10 @@ struct ProfileProposalViewModelTests {
         await page.proposing.keep()
         await page.proposing.load()
         #expect(page.proposing.proposal == nil && page.proposing.decision?.kind == .kept)
+        #expect(page.proposing.barLine == .saving(.failed), "the page says so")
+        page.composing.failsToKeep.withLock { $0 = false }
+        await page.proposing.undo()
+        #expect(page.proposing.barLine == .toDecide)
     }
 
     @Test("with no text of theirs in the CV, a proposal not wanted leaves the profile empty")
@@ -532,6 +656,40 @@ struct ProfileProposalViewModelTests {
         #expect(page.editor.content.summary == ComposingFake.aboutThem)
         page.proposing.stopEditing()
         #expect(page.proposing.problem == nil)
+    }
+
+    @Test("words typed in the field are there when the page is opened again, also over a text changed meanwhile")
+    func fieldKept() async throws {
+        let page = try await ProposalPage()
+        page.proposing.open()
+        page.proposing.startEditing()
+        page.proposing.editing?.words = "Parole mie."
+        page.editor.pagesChanged(to: [])
+        page.editor.content.summary = "Sono puntuale."
+        page.proposing.open()
+        #expect(page.proposing.editing?.words == "Parole mie.")
+        #expect(page.proposing.editing?.current == "Sono puntuale.")
+        await page.proposing.useEdited()
+        #expect(page.editor.content.summary == "Parole mie." && page.proposing.problem == nil)
+    }
+
+    @Test("words typed on a proposal opened again are on the page at the next visit; a field left as it was is closed")
+    func fieldKeptInAReview() async throws {
+        let page = try await ProposalPage()
+        await page.proposing.keep()
+        let again = try await page.openedAgain()
+        again.review()
+        again.startEditing()
+        again.open()
+        #expect(again.editing == nil && again.proposal == nil, "nothing was typed")
+        again.review()
+        again.startEditing()
+        again.editing?.words = "Parole mie."
+        again.open()
+        #expect(again.editing?.words == "Parole mie." && again.proposal != nil)
+        again.stopEditing()
+        again.open()
+        #expect(again.editing == nil && again.proposal == nil, "Cancel throws them away")
     }
 
     // MARK: The page and its row

@@ -41,9 +41,11 @@ extension ProfileProposalViewModel {
         return proposal == nil ? nil : .toDecide
     }
 
+    /// A used profile opened again is still decided. A decision that could not be kept shows as a save that failed.
     public var barLine: ProfileBarLine {
         guard editor.saveStatus == .saved else { return .saving(editor.saveStatus) }
-        return proposal == nil && reviewed == nil ? .decided : .toDecide
+        if hasAnUnkeptDecision { return .saving(.failed) }
+        return proposal == nil ? .decided : .toDecide
     }
 
     public var occasion: ProfileOccasion {

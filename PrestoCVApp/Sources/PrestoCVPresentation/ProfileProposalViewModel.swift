@@ -41,6 +41,9 @@ public final class ProfileProposalViewModel {
                              isEdited: usedBefore.isEdited)
     }
 
+    /// Whether the last decision could not be kept beside the CV, which the page says until the next one. It holds
+    /// while the CV is open.
+    private(set) var hasAnUnkeptDecision = false
     /// Why the last action changed nothing, until the next one. After `textChanged`, `proposal` is the one to look at.
     public private(set) var problem: CorrectionProblem?
     /// Where the focus goes after the last action.
@@ -58,6 +61,11 @@ public final class ProfileProposalViewModel {
     /// proposed again until that changes, such as with another line ticked: their own text changing does not bring it
     /// back.
     private var choice = ProfileChoice.none
+    /// The decision that lets go of the text of before, while the store may lack the CV without the used profile: until
+    /// then `choice`, and what is kept beside the CV, still have that text.
+    @ObservationIgnored private var waiting: Waiting?
+    /// Counts the decisions, so that one that waited is not kept over a later one.
+    @ObservationIgnored private var decisions = 0
     /// Whether they kept their text in this visit of the page.
     private var isDecidedNow = false
     /// Whether they opened it again.
@@ -100,8 +108,10 @@ public final class ProfileProposalViewModel {
         profile.sentences.filter { $0.source != .answer && $0.source != .text }.map(\.text)
     }
 
-    /// Reads what the profile is composed with. The view calls it at each `occasion`.
+    /// Reads what the profile is composed with. The view calls it at each `occasion`. A decision that waits for the CV
+    /// to be stored is tried again first.
     public func load() async {
+        await keepWhatWaits()
         guard var cv = editor.shownCV else { return }
         cv.setLanguage(editor.held?.language)
         reads += 1
@@ -114,11 +124,16 @@ public final class ProfileProposalViewModel {
 
     // MARK: - The page
 
-    /// The page is opened: what was open is closed, and a decision made before is one to open again.
+    /// The page is opened: what was open is closed, and a decision made before is one to open again. A field with words
+    /// of theirs stays open with them, on the proposal as it is now.
     func startVisit() {
         isDecidedNow = false
-        isReviewed = false
-        editing = nil
+        if let field = editing, field.words != field.proposal.text {
+            editing = proposal.map { ProfileEditing(proposal: $0, words: field.words) } ?? field
+        } else {
+            editing = nil
+            isReviewed = false
+        }
         problem = nil
         focus = nil
     }
@@ -214,6 +229,10 @@ public final class ProfileProposalViewModel {
         problem = nil
         // A second tap on a proposal used by the first
         guard !isUsed else { return }
+        // Beside the CV there is room for one text of before: that of a used profile they changed since goes only once
+        // the store has the change
+        let isFree = await storeIsWithoutTheUsed()
+        guard !isUsed else { return }
         let result = await editor.changeLines { cv throws(TextAnswerError) in
             guard proposal.reloads == editor.reloads, composer?.profile(of: cv) == proposal.profile else {
                 throw .textChanged
@@ -234,23 +253,73 @@ public final class ProfileProposalViewModel {
                 // What a text of theirs lacks of the proposal, they took out
                 declined: isEdited ? composed.map(Self.gathered) : nil,
                 // Words changed back to the text of before leave nothing to go back to
-                used: text == before ? nil : UsedProfile(before: before, text: text, isEdited: isEdited)))
+                used: text == before ? nil : UsedProfile(before: before, text: text, isEdited: isEdited)),
+                           overAStoredCV: isFree)
         case .failure(let error): problem = CorrectionProblem(error)
         case nil: break
         }
     }
 
-    /// Keeps what the person decided beside the CV. When it cannot be kept, the decision holds while the CV is open.
-    private func remember(_ decided: ProfileChoice) async {
-        choice = decided
+    /// Keeps what the person decided beside the CV. A decision that lets go of the text a used profile took the place
+    /// of is kept in two steps: at once with that text, then without it once the store has the CV without that profile
+    /// (`keepWhatWaits`). So the text is always in one of the two, whatever happens to the save.
+    /// - Parameter isStored: Whether the store already had the CV without the used profile before this decision.
+    private func remember(_ decided: ProfileChoice, overAStoredCV isStored: Bool = false) async {
         hasDecided = true
+        decisions += 1
+        waiting = nil
+        guard let used = choice.used, used != decided.used, !isStored else {
+            choice = decided
+            return await write(decided, isNews: true)
+        }
+        choice.declined = decided.declined
+        waiting = Waiting(decided: decided, number: decisions, reloads: editor.reloads)
+        await write(choice, isNews: true)
+        await keepWhatWaits()
+    }
+
+    /// Keeps the decision that waits, if the store has the CV now. Otherwise it waits for the next read, and is dropped
+    /// when the editor took the stored CV, which can have the used profile.
+    private func keepWhatWaits() async {
+        guard let asked = waiting, await storeIsWithoutTheUsed(), asked.number == waiting?.number else { return }
+        waiting = nil
+        guard asked.reloads == editor.reloads else { return }
+        choice = asked.decided
+        await write(asked.decided, isNews: asked.decided.used != nil)
+    }
+
+    /// Stores what the editor shows. Whether the store then has a CV without the used profile of `choice`, whose text of
+    /// before can go.
+    private func storeIsWithoutTheUsed() async -> Bool {
+        guard let used = choice.used else { return true }
+        await editor.saveWhatItShows()
+        return editor.storeHoldsWhatItShows && editor.shownCV?.personal.summary != used.text
+    }
+
+    /// Writes `choice` beside the CV, after the writes before it.
+    /// - Parameter isNews: Whether it holds a new decision, not only less than what is kept: the page says when that
+    ///   fails.
+    private func write(_ choice: ProfileChoice, isNews: Bool) async {
         guard let id = editor.shownCV?.id else { return }
         let task = Task { [composing, keeping] in
             await keeping?.value
-            do { try await composing.keep(decided, for: id) } catch { return }
+            do {
+                try await composing.keep(choice, for: id)
+                hasAnUnkeptDecision = false
+            } catch {
+                if isNews { hasAnUnkeptDecision = true }
+            }
         }
         keeping = task
         await task.value
+    }
+
+    private struct Waiting {
+        let decided: ProfileChoice
+        /// `decisions` when it was made.
+        let number: Int
+        /// `EditorViewModel.reloads` when it was made.
+        let reloads: Int
     }
 
     /// A change of the CV's profile, with what takes it back.
