@@ -6611,7 +6611,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añadido: «%@»"
+            "value" : "Agregado: «%@»"
           }
         },
         "fr" : {
@@ -6687,7 +6687,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Capitalised: “%@”"
+            "value" : "With a capital letter: “%@”"
           }
         },
         "es" : {
@@ -6722,7 +6722,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Komma hinzugefügt nach „%@“"
+            "value" : "Komma nach „%@“ hinzugefügt"
           }
         },
         "en" : {
@@ -6734,7 +6734,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coma añadida después de «%@»"
+            "value" : "Coma agregada después de «%@»"
           }
         },
         "fr" : {
@@ -6763,7 +6763,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Komma entfernt nach „%@“"
+            "value" : "Komma nach „%@“ entfernt"
           }
         },
         "en" : {
@@ -6804,7 +6804,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Punkt hinzugefügt nach „%@“"
+            "value" : "Punkt nach „%@“ hinzugefügt"
           }
         },
         "en" : {
@@ -6816,7 +6816,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Punto añadido después de «%@»"
+            "value" : "Punto agregado después de «%@»"
           }
         },
         "fr" : {
@@ -6933,7 +6933,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lower case: “%@”"
+            "value" : "With a small letter: “%@”"
           }
         },
         "es" : {
