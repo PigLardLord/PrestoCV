@@ -107,6 +107,33 @@ struct QuietValueMenuTests {
         #expect(abs(near - far) <= 3, "\(near) at the near side, \(far) at the far side")
     }
 
+    @Test("VoiceOver reads the row as one button, its name and its value, and a double tap opens the menu",
+          .keyboardToItself, arguments: ["Oggi", long])
+    func voiceOver(_ value: String) async throws {
+        try await ScreenInProcess.show(Form { Self.menu(value) }) { screen in
+            let spoken = "\(Self.name), \(value)"
+            try await screen.wait(for: spoken)
+            #expect(screen.names == [spoken], "The row is one stop")
+            let row = try #require(screen.element(spoken))
+            #expect(row.accessibilityTraits.contains(.button), "VoiceOver says it is a button")
+
+            #expect(row.accessibilityActivate(), "The row takes the double tap")
+            let menu = try #require(screen.menuControl(of: row)?.contextMenuInteraction, "The row has a menu")
+            var offered: [String] = []
+            try await screen.wait("The menu opens with its choices") {
+                menu.updateVisibleMenu { visible in
+                    offered = ScreenInProcess.actions(of: visible).map(\.title)
+                    return visible
+                }
+                return offered == [value, "Altro"]
+            }
+            menu.dismissMenu()
+            try await screen.wait("The menu closes") {
+                screen.window.rootViewController?.presentedViewController == nil
+            }
+        }
+    }
+
     private static func menu(_ value: String) -> some View {
         ValueMenu(LocalizedStringKey(name), selection: .constant(1), form: .quietValue) {
             Text(verbatim: value).tag(1)
