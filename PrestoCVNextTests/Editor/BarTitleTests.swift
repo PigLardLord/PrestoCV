@@ -1,4 +1,5 @@
 #if os(iOS)
+import PrestoCVPresentation
 import SwiftUI
 import Testing
 import UIKit
@@ -26,6 +27,56 @@ struct BarTitleTests {
             #expect(app.shell.open(.blank) == .left)
             try await expectWhole(title, in: app.screen)
         }
+    }
+
+    @Test("A new CV that is given a name reads with it in the bar, while it stays open")
+    func newCVGivenAName() async throws {
+        try await ShellInProcess.show([], in: Self.shape) { app in
+            #expect(app.shell.open(.blank) == .left)
+            let new = String(localized: "shell.bar.new")
+            try await app.screen.wait("The bar reads \(new)") { Self.drawnWidth(of: new, in: app.screen) > 0 }
+
+            let editor = try #require(app.shell.editor)
+            editor.content.title = "Night Porter"
+            try await app.screen.wait("The bar reads the name") {
+                Self.drawnWidth(of: "Night Porter", in: app.screen) > 0
+            }
+            // A name alone is not enough for the store
+            editor.content.fullName = "Mara Ellison"
+            await editor.saveNow()
+            try await app.waitForList(["Night Porter"])
+            #expect(Self.drawnWidth(of: "Night Porter", in: app.screen) > 0, "Once the CV is stored")
+            #expect(Self.drawnWidth(of: new, in: app.screen) == 0)
+        }
+    }
+
+    /// The steps of the person: More, Rename, the name typed in the field, and back to the form, twice.
+    @Test("A new CV renamed from the menu reads with each new name in the bar, while it stays open", .keyboardToItself)
+    func newCVRenamedFromTheMenu() async throws {
+        try await ShellInProcess.show([], in: Self.shape) { app in
+            #expect(app.shell.open(.blank) == .left)
+            let editor = try await app.openEditor()
+            editor.content.fullName = "Mara Ellison"
+            await editor.saveNow()
+
+            for name in ["Night Porter", "Day Porter"] {
+                try await rename(editor, to: name, in: app.screen)
+                try await app.screen.wait("The bar reads \(name)") { Self.drawnWidth(of: name, in: app.screen) > 0 }
+                await editor.saveNow()
+                try await app.waitForList([name])
+                #expect(Self.drawnWidth(of: name, in: app.screen) > 0, "Once \(name) is stored")
+            }
+            #expect(Self.drawnWidth(of: String(localized: "shell.bar.new"), in: app.screen) == 0)
+        }
+    }
+
+    private func rename(_ editor: EditorViewModel, to name: String, in screen: ScreenInProcess) async throws {
+        let field = String(localized: "editor.field.title")
+        try await screen.choose(String(localized: "editor.menu.rename"), in: String(localized: "editor.menu.more"))
+        try await screen.wait("The cursor goes to the title") { screen.hasTheCursor(field) }
+        try screen.type(name, into: field)
+        try await screen.wait("The name is kept") { editor.content.title == name }
+        try await screen.leaveDetails(of: editor)
     }
 
     @Test(

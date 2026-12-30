@@ -303,3 +303,9 @@ extension LookChange.Part {
         }
     }
 }
+
+extension EditorContent {
+
+    /// What the CV is called, from the text the form holds.
+    var cvTitle: CVTitle { CVTitle(name: title, person: fullName, role: professionalTitle) }
+}

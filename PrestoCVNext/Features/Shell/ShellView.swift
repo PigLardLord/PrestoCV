@@ -174,7 +174,7 @@ struct ShellView: View {
     private var detail: some View {
         if let editor = shell.editor {
             EditorView(
-                editor: editor, title: Text(verbatim: barTitle(of: editor)),
+                editor: editor, title: Text(verbatim: list.barTitle(of: shell.detail, editor: editor)),
                 pageLook: shell.selectedRow(in: list.rows)?.pageLook,
                 readyLines: shell.readyLines, corrections: shell.corrections,
                 proposedProfile: shell.proposedProfile, review: shell.review,
@@ -192,10 +192,6 @@ struct ShellView: View {
         } else {
             DetailPlaceholderView()
         }
-    }
-
-    private func barTitle(of editor: EditorViewModel) -> String {
-        list.barTitle(of: shell.detail, selected: shell.selection, editorTitle: editor.content.title)
     }
 
     /// Goes where a way to start leads: the draft it gives, or the import.

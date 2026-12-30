@@ -27,8 +27,9 @@ public protocol CVAutosaveWriting: Sendable {
     /// cancelled before it reached the store keeps them for the retry.
     ///
     /// A cancelled write may still have been stored; then it returns normally. A cancelled write that was not stored
-    /// throws `CancellationError`, never an `EditFailure`.
-    func write(_ content: CV) async throws
+    /// throws `CancellationError`, never an `EditFailure`. Returns the CV as stored.
+    @discardableResult
+    func write(_ content: CV) async throws -> CV
 
     /// Changes the look of the open CV; the text the person has typed is not written by this call. Returns the CV with
     /// the change. When the CV is stored, stores it and returns it as stored. While nothing is stored, writes nothing and

@@ -5,7 +5,7 @@ import PrestoCVPresentation
 /// Every public member of the list, the first run and the look picker, each with its type spelled out. It compiles only
 /// while each type is the presentation's own.
 @MainActor
-func useEveryPublicMember(of list: CVListViewModel, reference: CVReference) async {
+func useEveryPublicMember(of list: CVListViewModel, reference: CVReference, editor: EditorViewModel) async {
     await list.load()
     let rows: [CVRow] = list.rows
     let _: ListStatus = list.status
@@ -38,7 +38,7 @@ func useEveryPublicMember(of list: CVListViewModel, reference: CVReference) asyn
     }
     _ = list.now
     list.refreshNow()
-    let _: String = list.barTitle(of: nil, selected: reference, editorTitle: "")
+    let _: String = list.barTitle(of: nil, editor: editor)
     list.dismissNotice()
     if let row = rows.first {
         let _: CVReference = row.reference
@@ -276,7 +276,7 @@ struct PresentationSurfaceTests {
         let cv = try await world.stored(title: "Backend")
         let list = world.list()
 
-        await useEveryPublicMember(of: list, reference: world.reference(cv))
+        await useEveryPublicMember(of: list, reference: world.reference(cv), editor: Editing().editor(.blank))
         await useEveryPublicMember(of: world.firstRun(offersScan: true))
         await useEveryPublicMember(of: world.look(of: world.editing.new()))
         await useEveryPublicMember(of: Editing().shell(), rows: list.rows)

@@ -42,6 +42,7 @@ extension EditorViewModel {
             do {
                 guard let changed = try await change(writer, form.applied(to: base)) else { return }
                 restyled = changed
+                if autosave?.isStored == true { lastStored = changed }
                 changeFailure = nil
                 writerTookAChangeOfStyle(byThePerson: byThePerson)
             } catch {
