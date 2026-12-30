@@ -26,18 +26,20 @@ public struct SystemSpellChecker: KnownWords {
         return known
     }
 
+    /// The order is not steady: asked while the system loaded its language models, the checker put other spellings
+    /// first than it did later (macOS 27.0.1).
     @MainActor
-    public func guesses(for word: String, in language: CorrectionLanguage) async -> Set<String> {
+    public func guesses(for word: String, in language: CorrectionLanguage) async -> [[String]] {
         let whole = NSRange(location: 0, length: word.utf16.count)
-        return Set(Self.varieties(of: language).compactMap { variety in
+        return Self.varieties(of: language).compactMap { variety in
             #if canImport(AppKit)
             NSSpellChecker.shared.guesses(
                 forWordRange: whole, in: word, language: variety, inSpellDocumentWithTag: 0
-            )?.first
+            )
             #else
-            UITextChecker().guesses(forWordRange: whole, in: word, language: variety)?.first
+            UITextChecker().guesses(forWordRange: whole, in: word, language: variety)
             #endif
-        })
+        }.filter { !$0.isEmpty }
     }
 
     @MainActor

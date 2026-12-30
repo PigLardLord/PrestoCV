@@ -45,8 +45,8 @@ private struct WordsStub: KnownWords {
         words.filter { !Self.unknown.contains($0.lowercased()) }
     }
 
-    func guesses(for word: String, in language: CorrectionLanguage) async -> Set<String> {
-        ["perche": ["perché"], "citta": ["città"], "magaziniere": ["magazziniere"]][word.lowercased()] ?? []
+    func guesses(for word: String, in language: CorrectionLanguage) async -> [[String]] {
+        ["perche": [["perché"]], "citta": [["città"]], "magaziniere": [["magazziniere"]]][word.lowercased()] ?? []
     }
 }
 

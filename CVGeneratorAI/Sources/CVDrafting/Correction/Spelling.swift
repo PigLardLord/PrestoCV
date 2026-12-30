@@ -51,16 +51,44 @@ enum Spelling {
     /// Italian, Spanish and German are written as they sound, so there no one writes a vowel for another ("muletto" is
     /// not a slip for "mulatto").
     static func isSlip(_ old: String, _ new: String, in language: CorrectionLanguage) -> Bool {
-        let vowelsSoundAlike = [.english, .french, .portuguese].contains(language)
-        let areAlike = { (one: Character, other: Character) in
-            (vowelsSoundAlike && vowels.contains(one) && vowels.contains(other)) || soundAlike(one, other)
-        }
-        guard distance(old, new, areAlike: areAlike) <= (max(old.count, new.count) < 8 ? 1 : 2) else { return false }
+        guard soundDistance(old, new, in: language) <= (max(old.count, new.count) < 8 ? 1 : 2) else { return false }
         guard let first = old.first, let start = new.first,
               let last = old.last, let end = new.last else { return false }
         // Only an "h", which is silent, may come or go at the start.
         let startsAlike = "h" + old == new || old == "h" + new || soundAlike(first, start)
         return startsAlike && soundAlike(last, end)
+    }
+
+    /// The distance where a letter costs less when it gives its place to one that sounds alike.
+    private static func soundDistance(_ old: String, _ new: String, in language: CorrectionLanguage) -> Int {
+        let vowelsSoundAlike = [.english, .french, .portuguese].contains(language)
+        return distance(old, new) { one, other in
+            (vowelsSoundAlike && vowels.contains(one) && vowels.contains(other)) || soundAlike(one, other)
+        }
+    }
+
+    /// How near an offered spelling is to the word the person wrote; the smaller, the nearer. Letters come first,
+    /// then a word parted in two, then accents. Of two as near, the longer one is: a letter is more often left out than
+    /// put in.
+    struct Nearness: Comparable {
+        private let letters: Int
+        private let partings: Int
+        private let accents: Int
+        private let length: Int
+
+        init(of spelling: String, to word: String, in language: CorrectionLanguage) {
+            // "A normal" has the letters of "anormal".
+            let key = { (text: String) in CorrectionText.folded(text).filter(\.isLetter) }
+            letters = Spelling.soundDistance(key(word), key(spelling), in: language)
+            partings = spelling.count { $0 == " " || $0 == "-" }
+            accents = Spelling.distance(word.lowercased(), spelling.lowercased())
+            length = spelling.count
+        }
+
+        static func < (one: Self, other: Self) -> Bool {
+            (one.letters, one.partings, one.accents, -one.length)
+                < (other.letters, other.partings, other.accents, -other.length)
+        }
     }
 
     private static func soundAlike(_ one: Character, _ other: Character) -> Bool {

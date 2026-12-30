@@ -23,8 +23,8 @@ struct InventedCorrections: TextCorrecting, KnownWords {
         words.filter { Self.misspelled[$0.lowercased()] == nil }
     }
 
-    @concurrent func guesses(for word: String, in language: CorrectionLanguage) async -> Set<String> {
-        Self.misspelled[word].map { [$0] } ?? []
+    @concurrent func guesses(for word: String, in language: CorrectionLanguage) async -> [[String]] {
+        Self.misspelled[word].map { [[$0]] } ?? []
     }
 }
 #endif

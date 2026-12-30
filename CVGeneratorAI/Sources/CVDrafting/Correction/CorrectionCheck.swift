@@ -3,7 +3,8 @@
 /// It lines the two texts up word by word. Every word stays, and a word the language has stays as it is: a correction
 /// may change its capital, give it the ending that the word before asks for, or put another in its place, accents
 /// included, from closed lists. Only a word the language does not have may be respelled, into the first one its
-/// dictionary offers. No comma goes or moves. When in doubt the correction is refused, and the person's text stays.
+/// dictionary offers, when it offers none as near. No comma goes or moves. When in doubt the correction is refused, and
+/// the person's text stays.
 struct CorrectionCheck: Sendable {
     /// Why a correction is not shown.
     enum Refusal: Sendable, Equatable, CaseIterable {
@@ -102,13 +103,13 @@ struct CorrectionCheck: Sendable {
     }
 
     /// Whether the person wrote a word the language does not have, and `new` is that word put right: the same letters
-    /// with an apostrophe between them, or the first spelling the dictionary offers, when it sounds alike and is not
-    /// only a name. In German a noun looks like one.
+    /// with an apostrophe between them, or the first and nearest spelling the dictionary offers, when it sounds alike
+    /// and is not only a name. In German a noun looks like one.
     private func isRespelling(_ new: Piece, of old: Piece, _ lexicon: Lexicon) -> Bool {
         guard !lexicon.has(old.text) else { return false }
         if old.exact == new.exact { return lexicon.has(new.text) }
         let isWord = language == .german || lexicon.hasInSmallLetters(new.text)
-        return isWord && lexicon.offers(new.text, for: old.text)
+        return isWord && lexicon.offers(new.text, for: old.text, in: language)
             && (old.key == new.key || Spelling.isSlip(old.key, new.key, in: language))
     }
 

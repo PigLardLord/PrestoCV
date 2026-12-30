@@ -55,7 +55,7 @@ The code is being rebuilt on a target architecture that is enforced mechanically
 
 ## Building and testing
 
-You need Xcode 27.2, whose Swift is the one `.swift-version` pins, and the iOS 26.5 simulator. Xcode 27 reads the project in its JSON format (`PrestoCV.xcodeproj/project.xcproj`). To build the app and run its tests:
+You need Xcode 27.3, whose Swift is the one `.swift-version` pins, and the iOS 26.5 simulator. Xcode 27 reads the project in its JSON format (`PrestoCV.xcodeproj/project.xcproj`). To build the app and run its tests:
 
 ```bash
 xcodebuild -project PrestoCV.xcodeproj -scheme PrestoCV -configuration Debug build
