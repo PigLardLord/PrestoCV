@@ -26,9 +26,10 @@ extension TextLines {
     // MARK: Reading the person's own sentences
 
     /// The sentences of `lines`, the person's own text. A line break ends one only where the text does: a line that
-    /// goes on in lower case, or after a comma or a line that seems cut off, is joined to the one before. A blank line
-    /// always ends one. The marks of a list are left out; its items in lower case are joined as one list, with commas.
-    static func sentences(in lines: [String], isCutOff: (String) -> Bool) -> [String] {
+    /// goes on in lower case, or after a comma or a line after which the text goes on (`goesOn`), is joined to the one
+    /// before. A blank line always ends one. The marks of a list are left out; its items in lower case are joined as
+    /// one list, with commas.
+    static func sentences(in lines: [String], goesOn isUnfinished: (String) -> Bool) -> [String] {
         var sentences: [String] = []
         var goesOn = false
         for line in lines {
@@ -40,7 +41,7 @@ extension TextLines {
             if goesOn, let before = sentences.last, !endsASentence(before[...]) {
                 let isPaused = before.last.map(pauses.contains) ?? false
                 let isItem = words != text
-                if first.isLowercase || !isItem && (first == "(" || before.last == "," || isCutOff(before)) {
+                if first.isLowercase || !isItem && (first == "(" || before.last == "," || isUnfinished(before)) {
                     sentences[sentences.count - 1] = before + (isItem && !isPaused ? ", " : " ") + words
                     continue
                 }

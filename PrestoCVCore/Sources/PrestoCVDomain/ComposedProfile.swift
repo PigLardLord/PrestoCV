@@ -45,11 +45,15 @@ public struct ProfileTexts: Hashable, Sendable {
     public let qualities: [String: String]
     /// The word before the last item of a list.
     public let and: String
+    /// The words after which a sentence goes on over a line break, in lower case, where a noun in capitals follows
+    /// them ("Ich suche eine / Stelle"). They say nothing on whether a text is cut off: a sentence can end with one.
+    public let goesOnAfter: Set<String>
 
     public init(oneYear: String, years: String, yearWords: Set<String>, ageBefore: Set<String>, ageAfter: Set<String>,
-                qualities: [String: String], and: String) {
+                qualities: [String: String], and: String, goesOnAfter: Set<String> = []) {
         self.oneYear = oneYear; self.years = years; self.yearWords = yearWords
         self.ageBefore = ageBefore; self.ageAfter = ageAfter; self.qualities = qualities; self.and = and
+        self.goesOnAfter = goesOnAfter
     }
 }
 
@@ -125,9 +129,10 @@ extension CV {
         guard draft?.origins[.personal(.summary)] != .composed else { return nil }
         func seemsCutOff(_ text: String) -> Bool { isCutOff(text) && !isEndMeant(ofSummaryText: text) }
         let ticked = (draft?.records ?? []).filter { $0.place == .summary }
+        func goesOn(_ text: String) -> Bool { seemsCutOff(text) || texts?.goesOn(after: text) ?? false }
         let answered = Set(TextLines.sentences(
-            in: TextLines.lines(of: TextRules.multiLine(answers.aboutThem ?? "")), isCutOff: seemsCutOff))
-        let present = presentTexts(ticked: ticked, isCutOff: seemsCutOff)
+            in: TextLines.lines(of: TextRules.multiLine(answers.aboutThem ?? "")), goesOn: goesOn))
+        let present = presentTexts(ticked: ticked, goesOn: goesOn)
         var seen: Set<String> = []
         var lines: [ProfileSentence] = [], own: [ProfileSentence] = [], leftOut: [String] = []
         for (text, line) in present {
@@ -161,10 +166,10 @@ extension CV {
     /// The texts of the profile in their order: each of the `ticked` lines with its id, and between them the person's
     /// own sentences.
     private func presentTexts(ticked: [ConfirmedLine],
-                              isCutOff: (String) -> Bool) -> [(text: String, line: LineID?)] {
+                              goesOn: (String) -> Bool) -> [(text: String, line: LineID?)] {
         var texts: [(text: String, line: LineID?)] = [], own: [String] = []
         func takeOwn() {
-            texts += TextLines.sentences(in: own, isCutOff: isCutOff).map { ($0, nil) }
+            texts += TextLines.sentences(in: own, goesOn: goesOn).map { ($0, nil) }
             own = []
         }
         for line in TextLines.lines(of: personal.summary) {
@@ -223,6 +228,27 @@ extension CV {
         return change
     }
 
+    /// Puts in the person's own `words`, which they wrote over `profile`. Words that are not the profile's are theirs,
+    /// with no origin; a ticked line they left as it is stays ticked. When it is refused the CV is left as it is.
+    @discardableResult
+    public mutating func use(
+        _ profile: ComposedProfile, as words: String
+    ) throws(TextAnswerError) -> ProfileChange {
+        let written = TextRules.multiLine(words).drop(while: \.isWhitespace)
+        let words = String(written.reversed().drop(while: \.isWhitespace).reversed())
+        guard !words.isEmpty else { throw .emptyText }
+        guard CVLimits.fits(words) else { throw .noRoom }
+        var changed = self
+        guard let change = changed.use(profile) else { throw .textChanged }
+        var details = changed.personal
+        details.summary = words
+        changed.setPersonalDetails(details)
+        guard changed.saveCheck() == .ok || saveCheck() != .ok else { throw .noRoom }
+        self = changed
+        return ProfileChange(before: change.before, after: words, origin: change.origin, records: change.records,
+                             decisions: change.decisions)
+    }
+
     /// Takes a used profile back: the text that was there, with its lines ticked as they were.
     /// - Returns: Whether it did; not when the profile changed since, and then the CV is left as it is.
     public mutating func undo(_ change: ProfileChange) -> Bool {
@@ -275,6 +301,11 @@ private extension ProfileTexts {
         guard let word = next.first, text[words[index].endIndex..<word.startIndex].allSatisfy(\.isWhitespace)
         else { return true }
         return String(word) == and
+    }
+
+    /// Whether `text` ends with a word after which a sentence goes on.
+    func goesOn(after text: String) -> Bool {
+        goesOnAfter.contains(String(text.reversed().prefix(while: \.isLetter).reversed()).lowercased())
     }
 
     func sentence(forYears count: Int?) -> ProfileSentence? {
