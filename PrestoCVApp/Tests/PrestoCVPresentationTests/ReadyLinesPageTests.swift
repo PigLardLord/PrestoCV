@@ -214,15 +214,18 @@ struct ReadyLinesPageTests {
 
     // MARK: The answer on a qualification
 
-    /// A page of a person who told the coach `holds` on the food course, which `reserved` ask for.
-    private func page(told holds: Bool, reserving reserved: [String] = ["p1", "k1"]) async throws -> Page {
+    /// A page of a person who told the coach `holds` on the food course, which `reserved` ask for, among `lines`, or
+    /// the cook's.
+    private func page(told holds: Bool, reserving reserved: [String] = ["p1", "k1"], among lines: [LineProposal]? = nil,
+                      from source: ReadyLineSource = CookLines.source) async throws -> Page {
         let page = try await Page()
         let ids = Set(reserved.compactMap(LineID.init))
         page.bank.offers { job, told in
-            let holds = told["haccp"] ?? holds, all = CookLines.all(job: job)
+            let holds = told["haccp"] ?? holds, all = lines ?? CookLines.all(job: job)
             let answered = [QualificationAnswer(qualification: "haccp", holds: holds, isRequired: true)]
-            return holds ? CookLines.offer(all, answered: answered)
-                : CookLines.offer(all.filter { !ids.contains($0.line.id) }, answered: answered, reserved: ids)
+            return holds ? CookLines.offer(all, answered: answered, from: source)
+                : CookLines.offer(
+                    all.filter { !ids.contains($0.line.id) }, answered: answered, reserved: ids, from: source)
         }
         await page.page.load()
         return page
@@ -272,6 +275,91 @@ struct ReadyLinesPageTests {
         await page.page.answer("haccp", holds: false)
         await page.page.untick(try page.id("k1"))
         #expect(page.page.answers.map(\.toCheck) == [0])
+    }
+
+    /// The lines a section of `page` shows, by their ids, in order.
+    private func shown(_ section: ReadyLinesSection.Kind, of page: Page) -> [String] {
+        let shown = page.page.sections.first { $0.id == section }.map { $0.curated + $0.open } ?? []
+        return shown.map(\.id.line.value)
+    }
+
+    @Test("a line the warning counts comes first in its section, ticked, a skill too, and the count of the rest holds")
+    func lineToCheckComesFirst() async throws {
+        let page = try await page(told: true, reserving: ["s4", "k8"],
+                                  among: CookLines.many(6, "s", in: .summary) + CookLines.many(9, "k", in: .skills))
+        await page.page.tick(try page.id("s4"))
+        await page.page.tick(try page.id("k8"))
+        #expect(shown(.summary, of: page) == ["s1", "s2", "s3"], "a tick moves nothing")
+        await page.page.answer("haccp", holds: false)
+        #expect(page.page.answers.map(\.toCheck) == [2])
+        #expect(shown(.summary, of: page) == ["s4", "s1", "s2"])
+        #expect(shown(.skills, of: page) == ["k8", "k1", "k2", "k3", "k4", "k5"])
+        #expect(page.page.sections.map { $0.curated.first?.standing } == [.inTheCV, .inTheCV])
+        #expect(page.page.sections.map(\.more) == [3, 3] && page.page.sections.map(\.total) == [6, 9])
+    }
+
+    @Test("the lines the warning counts all show, also when they are more than a section shows at first")
+    func manyLinesToCheck() async throws {
+        let page = try await page(told: true, reserving: ["s2", "s4", "s5", "s6"],
+                                  among: CookLines.many(7, "s", in: .summary))
+        for line in ["s6", "s2", "s5", "s4"] { await page.page.tick(try page.id(line)) }
+        await page.page.answer("haccp", holds: false)
+        #expect(page.page.answers.map(\.toCheck) == [4])
+        #expect(shown(.summary, of: page) == ["s2", "s4", "s5", "s6"])
+        #expect(page.page.sections.map(\.more) == [3])
+        await page.page.untick(try page.id("s4"))
+        #expect(shown(.summary, of: page) == ["s2", "s5", "s6"] && page.page.sections.map(\.more) == [3])
+        await page.page.undo()
+        #expect(shown(.summary, of: page) == ["s2", "s4", "s5", "s6"], "it comes back where it was")
+        page.page.showAll(.summary)
+        #expect(shown(.summary, of: page) == ["s2", "s4", "s5", "s6", "s1", "s3", "s7"])
+        #expect(page.page.sections.map(\.more) == [0])
+    }
+
+    @Test("undoing a no, and a yes after a no, put the lines back in their order")
+    func orderAfterTheNo() async throws {
+        let page = try await page(told: true, reserving: ["p2", "s4"],
+                                  among: CookLines.many(5, "s", in: .summary) + [CookLines.twoGaps])
+        await page.page.tick(try page.id("s4"))
+        await page.page.tick(try page.id("p2"))
+        await page.page.answer("haccp", holds: false)
+        #expect(shown(.summary, of: page) == ["s4", "s1", "s2"] && page.page.undoable == .letGo(1))
+        await page.page.undo()
+        #expect(shown(.summary, of: page) == ["s1", "s2", "s3"] && page.page.sections.map(\.more) == [3])
+        #expect(page.page.firstWaiting == (try page.id("p2")))
+        await page.page.answer("haccp", holds: false)
+        #expect(shown(.summary, of: page) == ["s4", "s1", "s2"])
+        await page.page.answer("haccp", holds: true)
+        #expect(shown(.summary, of: page) == ["s1", "s2", "s3"] && page.page.sections.map(\.more) == [3])
+    }
+
+    @Test("a line that waits and asks for what the person lacks stands with those to check, and stays there once in")
+    func waitingLineDoesNotJump() async throws {
+        let page = try await page(told: true, reserving: ["p2", "s1"],
+                                  among: CookLines.many(5, "s", in: .summary) + [CookLines.twoGaps])
+        let waiting = try page.id("p2")
+        await page.page.tick(try page.id("s1"))
+        await page.page.tick(waiting)
+        page.bank.answersElsewhere("haccp", holds: false)
+        await page.page.load()
+        #expect(page.page.answers.map(\.toCheck) == [1] && page.page.firstWaiting == waiting)
+        #expect(shown(.summary, of: page) == ["p2", "s1", "s2"])
+        page.page.type("4", in: "years", of: waiting)
+        page.page.type("Osteria", in: "employer", of: waiting)
+        await page.page.putIn(waiting)
+        #expect(page.page.answers.map(\.toCheck) == [2])
+        #expect(shown(.summary, of: page) == ["p2", "s1", "s2"], "it stays where it is")
+    }
+
+    @Test("taking a line to check out of the CV hides none of the lines of the public databases under it")
+    func uncheckedLineOverOpenOnes() async throws {
+        let page = try await page(told: true, reserving: ["k7"], among: CookLines.many(7, "k", in: .skills),
+                                  from: CookLines.esco)
+        await page.page.tick(try page.id("k7"))
+        await page.page.answer("haccp", holds: false)
+        #expect(shown(.skills, of: page) == ["k7", "k1", "k2"])
+        await page.page.untick(try page.id("k7"))
+        #expect(shown(.skills, of: page) == ["k1", "k2", "k3"])
     }
 
     @Test("undoing a no brings back the waiting lines and the answer given in the coach, and keeps that one")

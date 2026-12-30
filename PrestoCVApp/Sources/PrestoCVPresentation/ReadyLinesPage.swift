@@ -1,4 +1,5 @@
 // What the card of the ready lines and their page show (#720), worked out from the lines: the views word it (R13).
+internal import PrestoCVDomain
 
 /// How far the person is with the lines, in words and never as a bar: nobody should take all of them.
 public enum ReadyLinesProgress: Hashable, Sendable {
@@ -26,14 +27,16 @@ public struct ReadyLinesCard: Hashable, Sendable {
     public let progress: ReadyLinesProgress
 }
 
-/// The lines that go in one place of the CV, as the page shows them: a few, until the person asks for all.
+/// The lines that go in one place of the CV, as the page shows them: a few, until the person asks for all. Those that
+/// ask for a qualification the person lacks come first, and all show: the page's warning counts them once in the CV.
 public struct ReadyLinesSection: Hashable, Sendable, Identifiable {
     public enum Kind: Hashable, Sendable, CaseIterable {
         case summary, experience, skills
     }
 
     public let id: Kind
-    /// The lines written for the bank, and those of the CV the bank offers no more.
+    /// The lines that ask for a qualification the person lacks, those written for the bank, and those of the CV the
+    /// bank offers no more.
     public let curated: [ReadyLineRow]
     /// The lines of the public databases, under them.
     public let open: [ReadyLineRow]
@@ -55,16 +58,20 @@ public struct ReadyLinesSection: Hashable, Sendable, Identifiable {
         }
     }
 
-    init(_ kind: Kind, rows: [ReadyLineRow], showsAll: Bool) {
+    /// - Parameter lacking: The lines that ask for a qualification the person lacks.
+    init(_ kind: Kind, rows: [ReadyLineRow], lacking: Set<LineID>, showsAll: Bool) {
+        // By their ids: a line that waited for a value stays where it is once it is in the CV
+        let toCheck = rows.filter { lacking.contains($0.id.line) }.sorted { $0.id.line.value < $1.id.line.value }
+        let others = rows.filter { !lacking.contains($0.id.line) }
         let isOpen = { (row: ReadyLineRow) in row.source?.isCurated == false }
-        let first = Self.first(of: kind, onlyOpen: !rows.isEmpty && rows.allSatisfy(isOpen))
+        let first = Self.first(of: kind, onlyOpen: !others.isEmpty && others.allSatisfy(isOpen))
         // A line taken that is offered no more is listed last: with the curated ones it would hide behind the open ones
-        let sorted = rows.filter { !isOpen($0) } + rows.filter(isOpen)
-        let shown = showsAll ? sorted[...] : sorted.prefix(first)
+        let sorted = others.filter { !isOpen($0) } + others.filter(isOpen)
+        let shown = showsAll ? sorted[...] : sorted.prefix(max(0, first - toCheck.count))
         id = kind
-        curated = shown.filter { !isOpen($0) }
+        curated = toCheck + shown.filter { !isOpen($0) }
         open = shown.filter(isOpen)
-        more = rows.count - shown.count
+        more = others.count - shown.count
         inTheCV = rows.count { $0.standing == .inTheCV }
         total = rows.count
     }
@@ -173,11 +180,11 @@ extension ReadyLinesViewModel {
     /// The lines by the place they go in, in the order of the CV. The jobs' section is there with no line while the
     /// duties wait for the first job.
     public var sections: [ReadyLinesSection] {
-        let rows = rows
+        let rows = rows, lacking = linesLackingAQualification
         return ReadyLinesSection.Kind.allCases.compactMap { kind in
             let own = rows.filter { $0.section == kind }
             guard !own.isEmpty || (kind == .experience && needsAJob) else { return nil }
-            return ReadyLinesSection(kind, rows: own, showsAll: whole.contains(kind))
+            return ReadyLinesSection(kind, rows: own, lacking: lacking, showsAll: whole.contains(kind))
         }
     }
 
