@@ -154,7 +154,10 @@ struct ProposedProfilePageTests {
 
     @Test("The buttons are as wide as each other: one under the other where a title takes two lines beside the other")
     func buttons() async throws {
-        try await open { app, _ in
+        // Half of this width is too little for one line of the longer title, and enough for each of its words
+        var narrow = ScreenShape.longForm
+        narrow.width = 300
+        try await open(in: narrow) { app, _ in
             let use = app.screen.frame(of: use), keep = app.screen.frame(of: keep)
             #expect(use.maxY <= keep.minY && use.width == keep.width && use.height == keep.height, "\(use) \(keep)")
         }
@@ -175,7 +178,7 @@ struct ProposedProfilePageTests {
             try await app.screen.wait("The field opens on the proposal") {
                 app.screen.hasTheCursor(field) && app.screen.text(in: field) == Self.proposed
             }
-            #expect(!app.screen.shows(EditorFormSection.summary.name), "Only the field's label stands above the text")
+            #expect(!app.screen.shows(String(localized: "editor.section.summary")), "The label alone")
             let useEdited = String(localized: "corrections.useEdited")
             try app.screen.type(" ", into: field)
             try await app.screen.wait("The button is off") { !app.screen.isEnabled(useEdited) }
