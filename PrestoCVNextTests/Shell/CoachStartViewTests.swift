@@ -15,7 +15,7 @@ struct CoachStartViewTests {
     @Test("The welcome reads the coach first, with its line, then the import, the examples and an empty CV")
     func welcome() async throws {
         try await ShellInProcess.show([]) { app in
-            try await app.screen.wait(for: coach)
+            try await app.screen.wait(for: examples)
             expectOrder(in: app.screen)
         }
     }
@@ -25,7 +25,7 @@ struct CoachStartViewTests {
         try await ShellInProcess.show([.foreman]) { app in
             try await app.screen.wait(for: "Site Foreman")
             try app.screen.tap(String(localized: "shell.add"))
-            try await app.screen.wait(for: coach)
+            try await app.screen.wait(for: examples)
             expectOrder(in: app.screen)
         }
     }
@@ -49,6 +49,7 @@ struct CoachStartViewTests {
     }
 
     /// The ways to start as VoiceOver reads them, the coach with its line, and each one under the one before.
+    /// Call it once the examples show: they are the last to come, as their row waits for a read.
     private func expectOrder(in screen: ScreenInProcess, sourceLocation: SourceLocation = #_sourceLocation) {
         let ways = [coach, importing, examples, blank]
         let read = screen.names.compactMap { name in ways.first { name.hasPrefix($0) } }
