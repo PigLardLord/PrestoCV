@@ -62,7 +62,7 @@ It runs only when someone asks for it. No check of a pull request, no workflow a
 
 ### Before you start
 
-- A Mac with Xcode 27.2, whose Swift is the one `.swift-version` pins.
+- A Mac with Xcode 27.3, whose Swift is the one `.swift-version` pins.
 - The iOS 26.5 simulator runtime and the device types iPhone 17 Pro and iPad Pro 13-inch (M5). `--ios`, `--iphone` and `--ipad` name others; two walks compare only when both used the same ones. `--iphone` and `--ipad` name two different types: the walk drives a simulator of each at once, and refuses one type for both.
 - 10 GB free in the output folder, for the build and the pictures, and 10 GB in the home folder, where the simulators keep their data.
 - The Mac left alone for the whole run: no other test run, no other use of the simulators and no second walk. The walk boots its two simulators side by side and switches their appearance at every stop, so anything else on the Mac can move a picture or keep a stop waiting past its limit. `walk.sh` does not refuse a second walk; on a Mac that other runs share, `--before-piece <command>` runs before each piece, and the piece runs only when the command succeeds (one that waits until the Mac is free, for example).
