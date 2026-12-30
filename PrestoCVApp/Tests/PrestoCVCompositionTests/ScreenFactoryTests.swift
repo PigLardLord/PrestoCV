@@ -463,8 +463,7 @@ struct ScreenFactoryTests {
         let shell = factory.makeShell(
             list: list, firstRun: factory.makeFirstRun(), copyTitle: { $0 },
             fileNamePattern: { _ in "CV %@" },
-            coachWords: { $0 },
-            coachCVWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
+            coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
             support: supportStub
         )
         shell.open(.blank)
@@ -764,8 +763,7 @@ struct ScreenFactoryTests {
         fixture.composition.screens.makeShell(
             list: list, firstRun: firstRun, copyTitle: { "Copy of \($0)" },
             fileNamePattern: { _ in "CV %@" },
-            coachWords: { $0 },
-            coachCVWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
+            coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
             support: supportStub
         )
     }

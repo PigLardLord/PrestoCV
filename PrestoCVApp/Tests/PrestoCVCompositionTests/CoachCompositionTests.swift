@@ -118,8 +118,8 @@ struct CoachCompositionTests {
             searchedFor: "", languages: ["it", "en", "de", "es", "fr", "pt"]))
         try session.handle(.answer(.text("Marta Galli")), thisYear: 2026)
         let pending = PendingCoachSession(
-            language: try #require(DocumentLanguage("it")), market: .italy, seed: CVID(UUID()), form: nil,
-            session: session, started: Date(timeIntervalSince1970: 1_797_000_000),
+            language: try #require(DocumentLanguage("it")), questions: .english, leftIn: [:], market: .italy,
+            seed: CVID(UUID()), form: nil, session: session, started: Date(timeIntervalSince1970: 1_797_000_000),
             changed: Date(timeIntervalSince1970: 1_797_000_060))
         try await composition.coachSessions.save(pending)
         #expect(try await composition.coachSessions.load(thisYear: 2026) == pending)

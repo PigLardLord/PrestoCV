@@ -2,17 +2,22 @@ import PrestoCVPresentation
 import SwiftUI
 
 /// The coach's chat (#719): one question at a time, with the answers given above it. A new chat asks for the language
-/// of the CV with a tap (#968), then opens the search of the person's trade (`TradeSearchView`). An open question, a
-/// number or a year is answered in the bar under the chat, which brings the keyboard; yes or no and a single choice are
-/// answered with a tap; several choices are sent with the bar's button, where the person can add their own words. Skip
-/// passes any question. A tap on an answer opens its question again, to change it: Cancel takes the place of Skip, and
-/// a change that would leave other answers out of the CV says so first, in a notice under the question. The language
-/// and the trade, above the answers, are changed the same way, the trade in the search. The X closes the chat at once,
-/// since every answer given is kept, and the next chat goes on from there. The view model decides the questions and
-/// what an answer may be; the shell opens the CV once the last one is settled.
+/// of the CV with a tap and, when that is not the app's, for the language of the questions (#968), then opens the
+/// search of the person's trade (`TradeSearchView`). An open question, a number or a year is answered in the bar under
+/// the chat, which brings the keyboard; yes or no and a single choice are answered with a tap; several choices are sent
+/// with the bar's button, where the person can add their own words. Skip passes any question. A tap on an answer opens
+/// its question again, to change it: Cancel takes the place of Skip, and a change that does something to other answers
+/// says so first, in a notice under the question. The languages and the trade, above the answers, are changed the same
+/// way, the trade in the search. The X closes the chat at once, since every answer given is kept, and the next chat
+/// goes on from there. The view model decides the questions and what an answer may be; the shell opens the CV once the
+/// last one is settled.
+///
+/// The whole chat is in the language of its questions, its bar and its notices too, for VoiceOver as for the eye
+/// (`wordsLanguage`); only the two questions on the languages stay in the app's.
 struct CoachChatView: View {
     @Bindable var chat: CoachChatViewModel
     let close: () -> Void
+    /// The app's own, not that of the chat (`chatLocale`).
     @Environment(\.locale) private var locale
     @FocusState private var focus: Field?
     @AccessibilityFocusState private var spoken: Field?
@@ -44,29 +49,41 @@ struct CoachChatView: View {
     }
 
     /// Where the chat scrolls to: the question asked, with its picks, the notice above it, or the one under it about
-    /// the answers a change leaves out.
+    /// what a change does to the other answers.
     private enum Place: Hashable {
         case notice
         case asked
-        case leavesOut
+        case change
     }
+
+    /// The tag of the language of the chat; nil when it is the app's own.
+    private var chatLanguage: String? {
+        chat.questionsLanguage == chat.appLanguage ? nil : chat.questionsLanguage.tag
+    }
+
+    private var chatLocale: Locale { chatLanguage.map(Locale.init(identifier:)) ?? locale }
 
     var body: some View {
         NavigationStack {
             page
                 .sheetTitleBar(
-                    title, button: .closeMark, words: "coach.close", actionIdentifier: "coach.close", action: close
+                    Text(verbatim: title.words(in: chatLocale)), button: .closeMark, words: "coach.close",
+                    actionIdentifier: "coach.close", action: close
                 )
-                .changingBarTitle(title)
+                .changingBarTitle(Text(title, spokenIn: chatLanguage))
                 .toolbar {
                     if chat.status == .asking || chat.isChanging {
                         ToolbarItem(placement: .primaryAction) {
                             if chat.isChanging {
-                                Button("coach.change.cancel") { chat.cancelChange() }
-                                    .accessibilityIdentifier("coach.change.cancel")
+                                Button { chat.cancelChange() } label: {
+                                    Text("coach.change.cancel", spokenIn: chatLanguage)
+                                }
+                                .accessibilityIdentifier("coach.change.cancel")
                             } else {
-                                Button("coach.skip") { chat.skip() }
-                                    .accessibilityIdentifier("coach.skip")
+                                Button { chat.skip() } label: {
+                                    Text("coach.skip", spokenIn: chatLanguage)
+                                }
+                                .accessibilityIdentifier("coach.skip")
                             }
                         }
                     }
@@ -74,11 +91,16 @@ struct CoachChatView: View {
         }
         .task { await chat.load() }
         .onChange(of: fieldAsked, initial: true) { _, field in focus = field }
-        .announce(chat.question) { $0.words }
-        .announce(chat.status == .choosingLanguage ? true : nil) { _ in "coach.question.cvLanguage" }
+        .announce(chat.question) { $0.words(in: chatLocale) }
         .announce(chat.problem) { $0.words }
-        .announce(chat.warning) { _ in chat.leavesOut.map { AnswersLeftOutNotice.words($0) } }
+        .announce(chat.warning, sentences: { _ in
+            chat.notice.map { $0.sentences(in: chatLocale) + ($0.rewriting(in: chatLocale).map { [$0] } ?? []) } ?? []
+        }, told: { _ in })
         .announce(chat.isNotKept ? true : nil) { _ in "coach.notKept" }
+        .wordsLanguage(chatLanguage, app: locale)
+        // In the app's language, as the two questions are
+        .announce(chat.status == .choosingLanguage ? true : nil) { _ in "coach.question.cvLanguage" }
+        .announce(chat.status == .choosingQuestionsLanguage ? true : nil) { _ in "coach.question.questionsLanguage" }
     }
 
     /// The field the keyboard comes up for. Several choices take words too, but start from the taps: their field has
@@ -93,15 +115,13 @@ struct CoachChatView: View {
         return Field(question: question.id, refreshed: refreshed)
     }
 
-    private var title: Text {
-        if chat.isChanging { Text("coach.change.title") } else { statusTitle }
-    }
-
-    private var statusTitle: Text {
-        switch chat.status {
-        case .asking: Text("coach.progress \(chat.position) \(chat.total)")
-        case .choosingTrade: Text("coach.question.ownTrade")
-        case .loading, .unreadable, .choosingLanguage, .finishing, .finished, .notMade: Text("coach.title")
+    private var title: LocalizedStringResource {
+        if chat.isChanging { return "coach.change.title" }
+        return switch chat.status {
+        case .asking: "coach.progress \(chat.position) \(chat.total)"
+        case .choosingTrade: "coach.question.ownTrade"
+        case .loading, .unreadable, .choosingLanguage, .choosingQuestionsLanguage, .finishing, .finished, .notMade:
+            "coach.title"
         }
     }
 
@@ -120,9 +140,11 @@ struct CoachChatView: View {
                 ])
         case .choosingTrade:
             if let trades = chat.trades {
-                TradeSearchView(search: trades, leavesOut: chat.leavesOut.map { leavesOut($0) }, warning: chat.warning)
+                TradeSearchView(
+                    search: trades, cvLanguage: chat.language.tag, leavesOut: chat.notice.map { changeNotice($0) },
+                    warning: chat.warning)
             }
-        case .choosingLanguage, .asking:
+        case .choosingLanguage, .choosingQuestionsLanguage, .asking:
             conversation
         case .finishing, .finished:
             LoadingView("coach.finishing")
@@ -155,33 +177,13 @@ struct CoachChatView: View {
         ScrollViewReader { scroll in
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.small) {
-                    // Not as the search's title asks it: with no trade picked, that is the question on the role too
-                    if let trade = chat.trade {
-                        if chat.asksLanguage {
-                            ChatBubble(question: "coach.question.cvLanguage")
-                            ChatBubble(answer: name(of: chat.language), hint: "coach.change.hint") {
-                                chat.changeLanguage()
-                            }
-                        }
-                        ChatBubble(question: "coach.trades.search")
-                        ChatBubble(answer: trade.shown, hint: "coach.change.hint") { chat.changeTrade() }
-                        WholeWordsText("coach.change.howTo")
-                            .footerTextStyle()
-                    }
+                    start
                     ForEach(chat.turns) { turn in
-                        ChatBubble(question: turn.question.words)
-                        if turn.id == chat.turns.first?.id {
-                            ChatFootnote("coach.footnote", in: .messages)
-                        }
-                        if turn.reply == .skipped {
-                            ChatBubble(skipped: "coach.skipped", hint: "coach.change.hint") { chat.change(turn) }
-                        } else {
-                            ChatBubble(answer: turn.reply.shown, hint: "coach.change.hint") { chat.change(turn) }
-                        }
+                        answered(turn)
                     }
                     // Beside the question, where the chat stands: above the answers it would be out of sight
                     if chat.isNotKept {
-                        InlineNotice(tone: Tone.caution, actions: []) { Text("coach.notKept") }
+                        InlineNotice(tone: Tone.caution, actions: []) { WholeWordsText("coach.notKept") }
                             .padding(.top, Spacing.small)
                             .id(Place.notice)
                     }
@@ -196,9 +198,14 @@ struct CoachChatView: View {
                             .padding(.top, Spacing.small)
                             .id(Place.asked)
                     }
-                    if let count = chat.leavesOut {
-                        leavesOut(count)
-                            .id(Place.leavesOut)
+                    if chat.status == .choosingQuestionsLanguage {
+                        questionsLanguages
+                            .padding(.top, Spacing.small)
+                            .id(Place.asked)
+                    }
+                    if let notice = chat.notice {
+                        changeNotice(notice)
+                            .id(Place.change)
                     }
                 }
                 .screenColumn(.content)
@@ -229,15 +236,16 @@ struct CoachChatView: View {
                 scroll.scrollTo(Place.notice, anchor: .top)
             }
             // Under the choices, which can fill the room: the person is told before the change is taken
-            .onChange(of: chat.leavesOut) { _, count in
-                if count != nil { scroll.scrollTo(Place.leavesOut, anchor: .top) }
+            .onChange(of: chat.warning) { _, warning in
+                if warning != nil { scroll.scrollTo(Place.change, anchor: .top) }
             }
-            // The keyboard takes its room after the question came into view, and the bar grows with what is written. The
-            // note about a choice too many takes room too: there the person is looking at the choices, which stay put
+            // The keyboard takes its room after the question came into view, and the bar grows with what is written.
+            // The note about a choice too many takes room too: there the person is looking at the choices, which stay
+            // put
             .onScrollGeometryChange(for: Double.self) { geometry in
                 Double(geometry.containerSize.height - geometry.contentInsets.bottom)
             } action: { old, new in
-                if focus != nil, chat.problem == nil, chat.leavesOut == nil,
+                if focus != nil, chat.problem == nil, chat.warning == nil,
                    EditorChrome.roomShrank(from: old, to: new) { showQuestion(scroll) }
             }
         }
@@ -250,9 +258,98 @@ struct CoachChatView: View {
         scroll.scrollTo(isNoticed ? Place.notice : Place.asked, anchor: .top)
     }
 
-    /// How many answers the change would leave out of the CV, and the two ways on.
-    private func leavesOut(_ count: Int) -> AnswersLeftOutNotice {
-        AnswersLeftOutNotice(count: count, leave: { chat.cancelChange() }, changeAnyway: { chat.changeAnyway() })
+    /// What the change does to the other answers, and the two ways on.
+    private func changeNotice(_ notice: CoachChangeNotice) -> CoachChangeNoticeView {
+        CoachChangeNoticeView(
+            notice: notice, leave: { chat.cancelChange() }, changeAnyway: { chat.changeAnyway() })
+    }
+
+    /// The languages and the trade picked, above the answers.
+    @ViewBuilder
+    private var start: some View {
+        if chat.showsLanguage {
+            Group {
+                ChatBubble(question: "coach.question.cvLanguage")
+                ChatBubble(answer: name(of: chat.language), hint: "coach.change.hint") { chat.changeLanguage() }
+            }
+            .wordsLanguage(nil, app: locale)
+        }
+        if chat.showsQuestionsLanguage {
+            Group {
+                ChatBubble(question: "coach.question.questionsLanguage")
+                ChatBubble(answer: name(of: chat.questionsLanguage), hint: "coach.change.hint") {
+                    chat.changeQuestionsLanguage()
+                }
+            }
+            .wordsLanguage(nil, app: locale)
+        }
+        // Not as the search's title asks it: with no trade picked, that is the question on the role too
+        if let trade = chat.trade {
+            ChatBubble(question: "coach.trades.search")
+            ChatBubble(
+                answer: trade.shown(in: chatLocale), language: chat.voice(of: [trade])?.tag, hint: "coach.change.hint"
+            ) {
+                chat.changeTrade()
+            }
+        }
+        if chat.showsLanguage || chat.trade != nil {
+            WholeWordsText("coach.change.howTo")
+                .footerTextStyle()
+        }
+    }
+
+    @ViewBuilder
+    private func answered(_ turn: CoachTurn) -> some View {
+        ChatBubble(question: turn.question.words(in: chatLocale))
+        if turn.id == chat.turns.first?.id {
+            ChatFootnote(chat.footnote.words(in: chatLocale), in: .messages)
+        }
+        switch turn.reply {
+        case .skipped:
+            ChatBubble(skipped: "coach.skipped", hint: "coach.change.hint") { chat.change(turn) }
+        case .yes, .no:
+            ChatBubble(answer: turn.reply.shown(in: chatLocale), hint: "coach.change.hint") { chat.change(turn) }
+        case .texts:
+            ChatBubble(
+                answer: turn.reply.shown(in: chatLocale), language: chat.voice(of: turn)?.tag,
+                mark: turn.leftIn.map { rewriteMark(name(ofTheOne: $0)) }, hint: "coach.change.hint"
+            ) {
+                chat.change(turn)
+            }
+        }
+    }
+
+    private func rewriteMark(_ language: String) -> LocalizedStringResource { "coach.change.rewrite \(language)" }
+
+    /// The name of a language inside a sentence of the chat.
+    private func name(ofTheOne language: ExportLanguage) -> String {
+        LanguageName.inSentence(language.tag, in: chatLocale)
+    }
+
+    /// The second question, when the CV is not in the app's language: the CV's language or the app's. In the app's, as
+    /// the first.
+    private var questionsLanguages: some View {
+        VStack(alignment: .leading, spacing: Spacing.small) {
+            ChatBubble(question: "coach.question.questionsLanguage")
+            WholeWordsText(alwaysAnswer(in: LanguageName.inSentence(chat.language.tag, in: locale)))
+                .footerTextStyle()
+            FlowLayout {
+                ForEach(chat.questionsLanguages) { offered in
+                    QuickPick(
+                        verbatim: name(of: offered.language), flag: offered.flag,
+                        isChosen: chat.isChanging && offered == chat.questionsLanguageInUse
+                    ) {
+                        chat.pickForQuestions(offered)
+                    }
+                    .accessibilityIdentifier("coach.questionsLanguage")
+                }
+            }
+        }
+        .wordsLanguage(nil, app: locale)
+    }
+
+    private func alwaysAnswer(in language: String) -> LocalizedStringResource {
+        "coach.questionsLanguage.always \(language)"
     }
 
     /// The first question of a new chat: the languages a CV can be made in. The one in use is marked when the person
@@ -264,7 +361,7 @@ struct CoachChatView: View {
                 ForEach(chat.languages) { offered in
                     QuickPick(
                         verbatim: name(of: offered.language), flag: offered.flag,
-                        isChosen: chat.isChanging && offered == chat.languageInUse
+                        isChosen: offered == chat.markedLanguage
                     ) {
                         chat.pick(offered)
                     }
@@ -272,38 +369,50 @@ struct CoachChatView: View {
                 }
             }
         }
+        .wordsLanguage(nil, app: locale)
     }
 
+    /// The name of a language as an answer to the two questions on the languages, in the app's own.
     private func name(of language: ExportLanguage) -> String { LanguageName.alone(language.tag, in: locale) }
 
     private func asked(_ question: CoachQuestion) -> some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
-            ChatBubble(question: question.words)
-            if chat.turns.isEmpty {
-                ChatFootnote("coach.footnote", in: .messages)
+            ChatBubble(question: question.words(in: chatLocale))
+            if chat.turns.isEmpty || chat.questionFootnote != chat.footnote {
+                ChatFootnote(chat.questionFootnote.words(in: chatLocale), in: .messages)
             }
             switch question.input {
             case .field:
                 EmptyView()
             case .yesNo:
                 FlowLayout {
-                    QuickPick(verbatim: CoachReply.yes.shown, isChosen: chat.given == .yes) { chat.answer(yes: true) }
-                        .accessibilityIdentifier("coach.yes")
-                    QuickPick(verbatim: CoachReply.no.shown, isChosen: chat.given == .no) { chat.answer(yes: false) }
-                        .accessibilityIdentifier("coach.no")
+                    QuickPick(verbatim: CoachReply.yes.shown(in: chatLocale), isChosen: chat.given == .yes) {
+                        chat.answer(yes: true)
+                    }
+                    .accessibilityIdentifier("coach.yes")
+                    QuickPick(verbatim: CoachReply.no.shown(in: chatLocale), isChosen: chat.given == .no) {
+                        chat.answer(yes: false)
+                    }
+                    .accessibilityIdentifier("coach.no")
                 }
             case .pick(let options):
                 FlowLayout {
                     ForEach(options) { option in
-                        QuickPick(verbatim: option.text.shown, isChosen: chat.given == .texts([option.text])) {
+                        QuickPick(
+                            verbatim: option.text.shown(in: chatLocale), isChosen: chat.given == .texts([option.text])
+                        ) {
                             chat.pick(option)
                         }
+                        .environment(\.wordsLanguage, chat.voice(of: [option.text])?.tag ?? chatLanguage)
                     }
                 }
             case .picks:
                 FlowLayout {
                     ForEach(chat.picks) { pick in
-                        QuickPick(verbatim: pick.text.shown, isChosen: pick.isChosen) { chat.toggle(pick) }
+                        QuickPick(verbatim: pick.text.shown(in: chatLocale), isChosen: pick.isChosen) {
+                            chat.toggle(pick)
+                        }
+                        .environment(\.wordsLanguage, chat.voice(of: pick)?.tag ?? chatLanguage)
                     }
                 }
             }
@@ -319,7 +428,7 @@ struct CoachChatView: View {
                 if let problem = chat.problem {
                     FieldNote(problem.words)
                 } else {
-                    ChatFootnote("coach.footnote", in: .bar)
+                    ChatFootnote(chat.questionFootnote.words(in: chatLocale), in: .bar)
                 }
                 switch question.input {
                 case .field(let field):
@@ -343,8 +452,8 @@ struct CoachChatView: View {
     ) -> some View {
         let field = Field(question: question.id, refreshed: refreshed)
         return ChatInputBar(
-            question.words, prompt: "coach.answer", text: text, focus: FieldFocus(keyboard: $focus, voiceOver: $spoken),
-            as: field, note: chat.problem?.words,
+            question.words(in: chatLocale), prompt: "coach.answer", text: text,
+            focus: FieldFocus(keyboard: $focus, voiceOver: $spoken), as: field, note: chat.problem?.words,
             sending: ChatSending(
                 words: "coach.send", isReady: isReady, actionIdentifier: "coach.send", perform: send)
         )

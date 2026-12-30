@@ -85,7 +85,16 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                     ValueTypes(["%lld", "%lld"], "the chat's position and total are Ints"),
                 #"coach.trades.also \(name)"#: ValueTypes(["%@"], "TradeRow's otherName is a String"),
                 #"coach.trades.goOn \(words)"#: ValueTypes(["%@"], "TradeSearchViewModel's ownWords is a String"),
-                #"coach.change.losing \(count)"#: ValueTypes(["%lld"], "CoachChatViewModel's leavesOut is an Int"),
+                #"coach.change.losing \(count)"#: ValueTypes(["%lld"], "CoachChangeNotice's leavesOut is an Int"),
+                #"coach.change.staying \(count) \(name)"#:
+                    ValueTypes(["%lld", "%@"], "CoachChangeNotice counts with an Int, and LanguageName gives a String"),
+                #"coach.change.rewriting.one \(name)"#: ValueTypes(["%@"], "LanguageName gives a String"),
+                #"coach.change.rewriting.several \(name)"#: ValueTypes(["%@"], "LanguageName gives a String"),
+                #"coach.change.rewrite \(language)"#: ValueTypes(["%@"], "LanguageName gives a String"),
+                #"coach.footnote.writeIn \(language)"#: ValueTypes(["%@"], "LanguageName gives a String"),
+                #"coach.footnote.writeJob \(job) \(language)"#:
+                    ValueTypes(["%@", "%@"], "CoachFootnote holds the job's name as a String, and LanguageName gives one"),
+                #"coach.questionsLanguage.always \(language)"#: ValueTypes(["%@"], "LanguageName gives a String"),
                 #"coach.question.languageLevel \(language)"#: ValueTypes(["%@"], "CoachText's shown is a String"),
                 #"coach.problem.numberOutOfRange \(first) \(last)"#:
                     ValueTypes(["%lld", "%lld"], "CoachProblem holds two Ints"),

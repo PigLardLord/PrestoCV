@@ -44,8 +44,7 @@ struct ShellInProcess {
         let shell = screens.makeShell(
             list: list, firstRun: firstRun, copyTitle: { String(localized: "list.copy.title \($0)") },
             fileNamePattern: { ExportTitlePattern.pattern(in: $0) },
-            coachWords: { key in String(localized: String.LocalizationValue(key)) },
-            coachCVWords: { key, language in CoachCVWords.text(for: key, in: language) },
+            coachWords: { key, language in CoachCVWords.text(for: key, in: language) },
             languageComesBefore: { LanguageName.comesBefore($0.tag, $1.tag, in: .current) },
             support: { settings.makeSupport(subject: subject) })
         shell.legacyReport = report
@@ -173,6 +172,21 @@ extension ShellInProcess {
         let name = LanguageName.alone(offered[index].language.tag, in: .current)
         try await screen.wait(for: name, sourceLocation: sourceLocation)
         try await screen.tap(exactly: name, sourceLocation: sourceLocation)
+    }
+
+    /// Answers the second question, the language of the questions, for a CV that is not in the app's own: that of the
+    /// CV or the app's.
+    func pickTheQuestionsLanguage(ofTheCV: Bool, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        try await screen.wait(
+            for: String(localized: "coach.question.questionsLanguage"), sourceLocation: sourceLocation)
+        let offered = try #require(shell.coach?.questionsLanguages, sourceLocation: sourceLocation)
+        try #require(offered.count == 2, sourceLocation: sourceLocation)
+        let name = LanguageName.alone(offered[ofTheCV ? 0 : 1].language.tag, in: .current)
+        // The answer to the first question has the name of the CV's language too, and stands above it
+        let pick = try #require(
+            VoiceOverTree.elements(under: screen.front).last { $0.accessibilityLabel == name },
+            sourceLocation: sourceLocation)
+        #expect(pick.accessibilityActivate(), "\(name) takes the tap", sourceLocation: sourceLocation)
     }
 }
 
