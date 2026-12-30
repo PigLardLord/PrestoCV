@@ -81,6 +81,35 @@ struct CorrectionsPageTests {
         }
     }
 
+    @Test("Words typed in a field are on the page when it opens again, beside the text they were for, now changed")
+    func fieldKept() async throws {
+        try await open { app, editor in
+            try await app.screen.tap(exactly: button("corrections.edit", job))
+            let field = String(localized: "corrections.proposed"), words = "Preparo ordini."
+            try await app.screen.wait("The field opens on the correction") {
+                app.screen.hasTheCursor(field) && app.screen.text(in: field) == Self.corrected
+            }
+            try app.screen.type(words, into: field)
+            try await app.screen.wait("The words are typed") { app.shell.corrections?.editing?.words == words }
+            editor.pagesChanged(to: [])
+            try await app.screen.wait("The form is back") { app.screen.showsTheCard(of: editor) }
+            editor.content.experiences[0].description = "Preparo pacchi."
+            app.shell.corrections?.open()
+            try await app.screen.wait("The page shows the field with the words, and the text they were typed for") {
+                app.screen.shows(intro) && app.screen.text(in: field) == words && app.screen.shows(Self.written)
+            }
+            try await app.screen.tap(exactly: button("corrections.useEdited", job))
+            // The note on the card is for the eye only: VoiceOver has it announced. All in one condition: an `#expect`
+            // of a text after these waits compares with the words of one of them (Swift 6.4)
+            try await app.screen.wait("The words are refused on the card of the field, and the new text stays") {
+                guard let corrections = app.shell.corrections, let card = corrections.items.first else { return false }
+                return card.id == corrections.editing?.item.id && corrections.problem(on: card) == .textChanged
+                    && editor.content.experiences[0].description == "Preparo pacchi."
+                    && app.screen.text(in: field) == words
+            }
+        }
+    }
+
     @Test("What was decided on an earlier visit stands under its own header, with Review, and the menu leads there")
     func decidedBefore() async throws {
         try await open { app, editor in

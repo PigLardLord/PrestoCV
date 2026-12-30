@@ -132,6 +132,18 @@ struct OwnTextsTests {
         #expect(cv.texts.filter { $0.place == place }.map(\.text) == texts)
     }
 
+    @Test("a text is found again on its line, or where it moved if one alone reads the same, as an answer finds it",
+          arguments: [("Scarico\nCarico", 1), ("Turni\nScarico\nCarico", 2), ("Carico\nScarico\nCarico", nil),
+                      ("Carico\nCarico", 1), ("Scarico\nCarico merci", nil)] as [(String, Int?)])
+    func foundAgain(work: String, line: Int?) throws {
+        let text = try lucasCV(work: "Scarico\nCarico").text("Carico")
+        var cv = try lucasCV(work: work)
+        #expect(text.found(in: cv.texts)?.line == line)
+        let answered = Result { try cv.answer(.use(proposal: "Carico."), to: text) }
+        #expect(try line == nil || answered.get()?.line == line)
+        if line == nil { #expect(throws: TextAnswerError.textChanged) { try answered.get() } }
+    }
+
     // MARK: Answers
 
     @Test("each answer puts its text in the CV with a decision that keeps the text as written", arguments: [

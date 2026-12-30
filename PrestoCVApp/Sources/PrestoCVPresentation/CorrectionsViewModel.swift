@@ -12,7 +12,8 @@ public final class CorrectionsViewModel {
     // MARK: What the screens show
 
     /// The cards to decide, the sentences cut off first, then in the order of the CV. A card decided in this visit
-    /// stays in its place.
+    /// stays in its place. The open field is always on a card: one whose text the CV no longer has, or has with nothing
+    /// proposed on it, comes before them all.
     public var items: [CorrectionItem] { cards.here }
 
     /// "Already decided": the decisions of the visits before, each to open again. Empty on the first visit.
@@ -24,10 +25,10 @@ public final class CorrectionsViewModel {
     }
 
     public var status: CorrectionsStatus {
-        let toDecide = counts.toDecide
+        let cards = cards
+        let toDecide = counts.toDecide + (cards.isFieldAlone ? 1 : 0)
         guard toDecide == 0 else { return .toDecide(toDecide) }
         guard asking == nil, !isUnread else { return .checking }
-        let cards = cards
         return cards.here.isEmpty && cards.before.isEmpty ? .nothing : .allDecided
     }
 
@@ -145,13 +146,30 @@ public final class CorrectionsViewModel {
     /// Closes the card in the editor.
     public func closeCard() { isCardClosed = true }
 
-    /// The page is opened: the cards decided before are under "Already decided", and what was open is closed.
+    /// The page is opened: the cards decided before are under "Already decided", and what was open is closed. A field
+    /// with words of theirs stays open with them, on the card of its text.
     public func startVisit() {
         visit = []
+        let former = reopened
         reopened = [:]
-        editing = nil
+        editing = editing.flatMap { $0.isTyped ? $0.moved(to: itemNow(of: $0.item)) : nil }
+        if let field = editing?.item, let old = former.first(where: { $0.key.found(in: [field.text]) != nil }) {
+            reopened.updateValue(old.value, forKey: field.text)
+        }
         problem = nil
         focus = nil
+    }
+
+    /// `item` at a new visit, on its text as the CV has it now. When the CV has another text there, or another decision
+    /// on it, the item keeps the text it was made on, so that its words are refused and never go over the other.
+    private func itemNow(of item: CorrectionItem) -> CorrectionItem {
+        let now = cv.flatMap { cv in editor.corrections.flatMap { item.text.found(in: $0.texts(of: cv)) } }
+        let text = now ?? item.text
+        let step = now == nil ? CorrectionItem.ID.textGone : 0
+        let place = now.flatMap { now in cv.map { CorrectionItem.Place(now.place, in: $0) } } ?? item.place
+        return CorrectionItem(id: CorrectionItem.ID(place: text.place, line: text.line, step: step), place: place,
+                              written: item.written, standing: item.standing,
+                              isToDecide: now == nil || item.isToDecide, text: text)
     }
 
     /// Puts the correction in the CV as it is proposed.
@@ -302,14 +320,16 @@ public final class CorrectionsViewModel {
         let isBefore: Bool
     }
 
-    private var cards: (here: [CorrectionItem], before: [CorrectionItem]) {
-        guard let cv, let read = editor.corrections else { return ([], []) }
+    private var cards: (here: [CorrectionItem], before: [CorrectionItem], isFieldAlone: Bool) {
+        guard let cv, let read = editor.corrections else { return ([], [], false) }
         var left = visit.filter { $0.reloads == editor.reloads }
         let texts = read.texts(of: cv)
         let all = texts.flatMap { cards(of: $0, among: texts, in: cv, read, &left) }
         let here = all.filter { !$0.isBefore }
-        return (here.filter(\.isCutOff).map(\.item) + here.filter { !$0.isCutOff }.map(\.item),
-                all.filter(\.isBefore).map(\.item))
+        // The field with no card among them
+        let alone = [editing?.item].compactMap { $0 }.filter { item in !all.contains { $0.item.id == item.id } }
+        return (alone + here.filter(\.isCutOff).map(\.item) + here.filter { !$0.isCutOff }.map(\.item),
+                all.filter(\.isBefore).map(\.item), !alone.isEmpty)
     }
 
     /// The cards of one text: one for each decision of this visit that led to it, taken from `left`, and one for what

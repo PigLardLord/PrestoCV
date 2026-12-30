@@ -103,6 +103,14 @@ public struct OwnText: Hashable, Sendable {
 
     /// Whether a correction can be proposed: nothing was decided on one, and the text ends, or the person said it does.
     public var waitsForACorrection: Bool { decision.map { $0.kind == .endMeant } ?? !seemsCutOff }
+
+    /// This text among `texts`, those of the CV now, on the line where an edit of the others moved it. Nil when the
+    /// text or its decision is another, or when it is not where it was and more than one could be it: an answer to it
+    /// is refused then (`CV.answer`).
+    public func found(in texts: [OwnText]) -> OwnText? {
+        let same = texts.filter { $0.place == place && $0.text == text && $0.decision.isSame(as: decision) }
+        return same.first { $0.line == line } ?? (same.count == 1 ? same[0] : nil)
+    }
 }
 
 extension CV {

@@ -122,6 +122,23 @@ private struct CorrectionsPage {
 
     var work: String { editor.content.experiences[0].description }
 
+    /// Opens the field on the card whose text is `written` and types `words` in place of what it has.
+    func type(_ words: String, on written: String) throws {
+        page.startEditing(try item(written))
+        page.editing?.words = words
+    }
+
+    /// Goes back to the form and opens the page again.
+    func leaveAndOpen() {
+        editor.pagesChanged(to: [])
+        page.open()
+    }
+
+    /// The card the screen shows the open field on; nil when the field is on none.
+    var fieldCard: CorrectionItem? {
+        (page.items + page.alreadyDecided).first { $0.id == page.editing?.item.id }
+    }
+
     func inStore() async throws -> CV { try await world.editing.inStore(stored.id) }
 
     /// The decisions of the CV as the form shows it.
@@ -527,6 +544,174 @@ struct CorrectionsViewModelTests {
         #expect(again.alreadyDecided.map(\.written) == [profile, orders])
         #expect(again.alreadyDecided.map(\.decision?.kind) == [.leftAsItIs, .used])
         #expect(editor.content.experiences[0].description == ordersRight + "\n" + trucks)
+    }
+
+    // MARK: Words typed in a field, at the next visit
+
+    @Test("words typed in a field are in it when the page is opened again; Cancel, or using them, ends it")
+    func fieldKept() async throws {
+        let page = try await CorrectionsPage()
+        try page.type("Preparo ordini.", on: orders)
+        page.leaveAndOpen()
+        #expect(page.page.editing?.words == "Preparo ordini.")
+        #expect(page.page.items.map(\.written) == [profile, orders, trucks], "the field is on its card")
+        #expect(try page.fieldCard == page.item(orders))
+        page.page.stopEditing()
+        page.leaveAndOpen()
+        #expect(page.page.editing == nil, "Cancel throws them away")
+        try page.type("Preparo ordini.", on: orders)
+        page.leaveAndOpen()
+        await page.page.useEdited()
+        #expect(page.work == "Preparo ordini.\n" + trucks && page.page.editing == nil && page.page.problem == nil)
+        page.leaveAndOpen()
+        #expect(page.page.editing == nil && page.page.status == .toDecide(2))
+    }
+
+    @Test("a field left as it was is closed when the page is opened again, on a card to decide or on a decided one")
+    func untouchedFieldClosed() async throws {
+        let page = try await CorrectionsPage()
+        for written in [orders, profile] {
+            page.page.startEditing(try page.item(written))
+            page.leaveAndOpen()
+            #expect(page.page.editing == nil, "\(written)")
+        }
+        try page.type("Preparo ordini.", on: orders)
+        await page.page.useEdited()
+        page.leaveAndOpen()
+        await page.page.review(try page.before(orders))
+        page.page.startEditing(try page.before(orders))
+        page.leaveAndOpen()
+        #expect(try page.page.editing == nil && page.before(orders).decision?.action == .review)
+    }
+
+    @Test("words typed on a decided card opened again are there at the next visit, and Cancel leaves the card open")
+    func fieldKeptInAReview() async throws {
+        let page = try await CorrectionsPage()
+        await page.page.use(try page.item(orders))
+        page.leaveAndOpen()
+        await page.page.review(try page.before(orders))
+        page.page.startEditing(try page.before(orders))
+        page.page.editing?.words = "Preparo ordini."
+        page.leaveAndOpen()
+        #expect(page.page.editing?.words == "Preparo ordini.")
+        #expect(try page.fieldCard == page.before(orders) && page.page.status == .toDecide(2))
+        page.page.stopEditing()
+        #expect(try page.before(orders).standing == .proposed(CorrectingFake.correction(ordersRight)))
+        page.leaveAndOpen()
+        #expect(try page.before(orders).decision?.kind == .used)
+    }
+
+    @Test("words typed stay with their text when a line added above moves it, and go on its line")
+    func fieldFollowsItsText() async throws {
+        let page = try await CorrectionsPage()
+        try page.type("Scaricavo camion.", on: trucks)
+        page.editor.content.experiences[0].description = "Facevo i turni\n" + orders + "\n" + trucks
+        page.leaveAndOpen()
+        #expect(page.page.editing?.words == "Scaricavo camion.")
+        #expect(try page.fieldCard == page.item(trucks) && page.page.items.count == 3)
+        await page.page.useEdited()
+        #expect(page.work == "Facevo i turni\n" + orders + "\nScaricavo camion." && page.page.problem == nil)
+    }
+
+    @Test("words typed on the correction of a sentence just completed are on its card at the next visit")
+    func fieldOnALaterCard() async throws {
+        let page = try await CorrectionsPage(), whole = profile + " gli altri"
+        page.correcting.answers(whole, .proposal(CorrectingFake.correction(whole + ".")))
+        try page.type(whole, on: profile)
+        await page.page.useEdited()
+        try page.type(whole + "!", on: whole)
+        page.leaveAndOpen()
+        #expect(page.page.editing?.words == whole + "!" && page.page.items.map(\.written) == [whole, orders, trucks])
+        #expect(try page.fieldCard == page.item(whole))
+    }
+
+    @Test("words typed for a text changed since stand on a card of their own, and are never put over the new text",
+          arguments: [(orders, "Preparo pacchi"), (profile, "Mi piace parlare con")])
+    func fieldOfATextChanged(written: String, now: String) async throws {
+        let page = try await CorrectionsPage()
+        page.correcting.answers("Preparo pacchi", .proposal(CorrectingFake.correction("Preparo i pacchi.")))
+        try page.type("Parole mie.", on: written)
+        page.editor.content.summary = page.editor.content.summary.replacingOccurrences(of: written, with: now)
+        page.editor.content.experiences[0].description = page.work.replacingOccurrences(of: written, with: now)
+        let shown = page.editor.shownCV
+        page.leaveAndOpen()
+        await page.page.load()
+        #expect(page.page.editing?.words == "Parole mie." && page.fieldCard?.written == written)
+        #expect(page.page.items.count == 4 && page.page.items.contains { $0.written == now }, "the new one has its own")
+        #expect(Set(page.page.items.map(\.id)).count == 4 && page.page.status == .toDecide(4))
+        await page.page.useEdited()
+        #expect(page.editor.shownCV == shown && page.page.editing?.words == "Parole mie.")
+        #expect(page.fieldCard.map { page.page.problem(on: $0) } == .textChanged)
+        #expect(page.page.problem(on: try page.item(now)) == nil)
+        page.page.stopEditing()
+        #expect(page.page.items.count == 3 && page.page.problem == nil)
+    }
+
+    @Test("words typed go in the CV once their text, changed since, is back")
+    func fieldOfATextThatComesBack() async throws {
+        let page = try await CorrectionsPage()
+        try page.type("Parole mie.", on: orders)
+        page.editor.content.experiences[0].description = "Preparo pacchi\n" + trucks
+        page.leaveAndOpen()
+        page.editor.content.experiences[0].description = orders + "\n" + trucks
+        page.leaveAndOpen()
+        #expect(try page.fieldCard == page.item(orders) && page.page.items.count == 3)
+        await page.page.useEdited()
+        #expect(page.work == "Parole mie.\n" + trucks)
+    }
+
+    @Test("words typed for a job taken out of the CV can still be read, under its name, also with no other card")
+    func fieldOfAJobGone() async throws {
+        let page = try await CorrectionsPage(summary: "")
+        try page.type("Parole mie.", on: orders)
+        let place = try page.item(orders).place
+        page.editor.content.experiences = []
+        page.leaveAndOpen()
+        #expect(page.page.editing?.words == "Parole mie." && page.page.items.map(\.place) == [place])
+        #expect(page.fieldCard != nil && page.page.isInTheMenu && page.page.content == .cards(saysAllDecided: false))
+        #expect(page.page.status == .toDecide(1))
+        page.page.stopEditing()
+        #expect(page.page.items.isEmpty && page.page.status == .nothing)
+    }
+
+    @Test("words typed for a text decided elsewhere stand beside the decision, which they do not replace")
+    func fieldOfATextDecidedElsewhere() async throws {
+        let page = try await CorrectionsPage()
+        let other = CorrectionsViewModel(editor: page.editor, correcting: page.correcting)
+        try page.type("Parole mie.", on: orders)
+        await other.keep(try #require(other.items.first { $0.written == orders }))
+        page.leaveAndOpen()
+        #expect(try page.page.editing?.words == "Parole mie." && page.fieldCard?.id != page.before(orders).id)
+        await page.page.useEdited()
+        #expect(page.page.problem == .textChanged && page.decisions.map(\.kind) == [.kept])
+        #expect(page.work == orders + "\n" + trucks)
+    }
+
+    @Test("words typed stay on the screen in a CV whose language changed, and go in it: the text is the same",
+          arguments: ["en", "pl"])
+    func fieldInAnotherLanguage(tag: String) async throws {
+        let page = try await CorrectionsPage()
+        try page.type("Parole mie.", on: orders)
+        await page.editor.setDocumentLanguage(tag)
+        page.leaveAndOpen()
+        #expect(page.page.editing?.words == "Parole mie." && page.fieldCard?.written == orders)
+        await page.page.load()
+        #expect(page.fieldCard?.written == orders)
+        await page.page.useEdited()
+        #expect(page.work == "Parole mie.\n" + trucks && page.page.editing == nil && page.page.problem == nil)
+    }
+
+    @Test("the field on a correction stays on the screen when the completion it was made on is undone")
+    func fieldOfACompletionUndone() async throws {
+        let page = try await CorrectionsPage(), whole = profile + " gli altri"
+        page.correcting.answers(whole, .proposal(CorrectingFake.correction(whole + ".")))
+        try page.type(whole, on: profile)
+        await page.page.useEdited()
+        try page.type("Parole mie.", on: whole)
+        await page.page.undo(page.page.items[0])
+        #expect(page.editor.content.summary == profile && page.fieldCard?.written == whole)
+        await page.page.useEdited()
+        #expect(page.editor.content.summary == profile && page.page.problem == .textChanged)
     }
 
     // MARK: What can go wrong
