@@ -561,6 +561,31 @@ struct ComposedProfileTests {
         #expect(undone && cv == before)
     }
 
+    @Test("only the two texts known, the text of before comes back with its ticks, and can be left again")
+    func takeBack() throws {
+        var cv = try cv(ticking: [experience, orders])
+        let before = cv
+        cv.use(try #require(cv.composedProfile(from: told(), texts: italian, isCutOff: whole)))
+        let used = cv
+        let change = try cv.takeBack(used.personal.summary, to: before.personal.summary)
+        #expect(cv == before)
+        let undone = cv.undo(change)
+        #expect(undone && cv == used)
+        try cv.takeBack(used.personal.summary, to: "")
+        #expect(cv.personal.summary.isEmpty && cv.draft?.records.contains { $0.place == .summary } != true)
+    }
+
+    @Test("a text of before does not come back over another text, or when a CV cannot hold it")
+    func takeBackRefused() throws {
+        var cv = try cv(ticking: [orders])
+        let before = cv
+        #expect(throws: TextAnswerError.textChanged) { try cv.takeBack("Un altro testo.", to: "Prima.") }
+        #expect(throws: TextAnswerError.noRoom) {
+            try cv.takeBack(before.personal.summary, to: String(repeating: "a", count: CVLimits.maxTextCharacters + 1))
+        }
+        #expect(cv == before)
+    }
+
     @Test("a profile is not used on another text, nor undone once the text changed")
     func otherText() throws {
         var cv = try cv(ticking: [orders])

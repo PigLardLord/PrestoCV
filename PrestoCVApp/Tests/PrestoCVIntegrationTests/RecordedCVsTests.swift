@@ -74,7 +74,8 @@ struct RecordedCVsTests {
     }
 
     private static let profile = ProfileRecord(
-        qualities: [.init(label: "Pazienza", token: nil)], aboutThem: "Lavoro bene.", declined: ["Pazienza."])
+        qualities: [.init(label: "Pazienza", token: nil)], aboutThem: "Lavoro bene.",
+        choice: ProfileChoice(declined: ["Pazienza."], used: nil))
 
     @Test("a copy has the answers kept beside the CV, and each goes on with its own")
     func copies() async throws {

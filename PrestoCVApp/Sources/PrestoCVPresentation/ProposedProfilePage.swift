@@ -4,6 +4,8 @@ internal import PrestoCVDomain
 public enum ProfileStanding: Hashable, Sendable {
     /// The proposal, to decide on.
     case proposed(ProfileProposal)
+    /// A used profile opened again, beside the text of before.
+    case reviewed(ProfileReview)
     case decided(ProfileDecision)
 }
 
@@ -29,7 +31,8 @@ public struct ProfileOccasion: Hashable, Sendable {
 extension ProfileProposalViewModel {
     /// Nil when there is nothing to propose and nothing decided.
     public var standing: ProfileStanding? {
-        proposal.map(ProfileStanding.proposed) ?? decision.map(ProfileStanding.decided)
+        proposal.map(ProfileStanding.proposed) ?? reviewed.map(ProfileStanding.reviewed)
+            ?? decision.map(ProfileStanding.decided)
     }
 
     /// Nil when the form has no row for it. The row stays after a decision, as the way back to it.
@@ -40,7 +43,7 @@ extension ProfileProposalViewModel {
 
     public var barLine: ProfileBarLine {
         guard editor.saveStatus == .saved else { return .saving(editor.saveStatus) }
-        return proposal == nil ? .decided : .toDecide
+        return proposal == nil && reviewed == nil ? .decided : .toDecide
     }
 
     public var occasion: ProfileOccasion {

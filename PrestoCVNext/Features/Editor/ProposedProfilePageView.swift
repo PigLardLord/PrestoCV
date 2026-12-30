@@ -4,9 +4,9 @@ import SwiftUI
 /// The page of the profile composed from the person's answers to the coach (#993): the proposed text with the ways on,
 /// the text the CV has now, when it has one, and where each sentence comes from. Nothing changes until they tap. Once
 /// they decided, what they decided stands in place of the card, with Undo; on a later visit, with Review, which opens
-/// the card again and changes nothing. The bar says where the save stands, then whether there is something to decide;
-/// on a wide screen it also keeps Export. After a decision VoiceOver goes to the title, and after Undo or Review to the
-/// card.
+/// the card again, or a used profile beside the text it took the place of, and changes nothing. The bar says where the
+/// save stands, then whether there is something to decide; on a wide screen it also keeps Export. After a decision
+/// VoiceOver goes to the title, and after Undo or Review to the card.
 struct ProposedProfilePageView: View {
     @Bindable var profile: ProfileProposalViewModel
     /// Opens the export of this CV.
@@ -74,6 +74,7 @@ struct ProposedProfilePageView: View {
             }
             switch profile.standing {
             case .proposed(let proposal): proposed(proposal)
+            case .reviewed(let review): reviewed(review)
             case .decided(let decision): Section { decided(decision) }
             case nil: EmptyView()
             }
@@ -104,6 +105,12 @@ struct ProposedProfilePageView: View {
                     .accessibilityIdentifier("proposedProfile.current")
             } header: {
                 SectionHeader("proposedProfile.current")
+            } footer: {
+                if !proposal.leftOut.isEmpty {
+                    WholeWordsText(ProposedProfileWords.leftOut(proposal.leftOut.count))
+                        .footerTextStyle()
+                        .accessibilityIdentifier("proposedProfile.leftOut")
+                }
             }
         }
         Section {
@@ -137,9 +144,40 @@ struct ProposedProfilePageView: View {
         }
     }
 
+    /// A used profile beside the text it took the place of: to stay with it, or to go back.
+    @ViewBuilder
+    private func reviewed(_ review: ProfileReview) -> some View {
+        let caption: LocalizedStringResource =
+            review.isEdited ? "corrections.decided.edited" : "proposedProfile.proposal"
+        let stay: LocalizedStringResource = review.isEdited ? "corrections.useEdited" : "proposedProfile.use"
+        let goBack: LocalizedStringResource = review.before == nil ? "proposedProfile.notNow" : "corrections.keep"
+        Section {
+            ProposalCard(
+                ProposalCardHead.caption(caption, edit: nil), problem: profile.problem?.words,
+                actions: [
+                    ProposalCardAction(NoticeAction(stay, emphasis: .preferred) { profile.stayWithUsed() }),
+                    ProposalCardAction(NoticeAction(goBack) {
+                        Task { await profile.goBack() }
+                    }),
+                ],
+                voiceOver: pageFocus.voiceOver, as: ProposedProfileFocus.card
+            ) {
+                WholeWordsText(verbatim: review.text)
+            }
+        }
+        if let before = review.before {
+            Section {
+                WholeWordsText(verbatim: before)
+                    .accessibilityIdentifier("proposedProfile.before")
+            } header: {
+                SectionHeader("corrections.written")
+            }
+        }
+    }
+
     private var editing: some View {
         ProposalCard(
-            ProposalCardHead.place(summary), problem: profile.problem?.words,
+            ProposalCardHead.field, problem: profile.problem?.words,
             actions: [
                 ProposalCardAction(
                     NoticeAction("corrections.useEdited", emphasis: .preferred) {
@@ -164,7 +202,7 @@ struct ProposedProfilePageView: View {
 
     private func decided(_ decision: ProfileDecision) -> some View {
         DecidedRow(
-            decision.kind.words, place: summary, text: decision.text, isNew: decision.action == .undo,
+            decision.kind.words, place: summary, text: decision.text, isNew: decision.action == .undo, isWhole: true,
             problem: profile.problem?.words, action: action(on: decision), voiceOver: pageFocus.voiceOver,
             as: ProposedProfileFocus.card
         )

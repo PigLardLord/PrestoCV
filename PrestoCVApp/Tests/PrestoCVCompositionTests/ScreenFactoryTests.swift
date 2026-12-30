@@ -986,5 +986,5 @@ struct NoCorrections: OwnTextCorrecting {
 /// An install that proposes no profile
 struct NoProfile: ProfileComposing {
     func composer(for cv: CV) async -> ProfileComposer? { nil }
-    func keepDeclined(_ sentences: [String]?, for cv: CVID) async throws(CoachRecordFailure) {}
+    func keep(_ choice: ProfileChoice, for cv: CVID) async throws(CoachRecordFailure) {}
 }

@@ -16,7 +16,10 @@ struct CoachRecordFilesTests {
         qualifications: ["opi-registration": false, "bls-d": true],
         profile: ProfileRecord(
             qualities: [.init(label: "Precisione", token: "precision"), .init(label: "Pazienza", token: nil)],
-            aboutThem: "Lavoro bene\ncon tutti.", declined: ["6 anni di esperienza."]))
+            aboutThem: "Lavoro bene\ncon tutti.",
+            choice: ProfileChoice(
+                declined: ["6 anni di esperienza."],
+                used: UsedProfile(before: "", text: "Sono «precisa»\ne puntuale.", isEdited: true))))
 
     private static func folder(_ world: World) -> URL { world.folder.appendingPathComponent("Records", isDirectory: true) }
     private static func file(_ world: World) -> URL { folder(world).appendingPathComponent("\(cv.raw.uuidString).json") }
@@ -34,7 +37,7 @@ struct CoachRecordFilesTests {
         try await world.store().removeRecord(of: Self.cv)
         try await world.store().save(Self.record)
         #expect(await (try world.store()).record(of: Self.cv) == Self.record)
-        let nothingSaid = ProfileRecord(qualities: [], aboutThem: nil, declined: nil)
+        let nothingSaid = ProfileRecord(qualities: [], aboutThem: nil, choice: .none)
         let bare = [
             CoachRecord(cv: Self.cv, market: .italy, trade: "cook", gender: nil, years: nil, qualifications: [:]),
             CoachRecord(cv: Self.cv, market: .italy, trade: nil, gender: nil, years: 3, qualifications: [:],
@@ -71,6 +74,8 @@ struct CoachRecordFilesTests {
          "qualifications": {"bls-d": true}}
         """
 
+    private static let goodUse = #""declined": [], "used": {"before": "", "text": "Sono precisa.", "edited": false}"#
+
     static let goodProfile = good.replacing(": 1,", with: ": 2,").replacing(
         "}}", with: #"}, "profile": {"qualities": [{"label": "Pazienza"}], "declined": []}}"#)
 
@@ -91,6 +96,10 @@ struct CoachRecordFilesTests {
         (goodProfile, true), (goodProfile.replacing("label", with: "name"), false),
         (goodProfile.replacing("Pazienza", with: ""), false), (goodProfile.replacing("[]", with: "[1]"), false),
         (goodProfile.replacing("declined", with: "refused"), false),
+        (goodProfile.replacing(#""declined": []"#, with: goodUse), true),
+        (goodProfile.replacing(#""declined": []"#, with: goodUse.replacing("Sono precisa.", with: "")), false),
+        (goodProfile.replacing(#""declined": []"#, with: goodUse.replacing(#", "edited": false"#, with: "")), false),
+        (goodProfile.replacing(#""declined": []"#, with: goodUse.replacing("before", with: "old")), false),
         (goodProfile.replacing(#""market": "it-IT", "#, with: ""), false),
         (goodProfile.replacing(#", "trade": "nurse""#, with: ""), true),
         (goodProfile.replacing(": 2,", with: ": 1,"), false),
@@ -167,6 +176,24 @@ struct CoachRecordFilesTests {
         await #expect(throws: CoachRecordFailure.self) { try await store.save(Self.record) }
         await #expect(throws: CoachRecordFailure.self) { try await store.removeRecord(of: Self.cv) }
         #expect(world.elsewhereNames() == [Self.file(world).lastPathComponent])
+    }
+
+    @Test("The longest texts a CV holds are kept beside it, whatever their letters; a longer one is not", arguments: [
+        ("\"", 10_000, true), ("\n", 10_000, true), ("è", 8192, true), ("👩🏽‍🍳", 900, true),
+        ("a", 10_001, false), ("è", 8193, false),
+    ])
+    func caps(letter: String, count: Int, isKept: Bool) async throws {
+        let world = World()
+        defer { world.remove() }
+        // The end tells the two texts apart
+        let text = String(repeating: letter, count: count - 1)
+        var record = Self.record
+        record.profile = ProfileRecord(
+            qualities: record.profile?.qualities ?? [], aboutThem: String(repeating: letter, count: count),
+            choice: ProfileChoice(
+                declined: [text], used: UsedProfile(before: text + letter, text: text, isEdited: false)))
+        do { try await world.store().save(record) } catch { #expect(!isKept) }
+        #expect(await (try world.store()).record(of: Self.cv) == (isKept ? record : nil))
     }
 
     @Test("A record that would not read back is not written")

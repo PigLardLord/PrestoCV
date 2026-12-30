@@ -121,7 +121,7 @@ struct CoachCompositionTests {
         cv = try await composition.repository.create(cv)
         try await composition.coachSessions.save(CoachRecord(
             cv: cv.id, market: .italy, trade: nil, gender: nil, years: 5, qualifications: [:],
-            profile: ProfileRecord(qualities: [], aboutThem: nil, declined: nil)))
+            profile: ProfileRecord(qualities: [], aboutThem: nil, choice: .none)))
         let list = composition.screens.makeCVList(
             untitled: "Untitled", barUntitled: "Untitled", barNewCV: "New", numbered: { "\($0) \($1)" })
         let shell = composition.screens.makeShell(

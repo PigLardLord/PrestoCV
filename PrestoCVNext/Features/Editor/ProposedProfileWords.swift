@@ -4,6 +4,13 @@ import SwiftUI
 // The words of the proposed profile (#993): the view model gives codes and the person's words, and only the view turns
 // them into sentences (R13).
 
+enum ProposedProfileWords {
+    /// That `count` sentences of the person's seem cut off and are not in the proposal.
+    static func leftOut(_ count: Int) -> LocalizedStringResource {
+        count == 1 ? "proposedProfile.leftOut" : "proposedProfile.leftOut.several \(count)"
+    }
+}
+
 extension ProfileRowLine {
     var words: LocalizedStringResource {
         switch self {

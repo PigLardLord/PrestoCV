@@ -6,22 +6,22 @@ import PrestoCVDomain
 import PrestoCVWorkflowPorts
 
 /// Composes with invented answers: 5 years, one quality and `aboutThem`. A text that ends with "e" is cut off. It keeps
-/// what the person did not want, unless it is told to fail.
+/// what the person decided, unless it is told to fail.
 final class ComposingFake: ProfileComposing {
     static let aboutThem = "Mi piace lavorare in squadra."
     private let asked = Mutex(0)
     let gate = Gate()
     /// Whether the CV was made with the coach.
     let isRecorded = Mutex(true)
-    let declined = Mutex<[String]?>(nil)
+    let choice = Mutex(ProfileChoice.none)
     let failsToKeep = Mutex(false)
     /// The tag of the language of each CV read, in order.
     let languages = Mutex<[String?]>([])
     var asks: Int { asked.withLock { $0 } }
 
-    func keepDeclined(_ sentences: [String]?, for cv: CVID) async throws(CoachRecordFailure) {
+    func keep(_ choice: ProfileChoice, for cv: CVID) async throws(CoachRecordFailure) {
         if failsToKeep.withLock({ $0 }) { throw CoachRecordFailure() }
-        declined.withLock { $0 = sentences }
+        self.choice.withLock { $0 = choice }
     }
 
     func composer(for cv: CV) async -> ProfileComposer? {
@@ -32,7 +32,7 @@ final class ComposingFake: ProfileComposing {
         return ProfileComposer(
             answers: ProfileAnswers(years: 5, yearsSlot: "years", qualities: [.init(label: "HACCP", token: "haccp")],
                                     aboutThem: Self.aboutThem),
-            declined: declined.withLock { $0 },
+            choice: choice.withLock { $0 },
             texts: ProfileTexts(oneYear: "{years} anno.", years: "{years} anni.", yearWords: ["anno", "anni"],
                                 ageBefore: ["ho"], ageAfter: [], qualities: ["haccp": "igiene"], and: "e"),
             isCutOff: { $0.hasSuffix(" e") })
@@ -45,7 +45,7 @@ private final class HeldComposing: ProfileComposing {
     private var pending: [CheckedContinuation<ProfileComposer, Never>] = []
     var asks: Int { pending.count }
 
-    func keepDeclined(_ sentences: [String]?, for cv: CVID) async throws(CoachRecordFailure) {}
+    func keep(_ choice: ProfileChoice, for cv: CVID) async throws(CoachRecordFailure) {}
 
     func composer(for cv: CV) async -> ProfileComposer? {
         await withCheckedContinuation { pending.append($0) }
@@ -54,7 +54,7 @@ private final class HeldComposing: ProfileComposing {
     func answer(_ read: Int, years: Int) {
         pending[read].resume(returning: ProfileComposer(
             answers: ProfileAnswers(years: years, yearsSlot: "years", qualities: [], aboutThem: nil),
-            declined: nil,
+            choice: .none,
             texts: ProfileTexts(oneYear: "{years} anno.", years: "{years} anni.", yearWords: ["anno", "anni"],
                                 ageBefore: [], ageAfter: [], qualities: [:], and: "e"),
             isCutOff: { _ in false }))
@@ -338,15 +338,15 @@ struct ProfileProposalViewModelTests {
         #expect(again.decision?.action == .review, "days later an undo would not say what it takes back")
         again.review()
         #expect(again.standing == .proposed(try #require(again.proposal)) && again.focus == .proposal)
-        #expect(again.rowLine == .decided(.kept) && page.composing.declined.withLock { $0 } != nil)
+        #expect(again.rowLine == .decided(.kept) && page.composing.choice.withLock { $0.declined } != nil)
         again.open()
         #expect(again.standing == .decided(try #require(again.decision)), "a new visit starts from the decision")
         again.review()
         await again.use(try #require(again.proposal))
-        #expect(again.decision?.kind == .used && page.composing.declined.withLock { $0 } == nil)
+        #expect(again.decision?.kind == .used && page.composing.choice.withLock { $0.declined } == nil)
         await again.undo()
         #expect(again.proposal == nil && again.decision?.kind == .kept, "all is as it was before the use")
-        #expect(page.composing.declined.withLock { $0 } != nil)
+        #expect(page.composing.choice.withLock { $0.declined } != nil)
     }
 
     @Test("a decision taken back is forgotten beside the CV too")
@@ -357,12 +357,119 @@ struct ProfileProposalViewModelTests {
         #expect(try await page.openedAgain().rowLine == .toDecide)
     }
 
-    @Test("a used profile leaves nothing to decide when the CV is opened again")
+    @Test("a profile used before the CV was opened again: Review shows both texts and changes nothing, or goes back")
     func usedBefore() async throws {
         let page = try await ProposalPage()
+        try await page.tickALine()
+        let before = try await page.inStore()
+        let used = try page.proposal().text
         await page.proposing.use(try page.proposal())
-        #expect(page.proposing.rowLine == .decided(.used))
-        #expect(try await page.openedAgain().rowLine == nil)
+        let again = try await page.openedAgain()
+        #expect(again.rowLine == .decided(.used) && again.reviewed == nil)
+        #expect(again.standing == .decided(.init(kind: .used, text: used, action: .review)))
+        await again.undo()
+        await again.goBack()
+        #expect(again.editor.content.summary == used, "days later, nothing goes back before both texts are seen")
+        again.review()
+        let review = ProfileReview(text: used, before: before.personal.summary, isEdited: false)
+        #expect(again.standing == .reviewed(review) && again.focus == .proposal && again.barLine == .toDecide)
+        again.stayWithUsed()
+        #expect(again.standing == .decided(try #require(again.decision)) && again.focus == .title)
+        again.review()
+        again.open()
+        #expect(again.reviewed == nil, "a new visit starts from the decision")
+        again.review()
+        await again.goBack()
+        #expect(again.editor.content.summary == before.personal.summary && again.proposal == nil)
+        #expect(again.decision == .init(kind: .kept, text: before.personal.summary, action: .undo))
+        await again.editor.saveNow()
+        let back = try await page.world.editing.inStore(page.stored.id)
+        #expect(back.personal == before.personal && back.draft == before.draft, "its line is ticked as it was")
+        #expect(page.composing.choice.withLock { $0.used } == nil)
+        await again.undo()
+        #expect(again.editor.content.summary == used)
+        #expect(again.decision == .init(kind: .used, text: used, action: .review), "the used profile is back")
+        #expect(again.editor.shownCV?.draft?.origins[.personal(.summary)] == .composed)
+    }
+
+    @Test("a used profile the person changed since has no Review, on this visit or a later one")
+    func changedSinceUsed() async throws {
+        let page = try await ProposalPage()
+        await page.proposing.use(try page.proposal())
+        let again = try await page.openedAgain()
+        again.review()
+        again.editor.content.summary += " Libera subito."
+        let theirs = again.editor.content.summary
+        #expect(again.reviewed == nil && again.decision == nil)
+        await again.goBack()
+        #expect(again.editor.content.summary == theirs)
+        await again.editor.saveNow()
+        let later = ProfileProposalViewModel(
+            editor: await page.world.editor(on: try await page.world.editing.inStore(page.stored.id)),
+            composing: page.composing)
+        await later.load()
+        later.review()
+        await later.goBack()
+        #expect(later.reviewed == nil && later.decision == nil && later.editor.content.summary == theirs)
+    }
+
+    @Test("a profile used where the CV had none goes back to none")
+    func usedOverNothing() async throws {
+        let page = try await ProposalPage(summary: "")
+        await page.proposing.use(try page.proposal())
+        let again = try await page.openedAgain()
+        again.review()
+        #expect(again.reviewed?.before == nil && again.reviewed?.text == "5 anni. Igiene.")
+        await again.goBack()
+        #expect(again.editor.content.summary.isEmpty && again.decision?.kind == .leftEmpty)
+        again.editor.content.summary = "Sono puntuale."
+        #expect(again.decision == .init(kind: .kept, text: "Sono puntuale.", action: .review))
+    }
+
+    @Test("a profile in words of theirs goes back too, and its undo gives their words back")
+    func editedBefore() async throws {
+        let page = try await ProposalPage()
+        page.proposing.startEditing()
+        page.proposing.editing?.words = "Sono puntuale."
+        await page.proposing.useEdited()
+        let again = try await page.openedAgain()
+        #expect(again.decision == .init(kind: .edited, text: "Sono puntuale.", action: .review))
+        again.review()
+        #expect(again.reviewed == .init(text: "Sono puntuale.", before: ComposingFake.aboutThem, isEdited: true))
+        await again.goBack()
+        #expect(again.editor.content.summary == ComposingFake.aboutThem && again.proposal == nil)
+        await again.undo()
+        #expect(again.editor.content.summary == "Sono puntuale." && again.decision?.kind == .edited)
+    }
+
+    @Test("a proposal changed back into the text of before leaves nothing to go back to")
+    func editedIntoTheSame() async throws {
+        let page = try await ProposalPage()
+        page.proposing.startEditing()
+        page.proposing.editing?.words = ComposingFake.aboutThem
+        await page.proposing.useEdited()
+        #expect(page.composing.choice.withLock { $0.used } == nil)
+        #expect(try await page.openedAgain().decision?.kind == .kept)
+    }
+
+    @Test("a text gone back to is proposed for again once the coach has more to say")
+    func proposedAfterGoingBack() async throws {
+        let page = try await ProposalPage()
+        await page.proposing.use(try page.proposal())
+        let again = try await page.openedAgain()
+        again.review()
+        await again.goBack()
+        let bank = OfferingFake()
+        bank.offers { _, _ in CookLines.offer(CookLines.all(job: nil)) }
+        let lines = ReadyLinesViewModel(editor: again.editor, offering: bank)
+        await lines.load()
+        let line = try page.line()
+        await lines.tick(line)
+        await lines.fill("years", of: line, with: "5")
+        await lines.tick(line)
+        #expect(again.proposal?.sentences.first?.source == .tickedLine && again.decision == nil)
+        await again.use(try #require(again.proposal))
+        #expect(again.decision?.kind == .used)
     }
 
     @Test("a decision that cannot be kept beside the CV holds while it is open, whatever is read again")

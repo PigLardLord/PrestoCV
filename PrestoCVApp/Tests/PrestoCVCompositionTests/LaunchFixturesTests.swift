@@ -464,8 +464,9 @@ struct LaunchFixturesTests {
         let cv = CV(id: CVID(UUID()), title: "Marta")
         let profile = try #require(await composing.composer(for: cv)?.profile(of: cv))
         #expect(profile.text == "5 anni di esperienza.")
-        try await composing.keepDeclined(["a"], for: cv.id)
-        #expect(await composing.composer(for: cv)?.declined == ["a"])
+        let choice = ProfileChoice(declined: ["a"], used: nil)
+        try await composing.keep(choice, for: cv.id)
+        #expect(await composing.composer(for: cv)?.choice == choice)
     }
 
     @Test("The corrections' argument, or a test's store, gives invented answers for the model's")

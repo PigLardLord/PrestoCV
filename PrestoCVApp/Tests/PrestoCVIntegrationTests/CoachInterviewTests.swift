@@ -194,7 +194,7 @@ struct CoachInterviewTests {
         CoachRecord(
             cv: pending.seed, market: .italy, trade: "nurse", gender: .feminine, years: 6,
             qualifications: ["opi-registration": false, "driving-licence": true],
-            profile: ProfileRecord(qualities: [], aboutThem: nil, declined: nil))
+            profile: ProfileRecord(qualities: [], aboutThem: nil, choice: .none))
     }
 
     @Test("a stored CV of a bank's trade has its record, with a skipped qualification left out, then the session goes")
@@ -278,7 +278,7 @@ struct CoachInterviewTests {
             cv: pending.seed, market: market, trade: nil, gender: nil, years: 4, qualifications: [:],
             profile: ProfileRecord(
                 qualities: [.init(label: "Precisione", token: "precision"), .init(label: "Pazienza", token: nil)],
-                aboutThem: "Lavoro bene con tutti.", declined: nil))])
+                aboutThem: "Lavoro bene con tutti.", choice: .none))])
     }
 
     @Test("a session with every question skipped gives a CV nothing, so a new one starts")

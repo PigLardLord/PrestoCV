@@ -212,14 +212,9 @@ extension CV {
     @discardableResult
     public mutating func use(_ profile: ComposedProfile) -> ProfileChange? {
         guard personal.summary == profile.replaced else { return nil }
-        let ticked = draft?.records ?? [], records = ticked.enumerated().filter { $0.element.place == .summary }
+        let ticked = draft?.records ?? []
         let lines = profile.sentences.compactMap { if case .line(let id) = $0.source { id } else { nil } }
-        let change = ProfileChange(before: personal.summary, after: profile.text,
-                                   origin: draft?.origins[.personal(.summary)],
-                                   records: records.map { .init(index: $0.offset, record: $0.element) },
-                                   decisions: (draft?.decisions ?? []).enumerated()
-                                       .filter { $0.element.place == .personal(.summary) }
-                                       .map { .init(index: $0.offset, decision: $0.element) })
+        let change = profileChange(to: profile.text)
         writeProfile(profile.text, origin: .composed)
         // A line of its own that was not taken as the line's sentence is the person's: they wrote the same words
         keepTicked(ticked.filter { record in
@@ -249,6 +244,23 @@ extension CV {
                              decisions: change.decisions)
     }
 
+    /// Takes back a profile used in an earlier opening of the CV, of which only the two texts are kept: `before` is the
+    /// profile again, as the person's own text. A ticked line that both texts have stays ticked. When it is refused,
+    /// since the CV has not `used` any more or could not hold `before`, the CV is left as it is.
+    /// - Returns: What brings `used` back.
+    @discardableResult
+    public mutating func takeBack(_ used: String, to before: String) throws(TextAnswerError) -> ProfileChange {
+        guard personal.summary == used else { throw .textChanged }
+        guard CVLimits.fits(before) else { throw .noRoom }
+        var changed = self
+        let ticked = draft?.records ?? [], change = profileChange(to: before)
+        changed.writeProfile(before, origin: nil)
+        changed.keepTicked(ticked)
+        guard changed.saveCheck() == .ok || saveCheck() != .ok else { throw .noRoom }
+        self = changed
+        return change
+    }
+
     /// Takes a used profile back: the text that was there, with its lines ticked as they were.
     /// - Returns: Whether it did; not when the profile changed since, and then the CV is left as it is.
     public mutating func undo(_ change: ProfileChange) -> Bool {
@@ -262,6 +274,16 @@ extension CV {
         for kept in change.decisions { decisions.insert(kept.decision, at: min(kept.index, decisions.count)) }
         draft = block.changing(proposals: block.proposals, records: records).changing(decisions: decisions)
         return true
+    }
+
+    /// What takes back a change of the profile to `after`, made from this CV.
+    private func profileChange(to after: String) -> ProfileChange {
+        ProfileChange(before: personal.summary, after: after, origin: draft?.origins[.personal(.summary)],
+                      records: (draft?.records ?? []).enumerated().filter { $0.element.place == .summary }
+                          .map { .init(index: $0.offset, record: $0.element) },
+                      decisions: (draft?.decisions ?? []).enumerated()
+                          .filter { $0.element.place == .personal(.summary) }
+                          .map { .init(index: $0.offset, decision: $0.element) })
     }
 
     /// Writes the profile. A composed one is another text than each it joins, so what the person decided on those goes

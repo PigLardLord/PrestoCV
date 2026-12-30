@@ -33,16 +33,16 @@ public struct ComposedProfileWorkflow: ProfileComposing {
         // A text cut off is found by the rule of the corrections (`OwnTextCorrectionWorkflow`): there is one
         let language = CorrectionLanguage(of: cv.language, in: record.market)
         return ProfileComposer(
-            answers: ProfileAnswers(record), declined: record.profile?.declined, texts: known
+            answers: ProfileAnswers(record), choice: record.profile?.choice ?? .none, texts: known
         ) { text in
             language.map { CutOffText.isCutOff(text, in: $0) } ?? false
         }
     }
 
-    @concurrent public func keepDeclined(_ sentences: [String]?, for cv: CVID) async throws(CoachRecordFailure) {
+    @concurrent public func keep(_ choice: ProfileChoice, for cv: CVID) async throws(CoachRecordFailure) {
         try await records.change(recordOf: cv) { record in
-            var profile = record.profile ?? ProfileRecord(qualities: [], aboutThem: nil, declined: nil)
-            profile.declined = sentences
+            var profile = record.profile ?? ProfileRecord(qualities: [], aboutThem: nil, choice: .none)
+            profile.choice = choice
             record.profile = profile
         }
     }
@@ -69,6 +69,6 @@ extension ProfileRecord {
             let token: String? = if case .option(.quality(let token), _) = pick { token } else { nil }
             return ProfileAnswers.Quality(label: pick.text, token: token)
         }
-        self.init(qualities: qualities, aboutThem: result.answers.goals.first, declined: nil)
+        self.init(qualities: qualities, aboutThem: result.answers.goals.first, choice: .none)
     }
 }

@@ -267,13 +267,13 @@ public struct ProfileRecord: Sendable, Equatable {
     public let qualities: [ProfileAnswers.Quality]
     /// How the person described themselves, as they wrote it; nil when skipped.
     public let aboutThem: String?
-    /// The coach's sentences of the proposal the person did not want; nil while they did not say so.
-    public var declined: [String]?
+    /// What they decided on the proposals.
+    public var choice: ProfileChoice
 
-    public init(qualities: [ProfileAnswers.Quality], aboutThem: String?, declined: [String]?) {
+    public init(qualities: [ProfileAnswers.Quality], aboutThem: String?, choice: ProfileChoice) {
         self.qualities = qualities
         self.aboutThem = aboutThem
-        self.declined = declined
+        self.choice = choice
     }
 }
 

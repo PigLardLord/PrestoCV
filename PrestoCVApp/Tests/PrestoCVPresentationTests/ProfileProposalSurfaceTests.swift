@@ -38,5 +38,10 @@ struct ProfileProposalSurfaceTests {
         let standing: ProfileStanding = try #require(page.standing), decision = try #require(page.decision)
         #expect(standing == .decided(decision) && decision.kind == .used && decision.action == .undo)
         #expect(decision.text == proposal.text)
+        page.stayWithUsed()
+        await page.goBack()
+        if let review: ProfileReview = page.reviewed {
+            let _: (String, String?, Bool) = (review.text, review.before, review.isEdited)
+        }
     }
 }

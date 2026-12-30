@@ -179,7 +179,8 @@ public enum DraftSteps {
     }
 
     /// The person uses the profile composed from the CV's lines, as it is or in words of theirs, and may take it back,
-    /// which must leave the CV as it was.
+    /// which must leave the CV as it was. Before that they go back to the text of before by its words alone, as in
+    /// another opening of the CV, and take that back, which must leave the CV with the used profile.
     private static func useProfile(_ cv: inout CV, isEdited: Bool, undoing: Bool) -> TakenDraftStep {
         let before = cv
         let answers = ProfileAnswers(years: 5, yearsSlot: "years", qualities: [], aboutThem: nil)
@@ -193,6 +194,11 @@ public enum DraftSteps {
             let words = isEdited ? String(profile.text.dropLast()) + " e altro." : profile.text
             let change = try cv.use(profile, as: words)
             guard undoing else { return TakenDraftStep(done: done, refusalChangedTheCV: false) }
+            let used = cv
+            let back = try cv.takeBack(used.personal.summary, to: before.personal.summary)
+            guard cv.personal == before.personal, cv.undo(back), cv == used else {
+                return TakenDraftStep(done: done + ", go back and undo", refusalChangedTheCV: true)
+            }
             let undone = cv.undo(change)
             return TakenDraftStep(done: done + " and undo", refusalChangedTheCV: !undone || cv != before)
         } catch {

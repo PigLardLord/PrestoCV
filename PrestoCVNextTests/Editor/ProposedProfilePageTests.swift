@@ -94,6 +94,79 @@ struct ProposedProfilePageTests {
         }
     }
 
+    @Test("After a decision the page shows the whole text of the profile, not its first line alone")
+    func decidedText() async throws {
+        try await open { app, _ in
+            let used = String(localized: "proposedProfile.decided.used")
+            try await app.screen.tap(exactly: use)
+            try await app.screen.waitToRead(used)
+            let words = app.screen.frame(of: used)
+            let traits = app.screen.window.traitCollection
+            let font = UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: traits)
+            let needed = Self.proposed.boundingRect(
+                with: CGSize(width: words.width + 1, height: .greatestFiniteMagnitude),
+                options: .usesLineFragmentOrigin, attributes: [.font: font], context: nil).height
+            // The text on one line leaves the row about three lines tall
+            #expect(needed > font.lineHeight * 2.5)
+            #expect(words.height > needed + font.lineHeight, "The text needs \(needed) points: \(words)")
+        }
+    }
+
+    @Test("A profile used before the CV was opened again: Review shows both texts, and Keep my text goes back")
+    func reviewUsed() async throws {
+        try await open { app, editor in
+            let review = String(localized: "readyLines.export.review")
+            try await app.screen.tap(exactly: use)
+            try await app.screen.wait("The CV has the profile") { editor.content.summary == Self.proposed }
+            await editor.saveNow()
+            editor.pagesChanged(to: [])
+            #expect(app.shell.deselect() == .left)
+            try await app.screen.wait("The CV is closed") { app.shell.editor == nil }
+            let again = try await app.openFirst()
+            try await openPage(of: again, in: app, showing: review)
+            #expect(!app.screen.shows(undo) && !app.screen.shows(intro))
+            try await app.screen.tap(exactly: review)
+            try await app.screen.wait(for: use)
+            let theirs = String(localized: "corrections.written")
+            #expect(app.screen.shows(Self.proposed) && app.screen.shows(theirs) && app.screen.shows(Self.own))
+            #expect(!app.screen.shows(String(localized: "corrections.edit")) && !app.screen.shows(current))
+            try await app.screen.tap(exactly: keep)
+            try await app.screen.wait("The text is back") { again.content.summary == Self.own }
+            try await app.screen.waitToRead(String(localized: "corrections.decided.kept"))
+            #expect(app.screen.shows(undo))
+        }
+    }
+
+    @Test("A sentence that seems cut off is said to be left out, under the CV's text; more are counted")
+    func leftOut() async throws {
+        let one = String(localized: "proposedProfile.leftOut"), cutOff = "Mi piace lavorare con"
+        try await open(Self.cv(summary: "Sono puntuale.\n" + cutOff)) { app, _ in
+            #expect(app.screen.shows(one))
+            #expect(app.screen.frame(of: current).maxY <= app.screen.frame(of: one).minY)
+        }
+        // A blank line ends a sentence, or the two would be read as one
+        try await open(Self.cv(summary: cutOff + "\n\n" + "Lavoro bene con")) { app, _ in
+            #expect(!app.screen.shows(one))
+            #expect(app.screen.shows(String(localized: "proposedProfile.leftOut.several \(2)")))
+        }
+        try await open { app, _ in #expect(!app.screen.shows(one)) }
+    }
+
+    @Test("The buttons are as wide as each other: one under the other where a title takes two lines beside the other")
+    func buttons() async throws {
+        try await open { app, _ in
+            let use = app.screen.frame(of: use), keep = app.screen.frame(of: keep)
+            #expect(use.maxY <= keep.minY && use.width == keep.width && use.height == keep.height, "\(use) \(keep)")
+        }
+        var wide = ScreenShape.longForm
+        wide.width = 700
+        try await open(in: wide) { app, _ in
+            let use = app.screen.frame(of: use), keep = app.screen.frame(of: keep)
+            #expect(use.maxX <= keep.minX && use.minY == keep.minY, "\(use) \(keep)")
+            #expect(abs(use.width - keep.width) < 0.5 && use.height == keep.height, "\(use) \(keep)")
+        }
+    }
+
     @Test("Edit opens the proposal in a field: its words go in the CV, and with none the button is off")
     func edit() async throws {
         try await open { app, editor in
@@ -102,6 +175,7 @@ struct ProposedProfilePageTests {
             try await app.screen.wait("The field opens on the proposal") {
                 app.screen.hasTheCursor(field) && app.screen.text(in: field) == Self.proposed
             }
+            #expect(!app.screen.shows(EditorFormSection.summary.name), "Only the field's label stands above the text")
             let useEdited = String(localized: "corrections.useEdited")
             try app.screen.type(" ", into: field)
             try await app.screen.wait("The button is off") { !app.screen.isEnabled(useEdited) }
@@ -147,13 +221,18 @@ struct ProposedProfilePageTests {
     ) async throws {
         try await ShellInProcess.show([cv], arguments: Self.arguments, in: shape) { app in
             let editor = try await app.openFirst()
-            try await app.screen.wait(for: row)
-            try app.screen.tap(row)
-            // Until the page has slid in, the form under it is in the window too
-            try await app.screen.wait("The page covers the form") {
-                app.screen.shows(intro) && !app.screen.showsTheCard(of: editor)
-            }
+            try await openPage(of: editor, in: app, showing: intro)
             try await body(app, editor)
+        }
+    }
+
+    /// Opens the page from its row in the form of `editor`, until it shows `words`.
+    private func openPage(of editor: EditorViewModel, in app: ShellInProcess, showing words: String) async throws {
+        try await app.screen.wait(for: row)
+        try app.screen.tap(row)
+        // Until the page has slid in, the form under it is in the window too
+        try await app.screen.wait("The page covers the form") {
+            app.screen.shows(words) && !app.screen.showsTheCard(of: editor)
         }
     }
 }

@@ -6,14 +6,17 @@ enum ProposalCardHead {
     case place(String)
     /// Something for the person to look at, after the caution mark, then the place
     case toCheck(LocalizedStringResource, place: String)
-    /// The small caption of the one text the card proposes, with the button that changes it at the far side
-    case caption(LocalizedStringResource, edit: NoticeAction)
+    /// The small caption of the one text the card proposes, with the button that changes it, if any, at the far side
+    case caption(LocalizedStringResource, edit: NoticeAction?)
+    /// The card is the open field of its text, whose label says what it is: nothing stands above it
+    case field
 }
 
 /// A card that proposes a change of a text of the person's and leaves the choice to them (#993): its head, the texts
 /// the caller gives, why the last action changed nothing, and the ways on: grey, and filled for the one the caller
-/// prefers (`NoticeAction.emphasis`). They share the line, and stand one under the other when they do not fit. The head
-/// is a heading for VoiceOver, which the screen moves there by its name. It stands in a row of a form.
+/// prefers (`NoticeAction.emphasis`). They share the line when the title of each fits on one line there, and stand one
+/// under the other when one does not. The head is a heading for VoiceOver, which the screen moves there by its name. It
+/// stands in a row of a form.
 struct ProposalCard<Content: View, Focus: Hashable>: View {
     private let head: ProposalCardHead
     private let problem: LocalizedStringResource?
@@ -41,10 +44,7 @@ struct ProposalCard<Content: View, Focus: Hashable>: View {
             if let problem {
                 FieldNote(problem)
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Spacing.small) { buttons }
-                VStack(spacing: Spacing.small) { buttons }
-            }
+            EqualWidthsOrStack { buttons }
             .padding(.top, Spacing.tight)
         }
         .padding(.vertical, Spacing.tight)
@@ -85,6 +85,7 @@ struct ProposalCard<Content: View, Focus: Hashable>: View {
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused(voiceOver, equals: name)
             }
+        case .field: EmptyView()
         }
     }
 
@@ -97,6 +98,43 @@ struct ProposalCard<Content: View, Focus: Hashable>: View {
                 .accessibilityInputLabels(action.inputLabels.map { Text($0) })
                 .accessibilityIdentifier(action.identifier ?? "")
         }
+    }
+}
+
+/// The buttons of a card side by side, all as wide as each other, while the widest of them fits so on one line; else
+/// one under the other, each as wide as the card.
+private struct EqualWidthsOrStack: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let count = CGFloat(subviews.count)
+        guard count > 0 else { return .zero }
+        let width = proposal.width ?? widest(subviews) * count + Spacing.small * (count - 1)
+        let heights = heights(subviews, in: width)
+        return CGSize(width: width, height: share(of: width, among: subviews) == nil
+            ? heights.reduce(0, +) + Spacing.small * (count - 1) : heights.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let share = share(of: bounds.width, among: subviews), heights = heights(subviews, in: bounds.width)
+        var corner = bounds.origin
+        for (subview, height) in zip(subviews, heights) {
+            subview.place(at: corner, proposal: ProposedViewSize(width: share ?? bounds.width, height: height))
+            if let share { corner.x += share + Spacing.small } else { corner.y += height + Spacing.small }
+        }
+    }
+
+    /// The width of each beside the others in `width`; nil when the widest does not fit in it.
+    private func share(of width: CGFloat, among subviews: Subviews) -> CGFloat? {
+        let count = CGFloat(subviews.count), share = (width - Spacing.small * (count - 1)) / count
+        return widest(subviews) <= share ? share : nil
+    }
+
+    private func widest(_ subviews: Subviews) -> CGFloat {
+        subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+    }
+
+    private func heights(_ subviews: Subviews, in width: CGFloat) -> [CGFloat] {
+        let share = share(of: width, among: subviews) ?? width
+        return subviews.map { $0.sizeThatFits(ProposedViewSize(width: share, height: nil)).height }
     }
 }
 

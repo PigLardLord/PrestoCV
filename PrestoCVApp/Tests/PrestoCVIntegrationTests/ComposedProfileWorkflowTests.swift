@@ -60,7 +60,7 @@ struct ComposedProfileWorkflowTests {
     private let records = CoachRecordsInMemory()
     private let profile = ProfileRecord(
         qualities: [.init(label: "Affidabilità", token: "reliability"), .init(label: "Pazienza", token: nil)],
-        aboutThem: words, declined: nil)
+        aboutThem: words, choice: .none)
 
     private func keepRecord(_ trade: String? = nil, years: Int? = nil, market: Market? = .italy) async throws {
         try await records.save(CoachRecord(
@@ -119,18 +119,20 @@ struct ComposedProfileWorkflowTests {
         #expect(profile?.sentences.map(\.source) == [.years, .text])
     }
 
-    @Test("what the person did not want is kept beside the CV, with all the rest, until it is taken back")
-    func declined() async throws {
+    @Test("what the person decided is kept beside the CV, with all the rest, until it is taken back")
+    func choice() async throws {
         try await keepRecord("mason", years: 5)
         let cv = CV(id: id)
-        #expect(await workflow().composer(for: cv)?.declined == nil)
-        try await workflow().keepDeclined(["5 anni di esperienza."], for: id)
-        #expect(await workflow().composer(for: cv)?.declined == ["5 anni di esperienza."])
+        #expect(await workflow().composer(for: cv)?.choice == ProfileChoice.none)
+        let choice = ProfileChoice(declined: ["5 anni di esperienza."],
+                                   used: UsedProfile(before: Self.words, text: "Sono puntuale.", isEdited: true))
+        try await workflow().keep(choice, for: id)
+        #expect(await workflow().composer(for: cv)?.choice == choice)
         #expect(await records.record(of: id)?.trade == "mason")
-        try await workflow().keepDeclined(nil, for: id)
+        try await workflow().keep(.none, for: id)
         #expect(await records.record(of: id)?.profile == profile)
         records.fails.withLock { $0 = true }
-        await #expect(throws: CoachRecordFailure.self) { try await workflow().keepDeclined([], for: id) }
+        await #expect(throws: CoachRecordFailure.self) { try await workflow().keep(.none, for: id) }
     }
 
     @Test("a text cut off is left out by the rule of the corrections, in the CV's language or else the market's",

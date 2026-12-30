@@ -10,8 +10,8 @@ import Synchronization
 /// (`ReleaseHygieneTests`) and are chosen by the composition from a launch argument (`LaunchFixtures`).
 final class InventedProfile: ProfileComposing {
     static let aboutThem = "Sono preciso, puntuale e mi piace lavorare in squadra."
-    /// What was decided on each CV's proposal, while the app is open: nothing is written.
-    private let declined = Mutex<[CVID: [String]]>([:])
+    /// What was decided on each CV's proposals, while the app is open: nothing is written.
+    private let choices = Mutex<[CVID: ProfileChoice]>([:])
 
     @concurrent func composer(for cv: CV) async -> ProfileComposer? {
         ProfileComposer(
@@ -20,7 +20,7 @@ final class InventedProfile: ProfileComposing {
                 qualities: [.init(label: "Affidabilità", token: "reliability"),
                             .init(label: "Precisione", token: "precision")],
                 aboutThem: Self.aboutThem),
-            declined: declined.withLock { $0[cv.id] },
+            choice: choices.withLock { $0[cv.id] } ?? .none,
             texts: ProfileTexts(
                 oneYear: "{years} anno di esperienza.", years: "{years} anni di esperienza.",
                 yearWords: ["anno", "anni"], ageBefore: ["ho"], ageAfter: [],
@@ -28,8 +28,8 @@ final class InventedProfile: ProfileComposing {
             isCutOff: { CutOffText.isCutOff($0, in: .italian) })
     }
 
-    @concurrent func keepDeclined(_ sentences: [String]?, for cv: CVID) async throws(CoachRecordFailure) {
-        declined.withLock { $0[cv] = sentences }
+    @concurrent func keep(_ choice: ProfileChoice, for cv: CVID) async throws(CoachRecordFailure) {
+        choices.withLock { $0[cv] = choice }
     }
 }
 #endif

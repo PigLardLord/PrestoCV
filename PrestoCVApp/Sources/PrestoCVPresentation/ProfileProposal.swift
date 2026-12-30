@@ -30,8 +30,8 @@ public struct ProfileProposal: Hashable, Sendable {
     public var sentences: [Sentence] {
         profile.sentences.map { Sentence(text: $0.text, source: Source($0.source)) }
     }
-    /// The person's own texts left out because they seem cut off. They leave the CV when the proposal is used, and only
-    /// its undo brings them back: the screen shows them before that, in `current`.
+    /// The person's own texts left out because they seem cut off. They leave the CV when the proposal is used, until it
+    /// is taken back: the screen says how many they are, under `current`, which has them.
     public var leftOut: [String] { profile.leftOut }
 
     let profile: ComposedProfile
@@ -55,7 +55,7 @@ public struct ProfileDecision: Hashable, Sendable {
     public enum Action: Hashable, Sendable {
         /// It can be taken back (`ProfileProposalViewModel.undo()`).
         case undo
-        /// Made in an earlier visit: the proposal can be opened again (`ProfileProposalViewModel.review()`).
+        /// Made in an earlier visit: it can be opened again (`ProfileProposalViewModel.review()`).
         case review
     }
 
@@ -63,6 +63,16 @@ public struct ProfileDecision: Hashable, Sendable {
     /// The CV's profile now.
     public let text: String
     public let action: Action
+}
+
+/// A used profile opened again (`ProfileProposalViewModel.review()`), to stay with it or to go back.
+public struct ProfileReview: Hashable, Sendable {
+    /// The CV's profile now.
+    public let text: String
+    /// The text it took the place of; nil when the CV had none.
+    public let before: String?
+    /// Whether the text is of the person's words.
+    public let isEdited: Bool
 }
 
 /// The field open on a proposal.

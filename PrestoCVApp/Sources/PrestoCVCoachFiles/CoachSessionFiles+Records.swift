@@ -11,7 +11,7 @@ import TradeCVs
 /// failure. A record of schema 1 reads, and the next save writes it as schema 2. A save writes over a damaged one,
 /// never over a link or one a newer app wrote.
 extension CoachSessionFiles: CoachRecordStore {
-    /// The largest record read or written: more than the longest text about the person and the lines of any trade.
+    /// The largest record read or written: more than the longest texts of the person and the lines of any trade.
     static let maxRecordBytes = 262_144
 
     public func record(of cv: CVID) async -> CoachRecord? {
@@ -190,7 +190,7 @@ struct CoachRecordFileV2: Codable, Equatable {
               (market == nil) == (self.market == nil), (gender == nil) == (self.gender == nil),
               trade.map({ market != nil && CoachSessionFileV1.isID($0) }) ?? true,
               years.map({ $0 >= 0 }) ?? true, qualifications.keys.allSatisfy(CoachSessionFileV1.isID),
-              profile.map({ $0.qualities.allSatisfy { !$0.label.isEmpty } }) ?? true else { return nil }
+              profile.map(\.isValid) ?? true else { return nil }
         return CoachRecord(cv: CVID(id), market: market, trade: trade, gender: gender, years: years,
                            qualifications: qualifications, profile: profile?.record)
     }
@@ -202,13 +202,15 @@ struct CoachRecordFileV2: Codable, Equatable {
         let qualities: [Quality]
         let aboutThem: String?
         let declined: [String]?
+        let used: Used?
 
-        private enum CodingKeys: String, CodingKey, CaseIterable { case qualities, aboutThem, declined }
+        private enum CodingKeys: String, CodingKey, CaseIterable { case qualities, aboutThem, declined, used }
 
         init(_ profile: ProfileRecord) {
             qualities = profile.qualities.map(Quality.init)
             aboutThem = profile.aboutThem
-            declined = profile.declined
+            declined = profile.choice.declined
+            used = profile.choice.used.map(Used.init)
         }
 
         init(from decoder: any Decoder) throws {
@@ -217,12 +219,47 @@ struct CoachRecordFileV2: Codable, Equatable {
             qualities = try container.decode([Quality].self, forKey: .qualities)
             aboutThem = try container.decodeIfPresent(String.self, forKey: .aboutThem)
             declined = try container.decodeIfPresent([String].self, forKey: .declined)
+            used = try container.decodeIfPresent(Used.self, forKey: .used)
+        }
+
+        /// A used profile is a text, and took the place of another one that a CV can hold.
+        var isValid: Bool {
+            qualities.allSatisfy { !$0.label.isEmpty } && used.map { used in
+                !used.text.isEmpty && used.text != used.before && [used.text, used.before].allSatisfy {
+                    $0.utf8.count <= CVLimits.maxTextBytes && $0.count <= CVLimits.maxTextCharacters
+                }
+            } ?? true
         }
 
         var record: ProfileRecord {
             ProfileRecord(qualities: qualities.map { .init(label: $0.label, token: $0.token) }, aboutThem: aboutThem,
-                          declined: declined)
+                          choice: ProfileChoice(declined: declined, used: used?.profile))
         }
+    }
+
+    /// The profile the person used, with the text it took the place of.
+    struct Used: Codable, Equatable {
+        let before: String
+        let text: String
+        let edited: Bool
+
+        private enum CodingKeys: String, CodingKey, CaseIterable { case before, text, edited }
+
+        init(_ used: UsedProfile) {
+            before = used.before
+            text = used.text
+            edited = used.isEdited
+        }
+
+        init(from decoder: any Decoder) throws {
+            try CoachSessionFileV1.refuseUnknownKeys(in: decoder, known: CodingKeys.allCases.map(\.stringValue))
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            before = try container.decode(String.self, forKey: .before)
+            text = try container.decode(String.self, forKey: .text)
+            edited = try container.decode(Bool.self, forKey: .edited)
+        }
+
+        var profile: UsedProfile { UsedProfile(before: before, text: text, isEdited: edited) }
     }
 
     /// A quality: its words, and the option it was, absent for the person's own.
