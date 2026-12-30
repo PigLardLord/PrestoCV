@@ -36,14 +36,18 @@ public final class CoachReminderViewModel {
     /// Counts what ends the notice: clearing it, a deletion, the chat opening. A read that found answers it cannot read
     /// says so even after a newer read, unless one of these came in between.
     @ObservationIgnored private var endings = 0
+    /// How many deletions run now.
+    @ObservationIgnored private var deletions = 0
 
     public init(coach: any CoachInterviewing) {
         self.coach = coach
     }
 
     /// Looks whether a session is left halfway. Answers that cannot be read stay said until the person hides it or
-    /// opens the chat: the store sets a damaged file aside as it reads it, so a later read finds none.
+    /// opens the chat: the store sets a damaged file aside as it reads it, so a later read finds none. While a
+    /// deletion runs nothing is read: a read would find the answers about to go, and the deletion says what shows.
     func read() async {
+        guard deletions == 0 else { return }
         generation += 1
         let mine = generation
         let begunAfter = endings
@@ -67,6 +71,8 @@ public final class CoachReminderViewModel {
         generation += 1
         let mine = generation
         endings += 1
+        deletions += 1
+        defer { deletions -= 1 }
         outcome = nil
         do {
             try await coach.discard()

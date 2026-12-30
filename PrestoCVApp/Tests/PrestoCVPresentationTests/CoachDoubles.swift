@@ -35,6 +35,8 @@ final class CoachFake: CoachInterviewing {
     let trades: TradesFake
     /// Holds the answer of `isLeftHalfway()`, once it is known.
     let halfwayGate = Gate()
+    /// Holds `discard()` before it deletes.
+    let discardGate = Gate()
     /// Each refresh of the lines asked for, in order.
     let refreshes = Mutex<[LinesRefresh]>([])
     /// How many of them ended with their task cancelled.
@@ -134,6 +136,7 @@ final class CoachFake: CoachInterviewing {
     }
 
     func discard() async throws(CoachSessionFailure) {
+        await discardGate.pass()
         if let error = discardError.withLock({ $0 }) { throw error }
         kept.withLock { $0 = nil }
     }
