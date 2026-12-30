@@ -117,6 +117,8 @@ enum Symbol: CaseIterable, Sendable {
     case opensPage
     /// A row that shows more rows of its list
     case showsMore
+    /// A row that opens a menu, after the value it carries: the arrows the system draws there
+    case opensMenu
     /// Something the person can take, and has not
     case notTaken
     /// Something the person chose, which waits for a value of theirs
@@ -209,6 +211,7 @@ enum Symbol: CaseIterable, Sendable {
         case .saving: "arrow.triangle.2.circlepath"
         case .opensPage: "chevron.right"
         case .showsMore: "chevron.down"
+        case .opensMenu: "chevron.up.chevron.down"
         case .notTaken: "circle"
         case .waits: "circle.dashed"
         case .undo: "arrow.uturn.backward"

@@ -150,7 +150,7 @@ extension ScreenInProcess {
         _ option: String, in start: String, sourceLocation: SourceLocation = #_sourceLocation
     ) async throws {
         let button = try #require(
-            element(start) as? UIControl, "\(start) is a menu; the screen reads \(names)",
+            element(start).flatMap(enclosingControl(of:)), "\(start) is a menu; the screen reads \(names)",
             sourceLocation: sourceLocation)
         let menu = try #require(
             button.contextMenuInteraction, "\(start) opens a menu", sourceLocation: sourceLocation)

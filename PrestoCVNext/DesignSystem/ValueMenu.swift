@@ -4,7 +4,8 @@ import SwiftUI
 enum ValueMenuForm: CaseIterable {
     /// The name in front and the value in the tint, as the system draws a menu in a form
     case nameShown
-    /// The value is the person's own word and not an action: it shows in grey, and the menu still opens on a tap
+    /// The value is the person's own word and not an action: it shows in grey, and the menu still opens on a tap. A
+    /// value too long for the line goes under the name, at the name's leading edge.
     case quietValue
     /// The value alone, in grey, on one line as wide as its words, beside other parts of a row that carries the name,
     /// such as the month beside the year of a date. VoiceOver still reads the name. At the accessibility text sizes,
@@ -54,8 +55,7 @@ struct ValueMenu<Value: Hashable, Choices: View>: View {
         case .nameShown:
             menu
         case .quietValue:
-            menu
-                .tint(Color.secondary)
+            nameAndValueMenu
         case .valueAlone where textSize.isAccessibilitySize:
             // "Nessun mese" is 391 points wide at the largest size: one line would leave a column of 360
             menu
@@ -71,12 +71,54 @@ struct ValueMenu<Value: Hashable, Choices: View>: View {
         }
     }
 
+    /// The menu behind a label of the app. The system's own label is a button with margins of its own: a value that
+    /// wraps stands indented under its name, and is drawn taller than the row is told, so the name loses the space
+    /// above it, and at the largest text the name and most of the value are cut. The row lays this label out as its
+    /// other rows: the value at the far side, or under the name when the line cannot hold both.
+    private var nameAndValueMenu: some View {
+        Menu {
+            picker
+                .pickerStyle(.inline)
+                .labelsHidden()
+        } label: {
+            LabeledContent {
+                HStack(spacing: Spacing.tight) {
+                    chosen
+                        .multilineTextAlignment(.leading)
+                    Image(symbol: .opensMenu)
+                        .font(.note)
+                        .accessibilityHidden(true)
+                }
+                .foregroundStyle(Color.secondary)
+            } label: {
+                name
+                    .foregroundStyle(Color.primary)
+            }
+            .frame(maxWidth: .infinity, minHeight: TapTarget.minimumHeight, alignment: .leading)
+            .contentShape(.rect)
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
+    }
+
+    /// The words of the choice that is selected; none when no choice has the selection's tag.
+    private var chosen: some View {
+        Group(subviews: choices) { choices in
+            choices.first { $0.containerValues.tag(for: Value.self) == selection }
+        }
+    }
+
     private var menu: some View {
+        picker
+            .pickerStyle(.menu)
+    }
+
+    private var picker: some View {
         Picker(selection: $selection) {
             choices
         } label: {
             name
         }
-        .pickerStyle(.menu)
     }
 }
