@@ -232,7 +232,7 @@ The coach keeps a session closed halfway in a file of its own on the device, and
 | `coach.bank.refreshed` | info | `checked` (flag: the site was asked for its messages), `hasList` (flag), `kept` (count) | A refresh of the phrase bank at a start of the coach ended. One that was cancelled logs nothing. |
 | `coach.bank.notErased` | error | `of` (`files` or `record`) | Erase everything could not remove the downloaded files of the phrase bank, or the times of its refreshes. |
 | `coach.record.unread` | error | `reason` (`newer`, `damaged`, `unreadable`, or `notListed`: the records' folder could not be listed) | What a CV made with the coach keeps beside it (#720) does not read: it counts as none, and the CV's page asks again. |
-| `coach.record.notWritten` | error | `of` (`save` or `remove`) | The record of a CV could not be written or removed; the CV is whole all the same. |
+| `coach.record.notWritten` | error | `of` (`save`, `change` or `remove`) | The record of a CV could not be written, changed or removed; the CV is whole all the same. |
 
 The events carry a reason, a kind of step, a count, or a market and a part of the phrase bank: never an answer, a trade, a path, an address or a hash.
 

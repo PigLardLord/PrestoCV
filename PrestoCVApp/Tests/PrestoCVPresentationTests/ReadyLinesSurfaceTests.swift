@@ -9,10 +9,16 @@ import PrestoCVPresentation
 func useEveryPublicMember(of page: ReadyLinesViewModel, job: RowID) async {
     if case .lines(let heading) = page.status as ReadyLinesStatus {
         let _: String = heading.trade
-        let _: String? = heading.missing
+        let _: [Bool] = [heading.isCloseTrade, heading.isInAnotherLanguage]
         let _: [String] = heading.unanswered
         let _: Bool = heading.needsAJob
     }
+    for answer: ReadyLinesAnswer in page.answers + [page.reopened].compactMap(\.self) {
+        let _: [String] = [answer.id, answer.question]
+        let _: (Bool, Bool, Int) = (answer.holds, answer.isRequired, answer.toCheck)
+        page.reopen(answer)
+    }
+    let _: EntryYears? = page.jobs.first?.years
     let count: ReadyLinesCount = page.count
     let _: [Int] = [count.offered, count.inTheCV, count.waiting]
     let _: RowID? = page.job
@@ -27,7 +33,7 @@ func useEveryPublicMember(of page: ReadyLinesViewModel, job: RowID) async {
     let _: ReadyLinesProgress? = card?.progress
     let _: ReadyLinesProgress = page.progress
     let _: [Bool] = [page.isCardClosed, page.isInTheMenu, page.needsAJob, page.hasCuratedLines]
-    let _: [Bool] = [page.hasMachineTranslations, page.showsNothing]
+    let _: [Bool] = [page.hasMachineTranslations, page.showsNothing, page.hasNoLines]
     let _: String? = page.qualificationQuestion
     let _: [ReadyLineRow.Source.Origin] = page.credits
     let _: ReadyLinesOccasion = page.occasion

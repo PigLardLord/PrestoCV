@@ -5,10 +5,14 @@ import SwiftUI
 /// words (R13).
 struct ProficiencyPicker: View {
     @Binding var proficiency: String
+    /// Whether the language stands in the same row, as in the form; on a page of its own the level has its row.
+    let sharesItsRow: Bool
 
     var body: some View {
         // The level is the person's own value, not an action: the menu shows it in grey, and still opens on a tap
-        ValueMenu("editor.field.proficiency", selection: $proficiency, form: .quietValue) {
+        ValueMenu(
+            "editor.field.proficiency", selection: $proficiency, form: .quietValue, sharesItsRow: sharesItsRow
+        ) {
             Text("editor.choice.none").tag("")
             ForEach(EditorChoices.proficiencies, id: \.self) { code in
                 Self.words(of: code).tag(code)

@@ -78,6 +78,25 @@ struct CoachRecordFilesTests {
         #expect(await (try world.store()).record(of: Self.cv) == Self.record)
     }
 
+    @Test("A change is made on the record in the file; a CV with none stays without, and one that does not read fails")
+    func change() async throws {
+        let world = World()
+        defer { world.remove() }
+        let store = try world.store(), other = try world.store()
+        try await store.change(recordOf: Self.cv) { $0.qualifications = [:] }
+        #expect(await store.recorded().isEmpty)
+        try await store.save(Self.record)
+        try await other.change(recordOf: Self.cv) { $0.qualifications["bls-d"] = false }
+        try await store.change(recordOf: Self.cv) { $0.qualifications["opi-registration"] = true }
+        #expect(await store.record(of: Self.cv)?.qualifications == ["opi-registration": true, "bls-d": false])
+        try Self.write("{", in: world)
+        await #expect(throws: CoachRecordFailure.self) {
+            try await store.change(recordOf: Self.cv) { $0.qualifications = [:] }
+        }
+        #expect(try String(contentsOf: Self.file(world), encoding: .utf8) == "{")
+        #expect(world.logger.entry("coach.record.notWritten")?.fields.first?.value == .token("change"))
+    }
+
     @Test("A record of a newer app is no record, and a save leaves it as it is")
     func newer() async throws {
         let world = World()

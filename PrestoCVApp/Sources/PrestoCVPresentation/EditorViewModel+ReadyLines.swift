@@ -5,6 +5,9 @@ extension EditorViewModel {
     /// The CV as the form shows it now, with what the person did in the ready lines; nil until it is open.
     var shownCV: CV? { base.map(formShown) }
 
+    /// Whether the store holds the CV with everything the form can store of what it shows.
+    var storeHoldsWhatItShows: Bool { autosave?.isStored == true && autosave?.storeHoldsTheContent == true }
+
     /// Changes the ready lines of the open CV, or the person's texts, by a rule of the domain, on the text the form
     /// shows now, after any replacement that runs. The form shows the change at once, a field being typed keeps its
     /// text, and the autosave stores the text and the lines together. A change the domain refuses leaves the form as it

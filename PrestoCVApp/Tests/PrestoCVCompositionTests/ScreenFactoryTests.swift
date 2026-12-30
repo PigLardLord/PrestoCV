@@ -348,13 +348,13 @@ struct ScreenFactoryTests {
     func listWaitsForEditorsMadeMeanwhile() async throws {
         let gate = WriteGate(holding: 1)
         let factory = ScreenFactory(
-            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate),
+            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate), records: NoRecords(),
             samples: InMemorySampleCVSource([]), ids: SequentialIDGenerator(), clock: SteppingClock(),
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
-            readyLines: NoReadyLines(), corrections: NoCorrections(),
+            readyLines: NoReadyLinesOffered(), corrections: NoCorrections(),
             wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
@@ -380,13 +380,13 @@ struct ScreenFactoryTests {
     func listShowsALaterEditOnItsNextLoad() async throws {
         let gate = WriteGate(holding: 2)
         let factory = ScreenFactory(
-            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate),
+            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate), records: NoRecords(),
             samples: InMemorySampleCVSource([]), ids: SequentialIDGenerator(), clock: SteppingClock(),
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
-            readyLines: NoReadyLines(), corrections: NoCorrections(),
+            readyLines: NoReadyLinesOffered(), corrections: NoCorrections(),
             wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
@@ -418,13 +418,13 @@ struct ScreenFactoryTests {
     func listDoesNotChaseTyping() async throws {
         let gate = WriteGate(holding: 1)
         let factory = ScreenFactory(
-            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate),
+            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate), records: NoRecords(),
             samples: InMemorySampleCVSource([]), ids: SequentialIDGenerator(), clock: SteppingClock(),
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
-            readyLines: NoReadyLines(), corrections: NoCorrections(),
+            readyLines: NoReadyLinesOffered(), corrections: NoCorrections(),
             wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
@@ -452,13 +452,13 @@ struct ScreenFactoryTests {
     func aLaterEditReloadsTheList() async throws {
         let gate = WriteGate(holding: 2)
         let factory = ScreenFactory(
-            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate),
+            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate), records: NoRecords(),
             samples: InMemorySampleCVSource([]), ids: SequentialIDGenerator(), clock: SteppingClock(),
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
-            readyLines: NoReadyLines(), corrections: NoCorrections(),
+            readyLines: NoReadyLinesOffered(), corrections: NoCorrections(),
             wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()

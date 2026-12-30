@@ -59,6 +59,19 @@ struct UpdatedCoachBanksTests {
         }
     }
 
+    @Test("The lines of a CV come from the files of the search, before a refresh and after, each with the list's hash")
+    func namedFiles() async throws {
+        try await on(bundled: [shipped]) { device, banks, updates in
+            #expect(await banks.namedFiles(of: .italy).map(\.hash.hex) == ["\(shipped.hash)"])
+            device.publish(version: 2, [newer])
+            await updates.refresh([.italy])
+            let named = await banks.namedFiles(of: .italy)
+            #expect(named.map(\.file) == (await banks.files(of: .italy)))
+            #expect(named.map(\.hash.hex) == ["\(newer.hash)"])
+            #expect(await banks.namedFiles(of: .france).isEmpty)
+        }
+    }
+
     @Test("A second refresh the same day asks the site for nothing")
     func nothingDue() async throws {
         try await on(bundled: [shipped]) { device, _, updates in

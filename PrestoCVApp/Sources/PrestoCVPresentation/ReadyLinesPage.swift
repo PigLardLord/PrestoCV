@@ -1,4 +1,5 @@
 // What the card of the ready lines and their page show (#720), worked out from the lines: the views word it (R13).
+internal import PrestoCVDomain
 
 /// How far the person is with the lines, in words and never as a bar: nobody should take all of them.
 public enum ReadyLinesProgress: Hashable, Sendable {
@@ -26,14 +27,16 @@ public struct ReadyLinesCard: Hashable, Sendable {
     public let progress: ReadyLinesProgress
 }
 
-/// The lines that go in one place of the CV, as the page shows them: a few, until the person asks for all.
+/// The lines that go in one place of the CV, as the page shows them: a few, until the person asks for all. Those that
+/// ask for a qualification the person lacks come first, and all show: the page's warning counts them once in the CV.
 public struct ReadyLinesSection: Hashable, Sendable, Identifiable {
     public enum Kind: Hashable, Sendable, CaseIterable {
         case summary, experience, skills
     }
 
     public let id: Kind
-    /// The lines written for the bank, and those of the CV the bank offers no more.
+    /// The lines that ask for a qualification the person lacks, those written for the bank, and those of the CV the
+    /// bank offers no more.
     public let curated: [ReadyLineRow]
     /// The lines of the public databases, under them.
     public let open: [ReadyLineRow]
@@ -55,16 +58,20 @@ public struct ReadyLinesSection: Hashable, Sendable, Identifiable {
         }
     }
 
-    init(_ kind: Kind, rows: [ReadyLineRow], showsAll: Bool) {
+    /// - Parameter lacking: The lines that ask for a qualification the person lacks.
+    init(_ kind: Kind, rows: [ReadyLineRow], lacking: Set<LineID>, showsAll: Bool) {
+        // By their ids: a line that waited for a value stays where it is once it is in the CV
+        let toCheck = rows.filter { lacking.contains($0.id.line) }.sorted { $0.id.line.value < $1.id.line.value }
+        let others = rows.filter { !lacking.contains($0.id.line) }
         let isOpen = { (row: ReadyLineRow) in row.source?.isCurated == false }
-        let first = Self.first(of: kind, onlyOpen: !rows.isEmpty && rows.allSatisfy(isOpen))
+        let first = Self.first(of: kind, onlyOpen: !others.isEmpty && others.allSatisfy(isOpen))
         // A line taken that is offered no more is listed last: with the curated ones it would hide behind the open ones
-        let sorted = rows.filter { !isOpen($0) } + rows.filter(isOpen)
-        let shown = showsAll ? sorted[...] : sorted.prefix(first)
+        let sorted = others.filter { !isOpen($0) } + others.filter(isOpen)
+        let shown = showsAll ? sorted[...] : sorted.prefix(max(0, first - toCheck.count))
         id = kind
-        curated = shown.filter { !isOpen($0) }
+        curated = toCheck + shown.filter { !isOpen($0) }
         open = shown.filter(isOpen)
-        more = rows.count - shown.count
+        more = others.count - shown.count
         inTheCV = rows.count { $0.standing == .inTheCV }
         total = rows.count
     }
@@ -72,7 +79,7 @@ public struct ReadyLinesSection: Hashable, Sendable, Identifiable {
 
 /// What the page's bar says under its title.
 public enum ReadyLinesBarLine: Hashable, Sendable {
-    /// The person's text is on its way to the store, or cannot be stored.
+    /// The person's text is on its way to the store, or it or an answer on a qualification cannot be stored.
     case saving(SaveStatus)
     /// All is stored: how far the person is.
     case progress(ReadyLinesProgress)
@@ -117,12 +124,15 @@ public struct ReadyLinesJob: Hashable, Sendable, Identifiable {
     public let id: RowID
     /// Whose job it is: the company, with the role before it where two jobs share it; nil while both are blank.
     public let name: String?
+    /// The years of the job, where another one has the same name; nil when it gives none.
+    public let years: EntryYears?
 }
 
-/// When the lines are read again: the CV opened, or has another job for the duties.
+/// When the lines are read again: the CV opened, or has another job for the duties or another language.
 public struct ReadyLinesOccasion: Hashable, Sendable {
     let isOpen: Bool
     let job: RowID?
+    let language: String?
 }
 
 extension ReadyLineRow {
@@ -141,14 +151,20 @@ extension ReadyLinesViewModel {
     public var progress: ReadyLinesProgress { ReadyLinesProgress(count) }
 
     public var barLine: ReadyLinesBarLine {
-        editor.saveStatus == .saved ? .progress(progress) : .saving(editor.saveStatus)
+        guard editor.saveStatus == .saved else { return .saving(editor.saveStatus) }
+        return hasAnUnkeptAnswer ? .saving(.failed) : .progress(progress)
     }
 
     /// The card in the editor; nil while there is nothing to offer, and once the person closed it.
     public var card: ReadyLinesCard? { isCardClosed ? nil : offeredCard }
 
-    /// Whether the editor's menu leads to the page: once the card is closed.
-    public var isInTheMenu: Bool { isCardClosed && offeredCard != nil }
+    /// Whether the editor's menu leads to the page: while the card does not, once the person closed it or because there
+    /// is nothing new to offer, and the page has something to show.
+    public var isInTheMenu: Bool {
+        guard card == nil else { return false }
+        if case .lines(let heading) = status, heading.isInAnotherLanguage, !rows.isEmpty { return true }
+        return offeredCard != nil || !answers.isEmpty
+    }
 
     private var offeredCard: ReadyLinesCard? {
         let offered = count.offered
@@ -156,7 +172,7 @@ extension ReadyLinesViewModel {
         case .loading, .none: nil
         case .asksQualification: ReadyLinesCard(offered: nil, progress: progress)
         case .lines(let heading):
-            offered == 0 && !heading.needsAJob ? nil
+            heading.isInAnotherLanguage || (offered == 0 && !heading.needsAJob) ? nil
                 : ReadyLinesCard(offered: offered == 0 ? nil : offered, progress: progress)
         }
     }
@@ -164,11 +180,11 @@ extension ReadyLinesViewModel {
     /// The lines by the place they go in, in the order of the CV. The jobs' section is there with no line while the
     /// duties wait for the first job.
     public var sections: [ReadyLinesSection] {
-        let rows = rows
+        let rows = rows, lacking = linesLackingAQualification
         return ReadyLinesSection.Kind.allCases.compactMap { kind in
             let own = rows.filter { $0.section == kind }
             guard !own.isEmpty || (kind == .experience && needsAJob) else { return nil }
-            return ReadyLinesSection(kind, rows: own, showsAll: whole.contains(kind))
+            return ReadyLinesSection(kind, rows: own, lacking: lacking, showsAll: whole.contains(kind))
         }
     }
 
@@ -192,24 +208,34 @@ extension ReadyLinesViewModel {
     /// The jobs to choose from, in the CV's order.
     public var jobs: [ReadyLinesJob] {
         let named = editor.form.experiences.map { row in
-            (row: row.id, role: Self.shown(row.role), company: Self.shown(row.company))
+            (row: row.id, role: Self.shown(row.role), company: Self.shown(row.company), years: row.summary.years)
         }
-        return named.map { job in
-            guard let company = job.company else { return ReadyLinesJob(id: job.row, name: job.role) }
+        let jobs = named.map { job -> (row: RowID, name: String?, years: EntryYears?) in
+            guard let company = job.company else { return (job.row, job.role, job.years) }
             let isShared = named.count { $0.company == company } > 1
             let parts = isShared ? [job.role, company] : [company]
-            return ReadyLinesJob(id: job.row, name: parts.compactMap(\.self).joined(separator: ", "))
+            return (job.row, parts.compactMap(\.self).joined(separator: ", "), job.years)
+        }
+        return jobs.map { job in
+            let isTold = jobs.count { $0.name == job.name } == 1
+            return ReadyLinesJob(id: job.row, name: job.name, years: isTold ? nil : job.years)
         }
     }
 
-    /// The job that has the line in the CV, while the duties go in another one: a line is in the CV once, and its row
-    /// says where. Nil for any other line.
+    /// The job that has the line, in the CV or waiting for its value, while the duties go in another one: a line is in
+    /// one job, and its row says which. It has its years only where another job has the same role and company. Nil for
+    /// any other line.
     public func otherJob(of row: ReadyLineRow) -> EntrySummary? {
-        guard row.standing == .inTheCV, case .job(let holder) = row.place, holder != job else { return nil }
-        return editor.form.experiences.first { $0.id == holder }?.summary
+        guard row.standing != .offered, case .job(let holder) = row.place, holder != job else { return nil }
+        let summaries = editor.form.experiences.map { (id: $0.id, summary: $0.summary) }
+        guard let summary = summaries.first(where: { $0.id == holder })?.summary else { return nil }
+        let isTold = summaries.count { $0.summary.title == summary.title } == 1
+        return EntrySummary(title: summary.title, years: isTold ? nil : summary.years)
     }
 
-    public var occasion: ReadyLinesOccasion { ReadyLinesOccasion(isOpen: editor.shownCV != nil, job: job) }
+    public var occasion: ReadyLinesOccasion {
+        ReadyLinesOccasion(isOpen: editor.shownCV != nil, job: job, language: editor.held?.language?.tag)
+    }
 
     // MARK: - What the person does
 
@@ -250,11 +276,18 @@ extension ReadyLinesViewModel {
     /// asks none.
     public var qualificationQuestion: String? {
         guard case .asksQualification(let qualification, _) = status else { return nil }
-        return "coach.flag." + qualification
+        return ReadyLinesAnswer.question(on: qualification)
     }
 
-    /// Whether the page has nothing to show: the bank has no line for the trade any more, and the CV holds none.
-    public var showsNothing: Bool {
+    /// The answer whose question is open again; nil while none is.
+    public var reopened: ReadyLinesAnswer? { answers.first { $0.id == editor.reopenedQualification } }
+
+    /// Whether the page has nothing to show: the bank has no line for the trade any more, the CV holds none, and there
+    /// is no answer to change.
+    public var showsNothing: Bool { hasNoLines && answers.isEmpty }
+
+    /// Whether there is no line to show: none for the trade, or for a person who lacks its qualification.
+    public var hasNoLines: Bool {
         switch status {
         case .loading, .asksQualification: false
         case .none, .lines: sections.isEmpty

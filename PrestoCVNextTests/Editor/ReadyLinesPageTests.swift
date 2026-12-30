@@ -123,6 +123,57 @@ struct ReadyLinesPageTests {
         }
     }
 
+    @Test("The answer given stands at the top; Change asks again with it marked, Back changes nothing, a yes swaps")
+    func changeAnswer() async throws {
+        let card = String(localized: "readyLines.card.title.uncounted")
+        let given = String(localized: "readyLines.answer.no"), other = String(localized: "readyLines.answer.yes")
+        let change = Self.change
+        let yes = String(localized: "coach.yes"), no = String(localized: "coach.no")
+        try await open(Self.oneJob, bank: "asks", card: card) { app, editor in
+            try app.screen.tap(no)
+            try await app.screen.wait("The answer stands over the phrases") {
+                app.screen.shows(given) && app.screen.shows(duty)
+            }
+            try await app.screen.tap(exactly: change)
+            try await app.screen.wait("The question is asked again, with the answer marked") {
+                app.screen.isSelected(no) && !app.screen.isSelected(yes)
+            }
+            editor.pagesChanged(to: [.readyLines])
+            try await app.screen.wait("Back leaves the answer") { app.screen.shows(given) && !app.screen.shows(yes) }
+            try await app.screen.tap(exactly: change)
+            try await app.screen.wait(for: yes)
+            try app.screen.tap(yes)
+            try await app.screen.wait("The other answer stands") { app.screen.shows(other) && !app.screen.shows(given) }
+            let close = String(localized: "readyLines.closeTrade \("Assistente familiare")")
+            #expect(!app.screen.shows(close), "The phrases are of the person's own trade")
+        }
+    }
+
+    @Test("After a no with no close trade the More menu leads to the answer, and a yes brings the phrases")
+    func answerAlone() async throws {
+        let title = String(localized: "readyLines.title"), more = String(localized: "editor.menu.more")
+        let given = String(localized: "readyLines.answer.no")
+        let card = String(localized: "readyLines.card.title.uncounted")
+        try await open(Self.oneJob, bank: "alone", card: card) { app, editor in
+            try app.screen.tap(String(localized: "coach.no"))
+            try await app.screen.wait(for: given)
+            editor.pagesChanged(to: [])
+            try await app.screen.wait("The form is back, with no card") {
+                !app.screen.shows(given) && !app.screen.shows(card)
+            }
+            try await app.screen.choose(title, in: more)
+            try await app.screen.wait("The answer stands alone") {
+                app.screen.shows(given) && app.screen.shows(String(localized: "readyLines.empty.title"))
+            }
+            #expect(!app.screen.shows(duty))
+            try await app.screen.tap(exactly: Self.change)
+            let yes = String(localized: "coach.yes")
+            try await app.screen.wait(for: yes)
+            try app.screen.tap(yes)
+            try await app.screen.wait(for: duty)
+        }
+    }
+
     @Test("The X puts the card away, and nothing of it stays in the form")
     func closeCard() async throws {
         try await ShellInProcess.show([Self.oneJob], arguments: Self.phrases("curated"), in: .longForm) { app in
@@ -171,8 +222,8 @@ struct ReadyLinesPageTests {
         }
     }
 
-    @Test("With no phrase bank the editor shows no card")
-    func noBank() async throws {
+    @Test("A CV the coach did not make has no card")
+    func madeByHand() async throws {
         try await ShellInProcess.show([Self.oneJob], in: .longForm) { app in
             _ = try await app.openFirst()
             try await app.screen.wait("The offer is read") { app.shell.readyLines?.status == ReadyLinesStatus.none }
@@ -239,6 +290,11 @@ struct ReadyLinesPageTests {
     }
 
     // MARK: Opening the page
+
+    /// What VoiceOver reads for the button that asks the question again: the question is with it.
+    private static let change = [
+        String(localized: "readyLines.answer.change.label"), String(localized: "coach.flag.oss-qualification"),
+    ].joined(separator: ", ")
 
     private static func phrases(_ bank: String) -> [String] { ["-PrestoCVNextReadyLines", bank] }
 

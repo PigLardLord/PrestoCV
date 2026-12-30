@@ -152,7 +152,7 @@ final class ScreenInProcess {
     }
 
     /// The control that holds an element, or is it; nil when none does.
-    private func enclosingControl(of element: NSObject) -> UIControl? {
+    func enclosingControl(of element: NSObject) -> UIControl? {
         var node: NSObject? = element
         while let current = node {
             if let control = current as? UIControl { return control }

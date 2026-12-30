@@ -6611,7 +6611,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Añadido: «%@»"
+            "value" : "Agregado: «%@»"
           }
         },
         "fr" : {
@@ -6687,7 +6687,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Capitalised: “%@”"
+            "value" : "With a capital letter: “%@”"
           }
         },
         "es" : {
@@ -6722,7 +6722,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Komma hinzugefügt nach „%@“"
+            "value" : "Komma nach „%@“ hinzugefügt"
           }
         },
         "en" : {
@@ -6734,7 +6734,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coma añadida después de «%@»"
+            "value" : "Coma agregada después de «%@»"
           }
         },
         "fr" : {
@@ -6763,7 +6763,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Komma entfernt nach „%@“"
+            "value" : "Komma nach „%@“ entfernt"
           }
         },
         "en" : {
@@ -6804,7 +6804,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Punkt hinzugefügt nach „%@“"
+            "value" : "Punkt nach „%@“ hinzugefügt"
           }
         },
         "en" : {
@@ -6816,7 +6816,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Punto añadido después de «%@»"
+            "value" : "Punto agregado después de «%@»"
           }
         },
         "fr" : {
@@ -6933,7 +6933,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lower case: “%@”"
+            "value" : "With a small letter: “%@”"
           }
         },
         "es" : {
@@ -26518,6 +26518,283 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Já está em: %@"
+          }
+        }
+      }
+    },
+    "readyLines.answer.change" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ändern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar"
+          }
+        }
+      }
+    },
+    "readyLines.answer.change.label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwort ändern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change answer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar respuesta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier la réponse"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia risposta"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterar resposta"
+          }
+        }
+      }
+    },
+    "readyLines.answer.no" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie haben mit Nein geantwortet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You answered No"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respondiste No"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez répondu Non"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai risposto No"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você respondeu Não"
+          }
+        }
+      }
+    },
+    "readyLines.answer.toCheck %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Satz im Lebenslauf setzt diese Qualifikation voraus: Prüfen Sie ihn."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Sätze im Lebenslauf setzen diese Qualifikation voraus: Prüfen Sie sie."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld phrase in the CV asks for that qualification: check it."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld phrases in the CV ask for that qualification: check them."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld frase del CV pide ese título: revísala."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld frases del CV piden ese título: revísalas."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld phrase du CV demande cette qualification : vérifiez-la."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld phrases du CV demandent cette qualification : vérifiez-les."
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld frase nel CV chiede quel titolo: controllala."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld frasi nel CV chiedono quel titolo: controllale."
+                }
+              }
+            }
+          }
+        },
+        "pt" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld frase no CV pede essa qualificação: confira-a."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld frases no CV pedem essa qualificação: confira-as."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "readyLines.answer.yes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie haben mit Ja geantwortet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You answered Yes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respondiste Sí"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez répondu Oui"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai risposto Sì"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você respondeu Sim"
           }
         }
       }

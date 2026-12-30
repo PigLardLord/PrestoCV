@@ -78,8 +78,10 @@ public final class Composition {
     /// once, at its start, and starts what it gets; a retry reuses it. A test gives one that touches no store.
     typealias MakeTips = @Sendable (any DiagnosticLogger) -> any TipsListening
 
-    /// Makes the phrase bank the coach searches the trades in, with the log of the launch
-    typealias MakePhraseBanks = @Sendable (any DiagnosticLogger) -> any PhraseBanks
+    /// The phrase bank as the coach's search and the lines of a CV both read it
+    typealias PhraseBank = PhraseBanks & PhraseBankReading
+    /// Makes the phrase bank of the coach and of the lines, with the log of the launch
+    typealias MakePhraseBanks = @Sendable (any DiagnosticLogger) -> any PhraseBank
 
     /// What a composition is built from: everything that reaches outside the process comes in here, chosen by `launch`.
     struct Inputs {
@@ -140,9 +142,8 @@ public final class Composition {
         /// What turns on the updates of the phrase bank from our site (ADR 0048), whose lines then take the place of
         /// the bundled ones. Nil in the app as it ships (`BankUpdates.shipped`): no request, no folder, no keychain item.
         let bankUpdates: BankUpdates?
-        /// The ready lines of the person's trade (#720): none until the phrase bank is composed, or in a Debug build a
-        /// UI test's fixture
-        let readyLines: any ReadyLinesOffering
+        /// The ready lines a UI test's fixture shows in place of the phrase bank's (#720): nil in the app as it ships
+        let readyLines: (any ReadyLinesOffering)?
         /// What corrects the person's own texts and which words a language has (#993): the on-device model and the
         /// system's spelling checker, or in a Debug build a UI test's fixture
         let corrector: any TextCorrecting
@@ -264,7 +265,7 @@ public final class Composition {
         if let updatedBank { erased.append(updatedBank.updates) }
         eraseEverything = EraseEverything(maintenance: repository, legacy: inputs.legacyStore, others: erased)
         // One or the other, never both: with the updates on, a bundled file is read only while the signed list names it
-        let banks: any PhraseBanks = updatedBank?.banks ?? inputs.makePhraseBanks(trace.logger)
+        let banks: any PhraseBank = updatedBank?.banks ?? inputs.makePhraseBanks(trace.logger)
         settings = SettingsFactory(
             facts: inputs.settings, trace: trace.access, tips: tips,
             support: RecordSupportFile(record: record, device: inputs.device, clock: inputs.clock, copies: supportFiles),
@@ -289,7 +290,7 @@ public final class Composition {
             records: ratings, version: version, clock: ContinuousClock(), pause: Self.pauseBeforeAsking
         )
         screens = ScreenFactory(
-            repository: stored, samples: samples, ids: inputs.ids, clock: inputs.clock,
+            repository: stored, records: stored, samples: samples, ids: inputs.ids, clock: inputs.clock,
             editorClock: ContinuousClock(), importer: importer, importFiles: importFiles, scanning: inputs.scanning,
             exportFiles: parts.exportFiles,
             exporter: parts.exporter, lookOptions: parts.lookOptions, languages: parts.languages,
@@ -299,7 +300,10 @@ public final class Composition {
             makeTrades: { [region = inputs.region] language in
                 FindTrade(banks: banks, market: .closest(language: language.tag, region: region))
             },
-            region: inputs.region, readyLines: inputs.readyLines,
+            region: inputs.region,
+            // The lines of a trade are the ones of the bank its search reads
+            readyLines: inputs.readyLines ?? ReadyLinesWorkflow(
+                bank: banks, records: coachSessions, kinds: .standard, offered: Self.isCoachOffered(inputs)),
             corrections: Self.corrections(inputs, logger: trace.logger),
             wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
             backgroundTime: inputs.backgroundTime, appLanguage: inputs.appLanguage, legacyImport: legacyImport,
@@ -549,7 +553,7 @@ public final class Composition {
         let camera: any DocumentScanning
         let makePhraseBanks: MakePhraseBanks
         let bankUpdates: BankUpdates?
-        let readyLines: any ReadyLinesOffering
+        let readyLines: (any ReadyLinesOffering)?
         let corrector: any TextCorrecting
         let dictionary: any KnownWords
         let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
@@ -599,7 +603,7 @@ public final class Composition {
         makePhraseBanks = { fixtures.phraseBanks(bundledPhraseBanks(logger: $0)) }
         // An invented bank stands for the lines, so nothing may take its place
         bankUpdates = fixtures.trades == nil ? BankUpdates.shipped : nil
-        readyLines = fixtures.readyLinesOffering(NoReadyLines())
+        readyLines = fixtures.readyLinesOffering()
         corrector = fixtures.corrector(FoundationModelsCorrector())
         dictionary = fixtures.dictionary(SystemSpellChecker())
         makeTips = { logger in
@@ -629,7 +633,7 @@ public final class Composition {
         camera = scanning
         makePhraseBanks = { bundledPhraseBanks(logger: $0) }
         bankUpdates = BankUpdates.shipped
-        readyLines = NoReadyLines()
+        readyLines = nil
         corrector = FoundationModelsCorrector()
         dictionary = SystemSpellChecker()
         makeTips = { StoreKitTips(logger: $0) }
@@ -740,7 +744,7 @@ public final class Composition {
     }
 
     /// The phrase bank of the coach's search as the app ships it: the files of its own bundle.
-    nonisolated static func bundledPhraseBanks(logger: any DiagnosticLogger) -> any PhraseBanks {
+    nonisolated static func bundledPhraseBanks(logger: any DiagnosticLogger) -> any PhraseBank {
         BundledCoachBanks(banks: BundledPhraseBanks(), logger: logger)
     }
 

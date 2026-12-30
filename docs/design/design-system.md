@@ -344,6 +344,7 @@ name of the system's symbol is written once, in that file. A screen writes `Imag
 | `moveUp` | `arrow.up` | `PrestoCVNext/Features/Editor/RowsSection.swift` |
 | `newDocument` | `doc.badge.plus` | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
 | `notTaken` | `circle` | `PrestoCVNext/DesignSystem/StateMark.swift` |
+| `opensMenu` | `chevron.up.chevron.down` | `PrestoCVNext/DesignSystem/ValueMenu.swift` |
 | `opensOutside` | `arrow.up.right` | `PrestoCVNext/DesignSystem/LinkRow.swift` |
 | `opensPage` | `chevron.right` | `PrestoCVNext/DesignSystem/PageRow.swift` |
 | `phone` | `phone.fill` | `PrestoCVNext/Features/Editor/SectionLook.swift` |
@@ -628,6 +629,7 @@ screen that uses it.
 |---|---|---|---|
 | `ActionButton` | The one button with a bezel, in the content of a screen or a notice, in the look of its emphasis. Its wide form is as wide as its column. | It is never under the smallest tap target and it grows with the text. The label of a filled button is white on a fill on which white reads. | `PrestoCVNext/Features/Shell/LegacyImportReportView.swift` |
 | `ActionRow` | A row that acts when the person taps it: it copies, shares, clears, buys, or opens a sheet. The caller gives the words, or the words with a symbol role, and the action. Its form with a sign (`RowSign`) is a row of a form or a list as wide as its words, such as the row that adds an entry, and the row that removes one, in the middle of its row. Its form `inFormRow` is a row of a form of the system's height, with a coloured symbol tile in front of its words, such as the one that chooses a PDF. | It takes the width it is given, it is at least a tap target tall, and a tap anywhere on it counts. The forms with a sign and `inFormRow` set no height: the system's row gives it its height, at least a tap target, and takes the tap anywhere on the row. The row that removes takes the system's role that removes. | `PrestoCVNext/Features/Settings/SupportView.swift` |
+| `AnswerRow` | What the person answered to a question, over the question, and the `MiniButton` that asks it again; under them a `FieldNote` when the answer leaves something to check. | VoiceOver reads the words and the note as one element, then the button with its question, so that the buttons of a card of answers do not read alike. At the accessibility text sizes the button goes under the words. | `PrestoCVNext/Features/Editor/ReadyLinesPageView.swift` |
 | `AppCard` | The app at the head of its settings: its icon, its name and its version. The caller gives the words. The icon is the image set `AppCardIcon`, a picture of `PrestoCV.icon` (see "Make the picture of the app's icon again"). | VoiceOver reads the texts as one element and skips the icon. At the accessibility text sizes the icon stands over the texts. The person can select the version. | `PrestoCVNext/Features/Settings/SettingsView.swift` |
 | `BeatingHeart` | The heart that opens the tip page: a large pink tile that beats while no purchase runs (`heartbeat(while:)`), and bounces once when a tip is given (`bounce(on:)`). | VoiceOver skips it. With Reduce Motion it stands still. | `PrestoCVNext/Features/Settings/TipJarView.swift` |
 | `BottomButton` | The large button at the bottom of a sheet, for its one main action: words with a symbol role, as wide as the sheet, in the look of `prominentBarButton()`. A screen pins it under its scroll with `safeAreaInset(edge: .bottom)`. | It is at least a tap target tall and grows with the text. Its white label reads on its fill in every appearance. The caller sets what VoiceOver reads of its state. | `PrestoCVNext/Features/Export/ExportSheetView.swift` |
@@ -831,10 +833,10 @@ screen that uses it.
 | `Tone.information` | A fact to know, with nothing wrong: an azure tile. | — | `PrestoCVNext/Features/Editor/NoticeToneLook.swift` |
 | `Tone.problem` | Something went wrong and the person can act on it. | — | `PrestoCVNext/Features/Export/ShareFailedLine.swift` |
 | `underTheWordsOfAMark()` | Sets what stands under the words of a `StateMarkRow` in line with them. | At the accessibility text sizes it stands at the leading edge, as the words do. | `PrestoCVNext/DesignSystem/ProposalRow.swift` |
-| `ValueMenu` | A picker shown as a menu that carries its chosen value. The caller gives the name, the choices and a case of `ValueMenuForm`. | It is at least a tap target tall. VoiceOver reads the name, also when the name is hidden. The value alone stays on one line. | `PrestoCVNext/Features/Editor/DateFields.swift` |
+| `ValueMenu` | A picker shown as a menu, or held in one, that carries its chosen value. The caller gives the name, the choices and a case of `ValueMenuForm`. | It is at least a tap target tall. VoiceOver reads the name, also when the name is hidden. The value alone stays on one line. | `PrestoCVNext/Features/Editor/DateFields.swift` |
 | `ValueMenuForm` | How a value menu shows its name and its value. | — | `PrestoCVNext/DesignSystem/ValueMenu.swift` |
 | `ValueMenuForm.nameShown` | The name at the leading side, the value at the far side. | — | `PrestoCVNext/Features/Editor/LevelPicker.swift` |
-| `ValueMenuForm.quietValue` | The name at the leading side, and the value in the secondary colour, for a value that is the person's own text. | — | `PrestoCVNext/Features/Editor/ProficiencyPicker.swift` |
+| `ValueMenuForm.quietValue` | The name at the leading side, and the value at the far side in the secondary colour, for a value that is the person's own text. A value too long for the line goes under the name, at the name's leading edge, and wraps. The arrows stand at the far side of the row either way. | VoiceOver reads the name and the value; Voice Control takes the name alone. A tap anywhere on its row of a form opens it, the margins included; where a field shares the row (`sharesItsRow`), the field keeps its taps. | `PrestoCVNext/Features/Editor/ProficiencyPicker.swift` |
 | `ValueMenuForm.valueAlone` | The value alone, in the secondary colour, on one line as wide as its words, beside other parts of a row that carries the name, such as the month of a date. At the accessibility text sizes it breaks between its words. | — | `PrestoCVNext/Features/Editor/DateFields.swift` |
 | `WholeWordsText` | A text, such as a title, a label or the code of an error, that breaks between its words and never inside one. | At the accessibility text sizes it takes the largest size at which each of its words fits on a line. It is never smaller than the largest of the regular sizes. | `PrestoCVNext/Features/CVList/CVListView.swift` |
 | `WideButtonWords` | The label of the wide form of `ActionButton`: a title that takes the width it is given. A screen does not write it. | — | `PrestoCVNext/DesignSystem/ActionButton.swift` |
@@ -930,6 +932,7 @@ matches it. Every other form joins that list, as one line, by name.
 | the row that shows the rest of a list | `MoreRow` | |
 | an offer the person can put away | `OfferRow` | |
 | a card that says what waits, and leads to it | `StateMarkCard` | |
+| an answer the person gave and can change | `AnswerRow` | |
 | a text of the person's with a change to accept or refuse, and what they decided | `ProposalCard`, `DecidedRow` | |
 | a small button with no ground inside a card, such as Edit or Undo | `TintedButton` | |
 | a small button that copies the text beside it | `CopyPill` | |
@@ -1048,6 +1051,7 @@ of the piece to the table of its kind. A piece built in a screen under a planned
 |---|---|---|---|---|---|
 | `accentWash` | colour role | #694 | landed | `PrestoCVNext/DesignSystem/Colours.swift` | Nothing today: the system's full fill on the selected CV. Needed also by #711. |
 | `AddChip` | a case of `Chip` | #710 | planned | — | Nothing today. |
+| `AnswerRow` | component | #720 | landed | `PrestoCVNext/DesignSystem/AnswerRow.swift` | Nothing today. |
 | `AppCard` | component | #701 | landed | `PrestoCVNext/DesignSystem/AppCard.swift` | Two rows that showed the version and the build at the end of the settings (`NamedValueRow`, gone with them). |
 | `ApplicationHeader` | component | #707 | planned | — | Nothing today. |
 | `ApplicationRow` | component | #706 | planned | — | The row of an application with its status line. Needed also by #707, #709, #711. |

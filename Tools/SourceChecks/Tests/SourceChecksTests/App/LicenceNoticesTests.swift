@@ -11,7 +11,7 @@ struct LicenceNoticesTests {
 
     private struct NoticesFile: Decodable {
         struct Licence: Decodable { let id: String, text: String }
-        struct Notice: Decodable { let licence: String, thirdParty: Bool, text: String }
+        struct Notice: Decodable { let id: String, licence: String, thirdParty: Bool, text: String }
         let licences: [Licence]
         let notices: [Notice]
     }
@@ -44,6 +44,36 @@ struct LicenceNoticesTests {
         #expect(!others.isEmpty)
         for other in others {
             #expect(notice.contains(Self.normalised(other.text)), "\(other.text)")
+        }
+    }
+
+    private struct BankFile: Decodable {
+        struct Line: Decodable { let source: String }
+        let lines: [Line]
+    }
+
+    /// The notice that credits a line's source: the bank's own word, an address of ESCO or a code of O*NET. Any other
+    /// source stands for itself, and has no notice until one is written for it.
+    private static func notice(of source: String) -> String {
+        if source.hasPrefix("http://data.europa.eu/esco/") { return "esco" }
+        if source.wholeMatch(of: /[0-9]{2}-[0-9]{4}\.[0-9]{2}/) != nil { return "onet" }
+        return source
+    }
+
+    /// The page of the phrases shows the lines of every file of the bank the app bundles (#720): one whose source is
+    /// not in the notices would be shown without the credit its licence asks for.
+    @Test("Every source of the bundled phrase bank has its notice")
+    func everySourceOfTheBankHasANotice() throws {
+        let folder = "TradeCVs/Sources/TradeCVsBundled/Bank/"
+        let files = try Repository.trackedFiles().filter { path in
+            path.hasPrefix(folder) && (path.hasSuffix(".curated.json") || path.hasSuffix(".open.json"))
+        }
+        #expect(!files.isEmpty, "The scan no longer finds the bank: update it with the folder")
+        let noticed = Set(try Self.file().notices.map(\.id))
+        for path in files {
+            let bank = try JSONDecoder().decode(BankFile.self, from: Data(try Repository.text(path).utf8))
+            let sources = Set(bank.lines.map { Self.notice(of: $0.source) })
+            #expect(!sources.isEmpty && sources.isSubset(of: noticed), "\(path): \(sources.subtracting(noticed))")
         }
     }
 

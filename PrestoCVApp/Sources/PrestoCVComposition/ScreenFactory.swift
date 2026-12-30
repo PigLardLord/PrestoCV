@@ -100,7 +100,8 @@ public final class ScreenFactory {
     ///   - rating: Counts the PDFs saved or sent, and says when to ask for a rating.
     ///   - logger: Where the editors write a store that failed (`editor.saveFailed`).
     init(
-        repository: any CVRepository, samples: any SampleCVSource, ids: any IDGenerator, clock: any TimeSource,
+        repository: any CVRepository, records: any CoachRecordCopying, samples: any SampleCVSource,
+        ids: any IDGenerator, clock: any TimeSource,
         editorClock: any Clock<Duration>, importer: any CVTextImporting, importFiles: any ImportFileReading,
         scanning: any DocumentScanning, exportFiles: any ExportFileSharing, exporter: any CVExporting,
         lookOptions: any LookOptionsProviding, languages: [ExportLanguage], languageDetector: any CVLanguageDetecting,
@@ -113,7 +114,7 @@ public final class ScreenFactory {
         browsing = BrowseCVsWorkflow(repository: repository, samples: samples, ids: ids, legacyImport: legacyImport.outcome)
         self.legacyImport = legacyImport
         self.rating = rating
-        editing = LoggedEditing(EditCVWorkflow(repository: repository, ids: ids), logger: logger)
+        editing = LoggedEditing(EditCVWorkflow(repository: repository, ids: ids, records: records), logger: logger)
         listEditing = wrapListEditing(editing)
         importing = wrapImport(ImportCVWorkflow(importer: importer, ids: ids))
         self.importFiles = importFiles

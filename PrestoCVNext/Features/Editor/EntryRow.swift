@@ -22,13 +22,15 @@ struct EntryRow: View {
 
     /// The years and the other texts, together; nil when the row gives none.
     private var line: String? {
-        let parts = [summary.years.map(Self.words(of:))].compactMap { $0 } + summary.details
+        let parts = [summary.years.map(\.words)].compactMap { $0 } + summary.details
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
+}
 
+extension EntryYears {
     /// The years as the person reads them (R13).
-    private static func words(of years: EntryYears) -> String {
-        switch years {
+    var words: String {
+        switch self {
         case .span(let from, let to): "\(from) – \(to)"
         case .ongoing(let since): String(localized: "editor.entry.since \(since)")
         case .year(let year): year

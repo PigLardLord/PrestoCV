@@ -52,6 +52,10 @@ struct TappableRowTests {
             (name: "ChatBubble passed over",
              view: AnyView(ChatBubble(skipped: "coach.skipped", hint: "coach.change.hint") {})),
             (name: "QuickPick in a row", view: AnyView(QuickPick(verbatim: "a", ground: .row) {})),
+            (name: "AnswerRow",
+             view: AnyView(AnswerRow(
+                "readyLines.answer.no", question: "coach.flag.haccp",
+                action: NoticeAction("readyLines.answer.change") {}))),
             (name: "MiniButton", view: AnyView(MiniButton("readyLines.putIn", emphasis: .preferred) {})),
             (name: "MiniButton that fills its place",
              view: AnyView(MiniButton(filling: "corrections.use") {})),

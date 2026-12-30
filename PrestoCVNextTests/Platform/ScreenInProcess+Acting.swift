@@ -150,7 +150,7 @@ extension ScreenInProcess {
         _ option: String, in start: String, sourceLocation: SourceLocation = #_sourceLocation
     ) async throws {
         let button = try #require(
-            element(start) as? UIControl, "\(start) is a menu; the screen reads \(names)",
+            element(start).flatMap(menuControl(of:)), "\(start) is a menu; the screen reads \(names)",
             sourceLocation: sourceLocation)
         let menu = try #require(
             button.contextMenuInteraction, "\(start) opens a menu", sourceLocation: sourceLocation)
@@ -173,8 +173,24 @@ extension ScreenInProcess {
         action.performWithSender(button, target: nil)
     }
 
+    /// The control that opens the menu of `element`: the element itself or what holds it. The element of a menu with a
+    /// label of the app names neither, so it is the control with a menu drawn where the element is.
+    func menuControl(of element: NSObject) -> UIControl? {
+        if let control = enclosingControl(of: element) { return control }
+        let place = element.accessibilityFrame
+        return Self.controls(under: front).first { control in
+            control.contextMenuInteraction != nil
+                && UIAccessibility.convertToScreenCoordinates(control.bounds, in: control)
+                    .contains(CGPoint(x: place.midX, y: place.midY))
+        }
+    }
+
+    private static func controls(under view: UIView) -> [UIControl] {
+        (view as? UIControl).map { [$0] } ?? view.subviews.flatMap(controls(under:))
+    }
+
     /// The actions of `menu`, those of its sections and submenus too.
-    private static func actions(of menu: UIMenu) -> [UIAction] {
+    static func actions(of menu: UIMenu) -> [UIAction] {
         menu.children.flatMap { child in
             (child as? UIAction).map { [$0] } ?? (child as? UIMenu).map(actions(of:)) ?? []
         }

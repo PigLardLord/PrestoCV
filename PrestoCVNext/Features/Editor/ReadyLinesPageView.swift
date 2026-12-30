@@ -6,7 +6,8 @@ import SwiftUI
 /// come before those of the public databases, which say where they come from. A phrase with a gap opens its field, and
 /// goes in the CV once the field is filled. With more than one job a menu says which one takes the duties; with none,
 /// the page asks for one. Where the law asks for a qualification, the page asks that question alone. Undo, in the bar,
-/// takes back the last change. The bar says where the save stands, then how many phrases are in the CV; on a wide
+/// takes back the last change. Once a qualification is answered, here or in the coach, the answer stands at the top
+/// with the button that asks again. The bar says where the save stands, then how many phrases are in the CV; on a wide
 /// screen, where the page stands beside the CV's page, it also keeps Export.
 ///
 /// The button that puts a phrase in the CV goes away once it did, and so does Undo: VoiceOver goes to the phrase then,
@@ -122,7 +123,20 @@ struct ReadyLinesPageView: View {
                let question = lines.qualificationQuestion {
                 QualificationSection(lines: lines, qualification: qualification, question: question)
             }
-            if !lines.sections.isEmpty {
+            if !lines.answers.isEmpty {
+                Section {
+                    ForEach(lines.answers) { answer in
+                        AnswerRow(
+                            answer.words, question: answer.questionWords, warning: answer.warning,
+                            action: NoticeAction(
+                                "readyLines.answer.change", actionIdentifier: "readyLines.answer.change",
+                                label: "readyLines.answer.change.label"
+                            ) { lines.reopen(answer) }
+                        )
+                    }
+                }
+            }
+            if !lines.sections.isEmpty || !lines.answers.isEmpty {
                 Section {} footer: {
                     ReadyLinesIntro(lines: lines)
                 }
@@ -155,12 +169,38 @@ private final class PhrasesOnScreen {
     var lines: Set<ReadyLineID> = []
 }
 
-/// The question on a qualification the law asks for, with its two answers.
+/// The question on a qualification the person answered, asked again alone over the page of the phrases (#720), with the
+/// answer they gave marked. An answer goes back to the phrases; so does Back, which changes nothing.
+struct QualificationPageView: View {
+    let lines: ReadyLinesViewModel
+
+    var body: some View {
+        Form {
+            if let answer = lines.reopened {
+                QualificationSection(
+                    lines: lines, qualification: answer.id, question: answer.question, given: answer.holds,
+                    saysWhy: answer.isRequired)
+            }
+        }
+        .formStyle(.grouped)
+        .readableScrollContent()
+        .navigationTitle(Text("readyLines.title"))
+        .inlineNavigationTitle()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("readyLines.qualification")
+    }
+}
+
+/// The question on a qualification, with its two answers.
 private struct QualificationSection: View {
     let lines: ReadyLinesViewModel
     let qualification: String
     /// The coach's own question on it, as the catalogue's key
     let question: String
+    /// The answer given before; nil while there is none
+    var given: Bool?
+    /// Whether it says that the law asks for it in this trade
+    var saysWhy = true
     @Environment(\.locale) private var locale
 
     var body: some View {
@@ -168,13 +208,19 @@ private struct QualificationSection: View {
             VStack(alignment: .leading, spacing: Spacing.small) {
                 WholeWordsText(LocalizedStringResource(String.LocalizationValue(question)))
                     .font(.lead)
-                WholeWordsText("readyLines.qualification.why")
-                    .font(.detail)
-                    .foregroundStyle(.secondary)
+                if saysWhy {
+                    WholeWordsText("readyLines.qualification.why")
+                        .font(.detail)
+                        .foregroundStyle(.secondary)
+                }
                 FlowLayout {
-                    QuickPick(verbatim: CoachReply.yes.shown(in: locale), ground: .row) { answer(holds: true) }
+                    QuickPick(verbatim: CoachReply.yes.shown(in: locale), isChosen: given == true, ground: .row) {
+                        answer(holds: true)
+                    }
                         .accessibilityIdentifier("readyLines.qualification.yes")
-                    QuickPick(verbatim: CoachReply.no.shown(in: locale), ground: .row) { answer(holds: false) }
+                    QuickPick(verbatim: CoachReply.no.shown(in: locale), isChosen: given == false, ground: .row) {
+                        answer(holds: false)
+                    }
                         .accessibilityIdentifier("readyLines.qualification.no")
                 }
             }
@@ -193,12 +239,17 @@ private struct ReadyLinesIntro: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
-            if case .lines(let heading) = lines.status, heading.missing != nil {
+            if case .lines(let heading) = lines.status, heading.isCloseTrade {
                 WholeWordsText("readyLines.closeTrade \(heading.trade)")
                     .accessibilityIdentifier("readyLines.closeTrade")
             }
-            WholeWordsText(intro)
-                .accessibilityIdentifier("readyLines.intro")
+            if lines.hasNoLines {
+                WholeWordsText("readyLines.empty.title")
+                WholeWordsText("readyLines.empty.message")
+            } else {
+                WholeWordsText(intro)
+                    .accessibilityIdentifier("readyLines.intro")
+            }
         }
         .font(.detail)
         .foregroundStyle(.secondary)

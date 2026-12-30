@@ -422,17 +422,14 @@ struct LaunchFixturesTests {
     }
 
     @Test("The invented ready lines are read, and need no folder; without them the app offers none", arguments: [
-        InventedReadyLines.Bank.curated, .open, .both, .asks,
+        InventedReadyLines.Bank.curated, .open, .both, .asks, .alone,
     ])
     func readyLines(_ bank: InventedReadyLines.Bank) async throws {
         let fixtures = try LaunchFixtures.parse([Self.program, "-PrestoCVNextReadyLines", bank.rawValue])
 
         #expect(fixtures.readyLines == bank && fixtures.storage == .device && fixtures.unknownArguments.isEmpty)
-        #expect((fixtures.readyLinesOffering(NoReadyLines()) as? InventedReadyLines)?.bank == bank)
-        let plain = try LaunchFixtures.parse([Self.program]).readyLinesOffering(NoReadyLines())
-        let cv = CVID(UUID())
-        #expect(plain is NoReadyLines)
-        #expect(await plain.offer(for: cv, job: nil, qualifications: [:]) == .none)
+        #expect((fixtures.readyLinesOffering() as? InventedReadyLines)?.bank == bank)
+        #expect(try LaunchFixtures.parse([Self.program]).readyLinesOffering() == nil, "The phrase bank's are shown")
     }
 
     @Test("Every invented line is offered, the duties once there is a job, and the qualification is asked first")
@@ -441,7 +438,7 @@ struct LaunchFixturesTests {
         func offered(
             _ bank: InventedReadyLines.Bank, _ job: EntryID?, _ told: [String: Bool] = [:]
         ) async -> OfferedLines? {
-            let offer = await InventedReadyLines(bank: bank).offer(for: cv, job: job, qualifications: told)
+            let offer = await InventedReadyLines(bank: bank).offer(for: cv, in: nil, job: job, qualifications: told)
             if case .lines(let lines) = offer { return lines }
             return nil
         }
@@ -452,8 +449,10 @@ struct LaunchFixturesTests {
         #expect(without.lines.count == 13 && without.dutiesWithoutAJob == 8)
         let token = InventedReadyLines.qualification
         #expect(await offered(.asks, job) == nil)
-        #expect(await offered(.asks, job, [token: true])?.missing == nil)
-        #expect(await offered(.asks, job, [token: false])?.missing == token)
+        #expect(await offered(.asks, job, [token: true])?.answered.first?.holds == true)
+        #expect(await offered(.asks, job, [token: false])?.isCloseTrade == true)
+        let alone = await offered(.alone, job, [token: false])
+        #expect(alone?.lines.isEmpty == true && alone?.isCloseTrade == false && alone?.answered.count == 1)
     }
 
     @Test("The corrections' argument, or a test's store, gives invented answers for the model's")

@@ -2,6 +2,7 @@ import Testing
 import PrestoCVDomain
 @testable import PrestoCVPresentation
 import PrestoCVWorkflowPorts
+import Synchronization
 
 /// What the card of the ready lines and their page show, and where the person goes from them (#720).
 @MainActor
@@ -157,6 +158,24 @@ struct ReadyLinesPageTests {
         #expect(page.page.jobs.map(\.name) == ["Aiuto cuoca, Mensa", "Cuoca, Mensa", "Cameriera", "Trattoria"])
         page.editor.addRow(to: .experiences)
         #expect(page.page.jobs.first?.name == nil)
+        #expect(page.page.jobs.allSatisfy { $0.years == nil })
+    }
+
+    @Test("two jobs with the same role and company are told apart by their years, in the menu and in the note")
+    func jobsThatReadAlike() async throws {
+        func job(_ company: String, _ start: Int, _ end: Int) throws -> Experience {
+            let start = try #require(PartialDate(year: start)), end = try #require(PartialDate(year: end))
+            return Experience(role: "Cuoca", company: company, period: Period(start: start, end: .date(end)))
+        }
+        let page = try await Page(
+            jobs: [try job("Mensa", 2012, 2014), try job("Mensa", 2017, 2020), try job("Trattoria", 2015, 2016)])
+        #expect(page.page.jobs.map(\.name) == ["Cuoca, Mensa", "Cuoca, Mensa", "Trattoria"])
+        #expect(page.page.jobs.map(\.years)
+            == [.span(from: "2012", to: "2014"), .span(from: "2017", to: "2020"), nil])
+        await page.page.tick(try page.id("d1"))
+        await page.page.pickJob(page.page.jobs[0].id)
+        let other = try #require(try page.page.otherJob(of: page.row("d1")))
+        #expect(other.title == ["Cuoca", "Mensa"] && other.years == .span(from: "2017", to: "2020"))
     }
 
     @Test("a line in the CV under another job than the picked one says which, and a tap still takes it out")
@@ -167,15 +186,16 @@ struct ReadyLinesPageTests {
         await page.page.tick(duty)
         #expect(try page.page.otherJob(of: page.row("d1")) == nil, "it is under the picked job")
         await page.page.pickJob(jobs[0])
-        #expect(try page.page.otherJob(of: page.row("d1"))?.title == ["Cuoca", "Trattoria"])
+        #expect(try page.page.otherJob(of: page.row("d1"))
+            == EntrySummary(title: ["Cuoca", "Trattoria"]), "its years are not needed to tell it")
         #expect(try page.page.otherJob(of: page.row("p1")) == nil, "the summary is of no job")
         await page.page.tap(duty)
         #expect(try page.row("d1").standing == .offered && page.page.otherJob(of: page.row("d1")) == nil)
         #expect(page.editor.content.experiences.map(\.description) == ["", "Primi piatti."])
     }
 
-    @Test("a duty that waits for its value is in no job yet, whichever is picked")
-    func waitingDutyIsInNoJob() async throws {
+    @Test("a duty that waits for its value under another job than the picked one says which, and goes in that one")
+    func waitingDutyOfAnotherJob() async throws {
         let page = try await Page()
         let first = page.page.jobs[0].id
         page.bank.offers { job, _ in CookLines.offer(job.map { [CookLines.gappedDuty(job: $0)] } ?? []) }
@@ -185,7 +205,395 @@ struct ReadyLinesPageTests {
         await page.page.pickJob(first)
         let duty = try page.row("d2")
         #expect(duty.standing == .waitsForValue && duty.place != .job(first))
-        #expect(page.page.otherJob(of: duty) == nil)
+        #expect(page.page.otherJob(of: duty)?.title == ["Cuoca", "Trattoria"])
+        page.page.type("cento persone", in: "meals", of: duty.id)
+        await page.page.putIn(duty.id)
+        #expect(page.editor.content.experiences.map(\.description) == ["", "Primi piatti.\nPasti per cento persone."])
+        #expect(try page.page.otherJob(of: page.row("d2"))?.title == ["Cuoca", "Trattoria"])
+    }
+
+    // MARK: The answer on a qualification
+
+    /// A page of a person who told the coach `holds` on the food course, which `reserved` ask for, among `lines`, or
+    /// the cook's.
+    private func page(told holds: Bool, reserving reserved: [String] = ["p1", "k1"], among lines: [LineProposal]? = nil,
+                      from source: ReadyLineSource = CookLines.source) async throws -> Page {
+        let page = try await Page()
+        let ids = Set(reserved.compactMap(LineID.init))
+        page.bank.offers { job, told in
+            let holds = told["haccp"] ?? holds, all = lines ?? CookLines.all(job: job)
+            let answered = [QualificationAnswer(qualification: "haccp", holds: holds, isRequired: true)]
+            return holds ? CookLines.offer(all, answered: answered, from: source)
+                : CookLines.offer(
+                    all.filter { !ids.contains($0.line.id) }, answered: answered, reserved: ids, from: source)
+        }
+        await page.page.load()
+        return page
+    }
+
+    @Test("the answer given in the coach is on the page, and its question opens again alone; Back changes nothing")
+    func answerGiven() async throws {
+        let page = try await page(told: false)
+        let answer = try #require(page.page.answers.first)
+        #expect(page.page.answers == [ReadyLinesAnswer(id: "haccp", holds: false, isRequired: true, toCheck: 0)])
+        #expect(answer.question == "coach.flag.haccp")
+        page.page.open()
+        page.page.reopen(answer)
+        #expect(page.page.reopened == answer && page.editor.pages == [.readyLines, .qualification])
+        page.editor.pagesChanged(to: [.readyLines])
+        #expect(page.page.reopened == nil && page.editor.pages == [.readyLines])
+        #expect(page.page.answers == [answer] && page.bank.kept.isEmpty)
+        page.page.reopen(answer)
+        page.editor.pagesChanged(to: [])
+        page.page.open()
+        #expect(page.editor.pages == [.readyLines], "the page opens on its lines")
+    }
+
+    @Test("the same answer again closes the question, and reads and keeps nothing; the undo before it stays")
+    func sameAnswer() async throws {
+        let page = try await page(told: false)
+        await page.page.tick(try page.id("d1"))
+        page.page.open()
+        page.page.reopen(try #require(page.page.answers.first))
+        let reads = page.bank.asked.count
+        await page.page.answer("haccp", holds: false)
+        #expect(page.editor.pages == [.readyLines] && page.bank.asked.count == reads && page.bank.kept.isEmpty)
+        #expect(page.page.undoable == .ticked)
+    }
+
+    @Test("from yes to no the ticked lines stay and are counted to check, until none is left or the answer is yes")
+    func linesToCheck() async throws {
+        let page = try await page(told: true)
+        await page.page.tick(try page.id("k1"))
+        await page.page.tick(try page.id("d1"))
+        await page.page.answer("haccp", holds: false)
+        #expect(page.page.answers == [ReadyLinesAnswer(id: "haccp", holds: false, isRequired: true, toCheck: 1)])
+        #expect(page.skills.contains("Gestione delle scorte"))
+        #expect(page.page.undoable == nil, "a new answer takes the place of the undo before it")
+        await page.page.answer("haccp", holds: true)
+        #expect(page.page.answers == [ReadyLinesAnswer(id: "haccp", holds: true, isRequired: true, toCheck: 0)])
+        await page.page.answer("haccp", holds: false)
+        await page.page.untick(try page.id("k1"))
+        #expect(page.page.answers.map(\.toCheck) == [0])
+    }
+
+    /// The lines a section of `page` shows, by their ids, in order.
+    private func shown(_ section: ReadyLinesSection.Kind, of page: Page) -> [String] {
+        let shown = page.page.sections.first { $0.id == section }.map { $0.curated + $0.open } ?? []
+        return shown.map(\.id.line.value)
+    }
+
+    @Test("a line the warning counts comes first in its section, ticked, a skill too, and the count of the rest holds")
+    func lineToCheckComesFirst() async throws {
+        let page = try await page(told: true, reserving: ["s4", "k8"],
+                                  among: CookLines.many(6, "s", in: .summary) + CookLines.many(9, "k", in: .skills))
+        await page.page.tick(try page.id("s4"))
+        await page.page.tick(try page.id("k8"))
+        #expect(shown(.summary, of: page) == ["s1", "s2", "s3"], "a tick moves nothing")
+        await page.page.answer("haccp", holds: false)
+        #expect(page.page.answers.map(\.toCheck) == [2])
+        #expect(shown(.summary, of: page) == ["s4", "s1", "s2"])
+        #expect(shown(.skills, of: page) == ["k8", "k1", "k2", "k3", "k4", "k5"])
+        #expect(page.page.sections.map { $0.curated.first?.standing } == [.inTheCV, .inTheCV])
+        #expect(page.page.sections.map(\.more) == [3, 3] && page.page.sections.map(\.total) == [6, 9])
+    }
+
+    @Test("the lines the warning counts all show, also when they are more than a section shows at first")
+    func manyLinesToCheck() async throws {
+        let page = try await page(told: true, reserving: ["s2", "s4", "s5", "s6"],
+                                  among: CookLines.many(7, "s", in: .summary))
+        for line in ["s6", "s2", "s5", "s4"] { await page.page.tick(try page.id(line)) }
+        await page.page.answer("haccp", holds: false)
+        #expect(page.page.answers.map(\.toCheck) == [4])
+        #expect(shown(.summary, of: page) == ["s2", "s4", "s5", "s6"])
+        #expect(page.page.sections.map(\.more) == [3])
+        await page.page.untick(try page.id("s4"))
+        #expect(shown(.summary, of: page) == ["s2", "s5", "s6"] && page.page.sections.map(\.more) == [3])
+        await page.page.undo()
+        #expect(shown(.summary, of: page) == ["s2", "s4", "s5", "s6"], "it comes back where it was")
+        page.page.showAll(.summary)
+        #expect(shown(.summary, of: page) == ["s2", "s4", "s5", "s6", "s1", "s3", "s7"])
+        #expect(page.page.sections.map(\.more) == [0])
+    }
+
+    @Test("undoing a no, and a yes after a no, put the lines back in their order")
+    func orderAfterTheNo() async throws {
+        let page = try await page(told: true, reserving: ["p2", "s4"],
+                                  among: CookLines.many(5, "s", in: .summary) + [CookLines.twoGaps])
+        await page.page.tick(try page.id("s4"))
+        await page.page.tick(try page.id("p2"))
+        await page.page.answer("haccp", holds: false)
+        #expect(shown(.summary, of: page) == ["s4", "s1", "s2"] && page.page.undoable == .letGo(1))
+        await page.page.undo()
+        #expect(shown(.summary, of: page) == ["s1", "s2", "s3"] && page.page.sections.map(\.more) == [3])
+        #expect(page.page.firstWaiting == (try page.id("p2")))
+        await page.page.answer("haccp", holds: false)
+        #expect(shown(.summary, of: page) == ["s4", "s1", "s2"])
+        await page.page.answer("haccp", holds: true)
+        #expect(shown(.summary, of: page) == ["s1", "s2", "s3"] && page.page.sections.map(\.more) == [3])
+    }
+
+    @Test("a line that waits and asks for what the person lacks stands with those to check, and stays there once in")
+    func waitingLineDoesNotJump() async throws {
+        let page = try await page(told: true, reserving: ["p2", "s1"],
+                                  among: CookLines.many(5, "s", in: .summary) + [CookLines.twoGaps])
+        let waiting = try page.id("p2")
+        await page.page.tick(try page.id("s1"))
+        await page.page.tick(waiting)
+        page.bank.answersElsewhere("haccp", holds: false)
+        await page.page.load()
+        #expect(page.page.answers.map(\.toCheck) == [1] && page.page.firstWaiting == waiting)
+        #expect(shown(.summary, of: page) == ["p2", "s1", "s2"])
+        page.page.type("4", in: "years", of: waiting)
+        page.page.type("Osteria", in: "employer", of: waiting)
+        await page.page.putIn(waiting)
+        #expect(page.page.answers.map(\.toCheck) == [2])
+        #expect(shown(.summary, of: page) == ["p2", "s1", "s2"], "it stays where it is")
+    }
+
+    @Test("taking a line to check out of the CV hides none of the lines of the public databases under it")
+    func uncheckedLineOverOpenOnes() async throws {
+        let page = try await page(told: true, reserving: ["k7"], among: CookLines.many(7, "k", in: .skills),
+                                  from: CookLines.esco)
+        await page.page.tick(try page.id("k7"))
+        await page.page.answer("haccp", holds: false)
+        #expect(shown(.skills, of: page) == ["k7", "k1", "k2"])
+        await page.page.untick(try page.id("k7"))
+        #expect(shown(.skills, of: page) == ["k1", "k2", "k3"])
+    }
+
+    @Test("undoing a no brings back the waiting lines and the answer given in the coach, and keeps that one")
+    func undoOfTheCoachsYes() async throws {
+        let page = try await page(told: true)
+        await page.page.tick(try page.id("p1"))
+        await page.page.answer("haccp", holds: false)
+        #expect(page.page.undoable == .letGo(1) && page.page.firstWaiting == nil)
+        await page.page.undo()
+        #expect(page.page.answers.map(\.holds) == [true])
+        #expect(try page.row("p1").standing == .waitsForValue)
+        #expect(page.bank.kept == [["haccp": false], ["haccp": true]])
+    }
+
+    @Test("a yes after a no leaves nothing to undo, so that no older answer comes back")
+    func newAnswerReplacesTheUndo() async throws {
+        let page = try await page(told: true)
+        await page.page.tick(try page.id("p1"))
+        await page.page.answer("haccp", holds: false)
+        await page.page.answer("haccp", holds: true)
+        #expect(page.page.undoable == nil)
+        await page.page.undo()
+        #expect(page.page.answers.map(\.holds) == [true])
+    }
+
+    @Test("a no is kept beside the CV before the lines that wait leave the CV")
+    func noKeptFirst() async throws {
+        let page = try await page(told: true)
+        await page.page.tick(try page.id("p1"))
+        await page.editor.saveNow()
+        let store = page.world.editing.store, id = page.stored.id, waiting = Mutex<[Int?]>([])
+        page.bank.whenKeeping.withLock {
+            $0 = {
+                let count: Int?
+                do { count = try await store.load(id).draft?.proposals.count } catch { count = nil }
+                waiting.withLock { $0.append(count) }
+            }
+        }
+        await page.page.answer("haccp", holds: false)
+        #expect(waiting.withLock { $0 } == [1] && page.bank.kept == [["haccp": false]])
+        #expect(page.page.undoable == .letGo(1))
+    }
+
+    @Test("a no is kept beside the CV also while the CV cannot be stored")
+    func noKeptInAConflict() async throws {
+        let page = try await page(told: true)
+        var other = try await page.inStore()
+        other.rename("Altrove")
+        _ = try await page.world.editing.store.update(other)
+        await page.page.tick(try page.id("d1"))
+        await page.page.answer("haccp", holds: false)
+        await page.editor.saveNow()
+        #expect(page.editor.saveStatus == .conflict && page.bank.kept == [["haccp": false]])
+    }
+
+    @Test("a no that cannot be kept changes nothing and shows as not saved, until the person goes on or answers again")
+    func noNotKept() async throws {
+        let page = try await page(told: true)
+        let line = try page.id("p1")
+        await page.page.tick(line)
+        let undoable = page.page.undoable
+        page.bank.failsToKeep.withLock { $0 = true }
+        await page.page.answer("haccp", holds: false)
+        await page.editor.saveNow()
+        #expect(page.page.answers.map(\.holds) == [true] && page.bank.kept.isEmpty)
+        #expect(page.page.firstWaiting == line && page.page.undoable == undoable)
+        #expect(page.page.barLine == .saving(.failed))
+        page.bank.failsToKeep.withLock { $0 = false }
+        await page.page.tick(try page.id("d1"))
+        await page.editor.saveNow()
+        #expect(page.bank.kept.isEmpty && page.page.barLine != .saving(.failed))
+        await page.page.answer("haccp", holds: false)
+        #expect(page.bank.kept == [["haccp": false]] && page.page.answers.map(\.holds) == [false])
+        #expect(page.page.undoable == .letGo(1) && page.page.firstWaiting == nil)
+    }
+
+    @Test("a yes that cannot be kept shows as not saved, and the next thing the person does keeps it")
+    func yesNotKept() async throws {
+        let page = try await page(told: false)
+        page.bank.failsToKeep.withLock { $0 = true }
+        await page.page.answer("haccp", holds: true)
+        await page.editor.saveNow()
+        #expect(page.page.answers.map(\.holds) == [true] && page.bank.kept.isEmpty)
+        #expect(page.page.barLine == .saving(.failed))
+        page.bank.failsToKeep.withLock { $0 = false }
+        await page.page.tick(try page.id("d1"))
+        await page.editor.saveNow()
+        #expect(page.bank.kept == [["haccp": true]])
+        #expect(page.page.barLine == .progress(.inTheCV(1)))
+    }
+
+    @Test("a read that ends while a no is being kept does not use it up: the lines that wait still go")
+    func readInFlightBeforeANo() async throws {
+        let page = try await page(told: true)
+        await page.page.tick(try page.id("p1"))
+        let reader = page.page, gate = page.bank.gate
+        await gate.close()
+        let before = Task { await reader.load() }
+        await waitUntil("the read before the no") { await gate.waiting == 1 }
+        page.bank.whenKeeping.withLock {
+            $0 = {
+                await gate.open()
+                await before.value
+            }
+        }
+        await page.page.answer("haccp", holds: false)
+        #expect(page.page.undoable == .letGo(1) && page.page.firstWaiting == nil)
+        #expect(page.page.answers.map(\.holds) == [false])
+    }
+
+    @Test("a yes that waits for the CV to be stored is not kept once the person said no meanwhile")
+    func noWhileTheCVIsStored() async throws {
+        let page = try await page(told: false)
+        await page.world.editing.gate.close()
+        await page.page.tick(try page.id("d1"))
+        let yes = await begun { await page.page.answer("haccp", holds: true) }
+        await waitUntil("the CV's write") { await page.world.editing.gate.waiting == 1 }
+        let no = await begun { await page.page.answer("haccp", holds: false) }
+        await page.world.editing.gate.open()
+        await yes.value
+        await no.value
+        #expect(page.bank.kept == [["haccp": false]])
+        #expect(page.page.answers.map(\.holds) == [false])
+    }
+
+    @Test("a yes given while a no is being kept is the answer, whether that no could be kept or not",
+          arguments: [true, false])
+    func yesWhileKeepingANo(noIsKept: Bool) async throws {
+        let page = try await page(told: true)
+        await page.page.tick(try page.id("p1"))
+        let reader = page.page, bank = page.bank, yes = Mutex<Task<Void, Never>?>(nil)
+        bank.failsToKeep.withLock { $0 = !noIsKept }
+        bank.whenKeeping.withLock {
+            $0 = {
+                guard yes.withLock({ $0 == nil }) else { return bank.failsToKeep.withLock { $0 = false } }
+                let task = await begun { await reader.answer("haccp", holds: true) }
+                yes.withLock { $0 = task }
+            }
+        }
+        await page.page.answer("haccp", holds: false)
+        await yes.withLock { $0 }?.value
+        await page.editor.saveNow()
+        #expect(bank.kept == (noIsKept ? [["haccp": false], ["haccp": true]] : [["haccp": true]]))
+        #expect(page.page.answers.map(\.holds) == [true])
+        #expect(try page.row("p1").standing == .waitsForValue)
+        #expect(page.page.barLine != .saving(.failed))
+    }
+
+    @Test("an answer already kept is never kept again: one given later in another window stays")
+    func answerOfAnotherWindow() async throws {
+        let page = try await page(told: false)
+        await page.page.answer("haccp", holds: true)
+        page.bank.answersElsewhere("haccp", holds: false)
+        await page.page.load()
+        #expect(page.page.answers.map(\.holds) == [false] && page.bank.kept == [["haccp": true]])
+    }
+
+    @Test("an answer changed while the one before it is being kept is kept after it")
+    func answerWhileKeeping() async throws {
+        let page = try await page(told: false)
+        let reader = page.page, asked = Mutex(false)
+        let second = Mutex<Task<Void, Never>?>(nil)
+        page.bank.whenKeeping.withLock {
+            $0 = {
+                guard asked.withLock({ let first = !$0; $0 = true; return first }) else { return }
+                let task = await begun { await reader.answer("haccp", holds: false) }
+                second.withLock { $0 = task }
+            }
+        }
+        await page.page.answer("haccp", holds: true)
+        await second.withLock { $0 }?.value
+        #expect(page.bank.kept == [["haccp": true], ["haccp": false]])
+        #expect(page.page.answers.map(\.holds) == [false])
+    }
+
+    @Test("a yes is kept beside the CV only once the CV is stored")
+    func keptOnceStored() async throws {
+        let page = try await page(told: false)
+        var other = try await page.inStore()
+        other.rename("Altrove")
+        _ = try await page.world.editing.store.update(other)
+        await page.page.tick(try page.id("d1"))
+        await page.page.answer("haccp", holds: true)
+        #expect(page.editor.saveStatus == .conflict && page.bank.kept.isEmpty)
+        #expect(page.page.answers.map(\.holds) == [true])
+        await page.editor.reload()
+        await page.page.load()
+        #expect(page.bank.kept == [["haccp": true]])
+    }
+
+    @Test("a no with no close trade leaves no card, and the menu leads to the answer, also once the CV is opened again")
+    func noWithoutACloseTrade() async throws {
+        let page = try await page(told: true, reserving: ["p1", "d1", "k1"])
+        await page.page.answer("haccp", holds: false)
+        #expect(page.page.hasNoLines && !page.page.showsNothing && page.page.answers.count == 1)
+        #expect(page.page.card == nil && page.page.isInTheMenu)
+        let again = ReadyLinesViewModel(editor: await page.world.editor(on: page.stored), offering: page.bank)
+        #expect(!again.isInTheMenu, "The answers are not read yet")
+        await again.load()
+        #expect(again.card == nil && again.isInTheMenu && again.answers.map(\.holds) == [false])
+        await again.answer("haccp", holds: true)
+        #expect(again.card != nil && !again.isInTheMenu)
+    }
+
+    @Test("a CV put in another language has no card, and its page is in the menu with the lines it has and the warning")
+    func anotherLanguage() async throws {
+        let page = try await Page()
+        let needy = Set([try page.id("k1").line])
+        page.bank.offers { job, _ in
+            CookLines.offer(CookLines.all(job: job).filter { !needy.contains($0.line.id) }, answered: [
+                QualificationAnswer(qualification: "haccp", holds: false, isRequired: true)], reserved: needy)
+        }
+        await page.page.tick(try page.id("k1"))
+        await page.page.tick(try page.id("p1"))
+        await page.page.load()
+        #expect(page.page.card != nil && !page.page.isInTheMenu)
+        let before = page.page.occasion
+
+        await page.editor.setDocumentLanguage("en")
+        #expect(page.page.occasion != before, "The view reads the lines again")
+        page.bank.offers { _, _ in
+            CookLines.offer([] as [LineProposal], answered: [
+                QualificationAnswer(qualification: "haccp", holds: false, isRequired: true)], reserved: needy,
+                inAnotherLanguage: true)
+        }
+        await page.page.load()
+
+        #expect(page.bank.asked.last?.language == "en")
+        #expect(page.page.card == nil && page.page.isInTheMenu)
+        #expect(page.standings == [.waitsForValue, .inTheCV])
+        #expect(page.page.answers.map(\.toCheck) == [1])
+        await page.page.fill("years", of: try page.id("p1"), with: "4")
+        await page.page.tick(try page.id("p1"))
+        #expect(page.standings == [.inTheCV, .inTheCV] && page.page.count.waiting == 0)
     }
 
     // MARK: A line with a gap
@@ -331,4 +739,16 @@ struct ReadyLinesPageTests {
         _ = shell.deselect()
         #expect(shell.readyLines == nil)
     }
+}
+
+/// Starts `work`, and gives it back once it has run up to its first wait.
+@MainActor
+private func begun(_ work: @escaping @MainActor () async -> Void) async -> Task<Void, Never> {
+    let started = AsyncStream<Void>.makeStream()
+    let task = Task { @MainActor in
+        started.continuation.finish()
+        await work()
+    }
+    for await _ in started.stream {}
+    return task
 }

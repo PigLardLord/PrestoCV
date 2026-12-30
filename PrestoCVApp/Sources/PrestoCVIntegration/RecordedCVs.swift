@@ -1,10 +1,21 @@
 import PrestoCVApplication
 import PrestoCVDomain
 import PrestoCVWorkflowPorts
+import Synchronization
+
+/// What a copy of a CV takes along of what the coach keeps beside the original (#720).
+public protocol CoachRecordCopying: Sendable {
+    /// Keeps for the CV `copy`, which is not stored yet, what is kept beside `original`; nothing when nothing is.
+    func copyRecord(of original: CVID, to copy: CVID) async throws(CoachRecordFailure)
+    /// Removes the record of a CV the store answers that it does not have; after any failure it stays.
+    func removeRecord(ofMissing id: CVID) async
+}
 
 /// The CV store with the coach's records beside it (#720): a record goes with its CV. Deleting a CV cannot be undone, so
-/// its record is removed as soon as the store has deleted it, and stays when the deletion fails.
-public struct RecordedCVs: CVRepository {
+/// its record is removed as soon as the store has deleted it, and stays when the deletion fails. It is held in memory
+/// until the app closes, for an editor that still shows the CV and stores its text as a copy.
+public final class RecordedCVs: CVRepository, CoachRecordCopying {
+    private let removed = Mutex<[CVID: CoachRecord]>([:])
     private let store: any CVRepository
     private let maintenance: any CVStoreMaintenance
     private let records: any CoachRecordStore
@@ -23,7 +34,23 @@ public struct RecordedCVs: CVRepository {
 
     @concurrent public func delete(_ id: CVID, revision: Int) async throws(RepositoryError) {
         try await store.delete(id, revision: revision)
+        if let record = await records.record(of: id) { removed.withLock { $0[id] = record } }
         await remove(id)
+    }
+
+    @concurrent public func copyRecord(of original: CVID, to copy: CVID) async throws(CoachRecordFailure) {
+        guard let record = await records.record(of: original) ?? removed.withLock({ $0[original] }) else { return }
+        try await records.save(record.of(copy))
+    }
+
+    @concurrent public func removeRecord(ofMissing id: CVID) async {
+        do {
+            _ = try await store.load(id)
+        } catch .notFound {
+            await remove(id)
+        } catch {
+            return   // the CV may be there: the launch looks again
+        }
     }
 
     /// Removes the records whose CV is gone, for the launch: one the app was closed before removing, or whose CV was
@@ -50,5 +77,12 @@ public struct RecordedCVs: CVRepository {
     /// A record that stays is found again at the next launch, and the store logged why, so nothing is told.
     @concurrent private func remove(_ id: CVID) async {
         do { try await records.removeRecord(of: id) } catch { return }
+    }
+}
+
+private extension CoachRecord {
+    /// The same record beside another CV.
+    func of(_ cv: CVID) -> CoachRecord {
+        CoachRecord(cv: cv, market: market, trade: trade, gender: gender, years: years, qualifications: qualifications)
     }
 }

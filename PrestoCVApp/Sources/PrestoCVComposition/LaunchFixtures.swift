@@ -74,9 +74,10 @@ import PrestoCVWorkflowPorts
 ///   arguments, as the seed does: a CV of the device's own store is the person's to open.
 /// - `-PrestoCVNextCorrections`: the answers of the on-device model and of the spelling checker on the person's texts
 ///   are invented (`InventedCorrections`, #993).
-/// - `-PrestoCVNextReadyLines <curated|open|both|asks>`: the ready lines offered for the person's trade are invented
-///   (`InventedReadyLines`): written for the bank, of the public databases only, both, or after the question on the
-///   trade's qualification (#720). It writes nothing, so it needs no folder.
+/// - `-PrestoCVNextReadyLines <curated|open|both|asks|alone>`: the ready lines offered for the person's trade are
+///   invented (`InventedReadyLines`): written for the bank, of the public databases only, both, or after the question
+///   on the trade's qualification, with a close trade for a no or none (#720). It writes nothing, so it needs no
+///   folder.
 /// - `-PrestoCVNextReadyDesigns`: the bundled designs are accepted without the renders that check them (`AcceptedDesigns`),
 ///   so that a UI test that is not about the designs or the first launch does not wait for those renders when it exports
 ///   soon after a launch of an empty folder: the app opens before the check, and an export waits for its design (#566). The sync, its validator and the design store stay the real ones. It needs one of the two storage
@@ -480,7 +481,7 @@ struct LaunchFixtures: Equatable, Sendable {
     }
 
     /// The phrase bank of the coach's search: the one it is given, or the fixture's.
-    func phraseBanks(_ banks: any PhraseBanks) -> any PhraseBanks {
+    func phraseBanks(_ banks: any Composition.PhraseBank) -> any Composition.PhraseBank {
         trades.map { InventedPhraseBank(
             isHeld: $0 == .held, isEmpty: $0 == .empty, isUnreadable: $0 == .unreadable) } ?? banks
     }
@@ -495,9 +496,9 @@ struct LaunchFixtures: Equatable, Sendable {
         startingCV.map { StartingCVFixture(cv: CVReference(identity: $0)) }
     }
 
-    /// The ready lines the app offers: the ones it is given, or with the fixture invented ones.
-    func readyLinesOffering(_ offering: any ReadyLinesOffering) -> any ReadyLinesOffering {
-        readyLines.map(InventedReadyLines.init(bank:)) ?? offering
+    /// The invented ready lines of the fixture; nil without it, for the ones of the phrase bank.
+    func readyLinesOffering() -> (any ReadyLinesOffering)? {
+        readyLines.map(InventedReadyLines.init(bank:))
     }
 
     /// What corrects the person's texts: the one it is given, or invented answers with the fixture and in any launch on

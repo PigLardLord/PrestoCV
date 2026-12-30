@@ -92,6 +92,24 @@ struct ShellCoachTests {
         await waitUntil("the end of the session") { coach.stored.withLock { $0.contains(id) } }
     }
 
+    @Test("the lines of the trade are read again once the CV is stored, when the coach's record is beside it")
+    func readsTheLinesOnceStored() async throws {
+        let bank = OfferingFake()
+        let shell = editing.shell(coach: coach, bank: bank)
+        let chat = try await finished(in: shell)
+        let id = try #require(chat.result?.cv.id)
+        shell.coachStatusChanged()
+        let editor = try #require(shell.editor), page = try #require(shell.readyLines)
+        await editor.load()
+        await page.load()
+        #expect(page.card == nil)
+        bank.offers { [coach] job, _ in
+            coach.stored.withLock { $0.contains(id) } ? CookLines.offer(CookLines.all(job: job)) : .none
+        }
+        await editor.saveNow()
+        await waitUntil("the card") { page.card != nil }
+    }
+
     @Test("a chat that is not finished stays when its status changes")
     func stays() async throws {
         let shell = shell()
