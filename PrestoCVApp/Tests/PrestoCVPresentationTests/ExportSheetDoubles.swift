@@ -162,12 +162,14 @@ final class SheetWorld {
     /// - Parameters:
     ///   - whenChosen: Runs inside the callback that takes a chosen language to the CV, as a caller's code can.
     ///   - whenRead: Runs inside the snapshot closure, as a caller's code can.
-    func sheet(whenChosen: @escaping @MainActor (ExportLanguage) -> Void = { _ in },
+    ///   - appLanguage: The language of the app, French unless a test says.
+    func sheet(appLanguage: ExportLanguage = SheetWorld.appLanguage,
+               whenChosen: @escaping @MainActor (ExportLanguage) -> Void = { _ in },
                whenRead: @escaping @MainActor () -> Void = {}) -> ExportSheetViewModel {
         ExportSheetViewModel(
             exporter: exporter, files: files,
             snapshot: { self.snapshotsTaken += 1; whenRead(); return self.taken },
-            offeredLanguages: Self.offered, appLanguage: Self.appLanguage,
+            offeredLanguages: Self.offered, appLanguage: appLanguage,
             fileNamePattern: { Self.patterns[$0.tag] ?? "%@" },
             onLanguageChosen: { self.chosen.append($0); whenChosen($0) },
             languageDetector: detector, onLanguageFound: { self.kept.append($0) },

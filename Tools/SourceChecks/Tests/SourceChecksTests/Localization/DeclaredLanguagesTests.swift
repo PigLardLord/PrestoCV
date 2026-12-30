@@ -3,7 +3,8 @@ import Testing
 
 // MARK: - Declared Languages Tests
 
-/// The project declares the six languages the new app is written in (migration step 5-15b, #408).
+/// The project declares the languages the new app is written in (migration step 5-15b, #408), the varieties of Spain
+/// and Portugal among them (#590).
 ///
 /// The Xcode 27 project format writes the project's languages as a development language and a list of supported ones:
 /// the old `knownRegions = (en, Base)` became `"development": "en"` and `"supported": ["Base"]`, so the development
@@ -45,8 +46,8 @@ struct DeclaredLanguagesTests {
         #expect(try Self.localizations().development == "en")
     }
 
-    @Test("The project declares the six languages of the new app")
-    func projectDeclaresTheSixLanguages() throws {
+    @Test("The project declares the languages of the new app")
+    func projectDeclaresTheAppsLanguages() throws {
         let declared = try Self.declaredLanguages()
 
         #expect(declared == Set(LocalizationCatalog.languages), "\(Self.projectFile) declares \(declared.sorted())")

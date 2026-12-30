@@ -23,6 +23,15 @@ public struct ExportLanguage: Hashable, Sendable {
         }
         return ExportLanguage(language: .english)
     }
+
+    /// This language as a sheet offers it: itself when it is one of `languages`, else the one of the same language
+    /// without a region. The app is written in "pt-PT" and "es-ES" too (#590), while a PDF's headings are offered in
+    /// "pt" and "es"; a menu shows only a language it offers. Itself when none of `languages` is of its language.
+    public func offered(among languages: [ExportLanguage]) -> ExportLanguage {
+        if languages.contains(self) { return self }
+        let code = tag.prefix { $0 != "-" }
+        return languages.first { $0.tag == code } ?? self
+    }
 }
 
 /// A language the person picked in the export sheet, for VoiceOver to tell: each pick is a new value, so a pick of the

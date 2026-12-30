@@ -14,7 +14,8 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 # Supported languages
-SUPPORTED_LANGUAGES = ['en', 'es', 'fr', 'de', 'it', 'pt']
+# es and pt are the texts of Latin America and Brazil, es-ES and pt-PT those of Spain and Portugal
+SUPPORTED_LANGUAGES = ['en', 'es', 'es-ES', 'fr', 'de', 'it', 'pt', 'pt-PT']
 XCSTRINGS_PATH = Path("PrestoCVNext/Resources/Localizable.xcstrings")
 
 
@@ -535,11 +536,13 @@ def main():
     add_parser = subparsers.add_parser('add', help='Add a new localization key')
     add_parser.add_argument('--key', required=True, help='Localization key')
     add_parser.add_argument('--en', required=True, help='English translation')
-    add_parser.add_argument('--es', required=True, help='Spanish translation')
+    add_parser.add_argument('--es', required=True, help='Spanish translation (Latin America)')
+    add_parser.add_argument('--es-ES', dest='es_ES', required=True, help='Spanish translation (Spain)')
     add_parser.add_argument('--fr', required=True, help='French translation')
     add_parser.add_argument('--de', required=True, help='German translation')
     add_parser.add_argument('--it', required=True, help='Italian translation')
-    add_parser.add_argument('--pt', required=True, help='Portuguese translation')
+    add_parser.add_argument('--pt', required=True, help='Portuguese translation (Brazil)')
+    add_parser.add_argument('--pt-PT', dest='pt_PT', required=True, help='Portuguese translation (Portugal)')
 
     # Get command
     get_parser = subparsers.add_parser('get', help='Get translations for a key')
@@ -595,10 +598,12 @@ def main():
         translations = {
             'en': args.en,
             'es': args.es,
+            'es-ES': args.es_ES,
             'fr': args.fr,
             'de': args.de,
             'it': args.it,
-            'pt': args.pt
+            'pt': args.pt,
+            'pt-PT': args.pt_PT
         }
         if manager.add_key(args.key, translations):
             if manager.save():
@@ -745,7 +750,7 @@ def main():
             print(f"   python3 l10n_manager.py update --key \"<key>\" --lang <lang> --value \"<translation>\"")
             return 1
         else:
-            print("✅ All localization keys have complete translations across all 6 languages!")
+            print(f"✅ All localization keys have complete translations across all {len(SUPPORTED_LANGUAGES)} languages!")
             return 0
 
     elif args.command == 'clean':

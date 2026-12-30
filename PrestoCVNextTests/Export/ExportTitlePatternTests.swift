@@ -11,6 +11,8 @@ struct ExportTitlePatternTests {
         ("fr", "%@ – CV"),
         ("it", "%@ – CV"),
         ("pt", "%@ – Currículo"),
+        ("es-ES", "%@ – CV"),
+        ("pt-PT", "%@ – Currículo"),
     ])
     func patternInEachLanguage(tag: String, pattern: String) {
         #expect(ExportTitlePattern.pattern(inLanguageTagged: tag) == pattern)

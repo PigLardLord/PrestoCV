@@ -10,7 +10,7 @@ import Testing
 @MainActor
 struct ValueMenuTests {
     /// The languages of the app: the months are named in the person's own.
-    private static let languages = ["en", "de", "es", "fr", "it", "pt"]
+    private static let languages = ["en", "de", "es", "es-ES", "fr", "it", "pt", "pt-PT"]
     /// Each choice of the month menu: no month, then the twelve months
     private static let choices: [Int?] = [nil] + (1...12).map { Int?.some($0) }
 

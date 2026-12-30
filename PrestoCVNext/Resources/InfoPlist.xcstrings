@@ -23,6 +23,12 @@
             "value" : "PrestoCV escanea tu CV impreso y lo lee en este dispositivo."
           }
         },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PrestoCV escanea tu CV impreso y lo lee en este dispositivo."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -39,6 +45,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O PrestoCV digitaliza seu CV impresso e o lê neste dispositivo."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PrestoCV digitaliza o seu CV impresso e lê-o neste dispositivo."
           }
         }
       }
