@@ -11,8 +11,8 @@ Taking part means following the [Code of Conduct](CODE_OF_CONDUCT.md). A vulnera
 
 ## Requirements
 
-- Xcode 27.2, whose Swift is the one `.swift-version` pins, and the iOS 26.5 simulator. Xcode 27 reads the project in its JSON format (`PrestoCV.xcodeproj/project.xcproj`).
-- On Linux, the Swift that `.swift-version` pins (6.4.2), the one that every CI job and Xcode Cloud build with ([ADR 0026](docs/architecture/adr/0026-keep-the-core-portable-to-android.md)). With [swiftly](https://www.swift.org/install/linux/), `swiftly install` in the repository installs it, and swiftly then picks it from that file. It builds and tests the new targets of the packages and runs the architecture checker and the source checks; the app and the legacy targets need macOS.
+- Xcode 27.3, whose Swift is the one `.swift-version` pins, and the iOS 26.5 simulator. Xcode 27 reads the project in its JSON format (`PrestoCV.xcodeproj/project.xcproj`).
+- On Linux, the Swift that `.swift-version` pins (6.4.4), the one that every CI job and Xcode Cloud build with ([ADR 0026](docs/architecture/adr/0026-keep-the-core-portable-to-android.md)). With [swiftly](https://www.swift.org/install/linux/), `swiftly install` in the repository installs it, and swiftly then picks it from that file. It builds and tests the new targets of the packages and runs the architecture checker and the source checks; the app and the legacy targets need macOS.
 - On a computer set to a language other than English, Swift Build 6.4 cannot read the banner of the linker ([swiftlang/swift-build#1934](https://github.com/swiftlang/swift-build/issues/1934)): run `swift build` and `swift test` with `LC_ALL=C`, as the CI container does. `Tools/check-linux.sh` and the architecture check set it themselves.
 
 ## Building and testing
