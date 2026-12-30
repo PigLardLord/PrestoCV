@@ -94,8 +94,9 @@ private struct RoomUnderTheLastLine: Layout {
         let sizes = subviews.map { $0.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) }
         guard let text = sizes.first, let twoLines = sizes.last else { return .zero }
         let line = sizes[1].height
+        let space = max(0, twoLines.height - line - line)
         // Each height is rounded to a pixel, so the space can come out two short
-        return CGSize(width: text.width, height: text.height + max(0, twoLines.height - 2 * line) + 2 * pixel)
+        return CGSize(width: text.width, height: text.height + space + pixel + pixel)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

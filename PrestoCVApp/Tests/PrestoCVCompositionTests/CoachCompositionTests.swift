@@ -128,7 +128,7 @@ struct CoachCompositionTests {
             list: list, firstRun: composition.screens.makeFirstRun(), copyTitle: { $0 },
             fileNamePattern: { _ in "CV %@" }, coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
             support: supportStub)
-        #expect(shell.open(.stored(CVReference(identity: cv.id))) == .left)
+        #expect(shell.open(.stored(CVReference(identity: cv.id.raw))) == .left)
         let editor = try #require(shell.editor), profile = try #require(shell.proposedProfile)
         await editor.load()
         await profile.load()
@@ -137,7 +137,7 @@ struct CoachCompositionTests {
         await profile.keep()
 
         let kept = await composition.coachSessions.record(of: cv.id)
-        #expect(kept?.profile?.declined == ["5 anni di esperienza."])
+        #expect(kept?.profile?.choice.declined == ["5 anni di esperienza."])
     }
 
     @Test("Erase everything removes the coach's session closed halfway")
