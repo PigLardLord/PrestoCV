@@ -1,0 +1,294 @@
+import Foundation
+import Synchronization
+import Testing
+import PrestoCVDomain
+@testable import PrestoCVPresentation
+import PrestoCVWorkflowPorts
+
+/// Composes with invented answers: 5 years, one quality and `aboutThem`. A text that ends with "e" is cut off.
+final class ComposingFake: ProfileComposing {
+    static let aboutThem = "Mi piace lavorare in squadra."
+    private let asked = Mutex(0)
+    let gate = Gate()
+    var asks: Int { asked.withLock { $0 } }
+
+    func composer(for cv: CV) async -> ProfileComposer {
+        asked.withLock { $0 += 1 }
+        await gate.pass()
+        return ProfileComposer(
+            answers: ProfileAnswers(years: 5, yearsSlot: "years", qualities: [.init(label: "HACCP", token: "haccp")],
+                                    aboutThem: Self.aboutThem),
+            texts: ProfileTexts(oneYear: "{years} anno.", years: "{years} anni.", yearWords: ["anno", "anni"],
+                                ageBefore: ["ho"], ageAfter: [], qualities: ["haccp": "igiene"], and: "e"),
+            isCutOff: { $0.hasSuffix(" e") })
+    }
+}
+
+/// Answers each read when the test says, with the years the test gives.
+@MainActor
+private final class HeldComposing: ProfileComposing {
+    private var pending: [CheckedContinuation<ProfileComposer, Never>] = []
+    var asks: Int { pending.count }
+
+    func composer(for cv: CV) async -> ProfileComposer {
+        await withCheckedContinuation { pending.append($0) }
+    }
+
+    func answer(_ read: Int, years: Int) {
+        pending[read].resume(returning: ProfileComposer(
+            answers: ProfileAnswers(years: years, yearsSlot: "years", qualities: [], aboutThem: nil),
+            texts: ProfileTexts(oneYear: "{years} anno.", years: "{years} anni.", yearWords: ["anno", "anni"],
+                                ageBefore: [], ageAfter: [], qualities: [:], and: "e"),
+            isCutOff: { _ in false }))
+    }
+}
+
+/// The proposal beside an editor open on a stored CV, and the page of the ready lines on the same editor.
+@MainActor
+private struct ProposalPage {
+    let world = Editing()
+    let stored: CV
+    let editor: EditorViewModel
+    let proposing: ProfileProposalViewModel
+    let lines: ReadyLinesViewModel
+
+    init(summary: String = ComposingFake.aboutThem) async throws {
+        stored = try await world.editing.store.create(
+            CV(id: world.editing.ids.next(), title: "Cucina",
+               personal: PersonalDetails(fullName: "Mara Ellison", summary: summary),
+               sections: CVSections(skills: [Skill(name: "HACCP")])))
+        editor = await world.editor(on: stored)
+        proposing = ProfileProposalViewModel(editor: editor, composing: ComposingFake())
+        let bank = OfferingFake()
+        bank.offers { _, _ in CookLines.offer(CookLines.all(job: nil)) }
+        lines = ReadyLinesViewModel(editor: editor, offering: bank)
+        await lines.load()
+        await proposing.load()
+    }
+
+    /// The line on the years.
+    func line() throws -> ReadyLineID { ReadyLineID(line: try #require(LineID("p1"))) }
+
+    /// Ticks the line on the years, with 5.
+    func tickALine() async throws {
+        let line = try line()
+        await lines.tick(line)
+        await lines.fill("years", of: line, with: "5")
+        await lines.tick(line)
+    }
+
+    func proposal() throws -> ProfileProposal { try #require(proposing.proposal) }
+
+    /// The CV in the store once what the editor shows is written.
+    func inStore() async throws -> CV {
+        await editor.saveNow()
+        return try await world.editing.inStore(stored.id)
+    }
+}
+
+@MainActor
+@Suite("#993 · the composed profile beside an editor")
+struct ProfileProposalViewModelTests {
+    @Test("a proposal shows its text, the CV's text now and where each sentence comes from, and writes nothing")
+    func proposed() async throws {
+        let page = try await ProposalPage()
+        let proposal = try page.proposal()
+        #expect(proposal.text == "5 anni. Igiene. " + ComposingFake.aboutThem)
+        #expect(proposal.current == ComposingFake.aboutThem)
+        #expect(proposal.sentences.map(\.source) == [.answer(.years), .qualities, .answer(.aboutThem)])
+        #expect(page.proposing.undoable == nil && !page.proposing.wasOutdated)
+        #expect(try await page.inStore() == page.stored)
+    }
+
+    @Test("with no profile in the CV there is no text of the person's to keep")
+    func noText() async throws {
+        let proposal = try await ProposalPage(summary: "").proposal()
+        #expect(proposal.current == nil && proposal.text == "5 anni. Igiene.")
+    }
+
+    @Test("the proposal follows the text and the ticked lines, and names a text that seems cut off")
+    func follows() async throws {
+        let page = try await ProposalPage()
+        try await page.tickALine()
+        #expect(try page.proposal().sentences.map(\.source) == [.tickedLine, .qualities, .answer(.aboutThem)])
+        page.editor.content.summary = "Sono puntuale e"
+        let cutOff = try page.proposal()
+        #expect(cutOff.leftOut == ["Sono puntuale e"] && cutOff.text == "5 anni. Igiene.")
+        page.editor.content.summary = "Sono puntuale."
+        #expect(try page.proposal().sentences.last == .init(text: "Sono puntuale.", source: .text))
+    }
+
+    @Test("used, the profile is in the form and in the store with its origin; undone, all is as it was")
+    func useAndUndo() async throws {
+        let page = try await ProposalPage()
+        try await page.tickALine()
+        let before = try await page.inStore()
+        let proposal = try page.proposal()
+        await page.proposing.use(proposal)
+        #expect(page.editor.content.summary == proposal.text)
+        #expect(page.proposing.proposal == nil && page.proposing.undoable == .used)
+        let used = try await page.inStore()
+        #expect(used.personal.summary == proposal.text && used.draft?.origins[.personal(.summary)] == .composed)
+        await page.proposing.undo()
+        #expect(page.proposing.undoable == nil)
+        #expect(try page.proposal() == proposal)
+        let after = try await page.inStore()
+        #expect(after.personal == before.personal && after.draft == before.draft)
+    }
+
+    @Test("a line unticked after the profile is used leaves the form and the store, and both undos bring all back")
+    func untickAfterUse() async throws {
+        let page = try await ProposalPage()
+        try await page.tickALine()
+        let before = try await page.inStore()
+        await page.proposing.use(try page.proposal())
+        let used = try await page.inStore()
+        #expect(used.personal.summary == "Cucina da 5 anni. Igiene. " + ComposingFake.aboutThem)
+        #expect(page.lines.rows.first?.standing == .inTheCV)
+        await page.lines.untick(try page.line())
+        #expect(page.editor.content.summary == "Igiene. " + ComposingFake.aboutThem)
+        #expect(page.lines.rows.first?.standing != .inTheCV && page.lines.problem == nil)
+        #expect(try await page.inStore().personal.summary == "Igiene. " + ComposingFake.aboutThem)
+        await page.lines.undo()
+        #expect(page.lines.problem == nil && page.lines.rows.first?.standing == .inTheCV)
+        let back = try await page.inStore()
+        #expect(back.personal == used.personal && back.draft == used.draft)
+        #expect(page.proposing.undoable == .used)
+        await page.proposing.undo()
+        let after = try await page.inStore()
+        #expect(after.personal == before.personal && after.draft == before.draft)
+    }
+
+    @Test("a line in a used profile is not removed while it is ticked, and unticked first it is, from the CV too")
+    func removeAfterUse() async throws {
+        let page = try await ProposalPage()
+        try await page.tickALine()
+        await page.proposing.use(try page.proposal())
+        let used = page.editor.content.summary, line = try page.line()
+        await page.lines.remove(line)
+        #expect(page.lines.problem == ReadyLineProblem(line: line, code: .inTheCV))
+        #expect(page.editor.content.summary == used && page.lines.rows.first?.standing == .inTheCV)
+        await page.lines.untick(line)
+        await page.lines.remove(line)
+        #expect(!page.lines.rows.contains { $0.id == line })
+        #expect(page.editor.content.summary == "Igiene. " + ComposingFake.aboutThem)
+    }
+
+    @Test("a line the person changed in the used profile shows unticked, and its text stays theirs")
+    func changedAfterUse() async throws {
+        let page = try await ProposalPage()
+        try await page.tickALine()
+        await page.proposing.use(try page.proposal())
+        page.editor.content.summary = "Cucina da 5 anni, anche di pesce. Igiene."
+        #expect(page.lines.rows.first?.standing != .inTheCV)
+        await page.lines.untick(try page.line())
+        #expect(page.editor.content.summary == "Cucina da 5 anni, anche di pesce. Igiene.")
+    }
+
+    @Test("a sentence that seems cut off is named before the profile is used, and the undo brings it back")
+    func cutOffIsNamed() async throws {
+        let page = try await ProposalPage(summary: "Sono puntuale.\nLavoro bene e")
+        let proposal = try page.proposal()
+        #expect(proposal.leftOut == ["Lavoro bene e"] && proposal.current == "Sono puntuale.\nLavoro bene e")
+        await page.proposing.use(proposal)
+        #expect(page.editor.content.summary == "5 anni. Igiene. Sono puntuale.")
+        await page.proposing.undo()
+        #expect(page.editor.content.summary == "Sono puntuale.\nLavoro bene e")
+    }
+
+    @Test("an edit of the used profile makes it the person's, and leaves nothing to undo")
+    func editAfterUse() async throws {
+        let page = try await ProposalPage()
+        await page.proposing.use(try page.proposal())
+        page.editor.content.summary += " Libera subito."
+        let edited = page.editor.content.summary
+        #expect(page.proposing.undoable == nil)
+        await page.proposing.undo()
+        #expect(page.editor.content.summary == edited)
+        #expect(try await page.inStore().draft?.origins[.personal(.summary)] == nil)
+    }
+
+    @Test("a proposal composed before an edit is not used: the text stays, and the present proposal is shown")
+    func outdated() async throws {
+        let page = try await ProposalPage()
+        let old = try page.proposal()
+        page.editor.content.summary = "Un altro testo."
+        await page.proposing.use(old)
+        #expect(page.editor.content.summary == "Un altro testo." && page.proposing.wasOutdated)
+        await page.proposing.use(try page.proposal())
+        #expect(page.editor.content.summary == "5 anni. Igiene. Un altro testo." && !page.proposing.wasOutdated)
+    }
+
+    @Test("kept, the text stays and nothing is proposed until the coach has more to say; the choice can be undone")
+    func keep() async throws {
+        let page = try await ProposalPage()
+        page.proposing.keep()
+        #expect(page.proposing.proposal == nil && page.proposing.undoable == .kept)
+        #expect(page.editor.content.summary == ComposingFake.aboutThem)
+        page.editor.content.summary = "Sono puntuale."
+        #expect(page.proposing.proposal == nil, "their own words changed")
+        await page.proposing.undo()
+        #expect(try page.proposal().text == "5 anni. Igiene. Sono puntuale." && page.proposing.undoable == nil)
+        page.proposing.keep()
+        try await page.tickALine()
+        #expect(try page.proposal().sentences.first?.source == .tickedLine)
+    }
+
+    @Test("a CV read again after a conflict is not overwritten, by an old proposal or by an undo")
+    func conflict() async throws {
+        let page = try await ProposalPage()
+        let old = try page.proposal()
+        await page.proposing.use(old)
+        // The same text as before, saved elsewhere: only the reload tells the two apart
+        var other = page.stored
+        other.rename("Altrove")
+        _ = try await page.world.editing.store.update(other)
+        await page.editor.saveNow()
+        #expect(page.editor.saveStatus == .conflict)
+        await page.editor.reload()
+        #expect(page.editor.content.summary == ComposingFake.aboutThem && page.proposing.undoable == nil)
+        await page.proposing.undo()
+        await page.proposing.use(old)
+        #expect(page.editor.content.summary == ComposingFake.aboutThem && page.proposing.wasOutdated)
+        #expect(try page.proposal().text == old.text, "it is offered again, to decide on the CV as it is now")
+    }
+
+    @Test("the stored CV taken after a conflict keeps its profile, though it is the one that was used")
+    func sameProfileAfterAConflict() async throws {
+        let page = try await ProposalPage()
+        let proposal = try page.proposal()
+        await page.proposing.use(proposal)
+        var other = page.stored
+        other.setPersonalDetails(PersonalDetails(fullName: "Mara Ellison", summary: proposal.text))
+        _ = try await page.world.editing.store.update(other)
+        await page.editor.saveNow()
+        await page.editor.reload()
+        #expect(page.editor.content.summary == proposal.text && page.proposing.undoable == nil)
+        await page.proposing.undo()
+        #expect(page.editor.content.summary == proposal.text)
+    }
+
+    @Test("a read that ends after a newer one changes nothing")
+    func staleLoad() async throws {
+        let page = try await ProposalPage(), composing = HeldComposing()
+        let proposing = ProfileProposalViewModel(editor: page.editor, composing: composing)
+        let first = Task { await proposing.load() }
+        while composing.asks < 1 { await Task.yield() }
+        let second = Task { await proposing.load() }
+        while composing.asks < 2 { await Task.yield() }
+        composing.answer(1, years: 7)
+        await second.value
+        composing.answer(0, years: 3)
+        await first.value
+        #expect(proposing.proposal?.text == "7 anni. " + ComposingFake.aboutThem)
+    }
+
+    @Test("nothing is proposed before the CV is open and the answers are read")
+    func beforeLoading() async {
+        let composing = ComposingFake()
+        let editor = Editing().editor(.blank)
+        let proposing = ProfileProposalViewModel(editor: editor, composing: composing)
+        await proposing.load()
+        #expect(proposing.proposal == nil && composing.asks == 0)
+    }
+}

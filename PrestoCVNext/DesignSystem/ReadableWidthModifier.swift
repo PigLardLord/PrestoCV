@@ -47,18 +47,18 @@ enum ScreenInset {
 }
 
 private struct ReadableScrollContent: ViewModifier {
-    @State private var margins = ReadableMargins(width: 0, leadingInset: 0, trailingInset: 0)
-
     func body(content: Content) -> some View {
-        content
-            .contentMargins(.leading, margins.leading, for: .scrollContent)
-            .contentMargins(.trailing, margins.trailing, for: .scrollContent)
+        // The width is read in the layout itself. A width kept in state from `onGeometryChange` can miss its last
+        // change when a screen opens in a narrow window, and the rows then keep the margins of a wide one.
+        GeometryReader { proxy in
             // The form lies in the safe area, and its safe area insets say how far its scroll view reaches past it,
             // under what covers the edges
-            .onGeometryChange(for: ReadableMargins.self) { proxy in
-                ReadableMargins(
-                    width: proxy.size.width, leadingInset: proxy.safeAreaInsets.leading,
-                    trailingInset: proxy.safeAreaInsets.trailing)
-            } action: { margins = $0 }
+            let margins = ReadableMargins(
+                width: proxy.size.width, leadingInset: proxy.safeAreaInsets.leading,
+                trailingInset: proxy.safeAreaInsets.trailing)
+            content
+                .contentMargins(.leading, margins.leading, for: .scrollContent)
+                .contentMargins(.trailing, margins.trailing, for: .scrollContent)
+        }
     }
 }

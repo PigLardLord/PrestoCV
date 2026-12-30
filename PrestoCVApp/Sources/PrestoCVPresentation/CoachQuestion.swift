@@ -48,6 +48,8 @@ public struct CoachOption: Hashable, Sendable, Identifiable {
 public struct CoachTurn: Hashable, Sendable, Identifiable {
     public let question: CoachQuestion
     public let reply: CoachReply
+    /// The language the person wrote the answer in, when it is not the CV's: it waits to be written again.
+    public let leftIn: ExportLanguage?
 
     public var id: String { question.id }
 }
@@ -58,6 +60,33 @@ public enum CoachReply: Hashable, Sendable {
     case no
     /// What the person wrote or picked, one text for each item.
     case texts([CoachText])
+}
+
+/// What the chat says of the answers written, over the field and under the first question.
+public enum CoachFootnote: Hashable, Sendable {
+    /// They go into the CV as they are written.
+    case asWritten
+    /// They are written in the CV's language, which is not the one the questions are in.
+    case write(in: ExportLanguage)
+    /// The trade chosen before has no name in the CV's language: the job is written in it.
+    case writeJob(chosen: String, in: ExportLanguage)
+}
+
+/// What a change does to the answers given, which the person is told before it is taken: `changeAnyway()` or
+/// `cancelChange()`.
+public struct CoachChangeNotice: Hashable, Sendable {
+    /// Answers in one language that stay in it.
+    public struct Left: Hashable, Sendable {
+        public let language: ExportLanguage
+        public let count: Int
+    }
+
+    /// How many answers it leaves out of the CV, since their questions are no longer asked or are asked anew.
+    public let leavesOut: Int
+    /// The answers the person wrote that stay in another language than the CV's, by language.
+    public let staying: [Left]
+    /// The language of the CV after the change.
+    public let language: ExportLanguage
 }
 
 /// Why an answer was not taken; the view says it in words under the answer, which stays as the person wrote it.
@@ -98,7 +127,7 @@ extension CoachField {
     init(_ id: QuestionID) {
         self = switch id {
         case .name: .name
-        case .roleForm, .earlierJob(_, .role): .jobTitle
+        case .roleForm, .roleWithout, .earlierJob(_, .role): .jobTitle
         case .employer, .earlierJob(_, .company): .company
         case .jobCity, .homeCity, .earlierJob(_, .city): .city
         case .phone: .phone
@@ -139,7 +168,14 @@ extension CoachReply {
         case .answered(.no): .no
         case .answered(.text(let words)), .answered(.ownWords(let words)): .texts([.words(words)])
         case .answered(.choice(let choice)): .texts([CoachText(choice, names: names)])
-        case .answered(.picks(let picks)): .texts(picks.map { .words($0.text) })
+        case .answered(.picks(let picks)): .texts(picks.map { pick in
+            // An option by its key, not by the words it was picked with: the questions can change their language
+            if case .option(let choice, _) = pick, let key = CatalogKey.option(choice) {
+                .key(key)
+            } else {
+                .words(pick.text)
+            }
+        })
         }
     }
 }

@@ -50,6 +50,26 @@ struct ResultTests {
         return try #require(session.result)
     }
 
+    @Test("What the person wrote is left out when an option beside it says the same in the CV's words")
+    func repeatedInTheCVsWords() throws {
+        var session = CoachSession(nil)
+        while let question = session.asked {
+            let event: CoachSession.Event = switch question.id {
+            case .qualities:
+                .answer(.picks([
+                    .option(.quality("precision"), label: "Precisione"), .ownWords("précision"), .ownWords("Pazienza"),
+                ]))
+            default: .skip
+            }
+            try session.handle(event, thisYear: thisYear)
+        }
+        guard case .finished(let result) = session.state else { Issue.record("not finished"); return }
+
+        #expect(result.answers.qualities == ["Precisione", "précision", "Pazienza"])
+        #expect(result.worded { _ in "Precision" }.answers.qualities == ["Precision", "Pazienza"])
+        #expect(result.worded { _ in nil } == result)
+    }
+
     @Test("The trade's answers hold the trade, gender, band, slots, flags, roles, employer type, goals and qualities")
     func tradeAnswers() throws {
         let result = try finished(CoachFixtures.maintenance, Self.maintenanceAnswers)

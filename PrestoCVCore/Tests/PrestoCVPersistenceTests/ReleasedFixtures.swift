@@ -123,4 +123,23 @@ enum ReleasedFixtures {
         + #""link":"https:\/\/example.org\/ada-in","platform":"LinkedIn"}],"revision":3,"schemaVersion":2,"#
         + #""skills":[{"id":5,"level":5,"name":"Swift"},{"id":6,"name":"Soldering"},{"id":7,"level":3,"#
         + #""name":"Git"}],"title":"Released file","updatedAt":"2025-12-06T05:46:40Z"}"#
+
+    /// A CV with a draft of version 2, as every build from the coach's lines (#871) to the composed profile (#993)
+    /// wrote it: an answer's mark, a proposal with a gap and a confirmed line of the summary.
+    static let draftVersion2 = #"{"certifications":[],"createdAt":"1970-01-01T00:00:00Z","#
+        + #""draft":{"handled":[],"notPlaced":[],"#
+        + #""origins":[{"entry":1,"field":"experiences.role","origin":{"kind":"answered"}}],"#
+        + #""proposals":[{"entry":1,"#
+        + #""form":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","label":"trade","#
+        + #""line":"r1","pieces":[{"text":"Capo partita da "},{"one":"anno","other":"anni","slot":"years"},"#
+        + #"{"text":"."}],"place":"experiences","source":"model","state":"open"}],"#
+        + #""records":[{"form":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","#
+        + #""label":"answers","line":"sj1","pieces":[{"text":"Lavoro in cucina da "},{"answer":"10","#
+        + #""one":"anno","other":"anni","slot":"years"},{"text":"."}],"place":"summary","source":"model","#
+        + #""text":"Lavoro in cucina da 10 anni."}],"version":2},"education":[],"#
+        + #""experiences":[{"company":"Trattoria","current":false,"description":"","id":1,"location":"","#
+        + #""role":"Cuoca"}],"id":"11111111-1111-1111-1111-111111111111","interests":[],"languages":[],"#
+        + #""personal":{"fullName":"Ada","location":"","professionalTitle":"","#
+        + #""summary":"Cuoca.\nLavoro in cucina da 10 anni."},"profiles":[],"revision":1,"schemaVersion":2,"#
+        + #""skills":[],"title":"","updatedAt":"1970-01-01T00:00:00Z"}"#
 }

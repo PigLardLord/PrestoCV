@@ -1,6 +1,7 @@
 import PrestoCVDomain
 @testable import PrestoCVPresentation
 import PrestoCVWorkflowPorts
+import Synchronization
 import Testing
 import TradeCoach
 
@@ -10,7 +11,7 @@ import TradeCoach
 struct CoachChatViewModelTests {
     private static func open(_ coach: CoachFake = CoachFake()) async -> CoachChatViewModel {
         let chat = coach.chat()
-        await chat.load()
+        await chat.loadToTheQuestions()
         return chat
     }
 
@@ -19,7 +20,7 @@ struct CoachChatViewModelTests {
         let chat = CoachFake().chat()
         #expect(chat.status == .loading)
 
-        await chat.load()
+        await chat.loadToTheQuestions()
 
         #expect(chat.status == .asking)
         #expect(chat.question?.key == "coach.question.name")
@@ -42,6 +43,61 @@ struct CoachChatViewModelTests {
         #expect(chat.question?.key != "coach.question.name")
         #expect(chat.text.isEmpty)
         #expect(chat.position == 2)
+    }
+
+    @Test("a new chat makes its CV in the language it was given, with the options picked in that language's words")
+    func cvLanguage() async throws {
+        let coach = CoachFake()
+        let asked = Mutex<[String]>([])
+        let chat = CoachChatViewModel(
+            coach: coach, language: .preferred(["it"]), languages: [],
+            makeTrades: { language in
+                asked.withLock { $0.append(language.tag) }
+                return coach.trades
+            },
+            words: { "\($1.tag)<\($0)>" }, ready: {})
+        await chat.loadToTheQuestions()
+        #expect(asked.withLock { $0 } == ["it"])
+        #expect(coach.cvLanguages.withLock { $0 } == ["it"])
+
+        chat.skip(to: "coach.question.qualities")
+        chat.toggle(try #require(chat.picks.first))
+        chat.sendPicks()
+        chat.skip(to: "no such question")
+        await waitUntil("the CV") { chat.status == .finished }
+
+        let skill = try #require(chat.result?.cv.sections.skills.first?.name)
+        #expect(skill.hasPrefix("it<coach.quality."))
+    }
+
+    @Test("a chat gone on with keeps the language of its CV, whatever language the app is in now")
+    func resumedLanguage() async throws {
+        let coach = CoachFake()
+        let italian = try coach.applying(
+            .answer(.text("Marta Galli")),
+            to: CoachFake.session(over: nil, language: ExportLanguage.preferred(["it"]).language))
+        coach.kept.withLock { $0 = italian }
+        let asked = Mutex<[String]>([])
+        let chat = CoachChatViewModel(
+            coach: coach, language: .preferred(["en"]), languages: [],
+            makeTrades: { language in
+                asked.withLock { $0.append(language.tag) }
+                return coach.trades
+            },
+            words: { "\($1.tag)<\($0)>" }, ready: {})
+        await chat.load()
+        #expect(chat.status == .asking)
+
+        chat.changeTrade()
+        #expect(asked.withLock { $0 } == ["it"])
+        chat.cancelChange()
+
+        chat.skip(to: "coach.question.qualities")
+        chat.toggle(try #require(chat.picks.first))
+        chat.sendPicks()
+        chat.skip(to: "no such question")
+        await waitUntil("the CV") { chat.status == .finished }
+        #expect(try #require(chat.result?.cv.sections.skills.first?.name).hasPrefix("it<coach.quality."))
     }
 
     @Test("with nothing written, or spaces alone, nothing is sent")
@@ -140,7 +196,7 @@ struct CoachChatViewModelTests {
         chat.sendPicks()
 
         #expect(chat.turns.last?.reply
-            == .texts([.words("<coach.language.en>"), .words("Latin"), .words("Greek")]))
+            == .texts([.key("coach.language.en"), .words("Latin"), .words("Greek")]))
     }
 
     @Test("one quality over the most the question takes is not chosen, and the chat says how many it takes")
@@ -204,6 +260,7 @@ struct CoachChatViewModelTests {
         #expect(chat.question == nil)
 
         chat.startAgain()
+        chat.trades?.goOnWithoutATrade()
         #expect(chat.status == .asking)
         #expect(chat.question?.key == "coach.question.name")
         chat.write("Marta Galli")

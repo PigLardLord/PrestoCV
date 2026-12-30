@@ -92,7 +92,7 @@ extension CV {
     /// The text of `line` when the person ticked it and the CV had it already, written by them (`confirm`).
     private func ownText(of line: LineProposal) -> String? {
         guard draft?.handled.contains(line.line.id) == true, let text = line.text,
-              line.place.holds(text, personal, sections) else { return nil }
+              says(text, at: line.place) else { return nil }
         return text
     }
 }
@@ -180,7 +180,7 @@ extension CV {
         guard let proposal = kept(id) else { throw .unknownLine }
         guard proposal.state == .open else { throw .removed }
         guard text != proposal.text else { return try confirm(line: id) }
-        if !proposal.place.holds(text, personal, sections) {
+        if !says(text, at: proposal.place) {
             guard canTake(text, at: proposal.place) else { throw .lineTooLong }
             try write(text, at: proposal.place)
         }

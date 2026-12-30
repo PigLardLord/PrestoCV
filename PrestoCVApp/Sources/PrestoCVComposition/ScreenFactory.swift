@@ -47,6 +47,10 @@ public final class ScreenFactory {
     private let appLanguage: ExportLanguage
     /// The coach's interview, which the ways to start offer and the shell's chat runs (#719).
     private let coach: any CoachInterviewing
+    /// Makes the search of the trades a new chat starts from (#718).
+    private let makeTrades: @MainActor (ExportLanguage) -> any TradeFinding
+    /// The country the device is set to, for the flags beside the languages the coach asks about (#968).
+    private let region: String?
     /// The ready lines of the person's trade, beside the open CV (#720).
     private let readyLines: any ReadyLinesOffering
     private let clock: any TimeSource
@@ -76,9 +80,11 @@ public final class ScreenFactory {
     ///   - exportFiles: Writes and removes the PDFs the export sheets hand to a share.
     ///   - exporter: Renders a CV with the design it keeps, for the export sheets.
     ///   - lookOptions: The designs, palettes and fonts the look pickers offer.
-    ///   - languages: The languages the export sheets offer.
+    ///   - languages: The languages a CV can be made in, which the export sheets and the coach offer.
     ///   - languageDetector: Reads the language of the words of a CV that keeps none, for the export sheets (#407).
     ///   - coach: The coach's interview, offered among the ways to start (#719).
+    ///   - makeTrades: Makes the search of the trades of a new chat, for the language of its CV (#718, #968).
+    ///   - region: The country the device is set to, for the flags beside the languages the coach asks about.
     ///   - readyLines: The ready lines of the person's trade, beside the open CV (#720).
     ///   - wrapListEditing: Gives the list's editing from the workflow: the composition gives it back as it is, and a UI test's
     ///     launch fixture wraps it.
@@ -96,7 +102,8 @@ public final class ScreenFactory {
         editorClock: any Clock<Duration>, importer: any CVTextImporting, importFiles: any ImportFileReading,
         scanning: any DocumentScanning, exportFiles: any ExportFileSharing, exporter: any CVExporting,
         lookOptions: any LookOptionsProviding, languages: [ExportLanguage], languageDetector: any CVLanguageDetecting,
-        coach: any CoachInterviewing, readyLines: any ReadyLinesOffering,
+        coach: any CoachInterviewing, makeTrades: @escaping @MainActor (ExportLanguage) -> any TradeFinding,
+        region: String?, readyLines: any ReadyLinesOffering,
         wrapListEditing: (any CVEditing) -> any CVEditing, wrapImport: (any CVImporting) -> any CVImporting,
         autosavePause: Duration, backgroundTime: any BackgroundTime, appLanguage: ExportLanguage, legacyImport: LegacyImportAtLaunch,
         rating: RatingViewModel, logger: any DiagnosticLogger
@@ -115,6 +122,8 @@ public final class ScreenFactory {
         self.languages = languages
         self.languageDetector = languageDetector
         self.coach = coach
+        self.makeTrades = makeTrades
+        self.region = region
         self.readyLines = readyLines
         self.clock = clock
         self.editorClock = editorClock
@@ -156,13 +165,16 @@ public final class ScreenFactory {
     /// - Parameters:
     ///   - copyTitle: The title of a copy of a CV with the given title, in the person's words (R13).
     ///   - fileNamePattern: The pattern of the PDF's title in a language, with "%@" where the name goes (R13).
-    ///   - coachWords: The app's words for a key of the coach's options: one picked goes into the CV as it was read
-    ///     (R13).
+    ///   - coachWords: The words for a key of the coach's options in a language: one picked is kept in the chat's, and
+    ///     goes into the CV in the CV's (R13, #968).
+    ///   - languageComesBefore: Whether the name of a language comes before another's in the app's language, for the
+    ///     languages the coach asks about (R13, #968).
     ///   - support: Makes the Contact support screen the import's sheet is over, as Settings makes its own (#680).
     public func makeShell(
         list: CVListViewModel, firstRun: FirstRunViewModel, copyTitle: @escaping @MainActor (String) -> String,
         fileNamePattern: @escaping @Sendable (ExportLanguage) -> String,
-        coachWords: @escaping @MainActor (String) -> String,
+        coachWords: @escaping @Sendable (String, ExportLanguage) -> String,
+        languageComesBefore: @escaping @MainActor (ExportLanguage, ExportLanguage) -> Bool,
         support: @escaping @MainActor () -> SupportViewModel
     ) -> ShellNavigationModel {
         ShellNavigationModel(makeEditor: { [weak list, weak firstRun] start, shellTold in
@@ -199,8 +211,12 @@ public final class ScreenFactory {
         }, makeReadyLines: { editor in
             ReadyLinesViewModel(editor: editor, offering: self.readyLines)
         }, makeImporter: { self.makeImport(support: support) }, makeCoach: { ready in
-            CoachChatViewModel(coach: self.coach, words: coachWords, ready: ready)
-        }, files: importFiles, backgroundTime: backgroundTime)
+            CoachChatViewModel(
+                coach: self.coach, language: self.appLanguage,
+                languages: CoachLanguage.offered(
+                    self.languages, app: self.appLanguage, region: self.region, comesBefore: languageComesBefore),
+                makeTrades: self.makeTrades, words: coachWords, ready: ready)
+        }, reminder: CoachReminderViewModel(coach: coach), files: importFiles, backgroundTime: backgroundTime)
     }
 
     /// The first run and the ways to start another CV, the import first and, where the device's camera scans, the scan

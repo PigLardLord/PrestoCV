@@ -25,6 +25,20 @@ struct DependencyPinsTests {
             revision: "79e4b74a295b6eb74a8b585e3a39d29e70c1dbd1",
             manifests: ["Tools/ArchitectureCheck/Package.swift", "Prototypes/ADRValidation/checker/Package.swift"]
         ),
+        // Apple's CryptoKit for Linux, with which the phrase bank's tool verifies and hashes (ADR 0048, section 8).
+        Allowed(
+            url: "https://github.com/apple/swift-crypto.git",
+            version: "4.5.2",
+            revision: "da9d28d69ebe3894b18376c8f2395c2f37b8448f",
+            manifests: ["Tools/PhraseBankTool/Package.swift"]
+        ),
+        // swift-crypto's own dependency: no manifest of the repository names it.
+        Allowed(
+            url: "https://github.com/apple/swift-asn1.git",
+            version: "1.7.2",
+            revision: "d9a5b37470adc940d22c3bcd5ca6953a516b727f",
+            manifests: []
+        ),
     ]
 
     /// Whether a file is a package manifest: `Package.swift`, or one for a tools version, `Package@swift-6.0.swift`.

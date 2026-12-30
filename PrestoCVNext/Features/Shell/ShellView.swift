@@ -26,6 +26,13 @@ struct ShellView: View {
             .task { await firstRun.load() }
             .task { await report.load() }
             .onChange(of: scenePhase) { _, phase in shell.sceneChanged(isActive: phase == .active) }
+            // At the launch and each time the app comes back: another window may have finished the questions
+            .task(id: scenePhase) {
+                guard scenePhase == .active else { return }
+                await shell.readReminder()
+            }
+            // Here and not in the notice, which has gone by the time the answers are deleted
+            .announce(shell.reminder.outcome) { $0.words }
             .fullScreenPresentation(item: coachChat) { chat in
                 CoachChatView(chat: chat, close: { shell.closeCoach() })
                     .onChange(of: chat.status) { shell.coachStatusChanged() }
@@ -42,13 +49,22 @@ struct ShellView: View {
         )
     }
 
+    /// The notice of the coach's questions left halfway, over the list and among the ways to start.
+    private var coachReminder: CoachReminderView? {
+        shell.reminder.shown.map { reminder in
+            CoachReminderView(
+                reminder: reminder, open: { shell.showCoach() },
+                delete: { Task { await shell.deleteCoachAnswers() } }, hide: { shell.reminder.hide() })
+        }
+    }
+
     @ViewBuilder
     private var screen: some View {
         switch shell.screen(for: firstRun.state) {
         case .loading:
             LoadingView("root.loading")
         case .welcome:
-            FirstRunView(firstRun: firstRun, choose: start)
+            FirstRunView(firstRun: firstRun, coachReminder: coachReminder, choose: start)
         case .split:
             split
         }
@@ -60,6 +76,7 @@ struct ShellView: View {
                 list: list, report: report, firstRun: firstRun, selection: selection,
                 draftIsOpen: shell.showsAnUnstoredDraft, isBesideThePage: horizontalSizeClass != .compact,
                 choose: start,
+                coachReminder: coachReminder,
                 kept: list.keptNotices(shell.keptEditors),
                 retryKept: { id in Task { await shell.retryKept(id) } },
                 openKept: { id in _ = shell.openKept(id) },

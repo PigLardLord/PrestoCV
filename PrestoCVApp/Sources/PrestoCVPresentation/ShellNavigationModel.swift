@@ -72,6 +72,9 @@ public final class ShellNavigationModel {
     /// The chat closed last, which may still keep its answers: the next one waits for it.
     @ObservationIgnored var leftCoach: CoachChatViewModel?
 
+    /// The notice of the coach's questions left halfway, over the list and among the ways to start (`readReminder()`).
+    public let reminder: CoachReminderViewModel
+
     /// The import's review while its sheet is open, for the view to show the sheet.
     public var reviewSheet: ImportReviewViewModel? { review.flatMap { $0.isSheetShown ? $0 : nil } }
 
@@ -194,6 +197,7 @@ public final class ShellNavigationModel {
     ///   - makeImporter: Makes the import the detail shows (`showImport()`).
     ///   - makeCoach: Makes the coach's chat (`showCoach()`), which reads the session kept once the closure it is given
     ///     ended.
+    ///   - reminder: The notice of the coach's questions left halfway.
     ///   - files: The files of the imports it makes, to hold a file opened in the app while its question shows, and to
     ///     let go one that none of them takes.
     ///   - backgroundTime: The time the system grants to end the writes once the app leaves the foreground.
@@ -204,6 +208,7 @@ public final class ShellNavigationModel {
         makeReadyLines: @escaping @MainActor (EditorViewModel) -> ReadyLinesViewModel,
         makeImporter: @escaping @MainActor () -> ImportViewModel,
         makeCoach: @escaping @MainActor (@escaping @MainActor () async -> Void) -> CoachChatViewModel,
+        reminder: CoachReminderViewModel,
         files: any ImportFileReading,
         backgroundTime: any BackgroundTime
     ) {
@@ -213,6 +218,7 @@ public final class ShellNavigationModel {
         self.makeReadyLines = makeReadyLines
         self.makeImporter = makeImporter
         self.makeCoach = makeCoach
+        self.reminder = reminder
         self.files = FileHolder(files: files)
         self.backgroundTime = backgroundTime
     }
@@ -227,6 +233,7 @@ public final class ShellNavigationModel {
     /// suspension does not cut a write off; the time is given back once every write ended. As any store the person asks
     /// for, it names the fields that cannot be read.
     public func sceneChanged(isActive: Bool) {
+        coach?.sceneChanged(isActive: isActive)
         guard !isActive else { return }
         let hold = backgroundTime.hold()
         Task {

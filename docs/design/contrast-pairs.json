@@ -91,6 +91,8 @@
       "where": "the level of a skill after its name on its chip in the editor (Chip.swift)" },
     { "name": "chatSkipped", "foreground": "ChipLevelText", "background": "formGround", "floor": 4.5,
       "where": "that a question of the coach's chat was passed over, on the ground of the chat (ChatBubble.swift)" },
+    { "name": "waitingAnswer", "foreground": "WaitingText", "background": "formGround", "floor": 4.5, "role": "waitingInk",
+      "where": "that an answer waits to be written in the CV's language, on the ground of the coach's chat (ChatBubble.swift)" },
     { "name": "chipAddSymbol", "foreground": "label", "background": "ChipGround", "floor": 3, "role": "chipFill",
       "where": "the plus of the chip that adds a skill or an interest in the editor, on the chip's ground (Chip.swift)" },
     { "name": "whiteOnIrisTile", "foreground": "white", "background": "IrisTileFill", "floor": 3, "role": "tileSymbol",

@@ -271,6 +271,7 @@ struct Editing {
                              makePreview: { exports.preview(of: $0) },
                              makeReadyLines: { ReadyLinesViewModel(editor: $0, offering: bank) },
                              makeImporter: { imports.model() }, makeCoach: { coach.chat(ready: $0) },
+                             reminder: coach.reminder(),
                              files: imports.files, backgroundTime: time)
     }
 }

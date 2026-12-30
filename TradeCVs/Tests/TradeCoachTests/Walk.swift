@@ -20,7 +20,8 @@ func plainReply(_ question: Question) -> Answer {
 extension CoachSession {
     /// A new session of the script.
     init(_ form: TradeCV?) {
-        self.init(script: form.map { Script(form: $0) } ?? Script.withoutForm(searchedFor: ""))
+        self.init(script: form.map { Script(form: $0, languages: CoachFixtures.languages) }
+            ?? .withoutForm(searchedFor: "", languages: CoachFixtures.languages))
     }
 
     /// The question asked now, or nil when none is asked.

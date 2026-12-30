@@ -380,6 +380,32 @@ struct LaunchFixturesTests {
         }
     }
 
+    @Test("The trades of the coach's search are read, and need no folder: they write nothing")
+    func trades() throws {
+        for trades in LaunchFixtures.Trades.allCases {
+            let fixtures = try LaunchFixtures.parse([Self.program, "-PrestoCVNextTrades", trades.rawValue])
+
+            #expect(fixtures.trades == trades)
+            #expect(fixtures.storage == .device)
+            #expect(fixtures.unknownArguments.isEmpty)
+            let bank = try #require(fixtures.phraseBanks(NoPhraseBanks()) as? InventedPhraseBank)
+            #expect(bank.isHeld == (trades == .held))
+            #expect(bank.isEmpty == (trades == .empty))
+        }
+        let plain = try LaunchFixtures.parse([Self.program])
+        #expect(plain.trades == nil && plain.phraseBanks(NoPhraseBanks()) is NoPhraseBanks)
+    }
+
+    @Test("Trades the fixture does not know, or missing ones, are a failure of the launch")
+    func unreadableTrades() {
+        #expect(throws: LaunchFixtures.Failure.unreadableTrades) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextTrades", "real"])
+        }
+        #expect(throws: LaunchFixtures.Failure.missingValue(argument: "-PrestoCVNextTrades")) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextTrades"])
+        }
+    }
+
     @Test("A scan that is not in the corpus, or is missing, is a failure of the launch")
     func unreadableScanPages() {
         #expect(throws: LaunchFixtures.Failure.unreadableScanPages) {
