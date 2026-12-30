@@ -1,5 +1,6 @@
 #if DEBUG
 import CVDesignCatalog
+import CVDrafting
 import DiagnosticTrace
 import Foundation
 import PrestoCVApplication
@@ -61,12 +62,24 @@ import PrestoCVWorkflowPorts
 ///   `denied` the person does not let the app use the camera, and with `restricted` the device turns it off, so it
 ///   never opens (#167). The simulator has no camera that scans, so without the fixture no scan is offered. It
 ///   writes nothing, so it needs no folder.
+/// - `-PrestoCVNextTrades <invented|held|empty|unreadable>`: the phrase bank the coach searches the trades in: a few
+///   invented trades in English, whatever the market (`InventedPhraseBank`), a first read that never ends, no trade at
+///   all, as in a market the app has no file for, or files that cannot be read (#718). It writes nothing, so it needs
+///   no folder.
 /// - `-PrestoCVNextPasteboard <base 64>`: once the shell shows, the app puts that UTF-8 text on the clipboard as its
 ///   own copy, so that a paste of it is the app's and the system shows no notice of a paste from another app over a
 ///   store screenshot (#408). It writes no file, so it needs no folder.
 /// - `-PrestoCVNextStartInCV <identity>`: once the shell shows, it opens the stored CV of that identity, as a tap on
 ///   its row does, so that a UI test of the editor does not wait for the list first. It needs one of the two storage
 ///   arguments, as the seed does: a CV of the device's own store is the person's to open.
+/// - `-PrestoCVNextCorrections`: the answers of the on-device model and of the spelling checker on the person's texts
+///   are invented (`InventedCorrections`, #993).
+/// - `-PrestoCVNextProposedProfile`: the profile proposed for any CV is composed from invented answers
+///   (`InventedProfile`, #993).
+/// - `-PrestoCVNextReadyLines <curated|open|both|asks|alone>`: the ready lines offered for the person's trade are
+///   invented (`InventedReadyLines`): written for the bank, of the public databases only, both, or after the question
+///   on the trade's qualification, with a close trade for a no or none (#720). It writes nothing, so it needs no
+///   folder.
 /// - `-PrestoCVNextReadyDesigns`: the bundled designs are accepted without the renders that check them (`AcceptedDesigns`),
 ///   so that a UI test that is not about the designs or the first launch does not wait for those renders when it exports
 ///   soon after a launch of an empty folder: the app opens before the check, and an export waits for its design (#566). The sync, its validator and the design store stay the real ones. It needs one of the two storage
@@ -144,6 +157,18 @@ struct LaunchFixtures: Equatable, Sendable {
         case restricted
     }
 
+    /// The phrase bank the coach searches the trades in
+    enum Trades: String, CaseIterable, Equatable, Sendable {
+        /// A few invented trades
+        case invented
+        /// A read that never ends
+        case held
+        /// No trade in any market
+        case empty
+        /// Files that cannot be read in any market
+        case unreadable
+    }
+
     enum Failure: Error, Equatable, Sendable {
         case conflictingStorage
         case missingValue(argument: String)
@@ -165,7 +190,9 @@ struct LaunchFixtures: Equatable, Sendable {
         case unreadableOpenedFile
         case unreadableScanPages
         case unreadablePickedArchive
+        case unreadableTrades
         case unreadablePasteboard
+        case unreadableReadyLines
         case unreadableStartingCV
         case startingCVWithoutFolder
         case traceRunsWithoutFolder
@@ -192,8 +219,12 @@ struct LaunchFixtures: Equatable, Sendable {
     static let openedFileArgument = "-PrestoCVNextOpenedFile"
     static let scanPagesArgument = "-PrestoCVNextScanPages"
     static let archivePickArgument = "-PrestoCVNextArchive"
+    static let tradesArgument = "-PrestoCVNextTrades"
     static let pasteboardArgument = "-PrestoCVNextPasteboard"
     static let startingCVArgument = "-PrestoCVNextStartInCV"
+    static let readyLinesArgument = "-PrestoCVNextReadyLines"
+    static let correctionsArgument = "-PrestoCVNextCorrections"
+    static let proposedProfileArgument = "-PrestoCVNextProposedProfile"
     static let traceRunsArgument = "-PrestoCVNextTraceRuns"
     static let readyDesignsArgument = "-PrestoCVNextReadyDesigns"
     private static let prefix = "-PrestoCVNext"
@@ -230,10 +261,18 @@ struct LaunchFixtures: Equatable, Sendable {
     var scanPages: ScanPages?
     /// What the stand-in of the picker of LinkedIn's archive hands over, nil when the system's picker of files shows
     var pickedArchive: PickedArchive?
+    /// The phrase bank the coach searches the trades in, nil for the app's own
+    var trades: Trades?
     /// The text the app puts on the clipboard as its own copy once its shell shows, nil when none
     var pasteboardText: String?
     /// The identity of the stored CV the shell opens once it shows, nil when it shows the list
     var startingCV: UUID?
+    /// The invented ready lines offered, nil when the app offers its own
+    var readyLines: InventedReadyLines.Bank?
+    /// The corrections of the person's texts are invented ones: no model runs
+    var inventsCorrections = false
+    /// The answers the proposed profile is composed from are invented ones
+    var inventsProfile = false
     /// Two invented runs of the diagnostics are stored before the app starts
     var storesTraceRuns = false
     /// The bundled designs are accepted without the renders that check them
@@ -316,6 +355,11 @@ struct LaunchFixtures: Equatable, Sendable {
                 let name = try value(after: argument, in: arguments, at: &index)
                 guard let archive = PickedArchive(rawValue: name) else { throw .unreadablePickedArchive }
                 fixtures.pickedArchive = archive
+            case tradesArgument:
+                guard let trades = Trades(rawValue: try value(after: argument, in: arguments, at: &index)) else {
+                    throw .unreadableTrades
+                }
+                fixtures.trades = trades
             case pasteboardArgument:
                 guard let data = Data(base64Encoded: try value(after: argument, in: arguments, at: &index)),
                       let text = String(data: data, encoding: .utf8), !text.isEmpty else { throw .unreadablePasteboard }
@@ -325,6 +369,14 @@ struct LaunchFixtures: Equatable, Sendable {
                     throw .unreadableStartingCV
                 }
                 fixtures.startingCV = identity
+            case readyLinesArgument:
+                let name = try value(after: argument, in: arguments, at: &index)
+                guard let bank = InventedReadyLines.Bank(rawValue: name) else { throw .unreadableReadyLines }
+                fixtures.readyLines = bank
+            case correctionsArgument:
+                fixtures.inventsCorrections = true
+            case proposedProfileArgument:
+                fixtures.inventsProfile = true
             case readyDesignsArgument:
                 fixtures.acceptsBundledDesigns = true
             case _ where argument.hasPrefix(prefix):
@@ -435,6 +487,12 @@ struct LaunchFixtures: Equatable, Sendable {
         }
     }
 
+    /// The phrase bank of the coach's search: the one it is given, or the fixture's.
+    func phraseBanks(_ banks: any Composition.PhraseBank) -> any Composition.PhraseBank {
+        trades.map { InventedPhraseBank(
+            isHeld: $0 == .held, isEmpty: $0 == .empty, isUnreadable: $0 == .unreadable) } ?? banks
+    }
+
     /// What the app puts on the clipboard as its own copy once its shell shows: the text of the argument.
     func pasteboardFixture() -> PasteboardFixture? {
         pasteboardText.map { PasteboardFixture(text: $0) }
@@ -444,6 +502,27 @@ struct LaunchFixtures: Equatable, Sendable {
     func startingCVFixture() -> StartingCVFixture? {
         startingCV.map { StartingCVFixture(cv: CVReference(identity: $0)) }
     }
+
+    /// The invented ready lines of the fixture; nil without it, for the ones of the phrase bank.
+    func readyLinesOffering() -> (any ReadyLinesOffering)? {
+        readyLines.map(InventedReadyLines.init(bank:))
+    }
+
+    /// The invented proposed profile of the fixture; nil without it, for the one of the person's answers.
+    func profileComposing() -> (any ProfileComposing)? { inventsProfile ? InventedProfile() : nil }
+
+    /// What corrects the person's texts: the one it is given, or invented answers with the fixture and in any launch on
+    /// a store of a test, which never runs the model.
+    func corrector(_ corrector: any TextCorrecting) -> any TextCorrecting {
+        givesInventedAnswers ? InventedCorrections() : corrector
+    }
+
+    /// The dictionary of the corrections: the one it is given, or an invented one where the answers are.
+    func dictionary(_ dictionary: any KnownWords) -> any KnownWords {
+        givesInventedAnswers ? InventedCorrections() : dictionary
+    }
+
+    private var givesInventedAnswers: Bool { inventsCorrections || storage != .device }
 
     /// What checks a bundled design before the sync saves it: the gate it is given, or with the fixture one that accepts
     /// every design without rendering it.

@@ -116,6 +116,16 @@ A draft ends with one of `draft.finished`, `draft.cancelled`, `draft.refused`, `
 | `draft.cancelled` | info | `stage`, `elapsed` | The person left, or asked again, while the draft was written. |
 | `draft.failed` | error | `stage` (`model`, `grounding`, `claimCheck` or `result`; a first pass that runs out of time fails at `model` with `generationFailed`), `error`, `elapsed` | A step failed. |
 
+### The correction (category `correction`)
+
+A correction of a text the person wrote ([ADR 0047](architecture/adr/0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md)) ends with one of these lines, or with none when the person leaves first. The editor asks for them, with the page of the corrections (#993), only where the coach is.
+
+| Event | Level | Fields | When |
+|---|---|---|---|
+| `correction.finished` | info | `outcome` (`proposal` or `unchanged`), `elapsed` | The model's text passed the check, or was the person's own. |
+| `correction.stopped` | notice | `check` (`empty`, `number`, `name`, `limit`, `addedWord`, `otherWord`, `sign`, `lostWord`, `addedAtEnd`, `sentence` or `language`), `elapsed` | The check stopped the model's text, and the person's stays as written. `check` is the rule, never a word of the text. |
+| `correction.dropped` | notice | `reason` (`unavailable`, `refused`, `failed`, `timedOut`, `tooLong` or `cutOff`), `elapsed` | There was no text to check. A text that is too long, or that looks cut off, is not sent, and its `elapsed` is 0. |
+
 ### The launch (category `launch`)
 
 | Event | Level | Fields | When |
@@ -212,8 +222,19 @@ The coach keeps a session closed halfway in a file of its own on the device, and
 | `coach.session.tradeMissing` | notice | none | The session's trade is no longer in the app's bundle: it resumes as "my trade is not listed", with the answers its questions still take. |
 | `coach.session.formUnreadable` | error | none | The form of the session's trade is in the app's bundle and does not read: the session is not resumed, and its file is left as it is. |
 | `coach.forms.unreadable` | error | `forms` (count) | Listing a market's trades, the app's bundle held forms that do not read; they are left out of the list. |
+| `coach.profile.textsUnreadable` | error | none | The fixed texts of a composed profile are in the app's bundle and do not read, or their folder is missing: the profile is composed with none. |
+| `coach.banks.unreadable` | error | `files` (count) | Reading a market's trades for the coach's search, the app's bundle held files of the phrase bank that cannot be used, or lacks their folder (counted once); the search goes on with the others, or with none. |
+| `coach.bank.trust` | notice; info for `siteUnreachable` | `fault` (`stateUnreadable`, `stateRefused`, `floorDamaged`, `stateNotSaved`, `floorNotSaved`, `siteUnreachable`, `rootMessageRefused`, `manifestMissing`, `manifestRefused`), and `check` for a message refused (`tooLarge`, `chainTooLong`, `syntax`, `unknownKey`, `repeatedKey`, `field`, `signature`, `epoch`, `belowFloor`, `generation`, `incomplete`) | Something was refused, missing or not kept while the device worked out which signed list of the phrase bank it may use (ADR 0048), at a reading or a refresh. It never widens what the device trusts. |
+| `coach.bank.noTrust` | error | `reason` (`bundle`, with a `check` as above or `unreadable`; `floorUnreadable`; `laterGeneration`; `other`, with the error's type) | The device has no list it can trust now: the coach has no ready line, and nothing was asked of the site. |
+| `coach.bank.file` | info for `kept`, `waiting` and `unreachable`; notice for the others | `market`, `part`, `outcome` (`kept`, `waiting` for a newer build, `setAside`, `missing` on the site, `unreachable`, `notReceived`: bytes that are not the signed ones, `notSaved`), and `check` for one set aside (`unreadable`, `otherEntry`) | A refresh asked for a file of the phrase bank, or set aside one it had. |
+| `coach.bank.passedOver` | notice | `market`, `part`, `check` (`notReceived`, `unreadable`, `otherEntry`) | Reading the lines, a file on the device was refused; its market and part use the next file of the list, or have no line. |
+| `coach.bank.store` | notice | `fault` (`recordUnreadable`, `recordNotSaved`, `filesNotRemoved`) | A refresh could not read or write its times, or remove files that no longer serve; the next one tries again. |
+| `coach.bank.refreshed` | info | `checked` (flag: the site was asked for its messages), `hasList` (flag), `kept` (count) | A refresh of the phrase bank at a start of the coach ended. One that was cancelled logs nothing. |
+| `coach.bank.notErased` | error | `of` (`files` or `record`) | Erase everything could not remove the downloaded files of the phrase bank, or the times of its refreshes. |
+| `coach.record.unread` | error | `reason` (`newer`, `damaged`, `unreadable`, or `notListed`: the records' folder could not be listed) | What a CV made with the coach keeps beside it (#720) does not read: it counts as none, and the CV's page asks again. |
+| `coach.record.notWritten` | error | `of` (`save`, `change` or `remove`) | The record of a CV could not be written, changed or removed; the CV is whole all the same. |
 
-The events carry a reason, a kind of step or a count: never an answer, a trade or a path.
+The events carry a reason, a kind of step, a count, or a market and a part of the phrase bank: never an answer, a trade, a path, an address or a hash.
 
 ### The tips (category `tips`)
 

@@ -348,12 +348,14 @@ struct ScreenFactoryTests {
     func listWaitsForEditorsMadeMeanwhile() async throws {
         let gate = WriteGate(holding: 1)
         let factory = ScreenFactory(
-            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate),
+            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate), records: NoRecords(),
             samples: InMemorySampleCVSource([]), ids: SequentialIDGenerator(), clock: SteppingClock(),
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
-            languageDetector: NoDetectedLanguage(), wrapListEditing: { $0 }, wrapImport: { $0 },
+            languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
+            readyLines: NoReadyLinesOffered(), corrections: NoCorrections(), profile: NoProfile(),
+            wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
         )
@@ -378,12 +380,14 @@ struct ScreenFactoryTests {
     func listShowsALaterEditOnItsNextLoad() async throws {
         let gate = WriteGate(holding: 2)
         let factory = ScreenFactory(
-            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate),
+            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate), records: NoRecords(),
             samples: InMemorySampleCVSource([]), ids: SequentialIDGenerator(), clock: SteppingClock(),
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
-            languageDetector: NoDetectedLanguage(), wrapListEditing: { $0 }, wrapImport: { $0 },
+            languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
+            readyLines: NoReadyLinesOffered(), corrections: NoCorrections(), profile: NoProfile(),
+            wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
         )
@@ -414,12 +418,14 @@ struct ScreenFactoryTests {
     func listDoesNotChaseTyping() async throws {
         let gate = WriteGate(holding: 1)
         let factory = ScreenFactory(
-            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate),
+            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate), records: NoRecords(),
             samples: InMemorySampleCVSource([]), ids: SequentialIDGenerator(), clock: SteppingClock(),
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
-            languageDetector: NoDetectedLanguage(), wrapListEditing: { $0 }, wrapImport: { $0 },
+            languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
+            readyLines: NoReadyLinesOffered(), corrections: NoCorrections(), profile: NoProfile(),
+            wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
         )
@@ -446,12 +452,14 @@ struct ScreenFactoryTests {
     func aLaterEditReloadsTheList() async throws {
         let gate = WriteGate(holding: 2)
         let factory = ScreenFactory(
-            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate),
+            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate), records: NoRecords(),
             samples: InMemorySampleCVSource([]), ids: SequentialIDGenerator(), clock: SteppingClock(),
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
-            languageDetector: NoDetectedLanguage(), wrapListEditing: { $0 }, wrapImport: { $0 },
+            languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
+            readyLines: NoReadyLinesOffered(), corrections: NoCorrections(), profile: NoProfile(),
+            wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
         )
@@ -459,6 +467,7 @@ struct ScreenFactoryTests {
         let shell = factory.makeShell(
             list: list, firstRun: factory.makeFirstRun(), copyTitle: { $0 },
             fileNamePattern: { _ in "CV %@" },
+            coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
             support: supportStub
         )
         shell.open(.blank)
@@ -758,6 +767,7 @@ struct ScreenFactoryTests {
         fixture.composition.screens.makeShell(
             list: list, firstRun: firstRun, copyTitle: { "Copy of \($0)" },
             fileNamePattern: { _ in "CV %@" },
+            coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
             support: supportStub
         )
     }
@@ -958,4 +968,23 @@ struct ScreenFactoryTests {
         #expect(minimal != none)
         #expect(professional == none)
     }
+}
+
+/// An install without the corrections of the person's own texts
+struct NoCorrections: OwnTextCorrecting {
+    func isOffered() async -> Bool { false }
+    func isCutOff(_ text: String, in language: DocumentLanguage?) -> Bool { false }
+    func correctionLanguage(for language: DocumentLanguage?) -> DocumentLanguage? { nil }
+    func correction(
+        of text: String, in language: DocumentLanguage?, isEndMeant: Bool
+    ) async throws(CancellationError) -> CorrectionAnswer { .nothing }
+    func correction(from written: String, to proposal: String) async -> TextCorrection {
+        TextCorrection(text: proposal, changes: [])
+    }
+}
+
+/// An install that proposes no profile
+struct NoProfile: ProfileComposing {
+    func composer(for cv: CV) async -> ProfileComposer? { nil }
+    func keep(_ choice: ProfileChoice, for cv: CVID) async throws(CoachRecordFailure) {}
 }

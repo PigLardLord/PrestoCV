@@ -20,6 +20,13 @@ func useEveryPublicMember(of sheet: ExportSheetViewModel, sharing share: PDFShar
     let _: String? = sheet.suggestedFileName
     let missing: ExportMissing = sheet.missing
     let _: [ExportMissing.Field] = missing.blockers + missing.warnings
+    let _: Int = sheet.linesWaiting
+    for row in sheet.notice as [ExportNoticeRow] {
+        switch row {
+        case .corrections(let counts): let _: CorrectionCounts = counts
+        case .readyLines(let count): let _: Int = count
+        }
+    }
     let _: ShareOutcome? = sheet.shareOutcome
     let _: ExportSnapshot.Type = ExportSnapshot.self
     sheet.showFullPDF()

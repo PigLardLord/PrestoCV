@@ -40,6 +40,11 @@ public final class ExportSheetViewModel {
     public private(set) var suggestedFileName: String?
     /// What the CV lacks, as the sheet read it at the start of the last export.
     public private(set) var missing = ExportMissing.unknown
+    /// How many ready lines the person chose and that wait for a value, so the PDF does not hold them; never a reason
+    /// not to export.
+    public private(set) var linesWaiting = 0
+    /// The notice of what waits for the person, one card of up to two rows; none when it is empty.
+    public private(set) var notice: [ExportNoticeRow] = []
     /// A share of the PDF that went through, until the next export.
     public private(set) var shareOutcome: ShareOutcome?
     /// The last share of the PDF that could not go through: its file could not be written, or the share sheet reported
@@ -538,8 +543,10 @@ public final class ExportSheetViewModel {
     /// into the sheet, so the generation is checked again after each.
     private func readCVAndLanguage(_ mine: Int) async -> (CV, DocumentLanguage)? {
         guard mine == generation else { return nil }
-        let cv = snapshot().cv
+        let taken = snapshot(), cv = taken.cv
         guard mine == generation else { return nil }
+        linesWaiting = taken.linesWaiting
+        notice = ExportNoticeRow.rows(corrections: taken.corrections, linesWaiting: taken.linesWaiting)
         let words = cv.language == nil ? await wordsLanguage(of: cv, mine) : nil
         let automatic = cv.language ?? words ?? appLanguage.language
         guard mine == generation else { return nil }

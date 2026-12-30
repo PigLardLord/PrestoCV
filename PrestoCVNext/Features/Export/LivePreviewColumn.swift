@@ -9,14 +9,20 @@ import SwiftUI
 struct LivePreviewColumn: View {
     let preview: LivePreviewViewModel
     let editor: EditorViewModel
+    /// What waits for the person beside the open CV (#720, #993).
+    let notice: [ExportNoticeRow]
+    /// Opens the page of a row of it.
+    let review: (ExportNoticeRow) -> Void
 
     var body: some View {
         let sheet = preview.sheet
         VStack(spacing: Spacing.medium) {
             ExportedPage(sheet: sheet, place: PagePreviewPlace.column, dimsReplaced: false)
             PageCountLine(pages: sheet.preview.shownPDF?.pages)
-            // Right under the page, not after the look: a tap on Export that sends nothing is answered in view
+            // Right under the page, not after the look: a tap on Export that sends nothing is answered in view,
+            // and what the PDF will not hold is seen before it is sent
             ExportLines(sheet: sheet, saysItRuns: false)
+            ExportNotice(rows: notice, review: review)
             ExportChoices(sheet: sheet)
         }
         .onChange(of: editor.content) { preview.contentChanged() }
@@ -45,7 +51,10 @@ struct LivePreviewBesideTheForm: ViewModifier {
                     isShown: shell.showsPreview, roomChanged: { shell.previewRoomChanged(to: $0) }
                 ) {
                     if let preview = shell.preview, let editor = shell.editor {
-                        LivePreviewColumn(preview: preview, editor: editor)
+                        LivePreviewColumn(
+                            preview: preview, editor: editor, notice: shell.exportNotice,
+                            review: { shell.review($0) }
+                        )
                             .id(ObjectIdentifier(preview))
                     }
                 }

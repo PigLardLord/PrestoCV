@@ -16,6 +16,27 @@ enum Spacing {
     static let large: CGFloat = 24
 }
 
+/// A message of a chat and the quick answers under it (#719): the widest a message grows at the regular text sizes, and
+/// the room at each side of the words.
+enum ChatBubbleSize {
+    static let widest: CGFloat = 272
+    static let inset: CGFloat = 14
+}
+
+/// The height of a quick answer's capsule at the default text size, which grows with the text, and the room above and
+/// under it. Together they are the `TapTarget.minimumHeight` of its tap target.
+enum QuickPickSize {
+    static let height: CGFloat = 38
+    static let margin: CGFloat = 3
+}
+
+/// The bar where the person writes in a chat: the round button that sends, inside a full tap target, and the lines the
+/// field grows to before it scrolls.
+enum ChatInputBarSize {
+    static let send: CGFloat = 36
+    static let lines: ClosedRange<Int> = 1...5
+}
+
 /// A chip of the approved designs, such as a skill in the editor (#697): the height of its capsule at the default text
 /// size, which grows with the text, and the room at each side of its words. Its tap target stays
 /// `TapTarget.minimumHeight` tall.
@@ -33,10 +54,16 @@ enum CornerRadius {
     static let card: CGFloat = 26
     /// A symbol tile at the head of a notice card
     static let tile: CGFloat = 8
+    /// The larger tile at the head of the one row that leads the others
+    static let prominentTile: CGFloat = 11
     /// The large tile that opens a page, such as the heart of the tip page
     static let openingTile: CGFloat = 18
     /// The corner of a small page, such as a design's sample in the look picker
     static let page: CGFloat = 4
+    /// A message of a chat
+    static let bubble: CGFloat = 20
+    /// The corner of a message by the one who speaks
+    static let bubbleTail: CGFloat = 6
 }
 
 extension ButtonBorderShape {
@@ -72,6 +99,8 @@ enum TileSide {
     static let notice: CGFloat = 30
     /// A tile at the head of a row, such as a way to start a CV
     static let row: CGFloat = 32
+    /// A tile at the head of the one row that leads the others, such as the coach's among the ways to start
+    static let prominent: CGFloat = 40
     /// A tile in front of the title of a section, such as a section of the editor
     static let header: CGFloat = 26
     /// The tile that opens a page, over its title
@@ -81,6 +110,21 @@ enum TileSide {
 /// The grey capsule that holds a price at the end of a row; the row around it is the tap target
 enum PriceCapsuleSize {
     static let minimumHeight: CGFloat = 34
+}
+
+/// The capsule of a small button inside a row or a card; its tap target stays `TapTarget.minimumHeight` tall
+enum MiniButtonSize {
+    static let height: CGFloat = 34
+}
+
+/// The column of the mark in front of something the person can take, at the default text size. It grows with the text.
+enum StateMarkSize {
+    static let width: CGFloat = 24
+}
+
+/// The room inside the box of a field, at each side of its text
+enum FieldBox {
+    static let inset: CGFloat = 12
 }
 
 /// The round backing of a symbol button laid over content, such as the corner button over the PDF's pages; its tap

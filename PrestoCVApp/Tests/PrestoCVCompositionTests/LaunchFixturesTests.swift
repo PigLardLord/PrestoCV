@@ -1,7 +1,12 @@
 #if DEBUG
+import CVDrafting
+import CVDraftingFoundationModels
+import CVDraftingSpellChecker
+import DiagnosticLogging
 import DiagnosticTrace
 import Foundation
 import PrestoCVApplication
+import PrestoCVDomain
 import PrestoCVLegacyLeftovers
 import PrestoCVPresentation
 import PrestoCVWorkflowPorts
@@ -379,6 +384,33 @@ struct LaunchFixturesTests {
         }
     }
 
+    @Test("The trades of the coach's search are read, and need no folder: they write nothing")
+    func trades() throws {
+        for trades in LaunchFixtures.Trades.allCases {
+            let fixtures = try LaunchFixtures.parse([Self.program, "-PrestoCVNextTrades", trades.rawValue])
+
+            #expect(fixtures.trades == trades)
+            #expect(fixtures.storage == .device)
+            #expect(fixtures.unknownArguments.isEmpty)
+            let bank = try #require(fixtures.phraseBanks(NoPhraseBanks()) as? InventedPhraseBank)
+            #expect(bank.isHeld == (trades == .held))
+            #expect(bank.isEmpty == (trades == .empty))
+            #expect(bank.isUnreadable == (trades == .unreadable))
+        }
+        let plain = try LaunchFixtures.parse([Self.program])
+        #expect(plain.trades == nil && plain.phraseBanks(NoPhraseBanks()) is NoPhraseBanks)
+    }
+
+    @Test("Trades the fixture does not know, or missing ones, are a failure of the launch")
+    func unreadableTrades() {
+        #expect(throws: LaunchFixtures.Failure.unreadableTrades) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextTrades", "real"])
+        }
+        #expect(throws: LaunchFixtures.Failure.missingValue(argument: "-PrestoCVNextTrades")) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextTrades"])
+        }
+    }
+
     @Test("A scan that is not in the corpus, or is missing, is a failure of the launch")
     func unreadableScanPages() {
         #expect(throws: LaunchFixtures.Failure.unreadableScanPages) {
@@ -386,6 +418,83 @@ struct LaunchFixturesTests {
         }
         #expect(throws: LaunchFixtures.Failure.missingValue(argument: "-PrestoCVNextScanPages")) {
             try LaunchFixtures.parse([Self.program, "-PrestoCVNextScanPages"])
+        }
+    }
+
+    @Test("The invented ready lines are read, and need no folder; without them the app offers none", arguments: [
+        InventedReadyLines.Bank.curated, .open, .both, .asks, .alone,
+    ])
+    func readyLines(_ bank: InventedReadyLines.Bank) async throws {
+        let fixtures = try LaunchFixtures.parse([Self.program, "-PrestoCVNextReadyLines", bank.rawValue])
+
+        #expect(fixtures.readyLines == bank && fixtures.storage == .device && fixtures.unknownArguments.isEmpty)
+        #expect((fixtures.readyLinesOffering() as? InventedReadyLines)?.bank == bank)
+        #expect(try LaunchFixtures.parse([Self.program]).readyLinesOffering() == nil, "The phrase bank's are shown")
+    }
+
+    @Test("Every invented line is offered, the duties once there is a job, and the qualification is asked first")
+    func inventedReadyLines() async throws {
+        let cv = CVID(UUID()), job = EntryID(1)
+        func offered(
+            _ bank: InventedReadyLines.Bank, _ job: EntryID?, _ told: [String: Bool] = [:]
+        ) async -> OfferedLines? {
+            let offer = await InventedReadyLines(bank: bank).offer(for: cv, in: nil, job: job, qualifications: told)
+            if case .lines(let lines) = offer { return lines }
+            return nil
+        }
+        #expect(await offered(.curated, job)?.lines.count == 21)
+        #expect(await offered(.open, job)?.lines.count == 11)
+        #expect(await offered(.both, job)?.lines.count == 32)
+        let without = try #require(await offered(.curated, nil))
+        #expect(without.lines.count == 13 && without.dutiesWithoutAJob == 8)
+        let token = InventedReadyLines.qualification
+        #expect(await offered(.asks, job) == nil)
+        #expect(await offered(.asks, job, [token: true])?.answered.first?.holds == true)
+        #expect(await offered(.asks, job, [token: false])?.isCloseTrade == true)
+        let alone = await offered(.alone, job, [token: false])
+        #expect(alone?.lines.isEmpty == true && alone?.isCloseTrade == false && alone?.answered.count == 1)
+    }
+
+    @Test("The proposed profile's argument composes it from invented answers; without it, from the person's")
+    func proposedProfile() async throws {
+        #expect(try LaunchFixtures.parse([Self.program]).profileComposing() == nil)
+        let fixtures = try LaunchFixtures.parse([Self.program, "-PrestoCVNextProposedProfile"])
+        #expect(fixtures.inventsProfile && fixtures.storage == .device && fixtures.unknownArguments.isEmpty)
+        let composing = try #require(fixtures.profileComposing())
+        let cv = CV(id: CVID(UUID()), title: "Marta")
+        let profile = try #require(await composing.composer(for: cv)?.profile(of: cv))
+        #expect(profile.text == "5 anni di esperienza.")
+        let choice = ProfileChoice(declined: ["a"], used: nil)
+        try await composing.keep(choice, for: cv.id)
+        #expect(await composing.composer(for: cv)?.choice == choice)
+    }
+
+    @Test("The corrections' argument, or a test's store, gives invented answers for the model's")
+    func corrections() async throws {
+        let plain = try LaunchFixtures.parse([Self.program]), given = InventedCorrections()
+        #expect(!plain.inventsCorrections)
+        let fixtures = try LaunchFixtures.parse([Self.program, "-PrestoCVNextCorrections"])
+        #expect(fixtures.inventsCorrections && fixtures.storage == .device && fixtures.unknownArguments.isEmpty)
+        #expect(fixtures.corrector(FoundationModelsCorrector()) is InventedCorrections)
+        #expect(fixtures.dictionary(SystemSpellChecker()) is InventedCorrections)
+        #expect(plain.corrector(FoundationModelsCorrector()) is FoundationModelsCorrector)
+        #expect(plain.dictionary(SystemSpellChecker()) is SystemSpellChecker)
+        let ofATest = try LaunchFixtures.parse([Self.program, "-PrestoCVNextEmptyStorage"])
+        #expect(ofATest.corrector(FoundationModelsCorrector()) is InventedCorrections, "No test runs the model")
+        let correct = CorrectOwnWords(
+            corrector: given, dictionary: given, limit: .seconds(20), clock: ContinuousClock(), logger: SilentLogger())
+        let written = "preparo gli ordini con il lettore di codici perche sono precisa"
+        let outcome = try await correct.correct(CorrectionRequest(text: written, language: .italian), isEndMeant: false)
+        #expect(outcome == .proposal("Preparo gli ordini con il lettore di codici perché sono precisa."))
+    }
+
+    @Test("Ready lines that are not in the list of the fixture are a failure of the launch")
+    func unreadableReadyLines() {
+        #expect(throws: LaunchFixtures.Failure.unreadableReadyLines) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextReadyLines", "real"])
+        }
+        #expect(throws: LaunchFixtures.Failure.missingValue(argument: "-PrestoCVNextReadyLines")) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextReadyLines"])
         }
     }
 

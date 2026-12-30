@@ -382,6 +382,47 @@ struct ReleaseHygieneTests {
         }
     }
 
+    /// The tests of the ready lines read invented ones (#720); no Release build may offer a person lines that are in no
+    /// bank.
+    @Test("The invented ready lines are read and offered only by Debug builds")
+    func theInventedReadyLinesAreReadOnlyInDebugBuilds() {
+        let names = ["readyLinesArgument", "InventedReadyLines", "fixtures.readyLines", "readyLinesOffering"]
+        let lines = Self.shippedLines()
+
+        for name in names {
+            let reads = lines.filter { $0.code.contains(name) }
+            let offenders = reads.filter { !$0.isDebugOnly }
+            #expect(!reads.isEmpty, "The scan no longer finds \(name): update it with the code")
+            #expect(offenders.isEmpty, "\(name) outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
+        }
+    }
+
+    /// The tests of the proposed profile compose it from invented answers (#993); no Release build may put them in
+    /// place of the person's.
+    @Test("The invented answers of the proposed profile are read and given only by Debug builds")
+    func theInventedProfileIsReadOnlyInDebugBuilds() {
+        let lines = Self.shippedLines()
+        for name in ["proposedProfileArgument", "InventedProfile", "inventsProfile", "fixtures.profileComposing"] {
+            let reads = lines.filter { $0.code.contains(name) }
+            let offenders = reads.filter { !$0.isDebugOnly }
+            #expect(!reads.isEmpty, "The scan no longer finds \(name): update it with the code")
+            #expect(offenders.isEmpty, "\(name) outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
+        }
+    }
+
+    /// The tests of the corrections read invented answers (#993); no Release build may put them in place of the
+    /// model's.
+    @Test("The invented corrections are read and given only by Debug builds")
+    func theInventedCorrectionsAreReadOnlyInDebugBuilds() {
+        let lines = Self.shippedLines()
+        for name in ["correctionsArgument", "InventedCorrections", "inventsCorrections", "fixtures.corrector"] {
+            let reads = lines.filter { $0.code.contains(name) }
+            let offenders = reads.filter { !$0.isDebugOnly }
+            #expect(!reads.isEmpty, "The scan no longer finds \(name): update it with the code")
+            #expect(offenders.isEmpty, "\(name) outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
+        }
+    }
+
     /// A UI test scans through a stand-in of the camera, which hands over a scan of the corpus, as the simulator has no
     /// camera (#167); no Release build may offer a camera the device lacks, or import pages the person did not scan.
     @Test("The fixture and the stand-in of the camera are read, passed on and shown only by Debug builds")
@@ -412,6 +453,23 @@ struct ReleaseHygieneTests {
 
         #expect(!reads.isEmpty, "The scan no longer finds the code that reads the fixture: update it with the code")
         #expect(offenders.isEmpty, "The archive's fixture outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
+    }
+
+    /// The coach's search is tried on a few invented trades (#718); no Release build may offer a person a trade made up
+    /// for a test.
+    @Test("The invented trades of the coach's search are read and passed on only by Debug builds")
+    func theInventedTradesAreReachedOnlyInDebugBuilds() {
+        let names = [
+            "tradesArgument", "InventedPhraseBank", "unreadableTrades", "fixtures.trades", "fixtures.phraseBanks",
+        ]
+        let lines = Self.shippedLines()
+
+        for name in names {
+            let reads = lines.filter { $0.code.contains(name) }
+            let offenders = reads.filter { !$0.isDebugOnly }
+            #expect(!reads.isEmpty, "The scan no longer finds \(name): update it with the code")
+            #expect(offenders.isEmpty, "\(name) outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
+        }
     }
 
     /// UI tests that are not about the designs accept the bundled designs without rendering them; no Release build may

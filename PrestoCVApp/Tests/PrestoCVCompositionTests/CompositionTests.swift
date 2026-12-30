@@ -12,7 +12,9 @@ import PrestoCVApplication
 import PrestoCVCoreTestSupport
 import PrestoCVIntegration
 import PrestoCVPresentation
+import PrestoCVWorkflowPorts
 import Testing
+import TradeCVs
 import WebKit
 @testable import PrestoCVComposition
 
@@ -94,14 +96,19 @@ struct CompositionTests {
         check: @escaping @MainActor () throws(CompositionFailure) -> Void = {},
         makeTips: @escaping Composition.MakeTips = { _ in NoTips() },
         mail: any MailAvailability = NoMail(),
-        wrapStore: @escaping Composition.WrapStore = { $0 }
+        wrapStore: @escaping Composition.WrapStore = { $0 },
+        gate: TraceLaunchGate = .asking(FixedDistribution(.production)),
+        appLanguage: ExportLanguage = .preferred(["en"]),
+        region: String? = nil,
+        makePhraseBanks: @escaping Composition.MakePhraseBanks = { _ in NoPhraseBanks() },
+        bankUpdates: BankUpdates? = nil
     ) -> Composition.Inputs {
         Composition.Inputs(
             paths: paths,
             clock: clock,
             ids: ids,
             log: log,
-            gate: .asking(FixedDistribution(.production)),
+            gate: gate,
             device: DeviceFacts(appVersion: "1.0", build: "1", systemVersion: "26.5", family: .iPhone, model: "iPhone17,1"),
             settlement: settlement,
             samples: paths.root.appendingPathComponent("Samples", isDirectory: true),
@@ -118,9 +125,10 @@ struct CompositionTests {
             autosavePause: .seconds(1),
             backgroundTime: NoBackgroundTime(),
             mail: mail, scanning: NoScanning(),
-            appLanguage: .preferred(["en"]),
-            sharesWithStandIn: false,
-            legacyStore: legacyStore,
+            appLanguage: appLanguage,
+            sharesWithStandIn: false, region: region, makePhraseBanks: makePhraseBanks,
+            bankUpdates: bankUpdates, readyLines: nil, profile: nil,
+            corrector: InventedCorrections(), dictionary: InventedCorrections(), legacyStore: legacyStore,
             legacyLeftovers: legacyLeftovers,
             makeTips: makeTips,
             settings: Self.settings

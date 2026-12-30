@@ -11,8 +11,8 @@ Taking part means following the [Code of Conduct](CODE_OF_CONDUCT.md). A vulnera
 
 ## Requirements
 
-- Xcode 27.2, whose Swift is the one `.swift-version` pins, and the iOS 26.5 simulator. Xcode 27 reads the project in its JSON format (`PrestoCV.xcodeproj/project.xcproj`).
-- On Linux, the Swift that `.swift-version` pins (6.4.2), the one that every CI job and Xcode Cloud build with ([ADR 0026](docs/architecture/adr/0026-keep-the-core-portable-to-android.md)). With [swiftly](https://www.swift.org/install/linux/), `swiftly install` in the repository installs it, and swiftly then picks it from that file. It builds and tests the new targets of the packages and runs the architecture checker and the source checks; the app and the legacy targets need macOS.
+- Xcode 27.3, whose Swift is the one `.swift-version` pins, and the iOS 26.5 simulator. Xcode 27 reads the project in its JSON format (`PrestoCV.xcodeproj/project.xcproj`).
+- On Linux, the Swift that `.swift-version` pins (6.4.4), the one that every CI job and Xcode Cloud build with ([ADR 0026](docs/architecture/adr/0026-keep-the-core-portable-to-android.md)). With [swiftly](https://www.swift.org/install/linux/), `swiftly install` in the repository installs it, and swiftly then picks it from that file. It builds and tests the new targets of the packages and runs the architecture checker and the source checks; the app and the legacy targets need macOS.
 - On a computer set to a language other than English, Swift Build 6.4 cannot read the banner of the linker ([swiftlang/swift-build#1934](https://github.com/swiftlang/swift-build/issues/1934)): run `swift build` and `swift test` with `LC_ALL=C`, as the CI container does. `Tools/check-linux.sh` and the architecture check set it themselves.
 
 ## Building and testing
@@ -30,6 +30,7 @@ swift test --package-path CVPDFExporter
 swift test --package-path CVGeneratorAI
 swift test --package-path TradeCVs
 swift test --package-path Tools/TradeCVTool
+swift test --package-path Tools/PhraseBankTool
 swift test --package-path Tools/ScreenWalk
 swift test --package-path Tools/SourceChecks
 swift build --package-path PrestoCVApp
@@ -41,7 +42,7 @@ Tools/check-linux.sh origin/main
 ```
 
 - **The `PrestoCV` scheme** builds the app, for iOS and macOS, and has two test plans for its tests. `PrestoCV`, the default, runs every test: the app's unit tests, `PrestoCVNextTests`, hosted in the app, the exporter package's simulator tests, and `PrestoCVNextUITests`, the app's UI tests, but for the two classes that take pictures. `CI` leaves out `PrestoCVNextUITests`, which take most of an hour; the Mac check runs them in a step of their own. Two more plans take pictures, each only through its script on a Mac: `StoreScreenshots`, the App Store screenshots, and `ScreenWalk`, the screen walk ([docs/ci.md](docs/ci.md#the-screen-walk)).
-- **`swift test --package-path`** tests a package in isolation. On Linux, run it for `DiagnosticLogging`, `DiagnosticTrace`, `PrestoCVCore`, `CVPDFExporter`, `TradeCVs`, `Tools/TradeCVTool`, `Tools/ScreenWalk` and `Tools/SourceChecks`, and build `CVGeneratorAI` and `PrestoCVApp`: only the new targets exist there. `CVPDFExporterExamples`, the demos and the template viewer, builds on macOS only.
+- **`swift test --package-path`** tests a package in isolation. On Linux, run it for `DiagnosticLogging`, `DiagnosticTrace`, `PrestoCVCore`, `CVPDFExporter`, `CVGeneratorAI`, `TradeCVs`, `PrestoCVApp`, `Tools/TradeCVTool`, `Tools/PhraseBankTool`, `Tools/ScreenWalk` and `Tools/SourceChecks`: only the new targets exist there. `CVPDFExporterExamples`, the demos and the template viewer, builds on macOS only.
 - **`Tools/check-linux.sh`** runs, on Linux, the Linux CI job's steps with the same script: the Swift against `.swift-version` (`Tools/check-toolchain.sh`, which the Mac check and Xcode Cloud run too), the architecture check against the baseline of the base ref you give, which may only shrink, its self-test, the self-test of the push scan and its scan of the whole history with gitleaks (`Tools/Gitleaks/check.sh`, [ADR 0042](docs/architecture/adr/0042-scan-each-push-with-gitleaks.md); skipped when `PRESTOCV_SECRET_SCAN_JOB=separate`, which the CI container sets because a job of its own runs it), the source checks, the build and tests of the new targets, and the tests of the screen walk's tools (`Tools/ScreenWalk` and its `selftest.sh`). It names each failed step and ends with a count.
 - **`Tools/SourceChecks`** reads the repository, so it runs with `swift test`, not in the test plans. Besides the string catalog and the rules the views follow, it checks the documents: every tracked Markdown file is in English, the paths in the README's table exist and every top-level folder is in it, and the open-source files are there and linked. It also checks that no tracked file holds a secret, and that `.gitignore` ignores the secret files ([ADR 0041](docs/architecture/adr/0041-keep-secrets-out-of-the-repository.md)).
 - **A change to navigation or to the exporter's integration** also runs the simulator tests, not only the package tests.

@@ -53,25 +53,31 @@ enum CoachFileFixtures {
 
     static let seed = CVID(UUID(uuidString: "5A1E5A1E-0000-4000-8000-000000000874") ?? UUID())
     static let thisYear = 2026
+    static let languages = ["it", "de", "en", "es", "fr", "pt"]
+    static let italian = DocumentLanguage("it") ?? .english
     /// A start with a fraction of a second, which the store keeps as whole seconds.
     static let started = Date(timeIntervalSince1970: 1_797_000_000.75)
 
     /// A session over `form` with Anna's answers up to the employer, and the city skipped.
     static func halfway(_ form: TradeForm?) throws -> PendingCoachSession {
-        var session = CoachSession(script: form.map { Script(form: $0.cv) } ?? Script.withoutForm(searchedFor: ""))
+        var session = CoachSession(script: form.map { Script(form: $0.cv, languages: languages) }
+            ?? .withoutForm(searchedFor: "", languages: languages))
         try session.handle(.answer(.text("Anna Rossi")), thisYear: thisYear)
         let role: Answer = form == nil ? .text("Cuoca di linea") : .choice(.roleName(.feminine))
         try session.handle(.answer(role), thisYear: thisYear)
         try session.handle(.answer(.text("12")), thisYear: thisYear)
         try session.handle(.answer(.text("Trattoria da Ada")), thisYear: thisYear)
         try session.handle(.skip, thisYear: thisYear)
-        return PendingCoachSession(market: .italy, seed: seed, form: form, session: session, started: started,
-                                   changed: started.addingTimeInterval(60))
+        return PendingCoachSession(language: italian, questions: italian, leftIn: [:], market: .italy, seed: seed,
+                                   form: form, session: session,
+                                   started: started, changed: started.addingTimeInterval(60))
     }
 
     /// The pending session as the store gives it back: the same, with its times in whole seconds.
     static func asStored(_ pending: PendingCoachSession) -> PendingCoachSession {
-        PendingCoachSession(market: pending.market, seed: pending.seed, form: pending.form, session: pending.session,
+        PendingCoachSession(language: pending.language, questions: pending.questions, leftIn: pending.leftIn,
+                            market: pending.market, seed: pending.seed,
+                            form: pending.form, session: pending.session,
                             started: Date(timeIntervalSince1970: pending.started.timeIntervalSince1970.rounded(.down)),
                             changed: Date(timeIntervalSince1970: pending.changed.timeIntervalSince1970.rounded(.down)))
     }
@@ -113,7 +119,8 @@ struct World {
     static let start = Date(timeIntervalSince1970: 1_780_000_000)
 
     func store(forms: [String: TradeForm]) -> CoachSessionFiles {
-        CoachSessionFiles(folder: folder, forms: FormsOnHand(forms: forms), logger: logger,
+        CoachSessionFiles(folder: folder, forms: FormsOnHand(forms: forms),
+                          languages: CoachFileFixtures.languages, logger: logger,
                           clock: FixedTimeSource(Self.start))
     }
 
@@ -122,11 +129,12 @@ struct World {
     /// A store whose clock says `now`.
     func store(at now: Date) throws -> CoachSessionFiles {
         CoachSessionFiles(folder: folder, forms: FormsOnHand(forms: ["cook": try CoachFileFixtures.cookForm()]),
-                          logger: logger, clock: FixedTimeSource(now))
+                          languages: CoachFileFixtures.languages, logger: logger, clock: FixedTimeSource(now))
     }
 
     func store(over forms: any TradeForms) -> CoachSessionFiles {
-        CoachSessionFiles(folder: folder, forms: forms, logger: logger, clock: FixedTimeSource(Self.start))
+        CoachSessionFiles(folder: folder, forms: forms,
+                          languages: CoachFileFixtures.languages, logger: logger, clock: FixedTimeSource(Self.start))
     }
 
     func write(_ text: String) throws {
@@ -195,10 +203,24 @@ struct World {
         return entries
     }
 
+    /// The answer to a question, in the language of that JSON.
+    static func text(of question: String, in language: String) -> String {
+        #"[{"question": "\#(question)", "answer": {"kind": "text", "text": "5"}, "language": \#(language)}]"#
+    }
+
+    /// The answer to the question on the qualities with one pick, the pick and the answer each with that JSON in it.
+    static func quality(_ pick: String, language: String = "") -> String {
+        #"[{"question": "qualities", "answer": {"kind": "picks", "picks": [{\#(pick)}]}\#(language)}]"#
+    }
+
     /// A file of schema 1 written by hand, with `answers` as its answers' JSON and `extra` added at the top level.
-    static func file(trade: String? = "cook", answers: String, skipped: String = "[]", extra: String = "") -> String {
+    static func file(
+        language: String = "it", questions: String = "it", trade: String? = "cook", answers: String,
+        skipped: String = "[]", extra: String = ""
+    ) -> String {
         """
-        {"schemaVersion": 1, "market": "it-IT", \(trade.map { "\"trade\": \"\($0)\", " } ?? "")\
+        {"schemaVersion": 1, "language": "\(language)", "questions": "\(questions)", "market": "it-IT", \
+        \(trade.map { "\"trade\": \"\($0)\", " } ?? "")\
         "seed": "5A1E5A1E-0000-4000-8000-000000000874", "started": "2026-12-12T10:00:00Z", \
         "changed": "2026-12-12T10:01:00Z", "answers": \(answers), "skipped": \(skipped)\(extra)}
         """
@@ -209,6 +231,7 @@ struct World {
 
 @Suite("The coach's session closed halfway, kept in one file (R12)")
 struct CoachSessionFilesTests {
+    private static let tooLong = String(repeating: "a", count: AnswerLimits.maxCharacters + 1)
     let fixtures = CoachFileFixtures.self
 
     @Test("No session kept reads as none")
@@ -230,6 +253,59 @@ struct CoachSessionFilesTests {
         #expect(loaded.session.answer(for: .employer) == .text("Trattoria da Ada"))
         #expect(loaded.session.skipped == [.jobCity])
         #expect(world.quarantined().isEmpty)
+    }
+
+    @Test("What the search had typed is there again when the chat closed before the question on the role, however long",
+          arguments: ["Pizzaiolo", String(repeating: "Pizzaiolo ", count: 2_000)])
+    func searchedForKept(text: String) async throws {
+        let world = World()
+        defer { world.remove() }
+        var session = CoachSession(script: .withoutForm(searchedFor: text, languages: fixtures.languages))
+        try session.handle(.answer(.text("Anna Rossi")), thisYear: fixtures.thisYear)
+        let pending = PendingCoachSession(
+            language: fixtures.italian, questions: fixtures.italian, leftIn: [:], market: .italy,
+            seed: fixtures.seed, form: nil, session: session,
+            started: fixtures.started, changed: fixtures.started)
+
+        try await world.store().save(pending)
+        let loaded = try #require(try await world.store().load(thisYear: fixtures.thisYear))
+
+        #expect(loaded == fixtures.asStored(pending))
+        guard case .text(let start)? = loaded.session.prefill(for: .roleForm) else {
+            Issue.record("The question on the role starts empty")
+            return
+        }
+        #expect(start.hasPrefix("Pizzaiolo") && text.hasPrefix(start))
+    }
+
+    @Test("A file with no trade and nothing typed, as one written before, starts the question on the role empty")
+    func nothingSearchedFor() async throws {
+        let world = World()
+        defer { world.remove() }
+        try world.write(World.file(trade: nil, answers: "[]"))
+        let loaded = try #require(try await world.store().load(thisYear: fixtures.thisYear))
+        #expect(loaded.session.script.searchedFor.isEmpty)
+        try await world.store().save(loaded)
+        let bytes = try #require(world.bytes())
+        #expect(!String(decoding: bytes, as: UTF8.self).contains("searchedFor"))
+    }
+
+    @Test("A session for a CV in another language keeps it, and one no market speaks has no market in its file",
+          arguments: [("en", Market.unitedKingdom), ("tlh", nil)] as [(String, Market?)])
+    func languageKept(tag: String, market: Market?) async throws {
+        let world = World()
+        defer { world.remove() }
+        let codes = Script.languages(fixtures.languages, first: tag)
+        let pending = PendingCoachSession(
+            language: try #require(DocumentLanguage(tag)), questions: fixtures.italian, leftIn: [:], market: market,
+            seed: fixtures.seed, form: nil,
+            session: CoachSession(script: .withoutForm(searchedFor: "", languages: codes)),
+            started: fixtures.started, changed: fixtures.started)
+
+        try await world.store().save(pending)
+
+        #expect(try await world.store().load(thisYear: fixtures.thisYear) == fixtures.asStored(pending))
+        #expect(String(decoding: try #require(world.bytes()), as: UTF8.self).contains("market") == (market != nil))
     }
 
     @Test("A save replaces the session kept before, and leaves only the session's file")
@@ -270,14 +346,64 @@ struct CoachSessionFilesTests {
         #expect(world.quarantined().isEmpty)
     }
 
+    @Test("The questions' language and the texts left in another than the CV's come back as they were kept")
+    func languages() async throws {
+        let world = World()
+        defer { world.remove() }
+        let store = try world.store()
+        let codes = Script.languages(fixtures.languages, first: "en")
+        var session = CoachSession(script: .withoutForm(searchedFor: "", languages: codes))
+        try session.handle(.answer(.text("Marta Galli")), thisYear: fixtures.thisYear)
+        try session.handle(.answer(.text("Giostraia")), thisYear: fixtures.thisYear)
+        while case .asking(let question, _, _) = session.state, question.id != .qualities {
+            try session.handle(.skip, thisYear: fixtures.thisYear)
+        }
+        try session.handle(.answer(.picks([
+            .option(.quality("precision"), label: "Precision"), .ownWords("Colpo d'occhio"), .ownWords("Patience"),
+        ])), thisYear: fixtures.thisYear)
+        let pending = PendingCoachSession(
+            language: .english, questions: fixtures.italian,
+            leftIn: [
+                .roleForm: ["Giostraia": fixtures.italian], .qualities: ["Colpo d'occhio": fixtures.italian],
+            ],
+            market: .unitedKingdom, seed: fixtures.seed, form: nil, session: session, started: World.start,
+            changed: World.start)
+        try await store.save(pending)
+        let loaded = try await store.load(thisYear: fixtures.thisYear)
+        #expect(loaded == pending)
+        #expect(world.bytes().map { String(decoding: $0, as: UTF8.self) }?.contains("\"questions\"") == true)
+    }
+
     @Test("A file that does not decode goes to the quarantine with its bytes, and the store then holds none",
           arguments: [
             (#"not JSON"#, "noEnvelope"),
-            (#"{"schemaVersion": 1, "market": "it-IT"}"#, "notACoachFile"),
+            (#"{"schemaVersion": 1, "language": "it", "questions": "it", "market": "it-IT"}"#, "notACoachFile"),
+            (World.file(answers: "[]").replacingOccurrences(of: #""language": "it", "#, with: ""), "notACoachFile"),
+            (World.file(answers: "[]").replacingOccurrences(of: #""it-IT""#, with: "null"), "notACoachFile"),
+            (World.file(answers: "[]").replacingOccurrences(of: #""market": "it-IT", "#, with: ""), "invalid"),
+            (World.file(language: "IT", answers: "[]"), "invalid"),
+            (World.file(language: "en", answers: "[]"), "invalid"),
+            (World.file(answers: "[]").replacingOccurrences(of: #""questions": "it", "#, with: ""), "notACoachFile"),
+            (World.file(questions: "IT", answers: "[]"), "invalid"),
+            (World.file(answers: World.text(of: "years", in: "null")), "notACoachFile"),
+            (World.file(answers: World.text(of: "years", in: #""EN""#)), "invalid"),
+            (World.file(answers: World.text(of: "years", in: #""it""#)), "invalid"),
+            (World.file(answers: World.text(of: "years", in: #""it-CH""#)), "invalid"),
+            (World.file(answers: #"[{"question": "goals", "answer": {"kind": "yes"}, "language": "en"}]"#), "invalid"),
+            (World.file(answers: World.quality(#""ownWords": "Occhio", "language": "it""#)), "invalid"),
+            (World.file(answers: World.quality(#""ownWords": "Occhio", "language": null"#)), "notACoachFile"),
+            (World.file(answers: World.quality(#""ownWords": "Occhio""#, language: #", "language": "en""#)), "invalid"),
+            (World.file(answers: World.quality(
+                #""choice": "quality:precision", "label": "Precision", "language": "en""#)), "invalid"),
             (World.file(answers: "[]", extra: #", "favouriteColour": "blue""#), "notACoachFile"),
             (World.file(answers: #"[{"question": "name", "answer": {"kind": "shout", "text": "Anna"}}]"#), "invalid"),
             (World.file(answers: #"[{"question": "name", "answer": {"kind": "text"}}]"#), "invalid"),
             (World.file(answers: "[]", skipped: #"["name", "name"]"#), "invalid"),
+            (World.file(answers: "[]", extra: #", "searchedFor": "Pizzaiolo""#), "invalid"),
+            (World.file(trade: nil, answers: "[]", extra: #", "searchedFor": """#), "invalid"),
+            (World.file(trade: nil, answers: "[]", extra: #", "searchedFor": " Pizzaiolo""#), "invalid"),
+            (World.file(trade: nil, answers: "[]", extra: #", "searchedFor": null"#), "notACoachFile"),
+            (World.file(trade: nil, answers: "[]", extra: #", "searchedFor": "\#(tooLong)""#), "invalid"),
             (World.file(answers: "[]").replacingOccurrences(of: "it-IT", with: "xx-XX"), "invalid"),
             (World.file(answers: "[]").replacingOccurrences(of: "5A1E5A1E", with: "NOTAUUID"), "invalid"),
             (World.file(answers: "[]").replacingOccurrences(of: "10:00:00Z", with: "10:00:00.5Z"), "invalid"),
@@ -544,6 +670,27 @@ struct CoachSessionFilesTests {
         #expect(CoachSessionFileV1.fits(String(repeating: "a", count: AnswerLimits.maxCharacters)))
     }
 
+    @Test("What the person said of the work, of the latest job and of an earlier one, reads back by its stored id")
+    func workReadsBack() async throws {
+        let world = World()
+        defer { world.remove() }
+        try world.write(World.file(answers: """
+            [{"question": "jobTasks", "answer": {"kind": "text", "text": "Preparo i primi"}},
+             {"question": "jobTools", "answer": {"kind": "text", "text": "Forno"}},
+             {"question": "earlierJobs", "answer": {"kind": "yes"}},
+             {"question": "earlierJob:1:tasks", "answer": {"kind": "text", "text": "Lavavo i piatti"}},
+             {"question": "earlierJob:1:result", "answer": {"kind": "text", "text": "Promossa in cucina"}}]
+            """, skipped: #"["jobResult"]"#))
+        let loaded = try #require(try await world.store().load(thisYear: fixtures.thisYear))
+        #expect(loaded.session.answers == [
+            .jobTasks: .text("Preparo i primi"), .jobTools: .text("Forno"), .earlierJobs: .yes,
+            .earlierJob(1, .tasks): .text("Lavavo i piatti"), .earlierJob(1, .result): .text("Promossa in cucina"),
+        ])
+        #expect(loaded.session.skipped == [.jobResult])
+        try await world.store().save(loaded)
+        #expect(try await world.store().load(thisYear: fixtures.thisYear)?.session == loaded.session)
+    }
+
     @Test("An answer to a question the session does not ask, or of an unknown kind of question, is ignored")
     func unknownQuestionIgnored() async throws {
         let world = World()
@@ -601,6 +748,79 @@ struct CoachSessionFilesTests {
             .load(thisYear: fixtures.thisYear))
         #expect(loaded.form == nil)
         #expect(loaded.session.answer(for: .employer) == .text("Trattoria da Ada"))
+    }
+
+    /// A trade of the bank, as the search gives it.
+    static let nurse = TradeEntry(
+        trade: "nurse",
+        names: TradeNames(
+            shown: "Infermiere/a", gendered: GenderedName(masculine: "Infermiere", feminine: "Infermiera"),
+            aliases: ["Infermiere professionale"]),
+        isCurated: true, needs: ["opi-registration"], qualifications: ["bls-d"],
+        close: CloseTrade(
+            names: TradeNames(shown: "Assistente familiare", aliases: []), qualifications: ["care-qualification"]),
+        qualificationNames: ["opi-registration": "Iscrizione all'OPI", "bls-d": "Attestato BLSD"])
+
+    @Test("A session over a trade of the bank resumes with its trade, its answers and the same questions after them")
+    func bankTrade() async throws {
+        let world = World()
+        defer { world.remove() }
+        let year = CoachFileFixtures.thisYear
+        var session = CoachSession(script: Script(trade: Self.nurse, languages: CoachFileFixtures.languages))
+        let answers: [Answer] = [
+            .text("Anna Rossi"), .choice(.roleName(.feminine)), .no, .yes, .choice(.roleName(.shown)),
+        ]
+        for answer in answers { try session.handle(.answer(answer), thisYear: year) }
+        let kept = PendingCoachSession(
+            language: CoachFileFixtures.italian, questions: CoachFileFixtures.italian, leftIn: [:], market: .italy,
+            seed: CoachFileFixtures.seed, form: nil,
+            session: session,
+            started: CoachFileFixtures.started, changed: CoachFileFixtures.started)
+        try await world.store(forms: [:]).save(kept)
+        let read = try #require(try await world.store(forms: [:]).load(thisYear: year))
+        #expect(read.form == nil)
+        #expect(read.session.answers == session.answers)
+        #expect(read.session.state == session.state, "the next question is the close trade's qualification")
+        let trade = try #require(read.session.script.trade)
+        #expect(trade.trade == "nurse")
+        #expect(trade.needs == Self.nurse.needs && trade.qualifications == Self.nurse.qualifications)
+        #expect(trade.close == Self.nurse.close)
+        #expect(trade.qualificationNames == Self.nurse.qualificationNames)
+        #expect(trade.names.gendered == Self.nurse.names.gendered)
+    }
+
+    /// The JSON of a trade of the bank that reads, with the one place that holds `old` changed to `new`.
+    static func storedTrade(_ old: String = "", _ new: String = "") -> String {
+        let trade = #""id": "a", "names": {"shown": "X"}, "needs": ["b"], "qualifications": ["b"]"#
+            + #", "qualificationNames": {"b": "B"}"#
+        return #", "bankTrade": {\#(old.isEmpty ? trade : trade.replacingOccurrences(of: old, with: new))}"#
+    }
+
+    @Test("A file whose trade of the bank does not read is damaged; the same file with the trade whole reads", arguments: [
+        (#"{"shown": "X"}"#, #"{"shown": "X", "masculine": "X"}"#), (#""id": "a""#, #""id": """#),
+        (#""needs": ["b"]"#, #""needs": [""]"#), (#""id": "a""#, #""id": "a", "x": 1"#),
+        (#"{"b": "B"}"#, #"{"b": ""}"#),
+    ])
+    func damagedBankTrade(old: String, new: String) async throws {
+        let world = World()
+        defer { world.remove() }
+        try world.write(World.file(trade: nil, answers: "[]", extra: Self.storedTrade()))
+        let read = try await world.store().load(thisYear: CoachFileFixtures.thisYear)
+        #expect(read?.session.script.trade?.trade == "a")
+        try world.write(World.file(trade: nil, answers: "[]", extra: Self.storedTrade(old, new)))
+        await #expect(throws: CoachSessionFailure.corrupt(quarantined: true)) {
+            _ = try await world.store().load(thisYear: CoachFileFixtures.thisYear)
+        }
+    }
+
+    @Test("A file with a bundled trade and one of the bank is damaged: it says two trades")
+    func twoTrades() async throws {
+        let world = World()
+        defer { world.remove() }
+        try world.write(World.file(answers: "[]", extra: Self.storedTrade()))
+        await #expect(throws: CoachSessionFailure.corrupt(quarantined: true)) {
+            _ = try await world.store().load(thisYear: CoachFileFixtures.thisYear)
+        }
     }
 
     @Test("Removing the session leaves none; removing none is no failure")

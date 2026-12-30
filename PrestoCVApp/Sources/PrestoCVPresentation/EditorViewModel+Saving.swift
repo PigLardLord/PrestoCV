@@ -17,6 +17,7 @@ extension EditorViewModel {
             // A cancelled write is no failure: the content waits for the next write, and the status says so
             refreshSaveStatus()
         }
+        if storeHoldsWhatItShows { await whenSaved?() }
     }
 
     /// Stores what the form shows at this call, after any replacement, and returns without waiting for edits made
@@ -51,6 +52,7 @@ extension EditorViewModel {
                 form = admit(EditorContent(stored, ids: &rowIDs), standingOn: stored)
                 pendingRemoval = nil
                 openedEntry = nil
+                reloads += 1
                 standOn(stored, unchangedFrom: stored, writer: editing.autosaveWriter(startingFrom: stored), isStored: true)
             } catch {
                 failed(with: SaveStatus(error))

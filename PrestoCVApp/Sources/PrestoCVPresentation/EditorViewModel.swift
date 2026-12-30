@@ -39,6 +39,14 @@ public final class EditorViewModel {
     /// Whether the page of the personal details is open: the card at the top of the form and the menu's Rename open
     /// it, on every screen (#696), and going back closes it (`closeDetails()`).
     public internal(set) var isDetailsOpen = false
+    /// Whether the page of the ready lines is open (`openReadyLines()`), under any other page.
+    var isReadyLinesOpen = false
+    /// The qualification whose question is open again over that page, by its token (#720).
+    var reopenedQualification: String?
+    /// Whether the page of the corrections is open (`openCorrections()`), under any other page.
+    var isCorrectionsOpen = false
+    /// Whether the page of the proposed profile is open (`openProposedProfile()`), under any other page.
+    var isProposedProfileOpen = false
     /// How many rows the person added, for the haptic of an addition: it changes once for each row added.
     public internal(set) var rowsAdded = 0
     /// How many rows went, for the haptic of a removal: it changes once for each row taken out of the form, never for a
@@ -107,8 +115,23 @@ public final class EditorViewModel {
     /// The CV the writer gave back from the last change of the look or the language, nil when none was made since the form
     /// stood on `base`. Writes never carry its look and language: the writer keeps them.
     var restyled: CV?
-    /// The CV the form stands on, with the look and the language chosen last: the one shown, exported and copied.
-    var held: CV? { restyled ?? base }
+    /// The CV the form stands on, with the look and the language chosen last: the one shown, exported and copied. Its
+    /// ready lines are `base`'s, where the person's changes of them go: the writer's CV may not hold the last ones yet.
+    var held: CV? {
+        guard var cv = base else { return nil }
+        if let restyled {
+            cv.choose(design: restyled.design)
+            cv.setLanguage(restyled.language)
+        }
+        return cv
+    }
+    /// Counts the times the form took the stored CV in place of its own (`reload`): what was done to the ready lines
+    /// before is not to be undone on it.
+    var reloads = 0
+    /// The ready lines offered for the CV now (`ReadyLinesViewModel`), nil while nobody has read them.
+    var offeredLines: [LineProposal]?
+    /// What was found on the person's texts (`CorrectionsViewModel`), nil while nobody asked.
+    var corrections: CorrectionsRead?
     /// The CV this editor stores, nil while the store holds none of it: a draft has one after its first write, and after a
     /// copy is saved the copy is the CV it stores.
     var storedReference: CVReference? {
@@ -121,6 +144,9 @@ public final class EditorViewModel {
     /// starts with none.
     @ObservationIgnored var listedDraft: CVReference?
     @ObservationIgnored var autosave: Autosave<CV>?
+    /// What waits for the CV to be stored, called at the end of a `saveNow()` that stored it: every way out of the
+    /// editor goes through one. The editor holds it, so it outlives the page that asked.
+    @ObservationIgnored var whenSaved: (@MainActor () async -> Void)?
     /// The writer of the CV the form stands on, which keeps its revision.
     @ObservationIgnored var writer: (any CVAutosaveWriting)?
     /// The content last given to the autosave.

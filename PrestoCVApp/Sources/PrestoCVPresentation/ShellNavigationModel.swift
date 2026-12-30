@@ -44,7 +44,34 @@ public final class ShellNavigationModel {
     public private(set) var detail: EditorStart?
 
     /// The editor of what the detail shows, nil when nothing is open.
-    public private(set) var editor: EditorViewModel?
+    public private(set) var editor: EditorViewModel? {
+        didSet {
+            guard editor !== oldValue else { return }
+            readyLines = editor.map(makeReadyLines)
+            corrections = editor.map(makeCorrections)
+            proposedProfile = editor.map(makeProposedProfile)
+        }
+    }
+
+    /// The ready lines of the person's trade beside the open CV (#720): they come and go with its editor.
+    public private(set) var readyLines: ReadyLinesViewModel?
+
+    /// The corrections of the person's own texts (#993), the same for the card, the menu and the page: they come and go
+    /// with the editor.
+    public private(set) var corrections: CorrectionsViewModel?
+
+    /// The profile proposed from the person's answers (#993), the same for its row and its page.
+    public private(set) var proposedProfile: ProfileProposalViewModel?
+
+    /// What waits for the person beside the open CV now, for the page beside the form; the export sheet has its own.
+    /// The corrections are left out while their page is open: it is there, beside the CV's page.
+    public var exportNotice: [ExportNoticeRow] {
+        let isPageOpen = editor?.pages == [.corrections]
+        let none = CorrectionCounts(corrections: 0, cutOffs: 0)
+        return ExportNoticeRow.rows(
+            corrections: isPageOpen ? none : corrections?.counts ?? none,
+            linesWaiting: readyLines?.count.waiting ?? 0)
+    }
 
     /// The export sheet over the open CV, nil when none is open. It goes with the editor it was opened over.
     public private(set) var exportSheet: ExportSheetViewModel?
@@ -57,6 +84,15 @@ public final class ShellNavigationModel {
     /// change the person made, and goes with the editor when anything else opens; it outlives its end for a sheet open
     /// over it.
     public private(set) var review: ImportReviewViewModel?
+
+    /// The coach's chat over the shell, nil while none shows (`showCoach()`).
+    public internal(set) var coach: CoachChatViewModel?
+
+    /// The chat closed last, which may still keep its answers: the next one waits for it.
+    @ObservationIgnored var leftCoach: CoachChatViewModel?
+
+    /// The notice of the coach's questions left halfway, over the list and among the ways to start (`readReminder()`).
+    public let reminder: CoachReminderViewModel
 
     /// The import's review while its sheet is open, for the view to show the sheet.
     public var reviewSheet: ImportReviewViewModel? { review.flatMap { $0.isSheetShown ? $0 : nil } }
@@ -111,7 +147,12 @@ public final class ShellNavigationModel {
     @ObservationIgnored private let makeEditor: @MainActor (EditorStart, @escaping @MainActor () -> Void) -> EditorViewModel
     @ObservationIgnored private let makeExportSheet: @MainActor (EditorViewModel) -> ExportSheetViewModel?
     @ObservationIgnored private let makePreview: @MainActor (ExportSheetViewModel) -> LivePreviewViewModel
+    @ObservationIgnored private let makeReadyLines: @MainActor (EditorViewModel) -> ReadyLinesViewModel
+    @ObservationIgnored private let makeCorrections: @MainActor (EditorViewModel) -> CorrectionsViewModel
+    @ObservationIgnored private let makeProposedProfile: @MainActor (EditorViewModel) -> ProfileProposalViewModel
     @ObservationIgnored private let makeImporter: @MainActor () -> ImportViewModel
+    /// Makes the coach's chat, which waits for the closure it is given before it reads the session kept.
+    @ObservationIgnored let makeCoach: @MainActor (@escaping @MainActor () async -> Void) -> CoachChatViewModel
     /// Holds a file opened in the app while its question shows, and lets go one no import takes (`receive(file:)`).
     @ObservationIgnored let files: FileHolder
     /// The file the question is about, held from its arrival until the person answers; nil while none is asked.
@@ -173,7 +214,13 @@ public final class ShellNavigationModel {
     ///     `storeChanged`.
     ///   - makeExportSheet: Makes the export sheet over an editor; nil while the editor has not read its CV.
     ///   - makePreview: Makes the page beside the form out of an export of its own.
+    ///   - makeReadyLines: Makes the ready lines beside an editor.
+    ///   - makeCorrections: Makes the corrections beside an editor.
+    ///   - makeProposedProfile: Makes the proposed profile beside an editor.
     ///   - makeImporter: Makes the import the detail shows (`showImport()`).
+    ///   - makeCoach: Makes the coach's chat (`showCoach()`), which reads the session kept once the closure it is given
+    ///     ended.
+    ///   - reminder: The notice of the coach's questions left halfway.
     ///   - files: The files of the imports it makes, to hold a file opened in the app while its question shows, and to
     ///     let go one that none of them takes.
     ///   - backgroundTime: The time the system grants to end the writes once the app leaves the foreground.
@@ -181,13 +228,24 @@ public final class ShellNavigationModel {
         makeEditor: @escaping @MainActor (EditorStart, @escaping @MainActor () -> Void) -> EditorViewModel,
         makeExportSheet: @escaping @MainActor (EditorViewModel) -> ExportSheetViewModel?,
         makePreview: @escaping @MainActor (ExportSheetViewModel) -> LivePreviewViewModel,
-        makeImporter: @escaping @MainActor () -> ImportViewModel, files: any ImportFileReading,
+        makeReadyLines: @escaping @MainActor (EditorViewModel) -> ReadyLinesViewModel,
+        makeCorrections: @escaping @MainActor (EditorViewModel) -> CorrectionsViewModel,
+        makeProposedProfile: @escaping @MainActor (EditorViewModel) -> ProfileProposalViewModel,
+        makeImporter: @escaping @MainActor () -> ImportViewModel,
+        makeCoach: @escaping @MainActor (@escaping @MainActor () async -> Void) -> CoachChatViewModel,
+        reminder: CoachReminderViewModel,
+        files: any ImportFileReading,
         backgroundTime: any BackgroundTime
     ) {
         self.makeEditor = makeEditor
         self.makeExportSheet = makeExportSheet
         self.makePreview = makePreview
+        self.makeReadyLines = makeReadyLines
+        self.makeCorrections = makeCorrections
+        self.makeProposedProfile = makeProposedProfile
         self.makeImporter = makeImporter
+        self.makeCoach = makeCoach
+        self.reminder = reminder
         self.files = FileHolder(files: files)
         self.backgroundTime = backgroundTime
     }
@@ -202,6 +260,7 @@ public final class ShellNavigationModel {
     /// suspension does not cut a write off; the time is given back once every write ended. As any store the person asks
     /// for, it names the fields that cannot be read.
     public func sceneChanged(isActive: Bool) {
+        coach?.sceneChanged(isActive: isActive)
         guard !isActive else { return }
         let hold = backgroundTime.hold()
         Task {
@@ -224,7 +283,11 @@ public final class ShellNavigationModel {
     /// write of an editor left behind ends no other; while the shell shows this review, its editor is the one made
     /// here.
     @discardableResult
-    func open(_ start: EditorStart, review: ImportReview?) -> LeaveVerdict {
+    func open(_ start: EditorStart, review: ImportReview?) -> LeaveVerdict { open(start, review: review, stored: {}) }
+
+    /// Opens `start` as `open(_:review:)` does, and calls `stored` too each time the editor finds the store changed.
+    @discardableResult
+    func open(_ start: EditorStart, review: ImportReview?, stored: @escaping @MainActor () -> Void) -> LeaveVerdict {
         if case .stored(let reference) = start, reference == selection { return .left }
         if let status = blockingStatus { return .stayed(status) }
         if case .stored(let reference) = start, reference == editor?.storedReference {
@@ -236,6 +299,7 @@ public final class ShellNavigationModel {
         let shown = review.map(ImportReviewViewModel.init(review:))
         self.review = shown
         editor = takeBack(start) ?? makeEditor(start) { [weak self, weak shown] in
+            stored()
             guard let shown, self?.review === shown, self?.editor?.storedAChange == true else { return }
             shown.editorStored()
         }
@@ -286,6 +350,16 @@ public final class ShellNavigationModel {
     public func closeExport() {
         dropExportSheet()
         showPreview()
+    }
+
+    /// "Review" on a row of the export's notice: closes the sheet, and leads to the first line that waits for a value,
+    /// or to the corrections.
+    public func review(_ row: ExportNoticeRow) {
+        if exportSheet != nil { closeExport() }
+        switch row {
+        case .readyLines: readyLines?.review()
+        case .corrections: corrections?.open()
+        }
     }
 
     private func dropExportSheet() {
@@ -390,6 +464,8 @@ public final class ShellNavigationModel {
         let left = flushing.values.map(\.storing)
         let keptOnes = kept.values.map(\.editor)
         await open?.saveNow()
+        await coach?.settled()
+        await leftCoach?.settled()
         for storing in left { await storing.value }
         for editor in keptOnes { await editor.saveNow() }
         prune()
@@ -491,6 +567,7 @@ public final class ShellNavigationModel {
     private func dropEditor() {
         dropQuestion()
         hidePreview()
+        editor?.whenSaved = nil
         editor = nil
         detail = nil
         review = nil
@@ -555,13 +632,15 @@ public final class ShellNavigationModel {
         review?.closeSheet()
     }
 
-    /// A file handed over by another app is the person's newest request: Settings, the sheet of the ways to start a CV
-    /// and the import's report, which cover the shell, close, so that the import or the question shows. The report
-    /// closes as Not now does and stays closed for this launch, which keeps the old copies and the reminder for the next launch.
+    /// A file handed over by another app is the person's newest request: Settings, the sheet of the ways to start a CV,
+    /// the coach's chat, which keeps its answers, and the import's report, which cover the shell, close, so that the
+    /// import or the question shows. The report closes as Not now does and stays closed for this launch, which
+    /// keeps the old copies and the reminder for the next launch.
     private func closeSheetsOverTheShell() {
         showsSettings = false
         showsNewCV = false
         chosenInSheet = nil
+        closeCoach()
         legacyReport?.dismissForTheLaunch()
     }
 
@@ -635,9 +714,18 @@ public final class ShellNavigationModel {
 
     // MARK: Leaving
 
+    /// Stores the open editor, and waits for the editors left to end their writes and for the chat closed last to keep its
+    /// answers: what the coach reads next is then whole.
+    func storedBeforeTheCoach() async {
+        let left = flushing.values.map(\.storing)
+        await editor?.saveNow()
+        for storing in left { await storing.value }
+        await leftCoach?.settled()
+    }
+
     /// The status of the open editor when no write can store its text as it is, so that leaving would lose it: another
     /// save conflicts, the CV is gone, the store refuses the text, or a text or the CV is above its limit.
-    private var blockingStatus: SaveStatus? {
+    var blockingStatus: SaveStatus? {
         guard let status = editor?.saveStatus, status.blocksLeaving else { return nil }
         return status
     }
@@ -673,6 +761,9 @@ public final class ShellNavigationModel {
         guard let leaving = flushing.removeValue(forKey: number) else { return }
         if Self.keeps(leaving.editor.saveStatus) {
             kept[number] = Kept(editor: leaving.editor, start: leaving.start)
+        } else {
+            // It holds what holds the editor
+            leaving.editor.whenSaved = nil
         }
         prune()
     }

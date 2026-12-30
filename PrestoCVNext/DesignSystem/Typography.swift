@@ -22,6 +22,8 @@ extension Font {
     static var note: Font { .footnote }
     /// Small print that must stand out: a small label over a value, a small symbol
     static var noteStrong: Font { .footnote.weight(.semibold) }
+    /// The mark in front of something the person can take, such as a phrase for the CV
+    static var rowMark: Font { .title3 }
     /// Text a person may read out or copy letter by letter: an error code, a file for support
     static var code: Font { .footnote.monospaced() }
     /// The title of a bar that shows a line under it, such as the open CV's name over its save status
@@ -35,6 +37,19 @@ extension Text {
     /// of its place.
     func figure() -> Text {
         monospacedDigit()
+    }
+
+    /// A text with some words changed for the person to see, such as a correction of theirs (#993): bold and
+    /// underlined, so that the ground under them is never the only sign. It keeps the font of its place.
+    init(_ text: String, changed: [Range<String.Index>]) {
+        var words = AttributedString(text)
+        for range in changed {
+            guard let place = Range(range, in: words) else { continue }
+            words[place].inlinePresentationIntent = .stronglyEmphasized
+            words[place].underlineStyle = .single
+            words[place].backgroundColor = Color.accentWash
+        }
+        self.init(words)
     }
 
     /// The word on the bar above the keyboard that puts the keyboard away. It keeps the font of its place.

@@ -19,8 +19,9 @@ extension LogCategory {
 /// The adapter of `CoachSessionStore`: the session the person closed halfway, in one file, `<folder>/session.json`, of
 /// schema 1 (`CoachSessionFileV1`), with every outcome of R12.
 ///
-/// - The store owns two folders, `<folder>` and `<folder>/Quarantine/`, and reaches a path of its own only through
-///   `folders(through:)`, which checks each of them from the store's own folder down, without following a link: each
+/// - The store owns three folders, `<folder>`, `<folder>/Quarantine/` and `<folder>/Records/`, which holds what a
+///   CV made with the coach keeps beside it (`CoachRecordStore`, in `CoachSessionFiles+Records.swift`). It reaches a
+///   path of its own only through `folders(through:)`, which checks each of them from the store's own folder down, without following a link: each
 ///   must be a real folder, or not be there. A link or anything but a folder in place of one is never gone through:
 ///   with one in place of `<folder>`, a load, a save and a removal fail as `unreadable` and touch nothing; with one in
 ///   place of the quarantine, a damaged file stays where it is and nothing is purged. A folder the store makes is
@@ -59,22 +60,28 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
 
     private static let fileName = "session.json"
     private static let quarantineName = "Quarantine"
+    private static let recordsName = "Records"
 
     /// The most copies the quarantine keeps: a file damaged again and again never fills the device.
     static let maxQuarantined = 5
 
     private let folder: URL
     private let forms: any TradeForms
-    private let logger: any DiagnosticLogger
+    private let languages: [String]
+    let logger: any DiagnosticLogger
     private let clock: any TimeSource
 
     /// - Parameters:
     ///   - folder: the store's own folder, which it makes at its first write.
     ///   - forms: the forms a session resumes over.
+    ///   - languages: the tags of the languages the app supports, which the questions offer.
     ///   - clock: the time a damaged file enters the quarantine, and the purge's now.
-    public init(folder: URL, forms: any TradeForms, logger: any DiagnosticLogger, clock: any TimeSource) {
+    public init(
+        folder: URL, forms: any TradeForms, languages: [String], logger: any DiagnosticLogger, clock: any TimeSource
+    ) {
         self.folder = folder
         self.forms = forms
+        self.languages = languages
         self.logger = logger
         self.clock = clock
     }
@@ -86,9 +93,9 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
         purgeQuarantine()
         guard let contents = try readKept(in: folder) else { return nil }
         var form: TradeForm?
-        if let trade = contents.trade {
+        if let trade = contents.trade, let market = contents.market {
             do throws(TradeFormFailure) {
-                form = try await forms.form(of: trade, in: contents.market)
+                form = try await forms.form(of: trade, in: market)
             } catch .missing {
                 // A trade no longer bundled: no trade, with the answers its questions still take
                 logger.notice(.coach, "coach.session.tradeMissing")
@@ -99,11 +106,18 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
                 throw .unreadable
             }
         }
-        let script = form.map { Script(form: $0.cv) } ?? Script.withoutForm(searchedFor: "")
+        let languages = Script.languages(languages, first: contents.language.tag)
+        let script = form.map { Script(form: $0.cv, languages: languages) }
+            ?? contents.bankTrade.map { Script(trade: $0, languages: languages) }
+            ?? Script.withoutForm(searchedFor: contents.searchedFor, languages: languages)
         let session = CoachSession(script: script, answers: contents.answers, skipped: contents.skipped,
                                    thisYear: thisYear)
-        return PendingCoachSession(market: contents.market, seed: contents.seed, form: form, session: session,
-                                   started: contents.started, changed: contents.changed)
+        let words = session.wordsOfALanguage
+        let leftIn = contents.leftIn.filter { words[$0.key] != nil }
+        return PendingCoachSession(
+            language: contents.language, questions: contents.questions,
+            leftIn: leftIn, market: contents.market, seed: contents.seed,
+            form: form, session: session, started: contents.started, changed: contents.changed)
     }
 
     public func save(_ pending: PendingCoachSession) async throws(CoachSessionFailure) {
@@ -315,6 +329,8 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
         case coach
         /// The quarantine inside it, which holds the copies of damaged files.
         case quarantine
+        /// The records inside it, one file for each CV made with the coach that has one.
+        case records
     }
 
     /// Where the folders the store owns stand, from its own folder down to the one an operation uses.
@@ -328,7 +344,7 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
     }
 
     /// Why a folder of the store was not made.
-    private enum FolderRefusal: Error {
+    enum FolderRefusal: Error {
         /// A link or anything but a folder is in its place, or in place of a folder above it.
         case foreign
         case notMade
@@ -339,6 +355,7 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
         switch deepest {
         case .coach: [folder]
         case .quarantine: [folder, folder.appendingPathComponent(Self.quarantineName, isDirectory: true)]
+        case .records: [folder, folder.appendingPathComponent(Self.recordsName, isDirectory: true)]
         }
     }
 
@@ -360,7 +377,7 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
     /// The folder `deepest`, made with each folder above it that is not there. Each is checked as `folders(through:)`
     /// checks it, before it is made and again once made, so a link that took its place meanwhile is not gone through
     /// either.
-    private func madeFolders(through deepest: OwnedFolder) throws(FolderRefusal) -> URL {
+    func madeFolders(through deepest: OwnedFolder) throws(FolderRefusal) -> URL {
         var reached = folder
         for url in chain(through: deepest) {
             if Self.kind(at: url) == .absent {
@@ -398,7 +415,7 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
         return (status.st_mode & S_IFMT) == S_IFDIR ? .folder : .other
     }
 
-    private static func isGone(_ error: any Error) -> Bool {
+    static func isGone(_ error: any Error) -> Bool {
         let error = error as NSError
         let missing = [NSFileNoSuchFileError, NSFileReadNoSuchFileError]
         return (error.domain == NSCocoaErrorDomain && missing.contains(error.code))
@@ -406,13 +423,14 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
     }
 }
 
-/// The session's file, read the one way this store reads it (R12): opened once, without following a link or blocking,
-/// checked and read through that descriptor within the size cap, its envelope peeked, then decoded strictly.
-enum StoredCoachFile {
-    case session(CoachSessionFileV1.Contents), absent, newer(Int), corrupt(CoachSessionFileV1.Invalid), unreadable
-    case tooLarge
+/// The bytes of a file of this store, read the one way it reads any (R12): opened once, without following a link or
+/// blocking, checked and read through that descriptor within the size cap, and its envelope peeked.
+enum CoachFileBytes {
+    /// The bytes of a file whose schema is not newer than the one asked for.
+    case data(Data)
+    case absent, newer(Int), noEnvelope, unreadable, tooLarge
 
-    static func read(_ url: URL, maxBytes: Int) -> StoredCoachFile {
+    static func read(_ url: URL, maxBytes: Int, version: Int) -> CoachFileBytes {
         let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
         guard fd >= 0 else { return errno == ENOENT ? .absent : .unreadable }
         let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
@@ -428,13 +446,30 @@ enum StoredCoachFile {
         do {
             schema = try JSONDecoder().decode(Peek.self, from: data).schemaVersion
         } catch {
-            return .corrupt(.noEnvelope)
+            return .noEnvelope
         }
-        if schema > CoachSessionFileV1.version { return .newer(schema) }
-        do throws(CoachSessionFileV1.Invalid) {
-            return .session(try CoachSessionFileV1.decode(data).contents)
-        } catch {
-            return .corrupt(error)
+        return schema > version ? .newer(schema) : .data(data)
+    }
+}
+
+/// The session's file, decoded strictly.
+enum StoredCoachFile {
+    case session(CoachSessionFileV1.Contents), absent, newer(Int), corrupt(CoachSessionFileV1.Invalid), unreadable
+    case tooLarge
+
+    static func read(_ url: URL, maxBytes: Int) -> StoredCoachFile {
+        switch CoachFileBytes.read(url, maxBytes: maxBytes, version: CoachSessionFileV1.version) {
+        case .absent: return .absent
+        case .newer(let version): return .newer(version)
+        case .noEnvelope: return .corrupt(.noEnvelope)
+        case .unreadable: return .unreadable
+        case .tooLarge: return .tooLarge
+        case .data(let data):
+            do throws(CoachSessionFileV1.Invalid) {
+                return .session(try CoachSessionFileV1.decode(data).contents)
+            } catch {
+                return .corrupt(error)
+            }
         }
     }
 }

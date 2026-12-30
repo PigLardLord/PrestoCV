@@ -26,7 +26,7 @@ extension View {
     /// The bar of a sheet: the title, small, and one button. The title is a `Text` because one title is a file name,
     /// which is no key of the catalogue; it takes no modifier. The words of the button are a key.
     func sheetTitleBar(
-        _ title: Text, button: SheetBarButton, words: LocalizedStringKey, actionIdentifier: String,
+        _ title: Text, button: SheetBarButton, words: LocalizedStringResource, actionIdentifier: String,
         action: @escaping () -> Void
     ) -> some View {
         navigationTitle(title)
@@ -35,11 +35,13 @@ extension View {
                 ToolbarItem(placement: button.placement) {
                     switch button {
                     case .cancel:
-                        Button(words, action: action)
-                            .accessibilityIdentifier(actionIdentifier)
+                        Button(action: action) {
+                            Text(words)
+                        }
+                        .accessibilityIdentifier(actionIdentifier)
                     case .done:
                         Button(action: action) {
-                            Label(words, symbol: .confirm)
+                            Label(Text(words), symbol: .confirm)
                         }
                         // The system fills this button with its tint: the deep fill, on which its white words read
                         // in dark mode too, where the accent is bright (#748)
@@ -47,13 +49,30 @@ extension View {
                         .accessibilityIdentifier(actionIdentifier)
                     case .closeMark:
                         Button(action: action) {
-                            Label(words, symbol: .close)
+                            CloseLabel(words: words)
                         }
                         .labelStyle(.iconOnly)
                         .accessibilityIdentifier(actionIdentifier)
                     }
                 }
             }
+    }
+
+    /// Draws the title in the middle of the bar, over the bar's own, for a title that changes while it shows, such as
+    /// the chat's. The bar draws its own title anew too, but VoiceOver can go on reading the one before (#718). The
+    /// bar's height does not grow with the text, so the title keeps to the size of the system's and offers the large
+    /// content viewer.
+    func changingBarTitle(_ title: Text) -> some View {
+        toolbar {
+            ToolbarItem(placement: .principal) {
+                title
+                    .font(.lead)
+                    .lineLimit(1)
+                    .dynamicTypeSize(...DynamicTypeSize.large)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityShowsLargeContentViewer()
+            }
+        }
     }
 
     /// The detents of a sheet that opens at half the screen and may grow to all of it. At the accessibility text
@@ -66,6 +85,22 @@ extension View {
     func roomySheetDetents(isNarrow: Bool) -> some View {
         modifier(SheetDetents(opensAtHalf: isNarrow))
             .presentationSizing(.page)
+    }
+}
+
+/// The X of a sheet, whose words VoiceOver reads in the language of the sheet.
+private struct CloseLabel: View {
+    let words: LocalizedStringResource
+    @Environment(\.wordsLanguage) private var language
+
+    var body: some View {
+        if let language {
+            // The system draws a label of a bar as its own button, whose words lose their language
+            Image(symbol: .close)
+                .accessibilityLabel(Text(words, spokenIn: language))
+        } else {
+            Label(Text(words), symbol: .close)
+        }
     }
 }
 

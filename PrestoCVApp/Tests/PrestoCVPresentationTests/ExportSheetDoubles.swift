@@ -134,6 +134,9 @@ final class SheetWorld {
     var cv: CV
     /// The designs, palettes and fonts the next sheet offers.
     var lookOptions: any LookOptionsProviding = LookOptionsFake()
+    /// What the editor's corrections page found, nil while nobody asked.
+    var corrections: CorrectionsRead?
+    private var taken: ExportSnapshot { ExportSnapshot(cv: cv, corrections: corrections) }
     /// How many snapshots the sheet asked for.
     private(set) var snapshotsTaken = 0
     /// Each language the sheet took to the CV.
@@ -165,7 +168,7 @@ final class SheetWorld {
                whenRead: @escaping @MainActor () -> Void = {}) -> ExportSheetViewModel {
         ExportSheetViewModel(
             exporter: exporter, files: files,
-            snapshot: { self.snapshotsTaken += 1; whenRead(); return ExportSnapshot(cv: self.cv) },
+            snapshot: { self.snapshotsTaken += 1; whenRead(); return self.taken },
             offeredLanguages: Self.offered, appLanguage: appLanguage,
             fileNamePattern: { Self.patterns[$0.tag] ?? "%@" },
             onLanguageChosen: { self.chosen.append($0); whenChosen($0) },

@@ -54,7 +54,9 @@ struct CompositionFailureTests {
         case unreadableTips, unreadableMail, seedWithoutFolder, unreadableLegacySeed, legacySeedWithoutFolder, samplesWithoutFolder
         case failuresWithoutFolder, unreadableOtherWindow, otherWindowWithoutFolder, unreadableFailWrites
         case failWritesWithoutFolder, unreadableAutosavePause, unreadableOpenedFile, unreadableScanPages
-        case unreadablePickedArchive, unreadablePasteboard, unreadableStartingCV, startingCVWithoutFolder
+        case unreadablePickedArchive, unreadableTrades, unreadablePasteboard
+        case unreadableStartingCV, startingCVWithoutFolder
+        case unreadableReadyLines
         case traceRunsWithoutFolder, readyDesignsWithoutFolder, seedUnwritable, unsafeFolder
     }
 
@@ -80,7 +82,9 @@ struct CompositionFailureTests {
         case .unreadableOpenedFile: .unreadableOpenedFile
         case .unreadableScanPages: .unreadableScanPages
         case .unreadablePickedArchive: .unreadablePickedArchive
+        case .unreadableTrades: .unreadableTrades
         case .unreadablePasteboard: .unreadablePasteboard
+        case .unreadableReadyLines: .unreadableReadyLines
         case .unreadableStartingCV: .unreadableStartingCV
         case .startingCVWithoutFolder: .startingCVWithoutFolder
         case .traceRunsWithoutFolder: .traceRunsWithoutFolder
@@ -112,7 +116,9 @@ struct CompositionFailureTests {
         case .unreadableOpenedFile: .unreadableOpenedFile
         case .unreadableScanPages: .unreadableScanPages
         case .unreadablePickedArchive: .unreadablePickedArchive
+        case .unreadableTrades: .unreadableTrades
         case .unreadablePasteboard: .unreadablePasteboard
+        case .unreadableReadyLines: .unreadableReadyLines
         case .unreadableStartingCV: .unreadableStartingCV
         case .startingCVWithoutFolder: .startingCVWithoutFolder
         case .traceRunsWithoutFolder: .traceRunsWithoutFolder

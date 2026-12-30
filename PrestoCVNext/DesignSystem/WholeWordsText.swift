@@ -11,6 +11,7 @@ import SwiftUI
 struct WholeWordsText: View {
     private let content: Content
     @Environment(\.locale) private var locale
+    @Environment(\.wordsLanguage) private var language
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(_ resource: LocalizedStringResource) {
@@ -35,7 +36,7 @@ struct WholeWordsText: View {
                                 .hidden()
                                 .accessibilityHidden(true)
                         }
-                        Text(verbatim: text)
+                        Text(verbatim: text, spokenIn: language)
                             .frame(idealWidth: 0, alignment: .leading)
                     }
                     .dynamicTypeSize(size)

@@ -84,6 +84,7 @@ func useEveryPublicMember(of firstRun: FirstRunViewModel) async {
         switch entry {
         case .importCV: choices = [.importCV]
         case .scan: choices = [.scan]
+        case .coach: choices = [.coach]
         case .examples(let examples):
             for example in examples {
                 let _: String = example.title
@@ -98,7 +99,7 @@ func useEveryPublicMember(of firstRun: FirstRunViewModel) async {
             let destination: StartDestination? = firstRun.start(choice)
             switch destination {
             case .draft(let draft): let _: CVDraft = draft
-            case .importCV, .scan, nil: break
+            case .importCV, .scan, .coach, nil: break
             }
         }
     }

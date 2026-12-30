@@ -15,6 +15,9 @@ import TradeCoach
 /// them: a requirement on the only employer type a person had (`only:`) reads as one on a type they had (`had:`), and
 /// the role names of the form are left out. The lines, their wordings and their slots are the pilot's.
 enum CoachForms {
+    /// The languages the app supports, as the questions offer them.
+    static let languages = ["it", "de", "en", "es", "fr", "pt"]
+
     /// A form of `CoachForms/`, by its file's name without `.json`.
     static func pilot(_ name: String) throws -> TradeForm {
         let url = try #require(Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "CoachForms"))
@@ -105,7 +108,10 @@ struct CoachedPerson: CustomTestStringConvertible {
     var testDescription: String { name }
 
     /// The questions the person is asked.
-    var script: Script { form.map { Script(form: $0.cv, kinds: tokens) } ?? Script.withoutForm(searchedFor: "") }
+    var script: Script {
+        form.map { Script(form: $0.cv, languages: CoachForms.languages, kinds: tokens) }
+            ?? .withoutForm(searchedFor: "", languages: CoachForms.languages)
+    }
 
     static let thisYear = 2026
 
@@ -146,6 +152,9 @@ struct CoachedPerson: CustomTestStringConvertible {
             .jobCity: .text("Pozzuoli"),
             .startYear: .text("2012"),
             .stillThere: .yes,
+            .jobTasks: .text("Tiro su muri e tramezzi\ne seguo due apprendisti"),
+            .jobTools: .text("Betoniera, livella laser"),
+            .jobResult: .text("Il restauro di un palazzo finito in anticipo"),
             .employerType: .choice(.employerType("renovation")),
             .role("team-lead"): .yes,
             .flag("work-at-height"): .yes,
@@ -155,6 +164,7 @@ struct CoachedPerson: CustomTestStringConvertible {
             .earlierJob(1, .city): .text("Napoli"),
             .earlierJob(1, .from): .text("2004"),
             .earlierJob(1, .to): .text("2011"),
+            .earlierJob(1, .tasks): .text("Portavo i materiali e pulivo il cantiere"),
             .anotherJob(1): .no,
             .degree: .text("Licenza media"),
             .school: .text("Scuola media Pirandello"),
@@ -224,6 +234,7 @@ struct CoachedPerson: CustomTestStringConvertible {
             .employer: .text("Vivai Galli"),
             .jobCity: .text("Pistoia"),
             .stillThere: .yes,
+            .jobTasks: .text("Poto siepi e alberi da frutto"),
             .earlierJobs: .no,
             .degree: .text("Diploma di perito agrario"),
             .languages: .picks([.option(.language("it"), label: "Italiano")]),

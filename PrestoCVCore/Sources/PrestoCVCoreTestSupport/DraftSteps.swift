@@ -51,7 +51,7 @@ public enum DraftSteps {
             }
         }
         func did(_ text: String) -> TakenDraftStep { TakenDraftStep(done: text, refusalChangedTheCV: false) }
-        var kind = Int.random(in: 0..<12, using: &random)
+        var kind = Int.random(in: 0..<21, using: &random)
         if kind == 7 || kind == 8, records.isEmpty { kind = 0 }     // no confirmed line to edit: confirm one
         if kind == 9, cv.sections.experiences.isEmpty { kind = 10 } // no job to delete: add a line
         switch kind {
@@ -86,7 +86,13 @@ public enum DraftSteps {
                  { changingLast(record.text, in: $0, to: deleting ? nil : record.text + " Ogni giorno.") },
                  skills: { skills in
                      guard let index = skills.lastIndex(where: { $0.name == record.text }) else { return }
-                     if deleting { skills.remove(at: index) } else { skills[index].name += " Ogni giorno." }
+                     if deleting {
+                         skills.remove(at: index)
+                     } else if skills[index].level == nil {
+                         skills[index].level = SkillLevel(3)
+                     } else {
+                         skills[index].name += " Ogni giorno."
+                     }
                  })
             return did("\(deleting ? "delete" : "edit") the line of \(record.line.id.value)")
         case 9:
@@ -105,8 +111,98 @@ public enum DraftSteps {
             edit(&cv, at: place, &random, { $0.isEmpty ? text : $0 + "\n" + text },
                  skills: { $0.append(Skill(name: text)) })
             return did("add '\(text)' by hand")
+        case 12, 13:
+            let line = lineID(waiting + records.map(\.line.id), of: cv, &random), undoing = random.chance(50)
+            let words = random.pick(["Parole mie.", "Altre parole.", " ", records.first?.text ?? "Parole mie."])
+            return refusable("rewrite\(undoing ? " and undo" : "") as '\(words)'", line) { cv throws(ProposalError) in
+                let change = try cv.changeLine(line, offered: nil) { cv throws(ProposalError) in
+                    try cv.rewrite(line: line, as: words)
+                }
+                if undoing, let change { try cv.undo(change) }
+            }
+        case 14:
+            guard let offered = (cv.draft?.proposals ?? []).randomElement(using: &random) else {
+                return did("nothing to offer")
+            }
+            let other = LineID("n\(Int.random(in: 0..<3, using: &random))") ?? offered.line.id
+            let id = random.chance(50) ? offered.line.id : other
+            guard let line = TradeLine(id: id, source: offered.line.source),
+                  let proposal = LineProposal(line: line, form: offered.form, place: offered.place,
+                                              pieces: offered.pieces, label: offered.label)
+            else { return did("nothing to offer") }
+            return refusable("keep the offered", id) { cv throws(ProposalError) in try cv.keep(proposal) }
+        case 15:
+            let line = lineID(waiting + (cv.draft?.handled ?? []), of: cv, &random)
+            return refusable("let go of", line) { cv throws(ProposalError) in try cv.letGo(line: line) }
+        case 16:
+            return useProfile(&cv, isEdited: random.chance(50), undoing: random.chance(50))
+        case 17, 18, 19:
+            return answer(&cv, &random)
+        case 20:
+            guard let text = cv.ownTexts(isCutOff: { _ in false }).filter({ $0.decision != nil })
+                .randomElement(using: &random) else { return did("no decided text to edit") }
+            let place: ProposalPlace
+            switch text.place {
+            case .personal: place = .summary
+            case .entry(_, let id): place = .experience(id)
+            case .interest: return did("no decided text to edit")
+            }
+            let words = random.chance(50) ? nil : "Riscritto."
+            edit(&cv, at: place, &random, { changingLast(text.text, in: $0, to: words) }, skills: { _ in })
+            return did("edit the decided '\(text.text)'")
         default:
             return did("nothing")
+        }
+    }
+
+    /// The person decides on one of their texts, and may take the answer back, which must leave the CV as it was.
+    private static func answer(_ cv: inout CV, _ random: inout SeededRandom) -> TakenDraftStep {
+        let before = cv
+        guard let text = cv.ownTexts(isCutOff: { _ in false }).randomElement(using: &random) else {
+            return TakenDraftStep(done: "no text to decide on", refusalChangedTheCV: false)
+        }
+        let proposal = random.pick(["Corretto.", "Primi piatti.", text.decision?.written ?? "Corretto.", " "])
+        let answer = random.pick([
+            TextAnswer.use(proposal: proposal), .keep(proposal: proposal), .leaveAsItIs,
+            .edit(proposal: proposal, words: random.pick(["Parole mie.", "Cuoca.", text.text, ""])),
+            .complete(words: random.pick([text.text + " e altro", "Cuoca.", "due\nrighe", ""])),
+        ])
+        let undoing = random.chance(50), done = "answer \(answer) to '\(text.text)'"
+        do throws(TextAnswerError) {
+            let change = try cv.answer(answer, to: text)
+            guard undoing, let change else { return TakenDraftStep(done: done, refusalChangedTheCV: false) }
+            let undone = cv.undo(change)
+            return TakenDraftStep(done: done + " and undo", refusalChangedTheCV: !undone || cv != before)
+        } catch {
+            return TakenDraftStep(done: "\(done) refused: \(error)", refusalChangedTheCV: cv != before)
+        }
+    }
+
+    /// The person uses the profile composed from the CV's lines, as it is or in words of theirs, and may take it back,
+    /// which must leave the CV as it was. Before that they go back to the text of before by its words alone, as in
+    /// another opening of the CV, and take that back, which must leave the CV with the used profile.
+    private static func useProfile(_ cv: inout CV, isEdited: Bool, undoing: Bool) -> TakenDraftStep {
+        let before = cv
+        let answers = ProfileAnswers(years: 5, yearsSlot: "years", qualities: [], aboutThem: nil)
+        let texts = ProfileTexts(oneYear: "{years} anno.", years: "{years} anni.", yearWords: ["anno", "anni"],
+                                 ageBefore: [], ageAfter: [], qualities: [:], and: "e")
+        guard let profile = cv.composedProfile(from: answers, texts: texts, isCutOff: { _ in false }) else {
+            return TakenDraftStep(done: "no profile to use", refusalChangedTheCV: cv != before)
+        }
+        let done = isEdited ? "use the profile in other words" : "use the profile"
+        do throws(TextAnswerError) {
+            let words = isEdited ? String(profile.text.dropLast()) + " e altro." : profile.text
+            let change = try cv.use(profile, as: words)
+            guard undoing else { return TakenDraftStep(done: done, refusalChangedTheCV: false) }
+            let used = cv
+            let back = try cv.takeBack(used.personal.summary, to: before.personal.summary)
+            guard cv.personal == before.personal, cv.undo(back), cv == used else {
+                return TakenDraftStep(done: done + ", go back and undo", refusalChangedTheCV: true)
+            }
+            let undone = cv.undo(change)
+            return TakenDraftStep(done: done + " and undo", refusalChangedTheCV: !undone || cv != before)
+        } catch {
+            return TakenDraftStep(done: "\(done) refused: \(error)", refusalChangedTheCV: cv != before)
         }
     }
 

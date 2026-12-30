@@ -69,11 +69,11 @@ else
   step Tools/Gitleaks/check.sh
 fi
 step swift test --package-path Tools/SourceChecks
-step swift build --package-path CVGeneratorAI
-for package in DiagnosticLogging DiagnosticTrace PrestoCVCore CVPDFExporter TradeCVs PrestoCVApp; do
+for package in DiagnosticLogging DiagnosticTrace PrestoCVCore CVPDFExporter CVGeneratorAI TradeCVs PrestoCVApp; do
   step swift test --package-path "$package"
 done
 step swift test --package-path Tools/TradeCVTool
+step swift test --package-path Tools/PhraseBankTool
 step swift test --package-path Tools/ScreenWalk
 step Tools/ScreenWalk/selftest.sh
 

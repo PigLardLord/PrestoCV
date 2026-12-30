@@ -263,8 +263,18 @@ struct Filler {
 
     /// A line as filled for the person and why it is kept; nil when they cannot have it.
     private func printed(_ line: Line) -> Printable? {
-        guard line.requires.allSatisfy(isMet) else { return nil }
-        let wordings = line.forms.enumerated().compactMap { place, forms in
+        guard line.requires.allSatisfy(isMet), let filled = filled(id: line.id, forms: line.forms) else { return nil }
+        let stated = line.requires.contains { !$0.negated && $0.kind != .band }
+        let ofTheBand = line.requires.contains { !$0.negated && $0.kind == .band }
+        let answered = filled.pieces.contains(where: \.isAnswer)
+        let keep: Keep = line.core ? .core : stated || answered ? .answered : ofTheBand ? .level : .picked
+        return (filled, keep, ofTheBand)
+    }
+
+    /// The wording picked for the person among `forms`, the wordings of the line `id`: whole before one with a gap,
+    /// then in their gender before a neutral one, then by the seed. Nil when they can have none.
+    func filled(id: String, forms: [Forms]) -> FilledLine? {
+        let wordings = forms.enumerated().compactMap { place, forms in
             wording(forms).flatMap(pieces).map { (place: place, pieces: $0, gendered: forms.isGendered) }
         }
         // A gap only keeps a line that no wording can be filled whole for.
@@ -273,13 +283,8 @@ struct Filler {
         let inTheirGender = usable.filter(\.gendered)
         let readable = inTheirGender.isEmpty ? usable : inTheirGender
         guard !readable.isEmpty else { return nil }
-        let picked = readable[WordingPick.index(seed: seed, line: line.id, among: readable.count)]
-        let filled = FilledLine(id: line.id, wording: picked.place, pieces: picked.pieces)
-        let stated = line.requires.contains { !$0.negated && $0.kind != .band }
-        let ofTheBand = line.requires.contains { !$0.negated && $0.kind == .band }
-        let answered = picked.pieces.contains(where: \.isAnswer)
-        let keep: Keep = line.core ? .core : stated || answered ? .answered : ofTheBand ? .level : .picked
-        return (filled, keep, ofTheBand)
+        let picked = readable[WordingPick.index(seed: seed, line: id, among: readable.count)]
+        return FilledLine(id: id, wording: picked.place, pieces: picked.pieces)
     }
 
     func isMet(_ requirement: Requirement) -> Bool {

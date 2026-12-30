@@ -193,8 +193,8 @@ struct DraftStoreTests {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let r = repo(dir)
         let name = fileName(id1), file = dir.appendingPathComponent(fileName(id1))
-        // Schema 1 knows the draft of version 1 only; schema 2 knows versions 1 and 2 (#871).
-        for (schema, version) in [(1, 2), (2, 3)] {
+        // Schema 1 knows the draft of version 1 only; schema 2 knows versions 1 to 4 (#871, #993).
+        for (schema, version) in [(1, 2), (2, 5)] {
             let newer = fileJSON(version: schema, extra: #","draft":{"version":\#(version),"slots":5}"#)
             try Data(newer.utf8).write(to: file)
             #expect(try await r.list() == CVListing(cvs: [], issues: [.upgradeRequired(file: name, version: version)]))

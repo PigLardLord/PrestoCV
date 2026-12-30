@@ -2,6 +2,9 @@ import CVBundledDesigns
 import CVBundledHeadings
 import CVDesignCatalog
 import CVDesignCatalogFileStore
+import CVDrafting
+import CVDraftingFoundationModels
+import CVDraftingSpellChecker
 import CVRendering
 import CVRenderingPDFKitInspector
 import CVRenderingWebKitSupport
@@ -28,6 +31,7 @@ import PrestoCVPresentation
 import PrestoCVTipsStoreKit
 import PrestoCVWorkflowPorts
 import Synchronization
+import TradeCVs
 import TradeCVsBundled
 import WebKit
 #if os(iOS)
@@ -73,6 +77,11 @@ public final class Composition {
     /// Makes what listens to the store's tip transactions, over the launch's log. The first launch of a process calls it
     /// once, at its start, and starts what it gets; a retry reuses it. A test gives one that touches no store.
     typealias MakeTips = @Sendable (any DiagnosticLogger) -> any TipsListening
+
+    /// The phrase bank as the coach's search and the lines of a CV both read it
+    typealias PhraseBank = PhraseBanks & PhraseBankReading
+    /// Makes the phrase bank of the coach and of the lines, with the log of the launch
+    typealias MakePhraseBanks = @Sendable (any DiagnosticLogger) -> any PhraseBank
 
     /// What a composition is built from: everything that reaches outside the process comes in here, chosen by `launch`.
     struct Inputs {
@@ -126,6 +135,22 @@ public final class Composition {
         /// True when a share opens the stand-in of the system's share sheet: only a Debug build's launch argument sets it
         /// (`LaunchFixtures`), for the UI tests.
         let sharesWithStandIn: Bool
+        /// The country the device is set to, which says the market of a CV's language (#968)
+        let region: String?
+        /// What makes the phrase bank the coach searches the trades in (#718)
+        let makePhraseBanks: MakePhraseBanks
+        /// What turns on the updates of the phrase bank from our site (ADR 0048), whose lines then take the place of
+        /// the bundled ones. Nil in the app as it ships (`BankUpdates.shipped`): no request, no folder, no keychain item.
+        let bankUpdates: BankUpdates?
+        /// The ready lines a UI test's fixture shows in place of the phrase bank's (#720): nil in the app as it ships
+        let readyLines: (any ReadyLinesOffering)?
+        /// The answers a UI test's fixture composes the proposed profile from (#993): nil in the app as it ships, which
+        /// reads those kept beside the CV
+        let profile: (any ProfileComposing)?
+        /// What corrects the person's own texts and which words a language has (#993): the on-device model and the
+        /// system's spelling checker, or in a Debug build a UI test's fixture
+        let corrector: any TextCorrecting
+        let dictionary: any KnownWords
         /// The store of the released app, whose CVs the launch moves into the new store before any screen reads it
         let legacyStore: any LegacyStore
         /// What removes the files of the released app that hold nothing the person wrote, once its import has gone through
@@ -185,11 +210,16 @@ public final class Composition {
     let tips: any TipsListening
     /// The trades' forms the coach reads: those that ship in the app's bundle. No network reaches the coach (#874).
     let coachForms: BundledCoachForms
-    /// The coach's session closed halfway, in its own folder on this device, over the bundled forms (#874)
+    /// The coach's session closed halfway and its records of the CVs it made, in its own folder on this device, over the
+    /// bundled forms (#874, #720)
     let coachSessions: CoachSessionFiles
+    /// The launch's removal of the coach's records whose CV is gone (#720)
+    let recordsCleanUp: Task<Void, Never>
     /// Erases everything the app keeps about the person: the CVs with every copy, the released app's files, and the
     /// coach's session closed halfway (R12)
     let eraseEverything: EraseEverything
+    /// The phrase bank with its updates on; nil in an app without them
+    let updatedBank: UpdatedBank?
 
     /// What `assemble` made before the composition: the rendering, and the designs with what the export offers.
     private struct Parts {
@@ -223,15 +253,30 @@ public final class Composition {
         traceAccess = trace.access
         sharesWithStandIn = inputs.sharesWithStandIn
         coachForms = BundledCoachForms(forms: BundledTradeForms(), logger: trace.logger)
+        // The languages the coach offers among those the person speaks: the ones the app supports, its own first
+        let spoken = ([inputs.appLanguage] + parts.languages).map(\.tag)
         coachSessions = CoachSessionFiles(
-            folder: inputs.paths.coach, forms: coachForms, logger: trace.logger, clock: inputs.clock
+            folder: inputs.paths.coach, forms: coachForms, languages: spoken, logger: trace.logger, clock: inputs.clock
         )
-        eraseEverything = EraseEverything(maintenance: repository, legacy: inputs.legacyStore, others: [coachSessions])
+        let updatedBank = inputs.bankUpdates.map {
+            UpdatedBank(
+                $0, folder: inputs.paths.phraseBank, clock: inputs.clock, build: inputs.device.build,
+                logger: trace.logger)
+        }
+        self.updatedBank = updatedBank
+        var erased: [any ErasableStore] = [coachSessions]
+        if let updatedBank { erased.append(updatedBank.updates) }
+        eraseEverything = EraseEverything(maintenance: repository, legacy: inputs.legacyStore, others: erased)
+        // One or the other, never both: with the updates on, a bundled file is read only while the signed list names it
+        let banks: any PhraseBank = updatedBank?.banks ?? inputs.makePhraseBanks(trace.logger)
         settings = SettingsFactory(
             facts: inputs.settings, trace: trace.access, tips: tips,
             support: RecordSupportFile(record: record, device: inputs.device, clock: inputs.clock, copies: supportFiles),
             mail: inputs.mail
         )
+        let stored = RecordedCVs(inputs.wrapStore(repository), maintenance: repository, records: coachSessions)
+        // Off the launch's way: nothing on screen waits for it
+        recordsCleanUp = Task { await stored.removeOrphanedRecords() }
         let importer = ImportCV(
             pdfReader: PDFKitTextExtractor(logger: trace.logger),
             textRecognizer: VisionTextRecognizer(languages: CVLanguage.allCases, logger: trace.logger), limits: .standard,
@@ -248,16 +293,65 @@ public final class Composition {
             records: ratings, version: version, clock: ContinuousClock(), pause: Self.pauseBeforeAsking
         )
         screens = ScreenFactory(
-            repository: inputs.wrapStore(repository), samples: samples, ids: inputs.ids, clock: inputs.clock,
+            repository: stored, records: stored, samples: samples, ids: inputs.ids, clock: inputs.clock,
             editorClock: ContinuousClock(), importer: importer, importFiles: importFiles, scanning: inputs.scanning,
             exportFiles: parts.exportFiles,
             exporter: parts.exporter, lookOptions: parts.lookOptions, languages: parts.languages,
             languageDetector: DetectedCVLanguage(DetectDocumentLanguage(reader: NaturalLanguageTextReader())),
+            coach: Self.coach(
+                inputs, sessions: coachSessions, repository: repository, languages: spoken, bank: updatedBank?.updates),
+            makeTrades: { [region = inputs.region] language in
+                FindTrade(banks: banks, market: .closest(language: language.tag, region: region))
+            },
+            region: inputs.region,
+            // The lines of a trade are the ones of the bank its search reads
+            readyLines: inputs.readyLines ?? ReadyLinesWorkflow(
+                bank: banks, records: coachSessions, kinds: .standard, offered: Self.isCoachOffered(inputs)),
+            corrections: Self.corrections(inputs, logger: trace.logger),
+            profile: inputs.profile ?? ComposedProfileWorkflow(
+                records: coachSessions, texts: BundledProfileTexts(logger: trace.logger),
+                offered: Self.isCoachOffered(inputs)),
             wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
             backgroundTime: inputs.backgroundTime, appLanguage: inputs.appLanguage, legacyImport: legacyImport,
             rating: rating, logger: trace.logger
         )
     }
+
+    /// The coach's interview (#719), offered only where the diagnostics may record too: in a Debug build, and in a
+    /// verified TestFlight install (ADR 0032). An App Store install, and one whose store gives no answer, never shows it.
+    private static func coach(
+        _ inputs: Inputs, sessions: CoachSessionFiles, repository: any CVRepository, languages: [String],
+        bank: (any PhraseBankRefreshing)?
+    ) -> CoachInterview {
+        CoachInterview(
+            sessions: sessions, records: sessions, repository: repository, ids: inputs.ids, clock: inputs.clock,
+            languages: languages, region: inputs.region, bank: bank, offered: isCoachOffered(inputs)
+        )
+    }
+
+    /// Where the coach is: what comes with it, such as the corrections, asks the same.
+    private static func isCoachOffered(_ inputs: Inputs) -> @Sendable () async -> Bool {
+        let gate = inputs.gate
+        return {
+            await gate.answered()
+            return gate.gate.isOpen
+        }
+    }
+
+    /// The corrections of the person's own texts (#993), only where the coach is until they are heard on a real iPhone.
+    /// Without the model they propose nothing: the spelling checker only says which words exist. A CV that names no
+    /// language has none.
+    private static func corrections(_ inputs: Inputs, logger: any DiagnosticLogger) -> OwnTextCorrectionWorkflow {
+        OwnTextCorrectionWorkflow(
+            correct: CorrectOwnWords(
+                corrector: inputs.corrector, dictionary: inputs.dictionary, limit: longestCorrection,
+                clock: ContinuousClock(), logger: logger),
+            market: nil, offered: isCoachOffered(inputs)
+        )
+    }
+
+    /// How long the model may take for one text before the person's stays as it is.
+    private static let longestCorrection: Duration = .seconds(20)
 
     /// How long after a PDF is saved or sent a rating is asked for: the share sheet has closed by then.
     private static let pauseBeforeAsking = Duration.seconds(1)
@@ -463,6 +557,12 @@ public final class Composition {
         let makeTips: MakeTips
         let mailAvailability: any MailAvailability
         let camera: any DocumentScanning
+        let makePhraseBanks: MakePhraseBanks
+        let bankUpdates: BankUpdates?
+        let readyLines: (any ReadyLinesOffering)?
+        let profile: (any ProfileComposing)?
+        let corrector: any TextCorrecting
+        let dictionary: any KnownWords
         let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
         let bundled = resources.appendingPathComponent("Samples", isDirectory: true)
         let samples: URL
@@ -507,6 +607,13 @@ public final class Composition {
         wrapGate = { fixtures.designGate($0) }
         autosavePause = fixtures.autosavePause(Autosave<CV>.pause)
         camera = fixtures.scanning(scanning)
+        makePhraseBanks = { fixtures.phraseBanks(bundledPhraseBanks(logger: $0)) }
+        // An invented bank stands for the lines, so nothing may take its place
+        bankUpdates = fixtures.trades == nil ? BankUpdates.shipped : nil
+        readyLines = fixtures.readyLinesOffering()
+        profile = fixtures.profileComposing()
+        corrector = fixtures.corrector(FoundationModelsCorrector())
+        dictionary = fixtures.dictionary(SystemSpellChecker())
         makeTips = { logger in
             guard let given = fixtures.tips else { return StoreKitTips(logger: logger) }
             return GivenTips(given: given)
@@ -532,9 +639,16 @@ public final class Composition {
         wrapGate = { $0 }
         autosavePause = Autosave<CV>.pause
         camera = scanning
+        makePhraseBanks = { bundledPhraseBanks(logger: $0) }
+        bankUpdates = BankUpdates.shipped
+        readyLines = nil
+        profile = nil
+        corrector = FoundationModelsCorrector()
+        dictionary = SystemSpellChecker()
         makeTips = { StoreKitTips(logger: $0) }
         mailAvailability = mail
         #endif
+        let appLanguage = ExportLanguage.preferred(Bundle.main.preferredLocalizations)
         let state = await make(Inputs(
             paths: paths,
             clock: SystemTimeSource(),
@@ -571,8 +685,15 @@ public final class Composition {
             backgroundTime: backgroundTime,
             mail: mailAvailability,
             scanning: camera,
-            appLanguage: .preferred(Bundle.main.preferredLocalizations),
+            appLanguage: appLanguage,
             sharesWithStandIn: sharesWithStandIn,
+            region: Locale.current.region?.identifier,
+            makePhraseBanks: makePhraseBanks,
+            bankUpdates: bankUpdates,
+            readyLines: readyLines,
+            profile: profile,
+            corrector: corrector,
+            dictionary: dictionary,
             legacyStore: DirectoryLegacyStore(directory: legacy, clock: SystemTimeSource()),
             legacyLeftovers: { LegacyLeftoversAdapter(paths: leftovers, logger: $0) },
             makeTips: makeTips,
@@ -630,6 +751,11 @@ public final class Composition {
             maximumBytes: ImportLimits.standard.maximumPDFBytes,
             maximumArchiveBytes: ArchiveLimits.standard.maximumArchiveBytes, logger: logger
         )
+    }
+
+    /// The phrase bank of the coach's search as the app ships it: the files of its own bundle.
+    nonisolated static func bundledPhraseBanks(logger: any DiagnosticLogger) -> any PhraseBank {
+        BundledCoachBanks(banks: BundledPhraseBanks(), logger: logger)
     }
 
     /// The process's import file adapter, made at its first use: the first window's inbox, before any file is handed to

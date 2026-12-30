@@ -20,7 +20,16 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             // A format that carries only the order of its values and the punctuation, which a translation may still change.
             // A skill's level on its chip ("4/5") is two numbers and a slash in every language, and a step of a guide
             // read aloud ("1. On a computer") its number and its words.
-            sameInEveryLanguage: ["shell.numbered %@ %lld", "editor.chip.level %lld %lld", "step.numbered %lld %@"],
+            // Two short lines side by side, and the names of the public databases of phrases
+            // with their publishers, which no translation changes (#720).
+            sameInEveryLanguage: [
+                "shell.numbered %@ %lld", "editor.chip.level %lld %lld", "step.numbered %lld %@",
+                "corrections.action %@ %@", "readyLines.both %@ %@", "readyLines.source.esco",
+                "readyLines.source.onet", "readyLines.source.rome",
+                "readyLines.source.noc",
+                "readyLines.source.nationalCareers", "readyLines.source.prestoCV", "readyLines.credit.onet",
+                "readyLines.credit.rome", "readyLines.credit.noc",
+            ],
             // German writes "Website" and "Link" as English does, Italian and Portuguese "Link", and French "Description" and
             // "Certification". German also names the website a CV of the released app lost "Website".
             // Spanish, French and Italian say "CV" as English does; French counts pages with the English word. German names
@@ -30,26 +39,40 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             // of a notice that went wrong "Problem", as English does, German and French the tone of a notice that
             // informs "Information", and German the name of a chip "Name".
             sameInSomeLanguages: [
+                "coach.no": ["es", "es-ES", "it"],
                 "editor.chip.name": ["de"],
                 "editor.field.website": ["de"], "editor.field.link": ["de", "it", "pt", "pt-PT"],
                 "editor.field.description": ["fr"],
                 "editor.field.certification": ["fr"], "editor.section.certifications": ["fr"],
                 "export.file_name": ["es", "es-ES", "fr", "it"], "export.pages %lld": ["fr"],
                 "editor.entry.title.certification": ["fr"], "import.review.field.certification %lld": ["fr"],
-                "design.compact": ["fr"], "design.minimal": ["de"], "design.modern": ["de"], "fonts.system": ["de"],
+                "corrections.title": ["fr"], "design.compact": ["fr"], "design.minimal": ["de"],
+                "design.modern": ["de"], "fonts.system": ["de"],
                 "import.error.ok": ["de", "fr", "it", "pt", "pt-PT"],
+                // Two credits after each other: French puts a no-break space before the semicolon
+                "readyLines.credits.next %@ %@": ["de", "es", "es-ES", "it", "pt", "pt-PT"],
                 "legacyImport.detail.website": ["de"], "notice.tone.info": ["de", "fr"], "notice.tone.problem": ["de"],
                 "settings.about.versionBuild %@ %@": ["de", "fr"],
                 "settings.support.header": ["de"], "settings.licences.title": ["fr"], "settings.openSource.licences": ["fr"],
                 "settings.openSource.header": ["fr", "it"],
             ],
             // The look picker names a design, fonts or a palette by the code the launch offers (LookName); the
-            // composition's LookNamesTests checks that those codes and these keys are the same set.
-            dynamicKeyPrefixes: ["design.", "fonts.", "palette."],
+            // composition's LookNamesTests checks that those codes and these keys are the same set. The coach's chat
+            // words its questions and options by the keys the core gives (CatalogKey, CoachWords).
+            dynamicKeyPrefixes: [
+                "coach.flag.", "coach.language.", "coach.level.", "coach.quality.", "coach.question.", "design.",
+                "fonts.", "palette.",
+            ],
             // The hint of "Choose a PDF" names the system's Files app, whose name keeps its capital; the name of
             // the app's licence and the name of the store are ones no translation changes. A camera not allowed
             // points to the system's Settings app, named as the system names it in each language.
             properNamesOfKey: [
+                // The licence categories and the country whose rules a qualification follows keep their capital
+                "coach.flag.cqc": ["C"],
+                "coach.flag.nido-qualification": ["Italia", "Italie", "Itália"],
+                // The answer given, as its button writes it
+                "readyLines.answer.no": ["No", "Non", "Não"],
+                "readyLines.answer.yes": ["Sí", "Oui", "Sì", "Sim"],
                 "import.error.camera": ["Impostazioni", "Configuración", "Réglages", "Ajustes", "Definições"],
                 "import.error.openSettings": ["Impostazioni", "Configuración", "Réglages", "Ajustes", "Definições"],
                 // The hint of LinkedIn's archive names the Files app too, and the first two steps of its guide name
@@ -61,6 +84,12 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 ],
                 "import.linkedin.step2": ["Richiedi", "Seleccionar", "Demander", "Solicitar"],
                 "import.pdf.button.hint": ["Archivos", "Fichiers", "File", "Arquivos", "Ficheiros"],
+                // The public databases of phrases and who publishes them, by their names (#720)
+                "readyLines.credit.esco": ["Comisión", "Europea", "Commission", "Commissione", "Comissão", "Europeia"],
+                "readyLines.credit.noc": ["Statistics", "Canada"],
+                "readyLines.credit.onet": ["Labor"],
+                "readyLines.credit.rome": ["France", "Travail"],
+                "readyLines.source.nationalCareers": ["Careers", "Service"],
                 "settings.tips.loading": ["App", "Store"],
                 "settings.tips.row.hint": ["App", "Store"],
                 "settings.tips.unreachable": ["App", "Store"],
@@ -74,6 +103,30 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "kept": "the end of the accessibility identifier of the look picker's item for a kept choice (LookName)",
             ],
             valueTypes: [
+                #"coach.progress \(chat.position) \(chat.total)"#:
+                    ValueTypes(["%lld", "%lld"], "the chat's position and total are Ints"),
+                #"coach.trades.also \(name)"#: ValueTypes(["%@"], "TradeRow's otherName is a String"),
+                #"coach.trades.goOn \(words)"#: ValueTypes(["%@"], "TradeSearchViewModel's ownWords is a String"),
+                #"coach.change.losing \(count)"#: ValueTypes(["%lld"], "CoachChangeNotice's leavesOut is an Int"),
+                #"coach.change.staying \(count) \(name)"#:
+                    ValueTypes(["%lld", "%@"], "CoachChangeNotice counts with an Int, and LanguageName gives a String"),
+                #"coach.change.rewriting.one \(name)"#: ValueTypes(["%@"], "LanguageName gives a String"),
+                #"coach.change.rewriting.several \(name)"#: ValueTypes(["%@"], "LanguageName gives a String"),
+                #"coach.change.rewrite \(language)"#: ValueTypes(["%@"], "LanguageName gives a String"),
+                #"coach.footnote.writeIn \(language)"#: ValueTypes(["%@"], "LanguageName gives a String"),
+                #"coach.footnote.writeJob \(job) \(language)"#:
+                    ValueTypes(["%@", "%@"], "CoachFootnote holds the job's name as a String, and LanguageName gives one"),
+                #"coach.questionsLanguage.always \(language)"#: ValueTypes(["%@"], "LanguageName gives a String"),
+                #"proposedProfile.leftOut.several \(count)"#: ValueTypes(
+                    ["%lld"], "the number of sentences left out, an Int"),
+                #"proposedProfile.source.answer \(String(localized: question.words))"#: ValueTypes(
+                    ["%@"], "the question's words are a String"),
+                #"coach.question.languageLevel \(language)"#: ValueTypes(["%@"], "CoachText's shown is a String"),
+                #"coach.problem.numberOutOfRange \(first) \(last)"#:
+                    ValueTypes(["%lld", "%lld"], "CoachProblem holds two Ints"),
+                #"coach.problem.yearOutOfRange \(firstYear) \(lastYear)"#:
+                    ValueTypes(["%@", "%@"], "the years as Strings"),
+                #"coach.problem.tooManyPicks \(most)"#: ValueTypes(["%lld"], "CoachProblem holds an Int"),
                 #"shell.numbered \(title) \(number)"#: ValueTypes(["%@", "%lld"], "makeCVList's numbered takes a String and an Int"),
                 #"step.numbered \(number) \(Text(words))"#: ValueTypes(["%lld", "%@"], "an Int and a Text"),
                 #"support.mail.subject \(version) \(build)"#: ValueTypes(["%@", "%@"], "makeSupport's subject takes the version and the build as Strings"),
@@ -132,6 +185,40 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"legacyImport.result.kept \(count)"#: ValueTypes(["%lld"], "LegacyReportState.keptSome holds an Int"),
                 #"legacyImport.failed.count \(report.notImportedTotal)"#: ValueTypes(["%lld"], "notImportedTotal is an Int"),
                 #"legacyImport.failed.damaged \(line.count)"#: ValueTypes(["%lld"], "NotImportedCount's count is an Int"),
+                #"corrections.card.title \(count)"#: ValueTypes(["%lld"], "a number of the page, an Int"),
+                #"corrections.card.cutOff \(count)"#: ValueTypes(["%lld"], "a number of the page, an Int"),
+                #"corrections.card.andCutOffs \(cutOffs)"#: ValueTypes(["%lld"], "a number of the page, an Int"),
+                #"corrections.toDecide \(count)"#: ValueTypes(["%lld"], "a number of the page, an Int"),
+                #"corrections.change.accent \(word)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.capital \(word)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.small \(word)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.commaAdded \(word)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.commaRemoved \(word)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.fullStopAdded \(word)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.punctuation \(word)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.added \(words)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.removed \(words)"#: ValueTypes(["%@"], "WordChange holds words"),
+                #"corrections.change.becomes \(written) \(proposed)"#: ValueTypes(
+                    ["%@", "%@"], "WordChange holds words"),
+                #"corrections.action \(String(localized: title)) \(item.place.words)"#: ValueTypes(
+                    ["%@", "%@"], "a button's words and the text's place, two Strings"),
+                #"readyLines.answer.toCheck \(toCheck)"#: ValueTypes(["%lld"], "ReadyLinesAnswer's toCheck is an Int"),
+                #"readyLines.card.title \(offered)"#: ValueTypes(["%lld"], "ReadyLinesCard's offered is an Int"),
+                #"readyLines.card.inTheCV \(taken)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),
+                #"readyLines.inTheCV \(count)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),
+                #"readyLines.waiting \(count)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),
+                #"readyLines.both \(taken) \(waiting)"#: ValueTypes(["%@", "%@"], "two texts already looked up"),
+                #"readyLines.source.translated \(name)"#: ValueTypes(["%@"], "the database's name, looked up"),
+                #"readyLines.alreadyIn \(name)"#: ValueTypes(["%@"], "the job's name in the editor, a String"),
+                #"readyLines.credits.next \($0) \($1)"#: ValueTypes(["%@", "%@"], "two credits, looked up"),
+                #"readyLines.credits \(all)"#: ValueTypes(["%@"], "the credits as one String"),
+                #"readyLines.closeTrade \(heading.trade)"#: ValueTypes(["%@"], "ReadyLinesHeading's trade is a String"),
+                #"readyLines.section.taken \(taken) \(total)"#:
+                    ValueTypes(["%lld", "%lld"], "ReadyLinesSection's counts are Ints"),
+                #"readyLines.section.taken.spoken \(taken) \(total)"#:
+                    ValueTypes(["%lld", "%lld"], "ReadyLinesSection's counts are Ints"),
+                #"readyLines.more \(section.more)"#: ValueTypes(["%lld"], "ReadyLinesSection's more is an Int"),
+                #"readyLines.export.waiting \(waiting)"#: ValueTypes(["%lld"], "how many lines wait, an Int"),
                 #"legacyImport.failed.notSaved \(line.count)"#: ValueTypes(["%lld"], "NotImportedCount's count is an Int"),
             ],
             // The design system's views take a key; the screens hand one to ErrorStateView as title:, message:,

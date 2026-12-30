@@ -7,7 +7,7 @@ import SwiftUI
 /// be left; this view binds to them. It shows the export of the open CV in a sheet while the shell holds one. It tells
 /// the shell when the scene stops being active, which stores the open CV at once on its way to the background. Over the
 /// list it shows what the import of the released app's CVs left out, while the report's model presents it. The gear in
-/// the sidebar's bar opens Settings in a sheet.
+/// the sidebar's bar opens Settings in a sheet. The coach's chat covers all of it while the shell holds one.
 struct ShellView: View {
     @Bindable var shell: ShellNavigationModel
     let list: CVListViewModel
@@ -26,6 +26,36 @@ struct ShellView: View {
             .task { await firstRun.load() }
             .task { await report.load() }
             .onChange(of: scenePhase) { _, phase in shell.sceneChanged(isActive: phase == .active) }
+            // At the launch and each time the app comes back: another window may have finished the questions
+            .task(id: scenePhase) {
+                guard scenePhase == .active else { return }
+                await shell.readReminder()
+            }
+            // Here and not in the notice, which has gone by the time the answers are deleted
+            .announce(shell.reminder.outcome) { $0.words }
+            .fullScreenPresentation(item: coachChat) { chat in
+                CoachChatView(chat: chat, close: { shell.closeCoach() })
+                    .onChange(of: chat.status) { shell.coachStatusChanged() }
+            }
+    }
+
+    /// The coach's chat while the shell holds one, over the welcome or the list. Closing it loses no answer.
+    private var coachChat: Binding<CoachChatViewModel?> {
+        Binding(
+            get: { shell.coach },
+            set: { chat in
+                if chat == nil { shell.closeCoach() }
+            }
+        )
+    }
+
+    /// The notice of the coach's questions left halfway, over the list and among the ways to start.
+    private var coachReminder: CoachReminderView? {
+        shell.reminder.shown.map { reminder in
+            CoachReminderView(
+                reminder: reminder, open: { shell.showCoach() },
+                delete: { Task { await shell.deleteCoachAnswers() } }, hide: { shell.reminder.hide() })
+        }
     }
 
     @ViewBuilder
@@ -34,7 +64,7 @@ struct ShellView: View {
         case .loading:
             LoadingView("root.loading")
         case .welcome:
-            FirstRunView(firstRun: firstRun, choose: start)
+            FirstRunView(firstRun: firstRun, coachReminder: coachReminder, choose: start)
         case .split:
             split
         }
@@ -46,6 +76,7 @@ struct ShellView: View {
                 list: list, report: report, firstRun: firstRun, selection: selection,
                 draftIsOpen: shell.showsAnUnstoredDraft, isBesideThePage: horizontalSizeClass != .compact,
                 choose: start,
+                coachReminder: coachReminder,
                 kept: list.keptNotices(shell.keptEditors),
                 retryKept: { id in Task { await shell.retryKept(id) } },
                 openKept: { id in _ = shell.openKept(id) },
@@ -82,7 +113,7 @@ struct ShellView: View {
             )
         }
         .sheet(item: exportSheet) { sheet in
-            ExportSheetView(sheet: sheet, close: { shell.closeExport() })
+            ExportSheetView(sheet: sheet, close: { shell.closeExport() }, review: { shell.review($0) })
         }
         .sheet(isPresented: reportShown) {
             LegacyImportReportView(report: report)
@@ -144,7 +175,9 @@ struct ShellView: View {
         if let editor = shell.editor {
             EditorView(
                 editor: editor, title: Text(verbatim: barTitle(of: editor)),
-                pageLook: shell.selectedRow(in: list.rows)?.pageLook, review: shell.review,
+                pageLook: shell.selectedRow(in: list.rows)?.pageLook,
+                readyLines: shell.readyLines, corrections: shell.corrections,
+                proposedProfile: shell.proposedProfile, review: shell.review,
                 export: { shell.openExport() }, share: shell.preview?.sheet.openShare,
                 discard: { shell.discardEditor() }
             )

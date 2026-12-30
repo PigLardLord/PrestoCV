@@ -25,6 +25,12 @@ struct EditorView: View {
     let title: Text
     /// The look of the CV's page on the card, as the list draws it; nil until it is known, such as for a draft.
     let pageLook: PageLook?
+    /// The phrases for the person's trade, beside the CV (#720).
+    let readyLines: ReadyLinesViewModel?
+    /// The corrections proposed on the person's own texts (#993).
+    let corrections: CorrectionsViewModel?
+    /// The profile proposed from the person's answers to the coach (#993).
+    let proposedProfile: ProfileProposalViewModel?
     /// The review of the import whose draft this is, nil for any other CV.
     let review: ImportReviewViewModel?
     /// Opens the export of this CV.
@@ -62,6 +68,11 @@ struct EditorView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("shell.detail.opened")
             .task { await editor.load() }
+            // Read once the CV is open, and again when its duties have another job to go in
+            .task(id: readyLines?.occasion) { await readyLines?.load() }
+            // The same for the corrections, and once a page over the form closes with a text just written
+            .task(id: corrections?.occasion) { await corrections?.load() }
+            .task(id: proposedProfile?.occasion) { await proposedProfile?.load() }
             // A narrow screen opens a job, a study and the like on a page of its own
             .onNarrowScreen { editor.layoutChanged(isNarrow: $0) }
             .announce(editor.announcement, sentences: { $0.sentences(in: locale) }) { editor.announcementWasTold($0) }
@@ -129,7 +140,13 @@ struct EditorView: View {
                     .accessibilityHint(Text("editor.card.hint"))
                     .accessibilityIdentifier("editor.card")
                 }
-                SummarySection(editor: editor, focus: detailFieldFocus)
+                if let corrections {
+                    CorrectionsCardSection(corrections: corrections)
+                }
+                if let readyLines {
+                    ReadyLinesCardSection(lines: readyLines)
+                }
+                SummarySection(editor: editor, proposedProfile: proposedProfile, focus: detailFieldFocus)
                 ExperienceSection(editor: editor, focus: rowFieldFocus)
                 EducationSection(editor: editor, focus: rowFieldFocus)
                 SkillsSection(editor: editor, focus: rowFieldFocus)
@@ -151,6 +168,14 @@ struct EditorView: View {
                                 .disabled(!editor.canPerform(.reorder))
                                 .accessibilityIdentifier("editor.menu.reorder")
                         }
+                        if let readyLines, readyLines.isInTheMenu {
+                            Button("readyLines.title", symbol: .readyPhrases) { readyLines.open() }
+                                .accessibilityIdentifier("editor.menu.readyLines")
+                        }
+                        if let corrections, corrections.isInTheMenu {
+                            Button("corrections.title", symbol: .corrections) { corrections.open() }
+                                .accessibilityIdentifier("editor.menu.corrections")
+                        }
                     } label: {
                         Label("editor.menu.more", symbol: .moreActions)
                     }
@@ -164,7 +189,9 @@ struct EditorView: View {
                     .accessibilityIdentifier("editor.export")
                 }
             }
-            .sharePresentationFromTheLastBarButton(share)
+            // Over the form, the pages of the phrases, the corrections and the profile have the Export the share hangs
+            // from
+            .sharePresentationFromTheLastBarButton(editor.pages.contains(where: \.hasExport) ? nil : share)
             .rowEditing(isOn: reordering)
             .haptic(.addition, trigger: editor.rowsAdded)
             .haptic(.removal, trigger: editor.rowsRemoved)
@@ -221,6 +248,22 @@ struct EditorView: View {
                 // Rename opens it with the focus in the title field, which takes it once it is on screen (DetailsSection)
                 case .details: DetailsPage(editor: editor)
                 case .entry(let entry): EntryPage(editor: editor, entry: entry)
+                case .readyLines:
+                    if let readyLines {
+                        ReadyLinesPageView(lines: readyLines, editor: editor, export: export, share: share)
+                    }
+                case .qualification:
+                    if let readyLines {
+                        QualificationPageView(lines: readyLines)
+                    }
+                case .corrections:
+                    if let corrections {
+                        CorrectionsPageView(corrections: corrections, export: export, share: share)
+                    }
+                case .proposedProfile:
+                    if let proposedProfile {
+                        ProposedProfilePageView(profile: proposedProfile, export: export, share: share)
+                    }
                 }
             }
         }

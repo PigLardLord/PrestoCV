@@ -37,7 +37,7 @@ private func coachedCV() throws -> CV {
     return cv
 }
 
-// MARK: Stored drafts of version 2
+// MARK: Stored drafts
 
 /// A schema-2 file whose summary and job (id 7) hold the lines the default record and proposal name, and `draft`.
 private func coachFile(draft: String, summary: String = #"Cuoca.\nLavoro in cucina da 10 anni."#) -> String {
@@ -62,15 +62,31 @@ private func record(line: String = "sj1", place: String = #""place":"summary""#,
 }
 
 private func lines(proposals: [String] = [stored()], records: [String] = [record()], origins: [String] = [],
-                   handled: [String] = []) -> String {
-    #"{"version":2,"origins":[\#(origins.joined(separator: ","))],"notPlaced":[],"#
+                   handled: [String] = [], decisions: [String]? = nil, version: Int = 2) -> String {
+    #"{"version":\#(version),"origins":[\#(origins.joined(separator: ","))],"notPlaced":[],"#
         + #""proposals":[\#(proposals.joined(separator: ","))],"records":[\#(records.joined(separator: ","))],"#
-        + #""handled":[\#(handled.joined(separator: ","))]}"#
+        + #""handled":[\#(handled.joined(separator: ","))]"#
+        + (decisions.map { #","decisions":[\#($0.joined(separator: ","))]"# } ?? "") + "}"
 }
 
-private func mark(_ origin: String) -> String { #"{"field":"personal.fullName","origin":\#(origin)}"# }
+/// A decision on "Cuoca.", the summary's own line, or on another text.
+private func decision(field: String = #""field":"personal.summary""#, written: String = "cuoca",
+                      proposal: String? = "Cuoca.", text: String = "Cuoca.", endMeant: Bool = false,
+                      line: Int? = 0) -> String {
+    #"{\#(field),"# + (line.map { #""line":\#($0),"# } ?? "")
+        + #""written":"\#(written)","# + (proposal.map { #""proposal":"\#($0)","# } ?? "")
+        + #""text":"\#(text)","endMeant":\#(endMeant)}"#
+}
 
-/// Drafts of version 2 that make the file corrupt, each with its reason: every value of a line as its value object
+private let correctedMark = mark(#"{"kind":"corrected"}"#, on: "personal.summary")
+
+private func mark(_ origin: String, on field: String = "personal.fullName") -> String {
+    #"{"field":"\#(field)","origin":\#(origin)}"#
+}
+
+private let composedMark = mark(#"{"kind":"composed"}"#, on: "personal.summary")
+
+/// Drafts that make the file corrupt, each with its reason: every value of a line as its value object
 /// makes it, a place the CV has, each line once, and a record of the text its line prints and the content holds.
 let corruptLines: [(draft: String, reason: String)] = [
     (lines(proposals: [stored(label: "maybe")]), "draft proposal"),
@@ -105,6 +121,9 @@ let corruptLines: [(draft: String, reason: String)] = [
     (lines(origins: [mark(#"{"kind":"imported","line":"r1"}"#)]), "draft origin"),
     (lines(origins: [mark(#"{"kind":"answered","source":"model"}"#)]), "draft origin"),
     (lines(origins: [mark(#"{"kind":"fitted"}"#)]), "draft origin"),
+    (lines(origins: [mark(#"{"kind":"composed"}"#)], version: 3), "draft origin"),
+    (lines(origins: [mark(#"{"kind":"composed","line":"r1"}"#, on: "personal.summary")], version: 3), "draft origin"),
+    (lines(origins: [composedMark]), "draft origin"),
     (lines(handled: [#""""#]), "draft handled line"),
     (lines(handled: [#""r\nr""#]), "draft handled line"),
     (lines(handled: [#""r7""#, #""r7""#]), "draft duplicate line"),
@@ -114,9 +133,31 @@ let corruptLines: [(draft: String, reason: String)] = [
     (lines(proposals: (0...500).map { stored(line: "r\($0)") }), "size limits"),
     (lines(proposals: [stored(pieces: #"[{"text":"\#(String(repeating: "x", count: 10_001))"}]"#)]), "size limits"),
     (lines(proposals: [], records: []), "draft empty"),
+    (lines(proposals: [], records: [], decisions: [], version: 4), "draft empty"),
+    (lines(origins: [correctedMark], version: 3), "draft origin"),
+    (lines(origins: [mark(#"{"kind":"corrected"}"#)], decisions: [], version: 4), "draft origin"),
+    (lines(origins: [mark(#"{"kind":"corrected","line":"r1"}"#, on: "personal.summary")], decisions: [], version: 4),
+     "draft origin"),
+    (lines(decisions: [decision(proposal: "cuoca")], version: 4), "draft decision"),
+    (lines(decisions: [decision(line: 1)], version: 4), "draft decision"),
+    (lines(decisions: [decision(line: -1)], version: 4), "draft decision"),
+    (lines(decisions: [decision(line: 2)], version: 4), "draft decision"),
+    (lines(decisions: [decision(proposal: nil)], version: 4), "draft decision"),
+    (lines(decisions: [decision(proposal: nil, endMeant: true)], version: 4), "draft decision"),
+    (lines(decisions: [decision(written: " cuoca")], version: 4), "draft decision"),
+    (lines(decisions: [decision(proposal: "")], version: 4), "draft decision"),
+    (lines(decisions: [decision(written: "cuoca", text: "Cuoco.")], version: 4), "draft decision"),
+    (lines(decisions: [decision(), decision()], version: 4), "draft decision"),
+    (lines(decisions: [decision(text: "Lavoro in cucina da 10 anni.")], version: 4), "draft decision"),
+    (lines(decisions: [decision(field: #""field":"personal.fullName""#)], version: 4), "draft decision"),
+    (lines(decisions: [decision(field: #""field":"experiences.description","entry":9"#)], version: 4),
+     "draft decision"),
+    (lines(decisions: [decision(field: #""field":"skills.name","entry":8"#)], version: 4), "draft decision"),
+    (lines(decisions: (0...500).map { decision(written: "c\($0)") }, version: 4), "size limits"),
+    (lines(decisions: [decision(written: String(repeating: "x", count: 10_001))], version: 4), "draft decision"),
 ]
 
-@Suite("ADR 0036 · the coach's lines in the stored file: draft version 2")
+@Suite("ADR 0036 · the coach's lines in the stored file: draft versions 2 to 4")
 struct ProposalStoreTests {
     @Test("proposals, records and the coach's origins survive a save and a load, and an update keeps them")
     func roundTrip() async throws {
@@ -169,7 +210,7 @@ struct ProposalStoreTests {
         #expect(try await repo(dir).list() == CVListing(cvs: [], issues: []))
     }
 
-    @Test("the draft is written in version 2, with its keys sorted: the same draft is always the same bytes")
+    @Test("with no composed profile the draft is written in version 2, with its keys sorted: the same draft, the same bytes")
     func writtenForm() throws {
         var cv = CV(id: id1, personal: PersonalDetails(fullName: "Ada", summary: "Cuoca."),
                     sections: CVSections(experiences: [Experience(role: "Cuoca", company: "Trattoria")]))
@@ -202,6 +243,110 @@ struct ProposalStoreTests {
         #expect(proposal.place == .experience(job) && proposal.hasEmptyGap && proposal.state == .open && proposal.label == .typicalOfTheTrade)
         #expect(cv.draft?.records.map(\.text) == ["Lavoro in cucina da 10 anni."])
         #expect(cv.openProposals == ProposalCounts(open: 1, waitingForAnswer: 1, confirmed: 1, removed: 0))
+    }
+
+    @Test("the mark of a composed profile is stored in version 3, on the summary, and reads back")
+    func composedMarkIsStored() throws {
+        let cv = try decodeV2(coachFile(draft: lines(origins: [composedMark], version: 3)))
+        #expect(cv.draft?.origins == [.personal(.summary): .composed])
+        let day = Date(timeIntervalSince1970: 0)
+        let written = String(decoding: try CVFileV2(cv, createdAt: day, updatedAt: day).encoded(), as: UTF8.self)
+        #expect(written.contains(#""origins":[{"field":"personal.summary","origin":{"kind":"composed"}}]"#))
+        #expect(written.contains(#""version":3}"#))
+        #expect(try decodeV2(written).draft == cv.draft)
+    }
+
+    @Test("a line ticked inside a profile is stored in version 3 while it stands there, and version 2 refuses it")
+    func lineInsideAProfile() throws {
+        let profile = "Cuoca. Lavoro in cucina da 10 anni. Libera subito."
+        let refused = CVFileV1.Invalid(reason: "draft record")
+        #expect(throws: refused) { _ = try decodeV2(coachFile(draft: lines(), summary: profile)) }
+        // The mark of the profile is gone, as after an edit of the person
+        var cv = try decodeV2(coachFile(draft: lines(version: 3), summary: profile))
+        #expect(cv.draft?.records.map(\.text) == ["Lavoro in cucina da 10 anni."] && cv.draft?.origins == [:])
+        let day = Date(timeIntervalSince1970: 0)
+        func written(_ cv: CV) throws -> String {
+            String(decoding: try CVFileV2(cv, createdAt: day, updatedAt: day).encoded(), as: UTF8.self)
+        }
+        #expect(try written(cv).contains(#""version":3}"#))
+        #expect(try decodeV2(written(cv)).draft == cv.draft)
+        try cv.unconfirm(line: try #require(LineID("sj1")))
+        #expect(cv.personal.summary == "Cuoca. Libera subito.")
+        #expect(try written(cv).contains(#""version":2}"#))
+    }
+
+    @Test("a version 3 file that has nothing of a composed profile opens, and is written in version 2")
+    func versionThreeForNothing() throws {
+        let cv = try decodeV2(coachFile(draft: lines(version: 3)))
+        let day = Date(timeIntervalSince1970: 0)
+        let written = String(decoding: try CVFileV2(cv, createdAt: day, updatedAt: day).encoded(), as: UTF8.self)
+        #expect(written.contains(#""version":2}"#) && cv.draft?.records.count == 1)
+    }
+
+    // MARK: Version 4, the decisions on the person's texts (#993)
+
+    /// `cv` as the store writes it.
+    private func written(_ cv: CV) throws -> String {
+        let day = Date(timeIntervalSince1970: 0)
+        return String(decoding: try CVFileV2(cv, createdAt: day, updatedAt: day).encoded(), as: UTF8.self)
+    }
+
+    @Test("a decision and the mark of a corrected text are stored in version 4, with the text as it was written")
+    func decisionsAreStored() throws {
+        let ends = decision(field: #""field":"experiences.description","entry":7"#, written: "Primi piatti.",
+                            proposal: nil, text: "Primi piatti.", endMeant: true)
+        let file4 = lines(origins: [correctedMark], decisions: [decision(), ends], version: 4)
+        let cv = try decodeV2(coachFile(draft: file4))
+        let draft = try #require(cv.draft), job = try #require(EntryID(7))
+        #expect(draft.origins == [.personal(.summary): .corrected])
+        #expect(draft.decisions.map(\.place) == [.personal(.summary), .entry(.experienceDescription, job)])
+        #expect(draft.decisions.map(\.written) == ["cuoca", "Primi piatti."])
+        #expect(draft.decisions.map(\.kind) == [.used, .endMeant])
+        let file = try written(cv)
+        #expect(file.contains(#""decisions":[{"endMeant":false,"field":"personal.summary","line":0,"#
+            + #""proposal":"Cuoca.","text":"Cuoca.","written":"cuoca"},"#
+            + #"{"endMeant":true,"entry":7,"field":"experiences.description","line":0,"#
+            + #""text":"Primi piatti.","written":"Primi piatti."}],"handled""#), "\(file)")
+        #expect(file.contains(#""origins":[{"field":"personal.summary","origin":{"kind":"corrected"}}]"#))
+        #expect(file.contains(#""version":4}"#))
+        #expect(try decodeV2(file).draft == draft)
+        // The mark alone needs the version too: version 3 has no such mark
+        let marked = try written(decodeV2(coachFile(draft: lines(origins: [correctedMark], decisions: [], version: 4))))
+        #expect(marked.contains(#""version":4}"#) && marked.contains(#""decisions":[]"#))
+        #expect(try decodeV2(marked).draft?.origins == [.personal(.summary): .corrected])
+    }
+
+    @Test("a decision on the second of two equal lines is read back on the second")
+    func decisionOnAnEqualLine() throws {
+        let file = coachFile(draft: lines(records: [], decisions: [decision(line: 1)], version: 4),
+                             summary: #"Cuoca.\nCuoca."#)
+        let cv = try decodeV2(file)
+        #expect(cv.ownTexts { _ in false }.filter { $0.decision != nil }.map(\.line) == [1])
+        #expect(try decodeV2(written(cv)).draft == cv.draft)
+    }
+
+    @Test("with no decision left the draft goes back to the version it needs, and an empty version 4 list opens")
+    func backToTheVersionNeeded() throws {
+        #expect(try written(decodeV2(coachFile(draft: lines(decisions: [], version: 4)))).contains(#""version":2}"#))
+        var cv = try decodeV2(coachFile(draft: lines(decisions: [decision()], version: 4)))
+        var details = cv.personal
+        details.summary = "Cuoco. Lavoro in cucina da 10 anni."
+        cv.setPersonalDetails(details)
+        #expect(cv.draft?.decisions.isEmpty == true)
+        #expect(try written(cv).contains(#""version":2}"#))
+    }
+
+    @Test("a version 4 draft without its decisions, or with null, is not a CV file; version 3 reads past that key")
+    func requiredDecisions() throws {
+        let noList = lines(version: 4), null = noList.dropLast() + #","decisions":null}"#
+        let noLine = lines(decisions: [decision(line: nil)], version: 4)
+        for draft in [noList, String(null), noLine] {
+            #expect(try read(coachFile(draft: draft)) == .failure(.corrupt("not a CV file")), "\(draft)")
+        }
+        for version in [2, 3] {
+            let old = try decodeV2(coachFile(draft: lines(decisions: [decision()], version: version)))
+            #expect(old.draft?.decisions.isEmpty == true && old.draft?.records.count == 1)
+        }
     }
 
     @Test("every invalid value of a stored line is corrupt, with its reason, never defaulted or normalised",
@@ -238,10 +383,10 @@ struct ProposalStoreTests {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let r = repo(dir)
         let name = fileName(id1), file = dir.appendingPathComponent(name)
-        let newer = coachFile(draft: #"{"version":3,"lines":[{"line":"r1"}]}"#)
+        let newer = coachFile(draft: #"{"version":5,"lines":[{"line":"r1"}]}"#)
         try Data(newer.utf8).write(to: file)
-        let upgrade = RepositoryError.upgradeRequired(file: name, version: 3)
-        #expect(try await r.list() == CVListing(cvs: [], issues: [.upgradeRequired(file: name, version: 3)]))
+        let upgrade = RepositoryError.upgradeRequired(file: name, version: 5)
+        #expect(try await r.list() == CVListing(cvs: [], issues: [.upgradeRequired(file: name, version: 5)]))
         await #expect(throws: upgrade) { _ = try await r.load(id1) }
         let stored = named("A").stored(revision: 1, at: Date(timeIntervalSince1970: 0))
         await #expect(throws: upgrade) { _ = try await r.update(stored) }

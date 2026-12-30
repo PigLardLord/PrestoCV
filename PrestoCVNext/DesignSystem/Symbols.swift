@@ -69,6 +69,14 @@ enum Symbol: CaseIterable, Sendable {
     case example
     /// A new, blank CV
     case newDocument
+    /// The coach, which asks the person about their work
+    case coach
+    /// Sends the answer written under a chat
+    case send
+    /// The field that searches a list
+    case search
+    /// Empties that field
+    case clearSearch
     /// The summary, at the head of its section of the editor
     case summarySection
     /// The jobs, at the head of their section of the editor
@@ -107,6 +115,22 @@ enum Symbol: CaseIterable, Sendable {
     case saving
     /// A row that opens a page
     case opensPage
+    /// A row that shows more rows of its list
+    case showsMore
+    /// A row that opens a menu, after the value it carries: the arrows the system draws there
+    case opensMenu
+    /// Something the person can take, and has not
+    case notTaken
+    /// Something the person chose, which waits for a value of theirs
+    case waits
+    /// Undoes the last change
+    case undo
+    /// Phrases written for the person's trade, ready to take
+    case readyPhrases
+    /// The corrections proposed on the person's own texts (#993)
+    case corrections
+    /// Changes a proposed text before it is used
+    case changeText
     /// The language a text is written in, such as the headings of the PDF
     case language
     /// Writes to the support
@@ -163,6 +187,10 @@ enum Symbol: CaseIterable, Sendable {
         case .importCV: "doc.on.clipboard"
         case .example: "doc.richtext"
         case .newDocument: "doc.badge.plus"
+        case .coach: "text.bubble.fill"
+        case .send: "arrow.up"
+        case .search: "magnifyingglass"
+        case .clearSearch: "xmark.circle.fill"
         case .summarySection: "text.alignleft"
         case .experienceSection: "briefcase.fill"
         case .educationSection: "graduationcap.fill"
@@ -182,6 +210,14 @@ enum Symbol: CaseIterable, Sendable {
         case .reorder: "arrow.up.arrow.down"
         case .saving: "arrow.triangle.2.circlepath"
         case .opensPage: "chevron.right"
+        case .showsMore: "chevron.down"
+        case .opensMenu: "chevron.up.chevron.down"
+        case .notTaken: "circle"
+        case .waits: "circle.dashed"
+        case .undo: "arrow.uturn.backward"
+        case .readyPhrases: "checklist"
+        case .corrections: "text.badge.checkmark"
+        case .changeText: "pencil"
         case .language: "globe"
         case .support: "envelope.fill"
         case .tips: "heart.fill"

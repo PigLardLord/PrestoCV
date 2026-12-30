@@ -193,7 +193,7 @@ struct MigrationTests {
         struct Peek: Decodable { let schemaVersion: Int; struct Block: Decodable { let version: Int }; let draft: Block? }
         let peek = try JSONDecoder().decode(Peek.self, from: data)
         #expect(peek.schemaVersion == 2 && peek.schemaVersion > CVFileV1.version)
-        #expect(peek.draft?.version == 2)
+        #expect(peek.draft?.version == 4)
     }
 
     @Test("a schema-2 file whose entry ids are damaged is corrupt, with its reason; its values are checked as in schema 1",
@@ -270,6 +270,42 @@ struct MigrationTests {
         #expect(written["origins"] as? NSArray == before["origins"] as? NSArray)
         #expect(written["notPlaced"] as? NSArray == before["notPlaced"] as? NSArray)
         #expect(try await r.load(releasedID).draft == released(draft: true).draft)
+    }
+
+    // MARK: The draft of version 3 (#993)
+
+    @Test("a draft of version 2 opens with every mark, proposal and record, and is written byte for byte as it was")
+    func draftVersion2IsKept() async throws {
+        let before = ReleasedFixtures.draftVersion2
+        let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let file = dir.appendingPathComponent(fileName(id1))
+        try Data(before.utf8).write(to: file)
+        let r = repo(dir)
+        let cv = try await r.load(id1)
+        let draft = try #require(cv.draft)
+        #expect(Array(draft.origins.values) == [.answered])
+        #expect(draft.proposals.map(\.line.id.value) == ["r1"] && draft.proposals.first?.hasEmptyGap == true)
+        #expect(draft.records.map(\.text) == ["Lavoro in cucina da 10 anni."])
+        #expect(try String(contentsOf: file, encoding: .utf8) == before)
+        let created = try #require(cv.createdAt), updated = try #require(cv.updatedAt)
+        let bytes = try CVFileV2(cv, createdAt: created, updatedAt: updated).encoded()
+        #expect(String(decoding: bytes, as: UTF8.self) == before)
+        _ = try await r.update(cv)
+        let was = try #require(try draftObject(Data(before.utf8)))
+        let written = try #require(try draftObject(Data(contentsOf: file)))
+        #expect(written as NSDictionary == was as NSDictionary)
+    }
+
+    @Test("a draft of version 3 opens with its profile and the line inside it, and is written byte for byte as it was")
+    func draftVersion3IsKept() throws {
+        let before = ReleasedFixtures.draftVersion3
+        let cv = try decodeV2(before), draft = try #require(cv.draft)
+        #expect(draft.origins == [.personal(.summary): .composed] && draft.decisions.isEmpty)
+        #expect(draft.records.map(\.text) == ["Lavoro in cucina."] && draft.handled.map(\.value) == ["r7"])
+        let created = try #require(cv.createdAt), updated = try #require(cv.updatedAt)
+        let bytes = try CVFileV2(cv, createdAt: created, updatedAt: updated).encoded()
+        #expect(String(decoding: bytes, as: UTF8.self) == before)
     }
 }
 

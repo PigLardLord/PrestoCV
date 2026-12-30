@@ -55,7 +55,9 @@ private extension [String] {
 
 private extension String {
     var nonEmpty: String? { isEmpty ? nil : self }
+}
 
+extension String {
     /// The text without the spaces and line breaks around it. It reads `Character.isWhitespace`, as `isBlank` does, so
     /// that FoundationEssentials alone is enough (R18).
     var trimmed: String {

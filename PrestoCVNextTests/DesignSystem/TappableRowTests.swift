@@ -41,6 +41,31 @@ struct TappableRowTests {
             (name: "ListRow with every line",
              view: AnyView(ListRow("a", detail: "b", note: "list.delete.message",
                                    status: StatusLine("list.row.incomplete", tone: .caution)))),
+            (name: "ChoiceRow that leads the others",
+             view: AnyView(ChoiceRow("start.coach", detail: "start.coach.detail", symbol: .coach,
+                                     colour: TileColour.accent, size: TileSize.prominent) {})),
+            (name: "QuickPick", view: AnyView(QuickPick(verbatim: "a") {})),
+            (name: "QuickPick with a flag", view: AnyView(QuickPick(verbatim: "a", flag: "🇮🇹") {})),
+            (name: "QuickPick chosen", view: AnyView(QuickPick(verbatim: "a", isChosen: true) {})),
+            (name: "ChatBubble with an answer",
+             view: AnyView(ChatBubble(answer: "a", hint: "coach.change.hint") {})),
+            (name: "ChatBubble passed over",
+             view: AnyView(ChatBubble(skipped: "coach.skipped", hint: "coach.change.hint") {})),
+            (name: "QuickPick in a row", view: AnyView(QuickPick(verbatim: "a", ground: .row) {})),
+            (name: "AnswerRow",
+             view: AnyView(AnswerRow(
+                "readyLines.answer.no", question: "coach.flag.haccp",
+                action: NoticeAction("readyLines.answer.change") {}))),
+            (name: "MiniButton", view: AnyView(MiniButton("readyLines.putIn", emphasis: .preferred) {})),
+            (name: "MiniButton that fills its place",
+             view: AnyView(MiniButton(filling: "corrections.use") {})),
+            (name: "TintedButton",
+             view: AnyView(TintedButton(NoticeAction("corrections.edit") {}, symbol: .changeText))),
+            (name: "MoreRow", view: AnyView(MoreRow("readyLines.title") {})),
+            (name: "OfferRow", view: AnyView(Self.offer)),
+            (name: "ChatSendButton",
+             view: AnyView(ChatSendButton(
+                 ChatSending(words: "coach.send", isReady: true, actionIdentifier: "a", perform: {})))),
             (name: "NoticeDismissButton", view: AnyView(Self.dismissal)),
             (name: "ListRow with a small page", view: AnyView(ListRow("a", detail: "", note: nil, status: nil,
                                                                      leading: .page(nil, .small)))),
@@ -66,7 +91,10 @@ struct TappableRowTests {
             }
             return (name: "ValueMenu \(form)", view: AnyView(menu))
         }
-        return rows + menus
+        let marks = StateMark.allCases.map { mark -> (name: String, view: AnyView) in
+            (name: "StateMarkRow \(mark)", view: AnyView(StateMarkRow(mark, action: {}) { Text(verbatim: "a") }))
+        }
+        return rows + menus + marks
     }
 
     /// The row of a tip, as the tip page shows it
@@ -75,6 +103,12 @@ struct TappableRowTests {
             PricedWords("settings.tips.small", symbol: .smallTip, colour: TileColour.orange, price: "€1",
                         isBuying: isBuying)
         }
+    }
+
+    /// The card of the phrases for the person's trade, as the editor shows it (#720)
+    private static var offer: OfferRow {
+        OfferRow("readyLines.title", line: "readyLines.card.none", symbol: .readyPhrases, colour: TileColour.accent,
+                 opening: NoticeAction("readyLines.title") {}, dismissal: NoticeAction("readyLines.card.hide") {})
     }
 
     /// The button laid over content, as the corner of the PDF's pages shows it
