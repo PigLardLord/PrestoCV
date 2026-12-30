@@ -1,11 +1,12 @@
 #if DEBUG
 import PrestoCVDomain
 import PrestoCVWorkflowPorts
+import Synchronization
 
 /// Invented ready lines, in place of the phrase bank's, for the tests of their card and their page (#720). They hold no
 /// one's data and are in no bank. They exist in Debug builds only (`ReleaseHygieneTests`) and are chosen by the
 /// composition from a launch argument (`LaunchFixtures`).
-struct InventedReadyLines: ReadyLinesOffering {
+final class InventedReadyLines: ReadyLinesOffering {
     /// What the bank would hold for the trade
     enum Bank: String, CaseIterable, Equatable, Sendable {
         /// Lines written for the bank, one of them with a gap
@@ -21,6 +22,10 @@ struct InventedReadyLines: ReadyLinesOffering {
     static let qualification = "oss-qualification"
 
     let bank: Bank
+    /// The answers given on each CV's page, while the app is open: nothing is written.
+    private let kept = Mutex<[CVID: [String: Bool]]>([:])
+
+    init(bank: Bank) { self.bank = bank }
 
     @concurrent func offer(for cv: CVID, job: EntryID?, qualifications: [String: Bool?]) async -> ReadyLinesOffer {
         switch bank {
@@ -28,7 +33,7 @@ struct InventedReadyLines: ReadyLinesOffering {
         case .open: Self.lines(Self.open, trade: "Sarta", job: job)
         case .both: Self.lines(Self.curated + Self.open, trade: "Magazziniera", job: job)
         case .asks:
-            switch qualifications[Self.qualification] ?? nil {
+            switch qualifications[Self.qualification] ?? kept.withLock({ $0[cv]?[Self.qualification] }) {
             case nil: .asks(qualification: Self.qualification, trade: "Operatrice socio-sanitaria")
             case let holds?:
                 Self.lines(Self.curated, trade: holds ? "Operatrice socio-sanitaria" : "Assistente familiare",
@@ -37,8 +42,9 @@ struct InventedReadyLines: ReadyLinesOffering {
         }
     }
 
-    /// The page keeps the answers while it is open; nothing is kept beside a CV here.
-    @concurrent func keep(_ qualifications: [String: Bool?], for cv: CVID) async {}
+    @concurrent func keep(_ answer: ChangedAnswer, for cv: CVID) async throws(CoachRecordFailure) {
+        kept.withLock { $0[cv, default: [:]][answer.qualification] = answer.holds }
+    }
 
     private struct Line {
         enum Section { case profile, duty, skill }

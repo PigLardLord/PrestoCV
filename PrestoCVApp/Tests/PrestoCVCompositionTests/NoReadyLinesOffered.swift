@@ -7,5 +7,5 @@ struct NoReadyLinesOffered: ReadyLinesOffering {
     func offer(for cv: CVID, job: EntryID?, qualifications: [String: Bool?]) async -> ReadyLinesOffer { .none }
 
     @concurrent
-    func keep(_ qualifications: [String: Bool?], for cv: CVID) async {}
+    func keep(_ answer: ChangedAnswer, for cv: CVID) async throws(CoachRecordFailure) {}
 }

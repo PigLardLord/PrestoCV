@@ -262,9 +262,11 @@ public struct CoachRecordFailure: Error, Equatable, Sendable {
 public protocol CoachRecordStore: Sendable {
     /// The record of a CV; nil when there is none, and when it does not read: a newer app wrote it, or it is damaged.
     func record(of cv: CVID) async -> CoachRecord?
-    /// Keeps the record in place of the one before. A change made on the CV's page is kept here only once the CV's own
-    /// change is stored, so that a record never says more than its CV.
+    /// Keeps the record in place of the one before.
     func save(_ record: CoachRecord) async throws(CoachRecordFailure)
+    /// Changes the record of a CV as it is now, with nothing between the read and the write, so that two windows never
+    /// write over each other. A CV with no record stays without; one whose record does not read is a failure.
+    func change(recordOf cv: CVID, _ change: @Sendable (inout CoachRecord) -> Void) async throws(CoachRecordFailure)
     /// Removes the record of a CV. Removing none is no failure.
     func removeRecord(of cv: CVID) async throws(CoachRecordFailure)
     /// The CVs that have a record, whether it reads or not; none when the records cannot be listed.

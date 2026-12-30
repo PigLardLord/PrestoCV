@@ -5,7 +5,8 @@ import PrestoCVDomain
 @testable import PrestoCVPresentation
 import PrestoCVWorkflowPorts
 
-/// The bank as a test sets it: it gives `offer` for the job it is asked for, and records what it was asked.
+/// The bank as a test sets it: it gives `offer` for the job it is asked for and the answers, those kept too, and records
+/// what it was asked.
 final class OfferingFake: ReadyLinesOffering {
     struct Asked: Equatable {
         let job: EntryID?
@@ -15,10 +16,18 @@ final class OfferingFake: ReadyLinesOffering {
     private let answer = Mutex<@Sendable (EntryID?, [String: Bool]) -> ReadyLinesOffer>({ _, _ in .none })
     private let received = Mutex<[Asked]>([])
     private let keeps = Mutex<[[String: Bool?]]>([])
+    private let beside = Mutex<[String: Bool]>([:])
     let gate = Gate()
+    /// Whether nothing can be kept.
+    let failsToKeep = Mutex(false)
+    /// Runs as an answer is asked to be kept.
+    let whenKeeping = Mutex<(@Sendable () async -> Void)?>(nil)
 
-    /// What it was asked to keep beside the CV, in order.
+    /// What it kept beside the CV, in order.
     var kept: [[String: Bool?]] { keeps.withLock { $0 } }
+
+    /// Keeps an answer given in another window.
+    func answersElsewhere(_ qualification: String, holds: Bool) { beside.withLock { $0[qualification] = holds } }
 
     var asked: [Asked] { received.withLock { $0 } }
 
@@ -28,12 +37,19 @@ final class OfferingFake: ReadyLinesOffering {
 
     func offer(for cv: CVID, job: EntryID?, qualifications: [String: Bool?]) async -> ReadyLinesOffer {
         received.withLock { $0.append(Asked(job: job, qualifications: qualifications)) }
-        let offer = answer.withLock { $0 }(job, qualifications.compactMapValues(\.self))
+        var told = beside.withLock { $0 }
+        for (qualification, holds) in qualifications { told[qualification] = holds }
+        let offer = answer.withLock { $0 }(job, told)
         await gate.pass()
         return offer
     }
 
-    func keep(_ qualifications: [String: Bool?], for cv: CVID) async { keeps.withLock { $0.append(qualifications) } }
+    func keep(_ answer: ChangedAnswer, for cv: CVID) async throws(CoachRecordFailure) {
+        await whenKeeping.withLock { $0 }?()
+        if failsToKeep.withLock({ $0 }) { throw CoachRecordFailure() }
+        keeps.withLock { $0.append([answer.qualification: answer.holds]) }
+        beside.withLock { $0[answer.qualification] = answer.holds }
+    }
 }
 
 /// Invented lines of a cook: a sentence with a gap, a duty and a skill.

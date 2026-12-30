@@ -175,7 +175,10 @@ struct ReadyLinesWorkflowTests {
         let asked = try await offer("driver", holding: ["driving-licence", "haccp"], years: 6, job: job, told: change)
         #expect(asked == .asks(qualification: "driving-licence", trade: "Autista"))
         #expect(await records.record(of: cv)?.qualifications == ["driving-licence": true, "haccp": true])
-        await (try workflow()).keep(change, for: cv)
+        for (qualification, holds) in change {
+            try await workflow().keep(
+                ChangedAnswer(qualification: qualification, holds: holds, before: true), for: cv)
+        }
         #expect(await records.record(of: cv) == CoachRecord(
             cv: cv, market: .italy, trade: "driver", gender: nil, years: 6, qualifications: ["haccp": false]))
         #expect(await (try workflow()).offer(for: cv, job: job, qualifications: [:]) == asked)
@@ -183,8 +186,25 @@ struct ReadyLinesWorkflowTests {
 
     @Test("an answer makes no record for a CV that has none")
     func keepsNothingWithoutARecord() async throws {
-        await (try workflow()).keep(["haccp": true], for: cv)
+        try await workflow().keep(ChangedAnswer(qualification: "haccp", holds: true, before: nil), for: cv)
         #expect(await records.recorded().isEmpty)
+    }
+
+    @Test("an answer is kept over the record as it is then: a later no stays, and so do the other answers",
+          arguments: [(holds: true, before: Bool?.none, kept: false), (true, false, true), (false, true, false)])
+    func keptOverALaterAnswer(holds: Bool, before: Bool?, kept: Bool) async throws {
+        _ = try await offer("driver", holding: ["driving-licence"], refused: ["haccp"], job: job)
+        try await workflow().keep(ChangedAnswer(qualification: "haccp", holds: holds, before: before), for: cv)
+        #expect(await records.record(of: cv)?.qualifications == ["driving-licence": true, "haccp": kept])
+    }
+
+    @Test("an answer that cannot be written is told")
+    func notKept() async throws {
+        _ = try await offer("driver", refused: ["haccp"], job: job)
+        records.fails.withLock { $0 = true }
+        await #expect(throws: CoachRecordFailure.self) {
+            try await workflow().keep(ChangedAnswer(qualification: "haccp", holds: true, before: false), for: cv)
+        }
     }
 
     @Test("a yes given here offers the trade's lines, over a no given to the coach, and tells what else may be asked")

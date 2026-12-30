@@ -27,7 +27,30 @@ extension CoachSessionFiles: CoachRecordStore {
         return nil
     }
 
-    public func save(_ record: CoachRecord) async throws(CoachRecordFailure) {
+    public func save(_ record: CoachRecord) async throws(CoachRecordFailure) { try write(record) }
+
+    public func change(
+        recordOf cv: CVID, _ change: @Sendable (inout CoachRecord) -> Void
+    ) async throws(CoachRecordFailure) {
+        switch folders(through: .records) {
+        case .absent: return
+        case .foreign: break
+        case .real(let folder):
+            switch Self.read(cv, in: folder) {
+            case .absent: return
+            case .record(let kept):
+                var record = kept
+                change(&record)
+                if record != kept { try write(record) }
+                return
+            case .newer, .damaged, .unreadable: break
+            }
+        }
+        logger.error(.coach, "coach.record.notWritten", .token("of", "change"))
+        throw CoachRecordFailure()
+    }
+
+    private func write(_ record: CoachRecord) throws(CoachRecordFailure) {
         do {
             let data = try CoachSessionFileV1.encoder().encode(CoachRecordFileV1(record))
             let folder = try madeFolders(through: .records)

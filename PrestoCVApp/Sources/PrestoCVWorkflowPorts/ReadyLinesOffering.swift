@@ -30,13 +30,31 @@ public protocol ReadyLinesOffering: Sendable {
     /// - Parameters:
     ///   - cv: The CV, whose id picks the wordings, so two people do not read the same list.
     ///   - job: The job the duties are for; nil offers no duty.
-    ///   - qualifications: What the person answered on the legal qualifications since, true for one they hold and nil
-    ///     for an answer they took back, over what is kept beside the CV.
+    ///   - qualifications: The answers on the legal qualifications not kept beside the CV yet, true for one the
+    ///     person holds and nil for an answer they took back: they count over what is kept there.
     func offer(for cv: CVID, job: EntryID?, qualifications: [String: Bool?]) async -> ReadyLinesOffer
-    /// Keeps `qualifications`, as `offer` takes them, beside the CV, over the answers there: the coach and the page
-    /// share them. It is asked once what the answers changed in the CV is stored, so that they never say more than it.
-    /// One that cannot be kept is asked again at the next opening; the store logs why.
-    func keep(_ qualifications: [String: Bool?], for cv: CVID) async
+    /// Keeps an answer beside the CV, in what is kept there now: the other answers stay, whoever gave them, since the
+    /// coach and every window share them. A no is always kept, and is asked before the CV changes for it. Any other
+    /// answer is asked once the CV is stored, and is kept only over the one it took the place of: a later one, given in
+    /// another window, stays. So wherever the app is interrupted, what is kept is the stricter answer. An answer that
+    /// cannot be kept throws, and the store logs why.
+    func keep(_ answer: ChangedAnswer, for cv: CVID) async throws(CoachRecordFailure)
+}
+
+/// An answer the person changed on the page.
+public struct ChangedAnswer: Sendable, Equatable {
+    /// The qualification's token.
+    public let qualification: String
+    /// Whether they hold it; nil for an answer they took back.
+    public let holds: Bool?
+    /// The answer kept before it, nil when there was none.
+    public let before: Bool?
+
+    public init(qualification: String, holds: Bool?, before: Bool?) {
+        self.qualification = qualification
+        self.holds = holds
+        self.before = before
+    }
 }
 
 /// What the bank offers a person.

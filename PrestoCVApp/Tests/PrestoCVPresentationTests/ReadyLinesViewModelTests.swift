@@ -111,7 +111,7 @@ struct ReadyLinesViewModelTests {
         #expect(page.page.status == .asksQualification("haccp", trade: "Cuoca"))
         #expect(page.page.rows.isEmpty)
         await page.page.answer("haccp", holds: true)
-        #expect(page.bank.asked.last?.qualifications == ["haccp": true])
+        #expect(page.bank.kept == [["haccp": true]] && page.bank.asked.last?.qualifications == [:])
         #expect(page.page.rows.count == 3)
     }
 

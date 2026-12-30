@@ -2,6 +2,7 @@ import Testing
 import PrestoCVDomain
 @testable import PrestoCVPresentation
 import PrestoCVWorkflowPorts
+import Synchronization
 
 /// What the card of the ready lines and their page show, and where the person goes from them (#720).
 @MainActor
@@ -296,18 +297,96 @@ struct ReadyLinesPageTests {
         #expect(page.page.answers.map(\.holds) == [true])
     }
 
-    @Test("an answer is kept beside the CV only once what it changed in the CV is stored")
-    func keptOnceStored() async throws {
+    @Test("a no is kept beside the CV before the lines that wait leave the CV")
+    func noKeptFirst() async throws {
         let page = try await page(told: true)
         await page.page.tick(try page.id("p1"))
+        await page.editor.saveNow()
+        let store = page.world.editing.store, id = page.stored.id, waiting = Mutex<[Int?]>([])
+        page.bank.whenKeeping.withLock {
+            $0 = {
+                let count: Int?
+                do { count = try await store.load(id).draft?.proposals.count } catch { count = nil }
+                waiting.withLock { $0.append(count) }
+            }
+        }
+        await page.page.answer("haccp", holds: false)
+        #expect(waiting.withLock { $0 } == [1] && page.bank.kept == [["haccp": false]])
+        #expect(page.page.undoable == .letGo(1))
+    }
+
+    @Test("a no is kept beside the CV also while the CV cannot be stored")
+    func noKeptInAConflict() async throws {
+        let page = try await page(told: true)
         var other = try await page.inStore()
         other.rename("Altrove")
         _ = try await page.world.editing.store.update(other)
+        await page.page.tick(try page.id("d1"))
         await page.page.answer("haccp", holds: false)
+        await page.editor.saveNow()
+        #expect(page.editor.saveStatus == .conflict && page.bank.kept == [["haccp": false]])
+    }
+
+    @Test("an answer that cannot be kept shows as not saved, and the next thing the person does keeps it")
+    func answerNotKept() async throws {
+        let page = try await page(told: true)
+        page.bank.failsToKeep.withLock { $0 = true }
+        await page.page.answer("haccp", holds: false)
+        await page.editor.saveNow()
+        #expect(page.page.answers.map(\.holds) == [false] && page.bank.kept.isEmpty)
+        #expect(page.page.barLine == .saving(.failed))
+        page.bank.failsToKeep.withLock { $0 = false }
+        await page.page.tick(try page.id("d1"))
+        await page.editor.saveNow()
+        #expect(page.bank.kept == [["haccp": false]])
+        #expect(page.page.barLine == .progress(.inTheCV(1)))
+    }
+
+    @Test("an answer already kept is never kept again: one given later in another window stays")
+    func answerOfAnotherWindow() async throws {
+        let page = try await page(told: false)
+        await page.page.answer("haccp", holds: true)
+        page.bank.answersElsewhere("haccp", holds: false)
+        await page.page.load()
+        #expect(page.page.answers.map(\.holds) == [false] && page.bank.kept == [["haccp": true]])
+    }
+
+    @Test("an answer changed while the one before it is being kept is kept after it")
+    func answerWhileKeeping() async throws {
+        let page = try await page(told: false)
+        let reader = page.page, asked = Mutex(false)
+        let second = Mutex<Task<Void, Never>?>(nil)
+        page.bank.whenKeeping.withLock {
+            $0 = {
+                guard asked.withLock({ let first = !$0; $0 = true; return first }) else { return }
+                let started = AsyncStream<Void>.makeStream()
+                let task = Task { @MainActor in
+                    started.continuation.finish()
+                    await reader.answer("haccp", holds: false)
+                }
+                second.withLock { $0 = task }
+                for await _ in started.stream {}
+            }
+        }
+        await page.page.answer("haccp", holds: true)
+        await second.withLock { $0 }?.value
+        #expect(page.bank.kept == [["haccp": true], ["haccp": false]])
+        #expect(page.page.answers.map(\.holds) == [false])
+    }
+
+    @Test("a yes is kept beside the CV only once the CV is stored")
+    func keptOnceStored() async throws {
+        let page = try await page(told: false)
+        var other = try await page.inStore()
+        other.rename("Altrove")
+        _ = try await page.world.editing.store.update(other)
+        await page.page.tick(try page.id("d1"))
+        await page.page.answer("haccp", holds: true)
         #expect(page.editor.saveStatus == .conflict && page.bank.kept.isEmpty)
+        #expect(page.page.answers.map(\.holds) == [true])
         await page.editor.reload()
         await page.page.load()
-        #expect(page.bank.kept == [["haccp": false]])
+        #expect(page.bank.kept == [["haccp": true]])
     }
 
     @Test("a no with no close trade leaves the answer on the page, to be changed, and no card in the editor")

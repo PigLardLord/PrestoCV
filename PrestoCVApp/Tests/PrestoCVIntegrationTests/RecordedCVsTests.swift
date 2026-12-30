@@ -25,6 +25,14 @@ final class CoachRecordsInMemory: CoachRecordStore {
         kept.withLock { $0[record.cv] = record }
         await afterSave.withLock { $0 }?()
     }
+    func change(recordOf cv: CVID, _ change: @Sendable (inout CoachRecord) -> Void) async throws(CoachRecordFailure) {
+        if fails.withLock({ $0 }) { throw CoachRecordFailure() }
+        kept.withLock { kept in
+            guard var record = kept[cv] else { return }
+            change(&record)
+            kept[cv] = record
+        }
+    }
     func removeRecord(of cv: CVID) async throws(CoachRecordFailure) { kept.withLock { $0[cv] = nil } }
     func recorded() async -> [CVID] { kept.withLock { Array($0.keys) } }
 }

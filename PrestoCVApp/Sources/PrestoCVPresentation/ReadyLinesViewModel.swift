@@ -54,11 +54,12 @@ public final class ReadyLinesViewModel {
     private var answered: [QualificationAnswer] = []
     /// The lines the person is not offered, by the qualification they lack for them.
     private var reserved: [String: Set<LineID>] = [:]
-    /// What the person answered here on the qualifications, nil for an answer they took back.
-    @ObservationIgnored private var given: [String: Bool?] = [:]
-    /// Whether an answer of `given` is still to be kept beside the CV, and whether that runs.
-    @ObservationIgnored private var hasAnswersToKeep = false
-    @ObservationIgnored private var isKeeping = false
+    /// Whether an answer given here could not be kept beside the CV. Each thing the person does next tries again.
+    private(set) var hasAnUnkeptAnswer = false
+    /// What the person answered here on the qualifications, until it is kept beside the CV and read from there.
+    @ObservationIgnored private var given: [String: Given] = [:]
+    /// Keeps the answers, while that runs.
+    @ObservationIgnored private var keeping: Task<Void, Never>?
     /// The qualification the person just said they do not hold, and their answer before it, until a read tells its
     /// lines.
     @ObservationIgnored private var refusal: Refusal?
@@ -74,13 +75,17 @@ public final class ReadyLinesViewModel {
 
     // MARK: - What is offered
 
-    /// Reads the lines from the bank as it is now: the view calls it each time it appears, once the CV is open.
+    /// Reads the lines from the bank as it is now: the view calls it each time it appears, once the CV is open. The
+    /// answers given here are kept first, so that what is read has them, with any given in another window.
     public func load() async {
+        await keepAnswers()
         guard let cv = editor.shownCV else { return }
         reads += 1
         let read = reads
-        let offer = await offering.offer(for: cv.id, job: editor.job(of: pickedJob), qualifications: given)
+        let unkept = given.filter { !$0.value.isKept }.mapValues(\.holds)
+        let offer = await offering.offer(for: cv.id, job: editor.job(of: pickedJob), qualifications: unkept)
         guard read == reads else { return }
+        given = given.filter { !$0.value.isKept }
         var offered: [LineProposal] = []
         sources = [:]
         answered = []
@@ -99,7 +104,6 @@ public final class ReadyLinesViewModel {
         editor.offeredLines = offered
         if reopened == nil { closeQuestion() }
         if case .lines = offer { await letGoOfTheRefused() }
-        await keepAnswers()
     }
 
     /// The person says whether they hold `qualification`: a yes offers the lines that need it, a no those of the close
@@ -107,14 +111,21 @@ public final class ReadyLinesViewModel {
     /// line in the CV stays. The answer they had given changes nothing; another one takes the place of any undo.
     public func answer(_ qualification: String, holds: Bool) async {
         closeQuestion()
-        let before = given[qualification] ?? answered.first { $0.qualification == qualification }?.holds
+        let kept = answered.first { $0.qualification == qualification }?.holds
+        let before = given[qualification].map(\.holds) ?? kept
         guard before != holds else { return }
         undoing = nil
         problem = nil
         refusal = holds ? nil : Refusal(qualification: qualification, before: before)
-        given[qualification] = .some(holds)
-        hasAnswersToKeep = true
+        give(holds, on: qualification, over: before)
         await load()
+    }
+
+    /// Takes `holds` as the answer on `qualification`, still to be kept beside the CV over `before`, or over what is
+    /// kept there while the answer before it is not.
+    private func give(_ holds: Bool?, on qualification: String, over before: Bool?) {
+        let unkept = given[qualification].flatMap { $0.isKept ? nil : $0 }
+        given[qualification] = Given(holds: holds, before: unkept.map(\.before) ?? before)
     }
 
     /// Opens the question of `answer` again, on a page of its own.
@@ -122,18 +133,40 @@ public final class ReadyLinesViewModel {
 
     private func closeQuestion() { editor.reopenedQualification = nil }
 
-    /// Keeps the answers beside the CV once what they changed in it is stored. While it cannot be stored they are kept
-    /// in memory alone, and the next read tries again.
+    /// Keeps the answers beside the CV, one after the other: a no at once, before the CV changes for it, and any other
+    /// once the CV is stored. One that cannot be kept yet is tried again at the next call.
     private func keepAnswers() async {
-        guard !isKeeping else { return }
-        isKeeping = true
-        defer { isKeeping = false }
-        while hasAnswersToKeep, let cv = editor.shownCV?.id {
+        while let keeping { await keeping.value }
+        guard given.contains(where: { !$0.value.isKept }) else { return }
+        let task = Task {
+            for qualification in given.keys.sorted() { await keepAnswer(on: qualification) }
+            hasAnUnkeptAnswer = given.contains { $0.value.hasFailed }
+            keeping = nil
+        }
+        keeping = task
+        await task.value
+    }
+
+    private func keepAnswer(on qualification: String) async {
+        guard let answer = given[qualification], !answer.isKept else { return }
+        if answer.holds != false {
             await editor.saveWhatItShows()
             guard editor.storeHoldsWhatItShows else { return }
-            hasAnswersToKeep = false
-            await offering.keep(given, for: cv)
         }
+        guard let cv = editor.shownCV?.id else { return }
+        let changed = ChangedAnswer(qualification: qualification, holds: answer.holds, before: answer.before)
+        let isKept: Bool
+        do {
+            try await offering.keep(changed, for: cv)
+            isKept = true
+        } catch {
+            isKept = false   // the store logged why; the page says so, and the next call tries again
+        }
+        // Another answer may have been given meanwhile: it is still to be kept, over this one
+        let isStillGiven = given[qualification]?.holds == answer.holds
+        if isStillGiven { given[qualification]?.isKept = isKept }
+        if isStillGiven { given[qualification]?.hasFailed = !isKept }
+        if isKept, !isStillGiven { given[qualification]?.before = answer.holds }
     }
 
     /// The answers on the qualifications, each with how many lines in the CV ask for one the person lacks.
@@ -275,8 +308,7 @@ public final class ReadyLinesViewModel {
         if case .success(let refused) = result { problem = refused }
         guard undoing.reloads == editor.reloads else { return [] }
         if let refusal = undoing.refusal {
-            given[refusal.qualification] = .some(refusal.before)
-            hasAnswersToKeep = true
+            give(refusal.before, on: refusal.qualification, over: false)
             await load()
         }
         return undoing.changes.map { ReadyLineID(line: $0.line) }
@@ -301,6 +333,17 @@ public final class ReadyLinesViewModel {
         case .failure(let error): problem = ReadyLineProblem(line: id, code: .init(error))
         case nil: break
         }
+        await keepAnswers()
+    }
+
+    /// An answer given here.
+    private struct Given {
+        /// Nil for an answer taken back.
+        let holds: Bool?
+        /// The answer kept beside the CV before it, nil when there was none.
+        var before: Bool?
+        var isKept = false
+        var hasFailed = false
     }
 
     /// A no to a qualification, and the answer the person had given before it.

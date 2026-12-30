@@ -72,7 +72,7 @@ public struct ReadyLinesSection: Hashable, Sendable, Identifiable {
 
 /// What the page's bar says under its title.
 public enum ReadyLinesBarLine: Hashable, Sendable {
-    /// The person's text is on its way to the store, or cannot be stored.
+    /// The person's text is on its way to the store, or it or an answer on a qualification cannot be stored.
     case saving(SaveStatus)
     /// All is stored: how far the person is.
     case progress(ReadyLinesProgress)
@@ -143,7 +143,8 @@ extension ReadyLinesViewModel {
     public var progress: ReadyLinesProgress { ReadyLinesProgress(count) }
 
     public var barLine: ReadyLinesBarLine {
-        editor.saveStatus == .saved ? .progress(progress) : .saving(editor.saveStatus)
+        guard editor.saveStatus == .saved else { return .saving(editor.saveStatus) }
+        return hasAnUnkeptAnswer ? .saving(.failed) : .progress(progress)
     }
 
     /// The card in the editor; nil while there is nothing to offer, and once the person closed it.

@@ -81,11 +81,11 @@ public struct ReadyLinesWorkflow: ReadyLinesOffering {
             reserved: reserved))
     }
 
-    @concurrent public func keep(_ qualifications: [String: Bool?], for cv: CVID) async {
-        guard let kept = await records.record(of: cv) else { return }
-        let record = kept.answering(qualifications)
-        guard record != kept else { return }
-        do { try await records.save(record) } catch { return }   // the store logged why
+    @concurrent public func keep(_ answer: ChangedAnswer, for cv: CVID) async throws(CoachRecordFailure) {
+        try await records.change(recordOf: cv) { record in
+            guard answer.holds == false || record.qualifications[answer.qualification] == answer.before else { return }
+            record.qualifications[answer.qualification] = answer.holds
+        }
     }
 
     /// Where the line goes; nil for a duty when there is no job to put it in.
