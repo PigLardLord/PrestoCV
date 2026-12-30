@@ -278,7 +278,7 @@ struct EditorFormTests {
         UIUserInterfaceStyle.light, .dark,
     ])
     func levelOfALanguageIsGrey(style: UIUserInterfaceStyle) throws {
-        let pixels = try Pixels(of: Form { ProficiencyPicker(proficiency: .constant("native")) }, in: style)
+        let pixels = try Pixels(of: Form { ProficiencyPicker(proficiency: .constant("native"), sharesItsRow: false) }, in: style)
         #expect(
             pixels.mostColourful.chroma < 0.12,
             "The level shows a colour in \(style.name): \(pixels.mostColourful.hex), as a button does")

@@ -103,8 +103,35 @@ struct QuietValueMenuTests {
         #expect(menu.lines.count == 1, "The name and the value stand on one line: \(menu)")
         #expect(abs(line.lowerBound - name.lowerBound) <= 1, "The name starts where a row's words do")
         // The room at the far side is the one at the near side, but for the edges of the letter and of the arrows
-        let near = line.lowerBound - menu.card.lowerBound, far = menu.card.upperBound - line.upperBound
+        let near = line.lowerBound - menu.card.lowerBound, far = menu.card.upperBound - menu.last.upperBound
         #expect(abs(near - far) <= 3, "\(near) at the near side, \(far) at the far side")
+    }
+
+    @Test("The arrows stand at the far side, whether the value is beside its name or under it", arguments: [
+        UIContentSizeCategory.large, .accessibilityExtraExtraExtraLarge,
+    ], ["Oggi", long])
+    func arrows(_ textSize: UIContentSizeCategory, _ value: String) throws {
+        let menu = try DrawnRow(of: Self.menu(value), at: textSize, in: .light)
+        // The same arrows, alone at the far side of a row: the symbol has a margin of its own, which grows with the text
+        let alone = try DrawnRow(
+            of: Image(symbol: .opensMenu).font(.note).frame(maxWidth: .infinity, alignment: .trailing),
+            at: textSize, in: .light)
+
+        #expect(
+            abs(menu.last.upperBound - alone.last.upperBound) <= 1,
+            "The arrows end at \(menu.last.upperBound), at the far side they end at \(alone.last.upperBound)")
+        #expect(
+            abs(menu.last.lowerBound - alone.last.lowerBound) <= 1,
+            "The arrows start at \(menu.last.lowerBound), at the far side they start at \(alone.last.lowerBound)")
+    }
+
+    @Test("Voice Control takes the name of the row alone", arguments: ["Oggi", long])
+    func voiceControl(_ value: String) async throws {
+        try await ScreenInProcess.show(Form { Self.menu(value) }) { screen in
+            try await screen.wait(for: Self.name)
+            let row = try #require(screen.element(Self.name))
+            #expect(row.accessibilityUserInputLabels == [Self.name])
+        }
     }
 
     @Test("VoiceOver reads the row as one button, its name and its value, and a double tap opens the menu",
@@ -135,8 +162,61 @@ struct QuietValueMenuTests {
         }
     }
 
-    private static func menu(_ value: String) -> some View {
-        ValueMenu(LocalizedStringKey(name), selection: .constant(1), form: .quietValue) {
+    @Test("A tap anywhere on the row opens the menu, its margins included", arguments: [
+        ScreenShape.phone, .phoneAtTheLargestText, ScreenShape(width: 1024, height: 1366, widthClass: .regular),
+    ], ["Oggi", long])
+    func wholeRow(_ shape: ScreenShape, _ value: String) async throws {
+        try await ScreenInProcess.show(Form { Self.menu(value) }, in: shape) { screen in
+            try await screen.wait(for: Self.name)
+            let row = try Self.row(of: screen)
+            let inside = row.insetBy(dx: 2, dy: 2)
+
+            for point in [
+                CGPoint(x: inside.minX, y: row.midY), CGPoint(x: inside.maxX, y: row.midY),
+                CGPoint(x: row.midX, y: inside.minY), CGPoint(x: row.midX, y: inside.maxY),
+                CGPoint(x: row.midX, y: row.midY),
+            ] {
+                #expect(Self.opensAMenu(at: point, of: screen), "A tap at \(point) of the row \(row)")
+            }
+        }
+    }
+
+    @Test("In a row it shares, the menu takes the taps on its side margins and none above it")
+    func sharedRow() async throws {
+        let shared = VStack(spacing: 0) {
+            Text(verbatim: "Lingua").frame(height: TapTarget.minimumHeight)
+            Self.menu("Oggi", sharesItsRow: true)
+        }
+        try await ScreenInProcess.show(Form { shared }) { screen in
+            try await screen.wait(for: Self.name)
+            let row = try Self.row(of: screen)
+            let above = screen.frame(of: "Lingua"), menu = above.maxY + TapTarget.minimumHeight / 2
+
+            #expect(!Self.opensAMenu(at: CGPoint(x: above.midX, y: above.maxY - 2), of: screen), "Above the menu")
+            #expect(Self.opensAMenu(at: CGPoint(x: row.minX + 2, y: menu), of: screen), "At its near side")
+            #expect(Self.opensAMenu(at: CGPoint(x: row.maxX - 2, y: menu), of: screen), "At its far side")
+        }
+    }
+
+    /// The frame of the only row of the form on `screen`, from edge to edge of its card.
+    private static func row(of screen: ScreenInProcess) throws -> CGRect {
+        func cells(under view: UIView) -> [UICollectionViewCell] {
+            (view as? UICollectionViewCell).map { [$0] } ?? view.subviews.flatMap(cells(under:))
+        }
+        let shown = cells(under: screen.window).filter { !$0.isHidden && $0.bounds.height >= TapTarget.minimumHeight }
+        try #require(shown.count == 1, "The form has one row, and shows \(shown.count)")
+        return shown[0].convert(shown[0].bounds, to: nil)
+    }
+
+    /// Whether what a finger touches at `point` is the control of a menu.
+    private static func opensAMenu(at point: CGPoint, of screen: ScreenInProcess) -> Bool {
+        screen.window.hitTest(point, with: nil).flatMap(screen.enclosingControl(of:))?.contextMenuInteraction != nil
+    }
+
+    private static func menu(_ value: String, sharesItsRow: Bool = false) -> some View {
+        ValueMenu(
+            LocalizedStringKey(name), selection: .constant(1), form: .quietValue, sharesItsRow: sharesItsRow
+        ) {
             Text(verbatim: value).tag(1)
             Text(verbatim: "Altro").tag(2)
         }
@@ -151,7 +231,9 @@ private struct DrawnRow {
     let below: Int
     /// The columns the card spans
     let card: ClosedRange<Int>
-    /// The columns each line of words spans, from the top
+    /// The columns of what stands last in the row, words or arrows: nothing is drawn right before them
+    let last: ClosedRange<Int>
+    /// The columns each line spans, from the top, without what stands last: arrows beside two lines would join them
     let lines: [ClosedRange<Int>]
 
     init(of row: some View, at textSize: UIContentSizeCategory, in style: UIUserInterfaceStyle) throws {
@@ -182,9 +264,14 @@ private struct DrawnRow {
         }
         above = try #require(words.firstIndex { !$0.isEmpty }, "The row shows words")
         below = words.count - 1 - (words.lastIndex { !$0.isEmpty } ?? 0)
+        let drawn = Set(words.joined())
+        let end = try #require(drawn.max())
+        var start = end
+        while drawn.contains(start - 1) { start -= 1 }
+        last = start...end
         var lines: [ClosedRange<Int>] = []
         var goesOn = false
-        for row in words {
+        for row in words.map({ $0.filter { $0 < start } }) {
             if let first = row.first, let last = row.last {
                 if goesOn, let line = lines.popLast() {
                     lines.append(min(line.lowerBound, first)...max(line.upperBound, last))
