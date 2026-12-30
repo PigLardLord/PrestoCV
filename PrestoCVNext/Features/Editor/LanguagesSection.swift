@@ -27,7 +27,7 @@ struct LanguageFields: View {
         let language = $editor.content.languages[row: row.id, or: row]
         EntryGroup(onPage: onPage) {
             fields.line("editor.field.language", language.language, .language)
-            ProficiencyPicker(proficiency: language.proficiency)
+            ProficiencyPicker(proficiency: language.proficiency, sharesItsRow: !onPage)
                 .accessibilityIdentifier("editor.field.languageProficiency")
         }
     }
