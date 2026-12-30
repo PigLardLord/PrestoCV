@@ -354,7 +354,7 @@ struct ScreenFactoryTests {
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
-            readyLines: NoReadyLinesOffered(), corrections: NoCorrections(),
+            readyLines: NoReadyLinesOffered(), corrections: NoCorrections(), profile: NoProfile(),
             wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
@@ -386,7 +386,7 @@ struct ScreenFactoryTests {
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
-            readyLines: NoReadyLinesOffered(), corrections: NoCorrections(),
+            readyLines: NoReadyLinesOffered(), corrections: NoCorrections(), profile: NoProfile(),
             wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
@@ -424,7 +424,7 @@ struct ScreenFactoryTests {
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
-            readyLines: NoReadyLinesOffered(), corrections: NoCorrections(),
+            readyLines: NoReadyLinesOffered(), corrections: NoCorrections(), profile: NoProfile(),
             wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
@@ -458,7 +458,7 @@ struct ScreenFactoryTests {
             scanning: NoScanning(),
             exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(), languages: [],
             languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() }, region: nil,
-            readyLines: NoReadyLinesOffered(), corrections: NoCorrections(),
+            readyLines: NoReadyLinesOffered(), corrections: NoCorrections(), profile: NoProfile(),
             wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]), legacyImport: .nothing,
             rating: unasked(), logger: SilentLogger()
@@ -981,4 +981,10 @@ struct NoCorrections: OwnTextCorrecting {
     func correction(from written: String, to proposal: String) async -> TextCorrection {
         TextCorrection(text: proposal, changes: [])
     }
+}
+
+/// An install that proposes no profile
+struct NoProfile: ProfileComposing {
+    func composer(for cv: CV) async -> ProfileComposer? { nil }
+    func keepDeclined(_ sentences: [String]?, for cv: CVID) async throws(CoachRecordFailure) {}
 }

@@ -13,7 +13,10 @@ struct CoachRecordFilesTests {
     private static let cv = CoachFileFixtures.seed
     private static let record = CoachRecord(
         cv: cv, market: .italy, trade: "nurse", gender: .feminine, years: 6,
-        qualifications: ["opi-registration": false, "bls-d": true])
+        qualifications: ["opi-registration": false, "bls-d": true],
+        profile: ProfileRecord(
+            qualities: [.init(label: "Precisione", token: "precision"), .init(label: "Pazienza", token: nil)],
+            aboutThem: "Lavoro bene\ncon tutti.", declined: ["6 anni di esperienza."]))
 
     private static func folder(_ world: World) -> URL { world.folder.appendingPathComponent("Records", isDirectory: true) }
     private static func file(_ world: World) -> URL { folder(world).appendingPathComponent("\(cv.raw.uuidString).json") }
@@ -31,9 +34,18 @@ struct CoachRecordFilesTests {
         try await world.store().removeRecord(of: Self.cv)
         try await world.store().save(Self.record)
         #expect(await (try world.store()).record(of: Self.cv) == Self.record)
-        let bare = CoachRecord(cv: Self.cv, market: .italy, trade: "cook", gender: nil, years: nil, qualifications: [:])
-        try await world.store().save(bare)
-        #expect(await (try world.store()).record(of: Self.cv) == bare)
+        let nothingSaid = ProfileRecord(qualities: [], aboutThem: nil, declined: nil)
+        let bare = [
+            CoachRecord(cv: Self.cv, market: .italy, trade: "cook", gender: nil, years: nil, qualifications: [:]),
+            CoachRecord(cv: Self.cv, market: .italy, trade: nil, gender: nil, years: 3, qualifications: [:],
+                        profile: nothingSaid),
+            CoachRecord(cv: Self.cv, market: nil, trade: nil, gender: nil, years: nil, qualifications: [:],
+                        profile: nothingSaid),
+        ]
+        for record in bare {
+            try await world.store().save(record)
+            #expect(await (try world.store()).record(of: Self.cv) == record)
+        }
         #expect(await (try world.store()).recorded() == [Self.cv])
         try await world.store().removeRecord(of: Self.cv)
         #expect(await (try world.store()).recorded().isEmpty)
@@ -58,6 +70,38 @@ struct CoachRecordFilesTests {
         {"schemaVersion": 1, "cv": "\(cv.raw.uuidString)", "market": "it-IT", "trade": "nurse", "years": 6,
          "qualifications": {"bls-d": true}}
         """
+
+    static let goodProfile = good.replacing(": 1,", with: ": 2,").replacing(
+        "}}", with: #"}, "profile": {"qualities": [{"label": "Pazienza"}], "declined": []}}"#)
+
+    @Test("A record of schema 1 reads with no profile, keeps what it says through a change, and is schema 2 then")
+    func schema1() async throws {
+        let world = World()
+        defer { world.remove() }
+        try Self.write(Self.good, in: world)
+        let read = CoachRecord(cv: Self.cv, market: .italy, trade: "nurse", gender: nil, years: 6,
+                               qualifications: ["bls-d": true])
+        #expect(await (try world.store()).record(of: Self.cv) == read)
+        try await world.store().change(recordOf: Self.cv) { $0.qualifications = [:] }
+        #expect(try String(contentsOf: Self.file(world), encoding: .utf8).contains(#""schemaVersion":2"#))
+        #expect(await (try world.store()).record(of: Self.cv)?.trade == "nurse")
+    }
+
+    @Test("A record of schema 2 with a profile reads; one with a part that does not is damaged", arguments: [
+        (goodProfile, true), (goodProfile.replacing("label", with: "name"), false),
+        (goodProfile.replacing("Pazienza", with: ""), false), (goodProfile.replacing("[]", with: "[1]"), false),
+        (goodProfile.replacing("declined", with: "refused"), false),
+        (goodProfile.replacing(#""market": "it-IT", "#, with: ""), false),
+        (goodProfile.replacing(#", "trade": "nurse""#, with: ""), true),
+        (goodProfile.replacing(": 2,", with: ": 1,"), false),
+        (good.replacing(#", "trade": "nurse""#, with: ""), false),
+    ])
+    func profile(text: String, reads: Bool) async throws {
+        let world = World()
+        defer { world.remove() }
+        try Self.write(text, in: world)
+        #expect((await (try world.store()).record(of: Self.cv) != nil) == reads)
+    }
 
     @Test("A damaged record is no record, stays in the list for the launch, and the next save writes over it", arguments: [
         "{", #"{"schemaVersion": 1}"#, good.replacing("it-IT", with: "xx-XX"), good.replacing("nurse", with: ""),
@@ -101,7 +145,7 @@ struct CoachRecordFilesTests {
     func newer() async throws {
         let world = World()
         defer { world.remove() }
-        let text = #"{"schemaVersion": 2, "other": true}"#
+        let text = #"{"schemaVersion": 3, "other": true}"#
         try Self.write(text, in: world)
         #expect(await (try world.store()).record(of: Self.cv) == nil)
         await #expect(throws: CoachRecordFailure.self) { try await world.store().save(Self.record) }

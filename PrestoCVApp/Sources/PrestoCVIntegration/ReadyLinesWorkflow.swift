@@ -30,18 +30,19 @@ public struct ReadyLinesWorkflow: ReadyLinesOffering {
     @concurrent public func offer(
         for cv: CVID, in language: DocumentLanguage?, job: EntryID?, qualifications: [String: Bool?]
     ) async -> ReadyLinesOffer {
-        guard await offered(), let record = await records.record(of: cv) else { return .none }
-        let named = await bank.namedFiles(of: record.market)
+        guard await offered(), let record = await records.record(of: cv), let market = record.market,
+              let trade = record.trade else { return .none }
+        let named = await bank.namedFiles(of: market)
         let files = named.map(\.file)
         let told = record.answering(qualifications).qualifications
-        let answers = TradeAnswers(record), held = Set(told.filter(\.value).keys)
+        let answers = TradeAnswers(record, trade: trade), held = Set(told.filter(\.value).keys)
         let gaps = Set(GenericSlot.allCases.map(\.rawValue)).union(kinds.slots.keys)
         guard let offer = files.offer(to: answers.holding(held), seed: cv.raw.uuidString, knowing: gaps),
               let picked = files.flatMap(\.trades).first(where: { $0.id == answers.trade }) else { return .none }
         func isToAsk(_ qualification: String) -> Bool {
             told[qualification] == nil && kinds.flags[qualification] == .legalQualification
         }
-        let isInAnotherLanguage = language.map { $0.primary != record.market.languageTag } ?? false
+        let isInAnotherLanguage = language.map { $0.primary != market.languageTag } ?? false
         if !isInAnotherLanguage, let missing = offer.missing, isToAsk(missing) {
             return .asks(qualification: missing, trade: picked.names.title(for: answers.gender))
         }
@@ -157,9 +158,9 @@ private extension CoachRecord {
 
 private extension TradeAnswers {
     /// What the coach kept, with no qualification held yet.
-    init(_ record: CoachRecord) {
+    init(_ record: CoachRecord, trade: String) {
         self.init(
-            trade: record.trade, gender: record.gender, band: nil,
+            trade: trade, gender: record.gender, band: nil,
             slots: record.years.map { [GenericSlot.years.rawValue: String($0)] } ?? [:], flags: [], roles: [],
             employerTypes: [], goals: [], qualities: [])
     }

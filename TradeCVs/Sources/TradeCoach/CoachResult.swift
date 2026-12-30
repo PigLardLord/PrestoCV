@@ -12,6 +12,9 @@ public struct CoachResult: Sendable, Equatable {
     private let book: AnswerBook
     private let path: [Question]
 
+    /// The qualities the person chose or wrote, each with the option it was; `answers` has their words alone.
+    public var qualities: [Pick] { Reading(book: book, path: path).picks(.qualities) }
+
     /// The same result with each option picked in the words `words` gives for it: the CV's words, which can be of
     /// another language than those the person tapped (#968). An option it has no words for keeps the ones shown, and
     /// what the person wrote stays as written, or is left out when it says an option picked beside it again: "French"

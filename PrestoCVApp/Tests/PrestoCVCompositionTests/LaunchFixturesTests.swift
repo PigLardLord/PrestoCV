@@ -455,6 +455,19 @@ struct LaunchFixturesTests {
         #expect(alone?.lines.isEmpty == true && alone?.isCloseTrade == false && alone?.answered.count == 1)
     }
 
+    @Test("The proposed profile's argument composes it from invented answers; without it, from the person's")
+    func proposedProfile() async throws {
+        #expect(try LaunchFixtures.parse([Self.program]).profileComposing() == nil)
+        let fixtures = try LaunchFixtures.parse([Self.program, "-PrestoCVNextProposedProfile"])
+        #expect(fixtures.inventsProfile && fixtures.storage == .device && fixtures.unknownArguments.isEmpty)
+        let composing = try #require(fixtures.profileComposing())
+        let cv = CV(id: CVID(UUID()), title: "Marta")
+        let profile = try #require(await composing.composer(for: cv)?.profile(of: cv))
+        #expect(profile.text == "5 anni di esperienza.")
+        try await composing.keepDeclined(["a"], for: cv.id)
+        #expect(await composing.composer(for: cv)?.declined == ["a"])
+    }
+
     @Test("The corrections' argument, or a test's store, gives invented answers for the model's")
     func corrections() async throws {
         let plain = try LaunchFixtures.parse([Self.program]), given = InventedCorrections()

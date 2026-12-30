@@ -5,19 +5,34 @@ import PrestoCVDomain
 @testable import PrestoCVPresentation
 import PrestoCVWorkflowPorts
 
-/// Composes with invented answers: 5 years, one quality and `aboutThem`. A text that ends with "e" is cut off.
+/// Composes with invented answers: 5 years, one quality and `aboutThem`. A text that ends with "e" is cut off. It keeps
+/// what the person did not want, unless it is told to fail.
 final class ComposingFake: ProfileComposing {
     static let aboutThem = "Mi piace lavorare in squadra."
     private let asked = Mutex(0)
     let gate = Gate()
+    /// Whether the CV was made with the coach.
+    let isRecorded = Mutex(true)
+    let declined = Mutex<[String]?>(nil)
+    let failsToKeep = Mutex(false)
+    /// The tag of the language of each CV read, in order.
+    let languages = Mutex<[String?]>([])
     var asks: Int { asked.withLock { $0 } }
 
-    func composer(for cv: CV) async -> ProfileComposer {
+    func keepDeclined(_ sentences: [String]?, for cv: CVID) async throws(CoachRecordFailure) {
+        if failsToKeep.withLock({ $0 }) { throw CoachRecordFailure() }
+        declined.withLock { $0 = sentences }
+    }
+
+    func composer(for cv: CV) async -> ProfileComposer? {
         asked.withLock { $0 += 1 }
+        languages.withLock { $0.append(cv.language?.tag) }
         await gate.pass()
+        guard isRecorded.withLock({ $0 }) else { return nil }
         return ProfileComposer(
             answers: ProfileAnswers(years: 5, yearsSlot: "years", qualities: [.init(label: "HACCP", token: "haccp")],
                                     aboutThem: Self.aboutThem),
+            declined: declined.withLock { $0 },
             texts: ProfileTexts(oneYear: "{years} anno.", years: "{years} anni.", yearWords: ["anno", "anni"],
                                 ageBefore: ["ho"], ageAfter: [], qualities: ["haccp": "igiene"], and: "e"),
             isCutOff: { $0.hasSuffix(" e") })
@@ -30,13 +45,16 @@ private final class HeldComposing: ProfileComposing {
     private var pending: [CheckedContinuation<ProfileComposer, Never>] = []
     var asks: Int { pending.count }
 
-    func composer(for cv: CV) async -> ProfileComposer {
+    func keepDeclined(_ sentences: [String]?, for cv: CVID) async throws(CoachRecordFailure) {}
+
+    func composer(for cv: CV) async -> ProfileComposer? {
         await withCheckedContinuation { pending.append($0) }
     }
 
     func answer(_ read: Int, years: Int) {
         pending[read].resume(returning: ProfileComposer(
             answers: ProfileAnswers(years: years, yearsSlot: "years", qualities: [], aboutThem: nil),
+            declined: nil,
             texts: ProfileTexts(oneYear: "{years} anno.", years: "{years} anni.", yearWords: ["anno", "anni"],
                                 ageBefore: [], ageAfter: [], qualities: [:], and: "e"),
             isCutOff: { _ in false }))
@@ -49,16 +67,18 @@ private struct ProposalPage {
     let world = Editing()
     let stored: CV
     let editor: EditorViewModel
+    let composing: ComposingFake
     let proposing: ProfileProposalViewModel
     let lines: ReadyLinesViewModel
 
-    init(summary: String = ComposingFake.aboutThem) async throws {
+    init(summary: String = ComposingFake.aboutThem, composing: ComposingFake = ComposingFake()) async throws {
+        self.composing = composing
         stored = try await world.editing.store.create(
             CV(id: world.editing.ids.next(), title: "Cucina",
                personal: PersonalDetails(fullName: "Mara Ellison", summary: summary),
                sections: CVSections(skills: [Skill(name: "HACCP")])))
         editor = await world.editor(on: stored)
-        proposing = ProfileProposalViewModel(editor: editor, composing: ComposingFake())
+        proposing = ProfileProposalViewModel(editor: editor, composing: composing)
         let bank = OfferingFake()
         bank.offers { _, _ in CookLines.offer(CookLines.all(job: nil)) }
         lines = ReadyLinesViewModel(editor: editor, offering: bank)
@@ -79,11 +99,23 @@ private struct ProposalPage {
 
     func proposal() throws -> ProfileProposal { try #require(proposing.proposal) }
 
+    /// The CV opened again, from what the store and the record beside it hold.
+    func openedAgain() async throws -> ProfileProposalViewModel {
+        let again = ProfileProposalViewModel(editor: await world.editor(on: try await inStore()), composing: composing)
+        await again.load()
+        return again
+    }
+
     /// The CV in the store once what the editor shows is written.
     func inStore() async throws -> CV {
         await editor.saveNow()
         return try await world.editing.inStore(stored.id)
     }
+}
+
+private extension ProfileProposalViewModel {
+    /// The decision, while it can be taken back.
+    var undoable: ProfileDecision.Kind? { decision.flatMap { $0.action == .undo ? $0.kind : nil } }
 }
 
 @MainActor
@@ -96,7 +128,7 @@ struct ProfileProposalViewModelTests {
         #expect(proposal.text == "5 anni. Igiene. " + ComposingFake.aboutThem)
         #expect(proposal.current == ComposingFake.aboutThem)
         #expect(proposal.sentences.map(\.source) == [.answer(.years), .qualities, .answer(.aboutThem)])
-        #expect(page.proposing.undoable == nil && !page.proposing.wasOutdated)
+        #expect(page.proposing.undoable == nil && page.proposing.problem == nil)
         #expect(try await page.inStore() == page.stored)
     }
 
@@ -214,22 +246,22 @@ struct ProfileProposalViewModelTests {
         let old = try page.proposal()
         page.editor.content.summary = "Un altro testo."
         await page.proposing.use(old)
-        #expect(page.editor.content.summary == "Un altro testo." && page.proposing.wasOutdated)
+        #expect(page.editor.content.summary == "Un altro testo." && page.proposing.problem == .textChanged)
         await page.proposing.use(try page.proposal())
-        #expect(page.editor.content.summary == "5 anni. Igiene. Un altro testo." && !page.proposing.wasOutdated)
+        #expect(page.editor.content.summary == "5 anni. Igiene. Un altro testo." && page.proposing.problem == nil)
     }
 
     @Test("kept, the text stays and nothing is proposed until the coach has more to say; the choice can be undone")
     func keep() async throws {
         let page = try await ProposalPage()
-        page.proposing.keep()
+        await page.proposing.keep()
         #expect(page.proposing.proposal == nil && page.proposing.undoable == .kept)
         #expect(page.editor.content.summary == ComposingFake.aboutThem)
         page.editor.content.summary = "Sono puntuale."
         #expect(page.proposing.proposal == nil, "their own words changed")
         await page.proposing.undo()
         #expect(try page.proposal().text == "5 anni. Igiene. Sono puntuale." && page.proposing.undoable == nil)
-        page.proposing.keep()
+        await page.proposing.keep()
         try await page.tickALine()
         #expect(try page.proposal().sentences.first?.source == .tickedLine)
     }
@@ -249,7 +281,7 @@ struct ProfileProposalViewModelTests {
         #expect(page.editor.content.summary == ComposingFake.aboutThem && page.proposing.undoable == nil)
         await page.proposing.undo()
         await page.proposing.use(old)
-        #expect(page.editor.content.summary == ComposingFake.aboutThem && page.proposing.wasOutdated)
+        #expect(page.editor.content.summary == ComposingFake.aboutThem && page.proposing.problem == .textChanged)
         #expect(try page.proposal().text == old.text, "it is offered again, to decide on the CV as it is now")
     }
 
@@ -290,5 +322,161 @@ struct ProfileProposalViewModelTests {
         let proposing = ProfileProposalViewModel(editor: editor, composing: composing)
         await proposing.load()
         #expect(proposing.proposal == nil && composing.asks == 0)
+    }
+
+    // MARK: Decisions that outlive the editor
+
+    @Test("a proposal not wanted is not made again when the CV is opened again; Review shows it, and changes nothing")
+    func keptBefore() async throws {
+        let page = try await ProposalPage()
+        await page.proposing.keep()
+        #expect(page.proposing.decision == .init(kind: .kept, text: ComposingFake.aboutThem, action: .undo))
+        let again = try await page.openedAgain()
+        #expect(again.proposal == nil)
+        #expect(again.decision == .init(kind: .kept, text: ComposingFake.aboutThem, action: .review))
+        await again.undo()
+        #expect(again.decision?.action == .review, "days later an undo would not say what it takes back")
+        again.review()
+        #expect(again.standing == .proposed(try #require(again.proposal)) && again.focus == .proposal)
+        #expect(again.rowLine == .decided(.kept) && page.composing.declined.withLock { $0 } != nil)
+        again.open()
+        #expect(again.standing == .decided(try #require(again.decision)), "a new visit starts from the decision")
+        again.review()
+        await again.use(try #require(again.proposal))
+        #expect(again.decision?.kind == .used && page.composing.declined.withLock { $0 } == nil)
+        await again.undo()
+        #expect(again.proposal == nil && again.decision?.kind == .kept, "all is as it was before the use")
+        #expect(page.composing.declined.withLock { $0 } != nil)
+    }
+
+    @Test("a decision taken back is forgotten beside the CV too")
+    func undoneBefore() async throws {
+        let page = try await ProposalPage()
+        await page.proposing.keep()
+        await page.proposing.undo()
+        #expect(try await page.openedAgain().rowLine == .toDecide)
+    }
+
+    @Test("a used profile leaves nothing to decide when the CV is opened again")
+    func usedBefore() async throws {
+        let page = try await ProposalPage()
+        await page.proposing.use(try page.proposal())
+        #expect(page.proposing.rowLine == .decided(.used))
+        #expect(try await page.openedAgain().rowLine == nil)
+    }
+
+    @Test("a decision that cannot be kept beside the CV holds while it is open, whatever is read again")
+    func notKept() async throws {
+        let page = try await ProposalPage()
+        page.composing.failsToKeep.withLock { $0 = true }
+        await page.proposing.keep()
+        await page.proposing.load()
+        #expect(page.proposing.proposal == nil && page.proposing.decision?.kind == .kept)
+    }
+
+    @Test("with no text of theirs in the CV, a proposal not wanted leaves the profile empty")
+    func leftEmpty() async throws {
+        let page = try await ProposalPage(summary: "")
+        await page.proposing.keep()
+        #expect(page.proposing.decision == .init(kind: .leftEmpty, text: "", action: .undo))
+        #expect(try await page.inStore().personal.summary.isEmpty)
+    }
+
+    // MARK: In words of theirs
+
+    @Test("the proposal changed in its field goes in the CV as the person's text, and is not proposed again")
+    func edited() async throws {
+        let page = try await ProposalPage()
+        page.proposing.startEditing()
+        #expect(page.proposing.editing?.words == (try page.proposal().text))
+        #expect(page.proposing.editing?.current == ComposingFake.aboutThem)
+        page.proposing.editing?.words = "Sono puntuale."
+        await page.proposing.useEdited()
+        #expect(page.editor.content.summary == "Sono puntuale." && page.proposing.editing == nil)
+        #expect(page.proposing.decision == .init(kind: .edited, text: "Sono puntuale.", action: .undo))
+        #expect(page.proposing.proposal == nil)
+        #expect(try await page.inStore().draft?.origins[.personal(.summary)] == nil)
+        #expect(try await page.openedAgain().proposal == nil)
+        await page.proposing.undo()
+        #expect(page.editor.content.summary == ComposingFake.aboutThem && page.proposing.rowLine == .toDecide)
+    }
+
+    @Test("a field left as it was uses the proposal, one with no words cannot be used, and Cancel changes nothing")
+    func fieldLeft() async throws {
+        let page = try await ProposalPage()
+        page.proposing.startEditing()
+        page.proposing.editing?.words = " \n"
+        #expect(page.proposing.editing?.canBeUsed == false)
+        await page.proposing.useEdited()
+        page.proposing.stopEditing()
+        #expect(page.editor.content.summary == ComposingFake.aboutThem && page.proposing.editing == nil)
+        page.proposing.startEditing()
+        await page.proposing.useEdited()
+        #expect(page.proposing.decision?.kind == .used)
+    }
+
+    @Test("a text too long for a CV stays in its field, and the page says why")
+    func tooLong() async throws {
+        let page = try await ProposalPage()
+        page.proposing.startEditing()
+        page.proposing.editing?.words = String(repeating: "a", count: 10_001)
+        await page.proposing.useEdited()
+        #expect(page.proposing.problem == .noRoom && page.proposing.editing != nil)
+        #expect(page.editor.content.summary == ComposingFake.aboutThem)
+        page.proposing.stopEditing()
+        #expect(page.proposing.problem == nil)
+    }
+
+    // MARK: The page and its row
+
+    @Test("the row opens the page in place of any other, whose line says where the save and the decision stand")
+    func pageAndLine() async throws {
+        let page = try await ProposalPage()
+        page.lines.open()
+        page.proposing.open()
+        #expect(page.editor.pages == [.proposedProfile] && EditorPage.proposedProfile.hasExport)
+        #expect(page.proposing.barLine == .toDecide)
+        await page.proposing.keep()
+        #expect(page.proposing.barLine == .decided && page.proposing.focus == .title)
+        page.proposing.closeIfEmpty()
+        #expect(page.editor.pages == [.proposedProfile])
+        page.lines.open()
+        #expect(page.editor.pages == [.readyLines])
+        page.proposing.open()
+        page.editor.pagesChanged(to: [])
+        #expect(page.editor.pages.isEmpty && page.proposing.rowLine == .decided(.kept))
+    }
+
+    @Test("a page with nothing to show any more closes")
+    func closes() async throws {
+        let page = try await ProposalPage()
+        page.proposing.open()
+        page.composing.isRecorded.withLock { $0 = false }
+        await page.proposing.load()
+        #expect(page.proposing.standing == nil)
+        page.proposing.closeIfEmpty()
+        #expect(page.editor.pages.isEmpty)
+    }
+
+    @Test("it is read again when the CV's language changes, in the new one")
+    func language() async throws {
+        let page = try await ProposalPage()
+        let before = page.proposing.occasion
+        await page.editor.keepFoundLanguage("it")
+        #expect(page.proposing.occasion != before)
+        await page.proposing.load()
+        #expect(page.composing.languages.withLock { $0 } == [nil, "it"])
+    }
+
+    @Test("an accepted profile is not offered for correction, and one in words of theirs is")
+    func corrections() async throws {
+        let page = try await ProposalPage()
+        await page.proposing.use(try page.proposal())
+        #expect(page.editor.shownCV?.ownTexts(isCutOff: { _ in false }).isEmpty == true)
+        await page.proposing.undo()
+        page.proposing.startEditing()
+        page.proposing.editing?.words = "Sono puntuale."
+        await page.proposing.useEdited()
+        #expect(page.editor.shownCV?.ownTexts(isCutOff: { _ in false }).map(\.text) == ["Sono puntuale."])
     }
 }

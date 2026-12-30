@@ -49,6 +49,7 @@ public final class ShellNavigationModel {
             guard editor !== oldValue else { return }
             readyLines = editor.map(makeReadyLines)
             corrections = editor.map(makeCorrections)
+            proposedProfile = editor.map(makeProposedProfile)
         }
     }
 
@@ -58,6 +59,9 @@ public final class ShellNavigationModel {
     /// The corrections of the person's own texts (#993), the same for the card, the menu and the page: they come and go
     /// with the editor.
     public private(set) var corrections: CorrectionsViewModel?
+
+    /// The profile proposed from the person's answers (#993), the same for its row and its page.
+    public private(set) var proposedProfile: ProfileProposalViewModel?
 
     /// What waits for the person beside the open CV now, for the page beside the form; the export sheet has its own.
     /// The corrections are left out while their page is open: it is there, beside the CV's page.
@@ -145,6 +149,7 @@ public final class ShellNavigationModel {
     @ObservationIgnored private let makePreview: @MainActor (ExportSheetViewModel) -> LivePreviewViewModel
     @ObservationIgnored private let makeReadyLines: @MainActor (EditorViewModel) -> ReadyLinesViewModel
     @ObservationIgnored private let makeCorrections: @MainActor (EditorViewModel) -> CorrectionsViewModel
+    @ObservationIgnored private let makeProposedProfile: @MainActor (EditorViewModel) -> ProfileProposalViewModel
     @ObservationIgnored private let makeImporter: @MainActor () -> ImportViewModel
     /// Makes the coach's chat, which waits for the closure it is given before it reads the session kept.
     @ObservationIgnored let makeCoach: @MainActor (@escaping @MainActor () async -> Void) -> CoachChatViewModel
@@ -211,6 +216,7 @@ public final class ShellNavigationModel {
     ///   - makePreview: Makes the page beside the form out of an export of its own.
     ///   - makeReadyLines: Makes the ready lines beside an editor.
     ///   - makeCorrections: Makes the corrections beside an editor.
+    ///   - makeProposedProfile: Makes the proposed profile beside an editor.
     ///   - makeImporter: Makes the import the detail shows (`showImport()`).
     ///   - makeCoach: Makes the coach's chat (`showCoach()`), which reads the session kept once the closure it is given
     ///     ended.
@@ -224,6 +230,7 @@ public final class ShellNavigationModel {
         makePreview: @escaping @MainActor (ExportSheetViewModel) -> LivePreviewViewModel,
         makeReadyLines: @escaping @MainActor (EditorViewModel) -> ReadyLinesViewModel,
         makeCorrections: @escaping @MainActor (EditorViewModel) -> CorrectionsViewModel,
+        makeProposedProfile: @escaping @MainActor (EditorViewModel) -> ProfileProposalViewModel,
         makeImporter: @escaping @MainActor () -> ImportViewModel,
         makeCoach: @escaping @MainActor (@escaping @MainActor () async -> Void) -> CoachChatViewModel,
         reminder: CoachReminderViewModel,
@@ -235,6 +242,7 @@ public final class ShellNavigationModel {
         self.makePreview = makePreview
         self.makeReadyLines = makeReadyLines
         self.makeCorrections = makeCorrections
+        self.makeProposedProfile = makeProposedProfile
         self.makeImporter = makeImporter
         self.makeCoach = makeCoach
         self.reminder = reminder

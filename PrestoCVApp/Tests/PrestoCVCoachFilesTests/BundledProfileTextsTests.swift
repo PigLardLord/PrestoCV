@@ -57,6 +57,17 @@ struct BundledProfileTextsTests {
         #expect(profile(experience) == nil, "one sentence that says the years leaves nothing to join")
     }
 
+    @Test("a German line that ends with an article goes on in the next one, though the noun has a capital",
+          arguments: ["Ich suche eine\nStelle im Lager", "Ich arbeite gern mit den\nKollegen"])
+    func germanLineBreak(summary: String) async throws {
+        let texts = try #require(await BundledProfileTexts(logger: RecordingLogger()).texts(for: "de"))
+        let answers = ProfileAnswers(years: 5, yearsSlot: "years", qualities: [], aboutThem: nil)
+        let profile = CV(id: CVID(UUID()), personal: PersonalDetails(fullName: "Ada", summary: summary))
+            .composedProfile(from: answers, texts: texts, isCutOff: { _ in false })
+        #expect(profile?.sentences.last?.text == summary.replacing("\n", with: " ") + ".")
+        #expect(texts.goesOnAfter.isDisjoint(with: ["ein", "das", "die", "mit"]), "a sentence can end with these")
+    }
+
     @Test("a tag reads its own variety, else its language, and a language the app lacks has no texts")
     func lookup() async {
         let texts = BundledProfileTexts(logger: RecordingLogger())

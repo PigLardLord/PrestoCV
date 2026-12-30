@@ -43,10 +43,12 @@ public struct CoachInterview: CoachInterviewing {
 
     @concurrent public func isOffered() async -> Bool { await offered() }
 
-    @concurrent public func begin() async throws(CoachSessionFailure) -> PendingCoachSession? {
+    @concurrent public func begin(
+        words: @Sendable (Choice, DocumentLanguage) -> String?
+    ) async throws(CoachSessionFailure) -> PendingCoachSession? {
         guard let kept = try await sessions.load(thisYear: thisYear) else { return nil }
         if await isStored(kept.seed) {
-            await finish(kept)
+            await finish(kept, words: words)
         } else {
             guard await givesNothing(kept) else { return kept }
             await drop()
@@ -108,7 +110,9 @@ public struct CoachInterview: CoachInterviewing {
         }
     }
 
-    @concurrent public func cvStored(_ id: CVID) async {
+    @concurrent public func cvStored(
+        _ id: CVID, words: @Sendable (Choice, DocumentLanguage) -> String?
+    ) async {
         guard await isStored(id) else { return }
         let kept: PendingCoachSession?
         do {
@@ -116,12 +120,14 @@ public struct CoachInterview: CoachInterviewing {
         } catch {
             return   // what cannot be read is left as it is; the next chat says so
         }
-        if let kept, kept.seed == id { await finish(kept) }
+        if let kept, kept.seed == id { await finish(kept, words: words) }
     }
 
     /// Ends the session of a CV in the store: its record is written first, so closing the app in between loses neither.
-    @concurrent private func finish(_ kept: PendingCoachSession) async {
-        await writeRecord(of: kept)
+    @concurrent private func finish(
+        _ kept: PendingCoachSession, words: @Sendable (Choice, DocumentLanguage) -> String?
+    ) async {
+        if let record = CoachRecord(kept, words: { words($0, kept.language) }) { await write(record) }
         await drop()
     }
 
@@ -139,7 +145,8 @@ public struct CoachInterview: CoachInterviewing {
         var markets: [Market] = []
         if let current = market ?? .closest(language: language.tag, region: region) { markets.append(current) }
         for cv in await records.recorded() {
-            guard let made = await records.record(of: cv)?.market, !markets.contains(made) else { continue }
+            guard let record = await records.record(of: cv), record.trade != nil, let made = record.market,
+                  !markets.contains(made) else { continue }
             markets.append(made)
         }
         guard !markets.isEmpty, !Task.isCancelled else { return false }
@@ -149,17 +156,17 @@ public struct CoachInterview: CoachInterviewing {
 
     /// A record already there is newer than the session. Without one the CV is whole all the same, and its page asks:
     /// the store logged the failure. A CV deleted while its record was written takes the record with it.
-    @concurrent private func writeRecord(of kept: PendingCoachSession) async {
-        guard let record = CoachRecord(kept), await records.record(of: kept.seed) == nil else { return }
+    @concurrent private func write(_ record: CoachRecord) async {
+        guard await records.record(of: record.cv) == nil else { return }
         do {
             try await records.save(record)
         } catch {
             return
         }
         do throws(RepositoryError) {
-            _ = try await repository.load(kept.seed)
+            _ = try await repository.load(record.cv)
         } catch .notFound {
-            do { try await records.removeRecord(of: kept.seed) } catch { return }
+            do { try await records.removeRecord(of: record.cv) } catch { return }
         } catch {
             return   // the CV may be there: the launch looks again
         }
@@ -194,18 +201,21 @@ public struct CoachInterview: CoachInterviewing {
 }
 
 extension CoachRecord {
-    /// The record of the CV a finished session made, nil for a session with no trade of the phrase bank.
-    init?(_ kept: PendingCoachSession) {
-        guard kept.form == nil, let market = kept.market, let trade = kept.session.script.trade,
-              case .finished(let result) = kept.session.state else { return nil }
+    /// The record of the CV a finished session made, nil for a session over a trade's form. `words` gives the words of
+    /// an option in the CV's language.
+    init?(_ kept: PendingCoachSession, words: (Choice) -> String?) {
+        guard kept.form == nil, case .finished(let shown) = kept.session.state else { return nil }
+        let result = shown.worded(by: words)
         var qualifications: [String: Bool] = [:]
         for turn in kept.session.history {
             guard case .flag(let token) = turn.question.id, case .answered(let answer) = turn.outcome else { continue }
             qualifications[token] = answer == .yes
         }
         self.init(
-            cv: kept.seed, market: market, trade: trade.trade, gender: result.answers.gender,
-            years: result.answers.slots[GenericSlot.years.rawValue].flatMap { Int($0) }, qualifications: qualifications)
+            cv: kept.seed, market: kept.market, trade: kept.market.flatMap { _ in kept.session.script.trade?.trade },
+            gender: result.answers.gender,
+            years: result.answers.slots[GenericSlot.years.rawValue].flatMap { Int($0) }, qualifications: qualifications,
+            profile: ProfileRecord(result))
     }
 }
 

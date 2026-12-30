@@ -6,12 +6,14 @@ enum ProposalCardHead {
     case place(String)
     /// Something for the person to look at, after the caution mark, then the place
     case toCheck(LocalizedStringResource, place: String)
+    /// The small caption of the one text the card proposes, with the button that changes it at the far side
+    case caption(LocalizedStringResource, edit: NoticeAction)
 }
 
 /// A card that proposes a change of a text of the person's and leaves the choice to them (#993): its head, the texts
-/// the caller gives, why the last action changed nothing, and the ways on. The ways on weigh the same, so none is
-/// filled; they share the line, and stand one under the other when they do not fit. The head is a heading for
-/// VoiceOver, which the screen moves there by its name. It stands in a row of a form.
+/// the caller gives, why the last action changed nothing, and the ways on: grey, and filled for the one the caller
+/// prefers (`NoticeAction.emphasis`). They share the line, and stand one under the other when they do not fit. The head
+/// is a heading for VoiceOver, which the screen moves there by its name. It stands in a row of a form.
 struct ProposalCard<Content: View, Focus: Hashable>: View {
     private let head: ProposalCardHead
     private let problem: LocalizedStringResource?
@@ -35,7 +37,6 @@ struct ProposalCard<Content: View, Focus: Hashable>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.small) {
             headWords
-                .accessibilityFocused(voiceOver, equals: name)
             content
             if let problem {
                 FieldNote(problem)
@@ -59,6 +60,7 @@ struct ProposalCard<Content: View, Focus: Hashable>: View {
             WholeWordsText(verbatim: place)
                 .font(.groupLabel)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused(voiceOver, equals: name)
         case .toCheck(let title, let place):
             VStack(alignment: .leading, spacing: Spacing.tight) {
                 SideBySide(.rowParts) {
@@ -74,13 +76,22 @@ struct ProposalCard<Content: View, Focus: Hashable>: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
+            .accessibilityFocused(voiceOver, equals: name)
+        case .caption(let caption, let edit):
+            CaptionAndEdit(edit: edit) {
+                WholeWordsText(caption)
+                    .font(.note)
+                    .foregroundStyle(Color.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused(voiceOver, equals: name)
+            }
         }
     }
 
     private var buttons: some View {
         ForEach(actions.indices, id: \.self) { index in
             let action = actions[index].action
-            MiniButton(filling: action.title, action: action.perform)
+            MiniButton(filling: action.title, emphasis: action.emphasis, action: action.perform)
                 .disabled(!actions[index].isOn)
                 .accessibilityLabel(Text(action.label ?? action.title))
                 .accessibilityInputLabels(action.inputLabels.map { Text($0) })
@@ -136,18 +147,30 @@ struct CaptionedText: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: edit == nil ? Spacing.tight : 0) {
-            NameAndValue {
+            CaptionAndEdit(edit: edit) {
                 WholeWordsText(caption)
                     .font(.note)
                     .foregroundStyle(Color.secondary)
-            } value: {
-                if let edit {
-                    TintedButton(edit, symbol: .changeText)
-                }
             }
             Text(text, changed: changed)
                 .foregroundStyle(isProposed ? Color.primary : Color.secondary)
                 .accessibilityLabel(Text(verbatim: spoken))
+        }
+    }
+}
+
+/// The caption of a text and, at the far side of the line, the button that changes the text.
+private struct CaptionAndEdit<Caption: View>: View {
+    let edit: NoticeAction?
+    @ViewBuilder let caption: Caption
+
+    var body: some View {
+        NameAndValue {
+            caption
+        } value: {
+            if let edit {
+                TintedButton(edit, symbol: .changeText)
+            }
         }
     }
 }

@@ -8,19 +8,27 @@ public protocol ProfileTextsReading: Sendable {
 }
 
 /// What a profile is composed with, besides the CV: what the person told the coach, the fixed texts of the CV's
-/// language and the rule that finds a text cut off.
+/// language and the rule that finds a text cut off. And what they decided, which outlives the editor.
 public protocol ProfileComposing: Sendable {
-    func composer(for cv: CV) async -> ProfileComposer
+    /// Nil for a CV that was not made with the coach, and in a build that does not offer it.
+    func composer(for cv: CV) async -> ProfileComposer?
+    /// Keeps the coach's `sentences` of a proposal the person did not want, or with nil forgets that they did not. The
+    /// store logs a failure.
+    func keepDeclined(_ sentences: [String]?, for cv: CVID) async throws(CoachRecordFailure)
 }
 
 /// Composes the profile of a CV as it is at each call, so a proposal follows what the person writes.
 public struct ProfileComposer: Sendable {
+    /// The coach's sentences of the proposal the person did not want, on an earlier visit too.
+    public let declined: [String]?
     private let answers: ProfileAnswers
     private let texts: ProfileTexts?
     private let isCutOff: @Sendable (String) -> Bool
 
-    public init(answers: ProfileAnswers, texts: ProfileTexts?, isCutOff: @escaping @Sendable (String) -> Bool) {
+    public init(answers: ProfileAnswers, declined: [String]?, texts: ProfileTexts?,
+                isCutOff: @escaping @Sendable (String) -> Bool) {
         self.answers = answers
+        self.declined = declined
         self.texts = texts
         self.isCutOff = isCutOff
     }

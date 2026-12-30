@@ -57,28 +57,25 @@ struct ComposedProfileWorkflowTests {
     private let id = CVID(UUID(uuidString: "00000000-0000-0000-0000-000000000001")!)
     private static let words = "Mi piace il lavoro fatto bene."
 
-    private func answers(years: String?) -> [QuestionID: Answer] {
-        var answers: [QuestionID: Answer] = [
-            .goals: .text(Self.words),
-            .qualities: .picks([.option(.quality("reliability"), label: "Affidabilità"), .ownWords("Pazienza")]),
-        ]
-        answers[.years] = years.map(Answer.text)
-        return answers
+    private let records = CoachRecordsInMemory()
+    private let profile = ProfileRecord(
+        qualities: [.init(label: "Affidabilità", token: "reliability"), .init(label: "Pazienza", token: nil)],
+        aboutThem: words, declined: nil)
+
+    private func keepRecord(_ trade: String? = nil, years: Int? = nil, market: Market? = .italy) async throws {
+        try await records.save(CoachRecord(
+            cv: id, market: market, trade: trade, gender: nil, years: years, qualifications: [:], profile: profile))
     }
 
-    private func composed(_ cv: CV, years: String?) async -> ComposedProfile? {
-        let workflow = ComposedProfileWorkflow(answers: ProfileAnswers(answers(years: years)), market: .italy,
-                                               texts: TextsStub())
-        return await workflow.composer(for: cv).profile(of: cv)
+    private func workflow(_ texts: TextsStub = TextsStub(), isOffered: Bool = true) -> ComposedProfileWorkflow {
+        ComposedProfileWorkflow(records: records, texts: texts, offered: { isOffered })
     }
 
     /// The CV of a person of `trade` who ticked every profile line of the bank that has no gap.
-    private func ticked(_ trade: String, years: String?) async throws -> (cv: CV, lines: [String]) {
+    private func ticked(_ trade: String, years: Int?) async throws -> (cv: CV, lines: [String]) {
         var cv = CV(id: id, personal: PersonalDetails(fullName: "Ada", summary: Self.words),
                     sections: CVSections(skills: [Skill(name: "Affidabilità"), Skill(name: "Pazienza")]))
-        let records = CoachRecordsInMemory()
-        try await records.save(CoachRecord(
-            cv: id, market: .italy, trade: trade, gender: nil, years: years.flatMap { Int($0) }, qualifications: [:]))
+        try await keepRecord(trade, years: years)
         let bank = ReadyLinesWorkflow(bank: try BankStub(), records: records, kinds: .standard, offered: { true })
         guard case .lines(let offer) = await bank.offer(for: id, in: nil, job: nil, qualifications: [:])
         else { return (cv, []) }
@@ -91,55 +88,69 @@ struct ComposedProfileWorkflowTests {
     }
 
     @Test("for each trade, with any years, every sentence is a line, an answer or a fixed text of the app",
-          arguments: BankStub.trades, [nil, "0", "1", "12"] as [String?])
-    func onlyKnownWords(trade: String, years: String?) async throws {
+          arguments: BankStub.trades, [nil, 0, 1, 12] as [Int?])
+    func onlyKnownWords(trade: String, years: Int?) async throws {
         let (cv, lines) = try await ticked(trade, years: years)
-        let profile = try #require(await composed(cv, years: years))
+        let profile = try #require(await workflow().composer(for: cv)?.profile(of: cv))
         let fixed = ["Affidabilità.", "Pazienza.", "1 anno di esperienza.", "12 anni di esperienza."]
         let known = Set(lines + fixed + [Self.words])
         #expect(known.isSuperset(of: profile.sentences.map(\.text)))
         #expect(Set(profile.sentences.map(\.text)).isSuperset(of: lines + ["Affidabilità.", "Pazienza.", Self.words]))
         let counts = profile.text.split { !$0.isNumber }.map(String.init)
         #expect(counts.count <= 1, "the years are said once")
-        #expect(counts.allSatisfy { $0 == years })
+        #expect(counts.allSatisfy { Int($0) == years })
     }
 
-    @Test("the session's answers give the years, each quality with its option, and the person's words")
-    func answersOfTheSession() {
-        let read = ProfileAnswers(answers(years: "5"))
-        #expect(read.years == 5 && read.yearsSlot == "years" && read.aboutThem == Self.words)
-        #expect(read.qualities == [.init(label: "Affidabilità", token: "reliability"),
-                                   .init(label: "Pazienza", token: nil)])
-        let none = ProfileAnswers([:])
-        #expect(none.years == nil && none.qualities.isEmpty && none.aboutThem == nil)
+    @Test("a CV with nothing kept beside it has no profile to propose, nor has any in a build without the coach")
+    func nothingToPropose() async throws {
+        let cv = CV(id: id, personal: PersonalDetails(summary: Self.words))
+        #expect(await workflow().composer(for: cv) == nil)
+        try await keepRecord(years: 5)
+        #expect(await workflow(isOffered: false).composer(for: cv) == nil)
+        #expect(await workflow().composer(for: cv)?.profile(of: cv)?.text == "5 anni di esperienza. " + Self.words)
+    }
+
+    @Test("a record written before the profile was kept gives the years")
+    func recordWithNoProfile() async throws {
+        try await records.save(CoachRecord(
+            cv: id, market: .italy, trade: "mason", gender: nil, years: 5, qualifications: [:]))
+        let cv = CV(id: id, personal: PersonalDetails(summary: Self.words))
+        let profile = await workflow().composer(for: cv)?.profile(of: cv)
+        #expect(profile?.sentences.map(\.source) == [.years, .text])
+    }
+
+    @Test("what the person did not want is kept beside the CV, with all the rest, until it is taken back")
+    func declined() async throws {
+        try await keepRecord("mason", years: 5)
+        let cv = CV(id: id)
+        #expect(await workflow().composer(for: cv)?.declined == nil)
+        try await workflow().keepDeclined(["5 anni di esperienza."], for: id)
+        #expect(await workflow().composer(for: cv)?.declined == ["5 anni di esperienza."])
+        #expect(await records.record(of: id)?.trade == "mason")
+        try await workflow().keepDeclined(nil, for: id)
+        #expect(await records.record(of: id)?.profile == profile)
+        records.fails.withLock { $0 = true }
+        await #expect(throws: CoachRecordFailure.self) { try await workflow().keepDeclined([], for: id) }
     }
 
     @Test("a text cut off is left out by the rule of the corrections, in the CV's language or else the market's",
           arguments: [(nil, true), ("it", true), ("en", false), ("pl", false)] as [(String?, Bool)])
-    func cutOffText(language tag: String?, isLeftOut: Bool) async {
+    func cutOffText(language tag: String?, isLeftOut: Bool) async throws {
+        try await keepRecord(years: 5)
         let cv = CV(id: id, personal: PersonalDetails(summary: "Mi piace lavorare con"),
                     language: tag.flatMap { DocumentLanguage($0) })
-        let profile = await composed(cv, years: "5")
+        let profile = await workflow().composer(for: cv)?.profile(of: cv)
         #expect(profile?.leftOut == (isLeftOut ? ["Mi piace lavorare con"] : []))
     }
 
-    @Test("the texts are those of the CV's language, in the market's variety when it names only the language",
-          arguments: [(nil, "pt-PT"), ("pt", "pt-PT"), ("pt-BR", "pt-BR"), ("en", "en")] as [(String?, String)])
-    func language(of tag: String?, asks expected: String) async {
+    @Test("the texts are of the CV's language, in the market's variety if it names none", arguments: [
+        (nil, .portugal, ["pt-PT"]), ("pt", .portugal, ["pt-PT"]), ("pt-BR", .portugal, ["pt-BR"]),
+        ("en", .portugal, ["en"]), ("pt", nil, ["pt"]), (nil, nil, []),
+    ] as [(String?, Market?, [String])])
+    func language(of tag: String?, market: Market?, asks expected: [String]) async throws {
+        try await keepRecord(market: market)
         let texts = TextsStub()
-        let cv = CV(id: id, language: tag.flatMap { DocumentLanguage($0) })
-        let workflow = ComposedProfileWorkflow(answers: ProfileAnswers([:]), market: .portugal, texts: texts)
-        _ = await workflow.composer(for: cv)
-        #expect(texts.asked == [expected])
-    }
-
-    @Test("with no market the texts are those of the CV's own language, and none when it says none",
-          arguments: [("pt", ["pt"]), (nil, [])] as [(String?, [String])])
-    func noMarket(language tag: String?, asks expected: [String]) async {
-        let texts = TextsStub()
-        let cv = CV(id: id, language: tag.flatMap { DocumentLanguage($0) })
-        let workflow = ComposedProfileWorkflow(answers: ProfileAnswers([:]), market: nil, texts: texts)
-        _ = await workflow.composer(for: cv)
+        _ = await workflow(texts).composer(for: CV(id: id, language: tag.flatMap { DocumentLanguage($0) }))
         #expect(texts.asked == expected)
     }
 }

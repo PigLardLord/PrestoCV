@@ -29,6 +29,8 @@ struct EditorView: View {
     let readyLines: ReadyLinesViewModel?
     /// The corrections proposed on the person's own texts (#993).
     let corrections: CorrectionsViewModel?
+    /// The profile proposed from the person's answers to the coach (#993).
+    let proposedProfile: ProfileProposalViewModel?
     /// The review of the import whose draft this is, nil for any other CV.
     let review: ImportReviewViewModel?
     /// Opens the export of this CV.
@@ -70,6 +72,7 @@ struct EditorView: View {
             .task(id: readyLines?.occasion) { await readyLines?.load() }
             // The same for the corrections, and once a page over the form closes with a text just written
             .task(id: corrections?.occasion) { await corrections?.load() }
+            .task(id: proposedProfile?.occasion) { await proposedProfile?.load() }
             // A narrow screen opens a job, a study and the like on a page of its own
             .onNarrowScreen { editor.layoutChanged(isNarrow: $0) }
             .announce(editor.announcement, sentences: { $0.sentences(in: locale) }) { editor.announcementWasTold($0) }
@@ -143,7 +146,7 @@ struct EditorView: View {
                 if let readyLines {
                     ReadyLinesCardSection(lines: readyLines)
                 }
-                SummarySection(editor: editor, focus: detailFieldFocus)
+                SummarySection(editor: editor, proposedProfile: proposedProfile, focus: detailFieldFocus)
                 ExperienceSection(editor: editor, focus: rowFieldFocus)
                 EducationSection(editor: editor, focus: rowFieldFocus)
                 SkillsSection(editor: editor, focus: rowFieldFocus)
@@ -186,7 +189,8 @@ struct EditorView: View {
                     .accessibilityIdentifier("editor.export")
                 }
             }
-            // Over the form, the pages of the phrases and of the corrections have the Export the share hangs from
+            // Over the form, the pages of the phrases, the corrections and the profile have the Export the share hangs
+            // from
             .sharePresentationFromTheLastBarButton(editor.pages.contains(where: \.hasExport) ? nil : share)
             .rowEditing(isOn: reordering)
             .haptic(.addition, trigger: editor.rowsAdded)
@@ -255,6 +259,10 @@ struct EditorView: View {
                 case .corrections:
                     if let corrections {
                         CorrectionsPageView(corrections: corrections, export: export, share: share)
+                    }
+                case .proposedProfile:
+                    if let proposedProfile {
+                        ProposedProfilePageView(profile: proposedProfile, export: export, share: share)
                     }
                 }
             }

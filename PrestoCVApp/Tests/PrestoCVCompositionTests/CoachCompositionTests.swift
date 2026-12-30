@@ -110,6 +110,36 @@ struct CoachCompositionTests {
         #expect(await composition.coachSessions.recorded() == [kept.id])
     }
 
+    @Test("The profile proposed for a CV comes from the record beside it, and a no is kept there")
+    func proposesFromTheRecord() async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let composition = try await composition(paths, gate: .asking(FixedDistribution(.sandbox)))
+        await composition.recordsCleanUp.value
+        var cv = CV(id: CVID(UUID()), title: "Marta")
+        cv.setLanguage(DocumentLanguage("it"))
+        cv = try await composition.repository.create(cv)
+        try await composition.coachSessions.save(CoachRecord(
+            cv: cv.id, market: .italy, trade: nil, gender: nil, years: 5, qualifications: [:],
+            profile: ProfileRecord(qualities: [], aboutThem: nil, declined: nil)))
+        let list = composition.screens.makeCVList(
+            untitled: "Untitled", barUntitled: "Untitled", barNewCV: "New", numbered: { "\($0) \($1)" })
+        let shell = composition.screens.makeShell(
+            list: list, firstRun: composition.screens.makeFirstRun(), copyTitle: { $0 },
+            fileNamePattern: { _ in "CV %@" }, coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
+            support: supportStub)
+        #expect(shell.open(.stored(CVReference(identity: cv.id))) == .left)
+        let editor = try #require(shell.editor), profile = try #require(shell.proposedProfile)
+        await editor.load()
+        await profile.load()
+        #expect(profile.proposal?.text == "5 anni di esperienza.")
+
+        await profile.keep()
+
+        let kept = await composition.coachSessions.record(of: cv.id)
+        #expect(kept?.profile?.declined == ["5 anni di esperienza."])
+    }
+
     @Test("Erase everything removes the coach's session closed halfway")
     func eraseEverythingRemovesTheSession() async throws {
         let paths = CompositionTests.paths()

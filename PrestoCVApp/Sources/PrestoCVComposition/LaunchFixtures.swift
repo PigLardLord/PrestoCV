@@ -74,6 +74,8 @@ import PrestoCVWorkflowPorts
 ///   arguments, as the seed does: a CV of the device's own store is the person's to open.
 /// - `-PrestoCVNextCorrections`: the answers of the on-device model and of the spelling checker on the person's texts
 ///   are invented (`InventedCorrections`, #993).
+/// - `-PrestoCVNextProposedProfile`: the profile proposed for any CV is composed from invented answers
+///   (`InventedProfile`, #993).
 /// - `-PrestoCVNextReadyLines <curated|open|both|asks|alone>`: the ready lines offered for the person's trade are
 ///   invented (`InventedReadyLines`): written for the bank, of the public databases only, both, or after the question
 ///   on the trade's qualification, with a close trade for a no or none (#720). It writes nothing, so it needs no
@@ -222,6 +224,7 @@ struct LaunchFixtures: Equatable, Sendable {
     static let startingCVArgument = "-PrestoCVNextStartInCV"
     static let readyLinesArgument = "-PrestoCVNextReadyLines"
     static let correctionsArgument = "-PrestoCVNextCorrections"
+    static let proposedProfileArgument = "-PrestoCVNextProposedProfile"
     static let traceRunsArgument = "-PrestoCVNextTraceRuns"
     static let readyDesignsArgument = "-PrestoCVNextReadyDesigns"
     private static let prefix = "-PrestoCVNext"
@@ -268,6 +271,8 @@ struct LaunchFixtures: Equatable, Sendable {
     var readyLines: InventedReadyLines.Bank?
     /// The corrections of the person's texts are invented ones: no model runs
     var inventsCorrections = false
+    /// The answers the proposed profile is composed from are invented ones
+    var inventsProfile = false
     /// Two invented runs of the diagnostics are stored before the app starts
     var storesTraceRuns = false
     /// The bundled designs are accepted without the renders that check them
@@ -370,6 +375,8 @@ struct LaunchFixtures: Equatable, Sendable {
                 fixtures.readyLines = bank
             case correctionsArgument:
                 fixtures.inventsCorrections = true
+            case proposedProfileArgument:
+                fixtures.inventsProfile = true
             case readyDesignsArgument:
                 fixtures.acceptsBundledDesigns = true
             case _ where argument.hasPrefix(prefix):
@@ -500,6 +507,9 @@ struct LaunchFixtures: Equatable, Sendable {
     func readyLinesOffering() -> (any ReadyLinesOffering)? {
         readyLines.map(InventedReadyLines.init(bank:))
     }
+
+    /// The invented proposed profile of the fixture; nil without it, for the one of the person's answers.
+    func profileComposing() -> (any ProfileComposing)? { inventsProfile ? InventedProfile() : nil }
 
     /// What corrects the person's texts: the one it is given, or invented answers with the fixture and in any launch on
     /// a store of a test, which never runs the model.

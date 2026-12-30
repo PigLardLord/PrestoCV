@@ -57,7 +57,7 @@ struct TraceOnFailureTests {
             mail: NoMail(), scanning: NoScanning(),
             appLanguage: .preferred(["en"]),
             sharesWithStandIn: false, region: nil, makePhraseBanks: { _ in NoPhraseBanks() },
-            bankUpdates: nil, readyLines: nil,
+            bankUpdates: nil, readyLines: nil, profile: nil,
             corrector: InventedCorrections(), dictionary: InventedCorrections(), legacyStore: EmptyLegacyStore(),
             legacyLeftovers: { _ in NoLeftovers() },
             makeTips: { _ in NoTips() },
