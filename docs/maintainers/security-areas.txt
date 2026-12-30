@@ -18,6 +18,14 @@ PrestoCVApp/Sources/PrestoCVComposition/AppPaths.swift
 PrestoCVNext/Platform/*FileImporter.swift
 PrestoCVNext/Platform/DocumentCamera.swift
 
+# What the app takes from our site: the signed files of the phrase bank, their strict reader and text rule (ADR 0048)
+TradeCVs/Sources/PhraseBankUpdates/*
+TradeCVs/Sources/PhraseBankSite/*
+TradeCVs/Sources/PhraseBankDisk/*
+TradeCVs/Sources/PhraseBankKeychain/*
+TradeCVs/Sources/TradeCVs/PhraseBank*
+TradeCVs/Sources/TradeCVs/BankText.swift
+
 # What leaves the app: sharing, mail and the clipboard
 PrestoCVNext/Platform/SharePresentation.swift
 PrestoCVNext/Platform/MailPresentation.swift

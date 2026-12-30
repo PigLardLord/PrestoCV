@@ -50,12 +50,12 @@ struct CoachChatViewModelTests {
         let coach = CoachFake()
         let asked = Mutex<[String]>([])
         let chat = CoachChatViewModel(
-            coach: coach, language: .preferred(["it"]),
+            coach: coach, language: .preferred(["it"]), languages: [],
             makeTrades: { language in
                 asked.withLock { $0.append(language.tag) }
                 return coach.trades
             },
-            words: { "<\($0)>" }, cvWords: { "\($1.tag)<\($0)>" }, ready: {})
+            words: { "\($1.tag)<\($0)>" }, ready: {})
         await chat.loadToTheQuestions()
         #expect(asked.withLock { $0 } == ["it"])
         #expect(coach.cvLanguages.withLock { $0 } == ["it"])
@@ -79,12 +79,12 @@ struct CoachChatViewModelTests {
         coach.kept.withLock { $0 = italian }
         let asked = Mutex<[String]>([])
         let chat = CoachChatViewModel(
-            coach: coach, language: .preferred(["en"]),
+            coach: coach, language: .preferred(["en"]), languages: [],
             makeTrades: { language in
                 asked.withLock { $0.append(language.tag) }
                 return coach.trades
             },
-            words: { "<\($0)>" }, cvWords: { "\($1.tag)<\($0)>" }, ready: {})
+            words: { "\($1.tag)<\($0)>" }, ready: {})
         await chat.load()
         #expect(chat.status == .asking)
 
@@ -196,7 +196,7 @@ struct CoachChatViewModelTests {
         chat.sendPicks()
 
         #expect(chat.turns.last?.reply
-            == .texts([.words("<coach.language.en>"), .words("Latin"), .words("Greek")]))
+            == .texts([.key("coach.language.en"), .words("Latin"), .words("Greek")]))
     }
 
     @Test("one quality over the most the question takes is not chosen, and the chat says how many it takes")

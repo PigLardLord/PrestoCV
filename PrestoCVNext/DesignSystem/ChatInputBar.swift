@@ -16,6 +16,7 @@ struct ChatInputBar<Focus: Hashable>: View {
     private let note: LocalizedStringResource?
     private let sending: ChatSending
     @State private var textInput = TextInputReach()
+    @Environment(\.wordsLanguage) private var language
 
     /// - Parameters:
     ///   - question: What the field answers, which VoiceOver reads as its name.
@@ -36,14 +37,17 @@ struct ChatInputBar<Focus: Hashable>: View {
 
     var body: some View {
         HStack(alignment: .bottom, spacing: Spacing.small) {
-            TextField(text: $text, prompt: Text(prompt), axis: .vertical) { Text(question) }
+            TextField(text: $text, prompt: Text(prompt, spokenIn: language), axis: .vertical) {
+                Text(question, spokenIn: language)
+            }
                 .labelsHidden()
                 .textFieldStyle(.plain)
                 .font(.bodyText)
                 .lineLimit(ChatInputBarSize.lines)
-                .accessibilityLabel(Text(question))
+                .accessibilityLabel(Text(question, spokenIn: language))
                 .accessibilityCustomContent(
-                    AccessibilityCustomContentKey("field.note", id: "field.note"), note.map { Text($0) },
+                    AccessibilityCustomContentKey("field.note", id: "field.note"),
+                    note.map { Text($0, spokenIn: language) },
                     importance: .high
                 )
                 .frame(minHeight: TapTarget.minimumHeight)

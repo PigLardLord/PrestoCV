@@ -89,8 +89,7 @@ struct LegacyImportAtLaunchTests {
         let shell = screens.makeShell(
             list: screens.makeCVList(untitled: "Untitled", barUntitled: "Untitled", barNewCV: "New", numbered: { title, number in "\(title) (\(number))" }),
             firstRun: firstRun, copyTitle: { "Copy of \($0)" }, fileNamePattern: { _ in "CV %@" },
-            coachWords: { $0 },
-            coachCVWords: { key, _ in key },
+            coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
             support: supportStub
         )
 

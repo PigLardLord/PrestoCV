@@ -49,15 +49,17 @@ public final class TradeSearchViewModel {
         }
     }
 
-    /// The person's own words, to go on with as their trade; nil while a trade of the list may still be theirs.
+    /// The person's own words, to go on with as their trade; nil while a trade of the list may still be theirs, and
+    /// where they are not in the CV's language.
     public var ownWords: String? {
         switch state {
-        case .noMatch, .nothingToSearch: typed
+        case .noMatch, .nothingToSearch: takesOwnWords ? typed : nil
         case .reading, .common, .found: nil
         }
     }
 
     @ObservationIgnored private let trades: any TradeFinding
+    @ObservationIgnored private let takesOwnWords: Bool
     @ObservationIgnored private let start: @MainActor (CoachStart) -> Void
     @ObservationIgnored private let edited: @MainActor () -> Void
     /// The trades of the rows, by id.
@@ -66,13 +68,16 @@ public final class TradeSearchViewModel {
     @ObservationIgnored private var searching: Task<Void, Never>?
 
     /// - Parameters:
+    ///   - takesOwnWords: Whether what the person types can be their trade: with questions in another language than the
+    ///     CV's it would put a job in that language in the CV (#968).
     ///   - start: Starts the questions from what the person chose, or asks them over it.
     ///   - edited: Hears that the person typed: what was said of a choice before no longer holds.
     init(
-        trades: any TradeFinding, start: @escaping @MainActor (CoachStart) -> Void,
+        trades: any TradeFinding, takesOwnWords: Bool, start: @escaping @MainActor (CoachStart) -> Void,
         edited: @escaping @MainActor () -> Void
     ) {
         self.trades = trades
+        self.takesOwnWords = takesOwnWords
         self.start = start
         self.edited = edited
         search()

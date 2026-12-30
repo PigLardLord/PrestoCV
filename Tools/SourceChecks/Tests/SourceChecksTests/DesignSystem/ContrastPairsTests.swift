@@ -157,11 +157,11 @@ struct ContrastPairsTests {
         let colours = try Repository.text("PrestoCVNext/DesignSystem/Colours.swift").replacingOccurrences(
             of: "    static var destructiveFill: Color { .red }\n",
             with: "    static var destructiveFill: Color { .red }\n    static var plantedFill: Color {\n"
-                + "        Color(ColorResource(name: \"OnAccentColor\", bundle: .main))\n    }\n")
+                + "        Color(ColorResource(name: \"CautionMarkColor\", bundle: .main))\n    }\n")
         let contrast = try Self.repository(planting: ["PrestoCVNext/DesignSystem/Colours.swift": colours])
         let roles = contrast.problems().filter { $0.rule == .roles }.map(\.message)
 
-        #expect(contrast.roles.first { $0.name == "plantedFill" }?.sets == ["OnAccentColor"], "\(contrast.roles)")
+        #expect(contrast.roles.first { $0.name == "plantedFill" }?.sets == ["CautionMarkColor"], "\(contrast.roles)")
         #expect(roles == ["The colour role `plantedFill` is in no pair of docs/design/contrast-pairs.json."],
                 "\(roles)")
     }

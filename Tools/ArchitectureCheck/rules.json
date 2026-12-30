@@ -68,8 +68,9 @@
   "CVEditing.new()": "Makes an empty CV in memory; nothing is read or written.",
   "CVEditing.autosaveWriter(startingFrom:)": "Makes the writer object; the saving itself is async.",
   "CoachInterviewing.applying(_:to:)": "Applies one answer to the session in memory, which holds at most a few dozen; keeping it is async.",
-  "CoachInterviewing.begin(from:language:)": "Makes a new session in memory; nothing is read or written.",
-  "CoachInterviewing.changing(_:to:language:)": "Moves the session in memory, with at most a few dozen answers, to another trade; keeping it is async.",
+  "CoachInterviewing.asking(_:in:)": "Names another language for the questions of the session in memory; keeping it is async.",
+  "CoachInterviewing.begin(from:language:questions:)": "Makes a new session in memory; nothing is read or written.",
+  "CoachInterviewing.changing(_:to:language:questions:)": "Moves the session in memory, with at most a few dozen answers, to another trade; keeping it is async.",
   "LookOptionsProviding.options()": "Returns the catalog's look options held in memory.",
   "LookOptionsProviding.changes()": "Returns the stream at once; the options arrive through it.",
   "LookOptionsProviding.retry()": "Starts the check again in the background; nothing waits for it.",
@@ -113,6 +114,9 @@
   "CoachSessionFiles",
   "BundledCoachForms",
   "BundledTradeForms",
+  "BankStateFiles",
+  "BankRecordFile",
+  "DownloadedBankFiles",
   "BundledCoachBanks",
   "BundledPhraseBanks"
  ],
@@ -1732,6 +1736,134 @@
     "Foundation",
     "TradeCVs",
     "TradeCoach"
+   ],
+   "rules": [
+    "R16"
+   ]
+  },
+  {
+   "name": "PhraseBankUpdates",
+   "path": "TradeCVs/Sources/PhraseBankUpdates",
+   "allowedImports": [
+    "Foundation",
+    "TradeCVs"
+   ],
+   "rules": [
+    "R1",
+    "R2",
+    "R4",
+    "R7",
+    "R9",
+    "R11",
+    "R13",
+    "R14",
+    "R17",
+    "R18"
+   ]
+  },
+  {
+   "name": "PhraseBankDisk",
+   "path": "TradeCVs/Sources/PhraseBankDisk",
+   "allowedImports": [
+    "Foundation",
+    "PhraseBankUpdates",
+    "Glibc",
+    "Darwin",
+    "Android"
+   ],
+   "rules": [
+    "R1",
+    "R7",
+    "R9",
+    "R13",
+    "R14",
+    "R17",
+    "R19c"
+   ]
+  },
+  {
+   "name": "PhraseBankUpdatesTests",
+   "path": "TradeCVs/Tests/PhraseBankUpdatesTests",
+   "kind": "test",
+   "allowedImports": [
+    "Testing",
+    "Foundation",
+    "Synchronization",
+    "TradeCVs",
+    "TradeCVsBundled",
+    "PhraseBankUpdates",
+    "PhraseBankDisk"
+   ],
+   "rules": [
+    "R16"
+   ]
+  },
+  {
+   "name": "PhraseBankSite",
+   "path": "TradeCVs/Sources/PhraseBankSite",
+   "allowedImports": [
+    "Foundation",
+    "PhraseBankUpdates",
+    "CryptoKit"
+   ],
+   "rules": [
+    "R1",
+    "R7",
+    "R9",
+    "R13",
+    "R14",
+    "R17",
+    "R19c"
+   ]
+  },
+  {
+   "name": "PhraseBankSiteTests",
+   "path": "TradeCVs/Tests/PhraseBankSiteTests",
+   "kind": "test",
+   "allowedImports": [
+    "Testing",
+    "Foundation",
+    "Synchronization",
+    "CryptoKit",
+    "Glibc",
+    "Darwin",
+    "Android",
+    "PhraseBankUpdates",
+    "PhraseBankSite"
+   ],
+   "rules": [
+    "R16"
+   ]
+  },
+  {
+   "name": "PhraseBankKeychain",
+   "path": "TradeCVs/Sources/PhraseBankKeychain",
+   "allowedImports": [
+    "Foundation",
+    "PhraseBankUpdates",
+    "Security"
+   ],
+   "rules": [
+    "R1",
+    "R7",
+    "R9",
+    "R13",
+    "R14",
+    "R17",
+    "R19c"
+   ]
+  },
+  {
+   "name": "PhraseBankKeychainTests",
+   "path": "TradeCVs/Tests/PhraseBankKeychainTests",
+   "kind": "test",
+   "allowedImports": [
+    "Testing",
+    "Foundation",
+    "Synchronization",
+    "Security",
+    "PhraseBankUpdates",
+    "PhraseBankKeychain"
    ],
    "rules": [
     "R16"

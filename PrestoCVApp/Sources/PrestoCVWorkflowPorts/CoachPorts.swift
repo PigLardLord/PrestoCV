@@ -56,6 +56,9 @@ public enum TradesFound: Sendable, Equatable {
 public protocol TradeFinding: Sendable {
     /// The trades for the words typed, or the common ones when `words` is nil. The first call waits for the bank.
     func find(_ words: String?) async -> TradesFound
+
+    /// The trade with this id, for a CV that changes its language (#968); nil when the bank has none.
+    func trade(_ id: String) async -> TradeEntry?
 }
 
 /// What a new chat starts from.
@@ -74,6 +77,11 @@ public enum CoachStart: Sendable, Equatable {
 public struct PendingCoachSession: Sendable, Equatable {
     /// The language of the CV the session makes, which the person chose before the questions (#968).
     public let language: DocumentLanguage
+    /// The language the chat asks its questions in: that of the CV or the app's own (#968).
+    public let questions: DocumentLanguage
+    /// The texts of the answers written in another language than the CV's, since that changed after them, each with its
+    /// language, by question: the CV holds them as they are until the person writes others in their place.
+    public let leftIn: [QuestionID: [String: DocumentLanguage]]
     /// The market whose ready lines the CV is offered; nil when no market speaks its language.
     public let market: Market?
     /// The id of the CV the session makes, given when the session starts. The trade's lines pick their wording by it
@@ -86,16 +94,84 @@ public struct PendingCoachSession: Sendable, Equatable {
     public var changed: Date
 
     public init(
-        language: DocumentLanguage, market: Market?, seed: CVID, form: TradeForm?, session: CoachSession, started: Date,
-        changed: Date
+        language: DocumentLanguage, questions: DocumentLanguage, leftIn: [QuestionID: [String: DocumentLanguage]],
+        market: Market?, seed: CVID, form: TradeForm?, session: CoachSession, started: Date, changed: Date
     ) {
         self.language = language
+        self.questions = questions
+        self.leftIn = leftIn
         self.market = market
         self.seed = seed
         self.form = form
         self.session = session
         self.started = started
         self.changed = changed
+    }
+
+    /// The answers with a text in another language than the CV's, each with the language of the first one in it.
+    public var answersLeft: [QuestionID: DocumentLanguage] {
+        var left: [QuestionID: DocumentLanguage] = [:]
+        for (id, words) in session.wordsOfALanguage {
+            left[id] = words.lazy.compactMap { leftIn[id]?[$0] }.first
+        }
+        return left
+    }
+
+    /// Moved to another script, or to a CV or questions in another language. Each text of an answer stays in the
+    /// language it was written in; one of the new CV's language has nothing left to write again.
+    public func moved(
+        to script: Script, language: DocumentLanguage, questions: DocumentLanguage, market: Market?, thisYear: Int,
+        at now: Date
+    ) -> PendingCoachSession {
+        let session = session.changed(to: script, thisYear: thisYear)
+        var left: [QuestionID: [String: DocumentLanguage]] = [:]
+        for (id, texts) in session.wordsOfALanguage {
+            for text in texts {
+                let written = leftIn[id]?[text] ?? self.language
+                if written.primary != language.primary { left[id, default: [:]][text] = written }
+            }
+        }
+        return PendingCoachSession(
+            language: language, questions: questions, leftIn: left, market: market, seed: seed, form: nil,
+            session: session, started: started, changed: now)
+    }
+
+    /// Asked in another language, with nothing else changed.
+    public func asked(in questions: DocumentLanguage, at now: Date) -> PendingCoachSession {
+        PendingCoachSession(
+            language: language, questions: questions, leftIn: leftIn, market: market, seed: seed, form: form,
+            session: session, started: started, changed: now)
+    }
+
+    /// With texts not sent yet for a question known to be in another language than the CV's: half written before that
+    /// changed, they are answers left in it if they are sent as they were.
+    public func knowing(_ written: [String: DocumentLanguage], for id: QuestionID) -> PendingCoachSession {
+        var left = leftIn
+        left[id, default: [:]].merge(written) { known, _ in known }
+        return PendingCoachSession(
+            language: language, questions: questions, leftIn: left, market: market, seed: seed, form: form,
+            session: session, started: started, changed: changed)
+    }
+
+    /// With what the person did applied. A text sent again as it was is still in the language it was written in; any
+    /// other is in the CV's.
+    public func applying(
+        _ event: CoachSession.Event, thisYear: Int, at now: Date
+    ) throws(SessionRefusal) -> PendingCoachSession {
+        var next = session
+        try next.handle(event, thisYear: thisYear)
+        var left = leftIn
+        switch (event, session.state) {
+        case (.answer, .asking(let question, _, _)), (.answer, .editing(let question)),
+             (.skip, .asking(let question, _, _)), (.skip, .editing(let question)):
+            let texts = next.wordsOfALanguage[question.id] ?? []
+            let kept = leftIn[question.id]?.filter { texts.contains($0.key) } ?? [:]
+            left[question.id] = kept.isEmpty ? nil : kept
+        default: break
+        }
+        return PendingCoachSession(
+            language: language, questions: questions, leftIn: left, market: market, seed: seed, form: form,
+            session: next, started: started, changed: now)
     }
 }
 
@@ -192,14 +268,19 @@ public protocol CoachInterviewing: Sendable {
     func isOffered() async -> Bool
     /// The session the person left halfway; nil when none is kept or the one kept already became a CV.
     func begin() async throws(CoachSessionFailure) -> PendingCoachSession?
-    /// A new session over the questions of `start`, for a CV in `language`, whatever is kept.
-    func begin(from start: CoachStart, language: DocumentLanguage) -> PendingCoachSession
+    /// A new session over the questions of `start`, asked in the language `questions`, for a CV in `language`, whatever
+    /// is kept.
+    func begin(
+        from start: CoachStart, language: DocumentLanguage, questions: DocumentLanguage
+    ) -> PendingCoachSession
     /// `pending` over the questions of another `start`, or for a CV in another `language`, with the answers that still
     /// apply: the person changes the trade or the language they picked. It stays the same session, so its CV keeps its
     /// id.
     func changing(
-        _ pending: PendingCoachSession, to start: CoachStart, language: DocumentLanguage
+        _ pending: PendingCoachSession, to start: CoachStart, language: DocumentLanguage, questions: DocumentLanguage
     ) -> PendingCoachSession
+    /// `pending` with its questions asked in another language (#968).
+    func asking(_ pending: PendingCoachSession, in questions: DocumentLanguage) -> PendingCoachSession
     /// `pending` with what the person did applied, and the time it changed.
     func applying(
         _ event: CoachSession.Event, to pending: PendingCoachSession

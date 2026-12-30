@@ -18,7 +18,7 @@ struct FirstRunScanTests {
             clock: SteppingClock(), editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: scanning, exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(),
             languages: [], languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() },
-            wrapListEditing: { $0 }, wrapImport: { $0 },
+            region: nil, wrapListEditing: { $0 }, wrapImport: { $0 },
             autosavePause: .seconds(1), backgroundTime: NoBackgroundTime(), appLanguage: .preferred(["en"]),
             legacyImport: .nothing, rating: unasked(), logger: SilentLogger()
         )
@@ -36,8 +36,7 @@ struct FirstRunScanTests {
         let shell = factory.makeShell(
             list: factory.makeCVList(untitled: "Untitled", barUntitled: "Untitled", barNewCV: "New", numbered: { "\($0) \($1)" }),
             firstRun: firstRun, copyTitle: { $0 }, fileNamePattern: { _ in "CV %@" },
-            coachWords: { $0 },
-            coachCVWords: { key, _ in key },
+            coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
             support: supportStub
         )
         #expect(shell.start(at: firstRun.start(.scan)) == .left)

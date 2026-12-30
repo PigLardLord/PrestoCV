@@ -273,7 +273,8 @@ public final class Composition {
             makeTrades: { [banks = inputs.makePhraseBanks(trace.logger), region = inputs.region] language in
                 FindTrade(banks: banks, market: .closest(language: language.tag, region: region))
             },
-            wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
+            region: inputs.region, wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport,
+            autosavePause: inputs.autosavePause,
             backgroundTime: inputs.backgroundTime, appLanguage: inputs.appLanguage, legacyImport: legacyImport,
             rating: rating, logger: trace.logger
         )
