@@ -9,7 +9,7 @@ import Foundation
 /// language or the file when that is what differs.
 struct StringFindings: Equatable {
     var missingLanguage: [String] = []
-    /// A text that is empty, or whose state is not `translated`, in any of the six languages.
+    /// A text that is empty, or whose state is not `translated`, in any of the app's languages.
     var notTranslated: [String] = []
     var copiedFromEnglish: [String] = []
     var otherPlaceholders: [String] = []
@@ -109,8 +109,10 @@ struct ValueTypes: Sendable {
 
 /// A string catalog, read from a file.
 struct LocalizationCatalog {
-    static let languages = ["de", "en", "es", "fr", "it", "pt"]
-    static let translatedLanguages = ["de", "es", "fr", "it", "pt"]
+    /// The languages every key has a text in. `es` is the Spanish of Latin America and `pt` the Portuguese of Brazil,
+    /// `es-ES` and `pt-PT` those of Spain and Portugal (#590; `LanguageVarietyTests`).
+    static let languages = ["de", "en", "es", "es-ES", "fr", "it", "pt", "pt-PT"]
+    static let translatedLanguages = languages.filter { $0 != "en" }
 
     let strings: [String: [String: Any]]
 
@@ -353,7 +355,7 @@ enum StringChecks {
     // MARK: Sentence case
 
     /// The languages whose texts are written in sentence case.
-    static let sentenceCaseLanguages = ["es", "fr", "it", "pt"]
+    static let sentenceCaseLanguages = ["es", "es-ES", "fr", "it", "pt", "pt-PT"]
 
     private static func titleCaseTexts(in catalog: LocalizationCatalog, rules: StringRules) throws -> [String] {
         var found: [String] = []
@@ -442,12 +444,14 @@ enum StringChecks {
             "bald", "gleich", "demnächst", "in Kürze", "noch nicht", "noch kein", "noch keine", "noch keinen", "später",
         ],
         "es": ["pronto", "en un momento", "en breve", "todavía no", "aún no", "más tarde"],
+        "es-ES": ["pronto", "en un momento", "en breve", "dentro de poco", "todavía no", "aún no", "más tarde"],
         "fr": ["bientôt", "dans un instant", "sous peu", "pas encore", "plus tard"],
         "it": [
             "presto", "tra un attimo", "fra poco", "a breve", "non ancora", "ancora nessun", "ancora nessuna",
             "ancora nessuno", "più tardi",
         ],
         "pt": ["em breve", "em instantes", "logo", "ainda não", "mais tarde"],
+        "pt-PT": ["em breve", "em instantes", "daqui a pouco", "dentro de momentos", "logo", "ainda não", "mais tarde"],
     ]
 
     /// The promise of future availability or readiness in a text, if it makes one.

@@ -8,7 +8,7 @@ import Testing
 @Suite("LookTile: each design's name fits the card's least width on one line")
 @MainActor
 struct LookTileTests {
-    nonisolated private static let languages = ["de", "en", "es", "fr", "it", "pt"]
+    nonisolated private static let languages = ["de", "en", "es", "es-ES", "fr", "it", "pt", "pt-PT"]
     nonisolated private static let designs = ["design.compact", "design.minimal", "design.modern", "design.professional"]
 
     @Test("At the usual text size and the next one up, every name of a design in every language fits the least width",

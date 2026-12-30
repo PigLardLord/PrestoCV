@@ -305,11 +305,9 @@ public struct CoachDraftFailure: Error, Equatable, Sendable {
     public init() {}
 }
 
-/// What the coach's chat asks of the app (#719): whether this build offers the coach, the session to go on with, each
-/// step of it, and the CV of a finished one. Its adapter is `CoachInterview`, in `PrestoCVIntegration`.
+/// What the coach's chat asks of the app (#719): the session to go on with, each step of it, and the CV of a
+/// finished one. Its adapter is `CoachInterview`, in `PrestoCVIntegration`.
 public protocol CoachInterviewing: Sendable {
-    /// Whether this build offers the coach. It may wait for the store's answer, so no other way to start waits for it.
-    func isOffered() async -> Bool
     /// The session the person left halfway; nil when none is kept or the one kept already became a CV, whose record is
     /// then written if it was not. `words` are those of `cv(from:of:words:)`, in the language it gives.
     func begin(

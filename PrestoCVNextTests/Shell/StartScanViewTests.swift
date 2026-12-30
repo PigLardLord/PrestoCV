@@ -37,18 +37,15 @@ struct StartScanViewTests {
         }
     }
 
-    /// The ways to start as an App Store install shows them, with no coach before them (#718).
-    @Test("At the largest text the scan is on a phone's screen without scrolling, and a tap opens the camera")
+    @Test("At the largest text the scan is right under the import, inside a phone's width, and a tap opens the camera")
     func largestText() async throws {
         let phone = ScreenShape(width: 402, height: 874, textSize: .accessibilityExtraExtraExtraLarge)
-        try await ShellInProcess.show(
-            [.foreman], arguments: camera + ["-PrestoCVNextDistribution", "production"], in: phone
-        ) { app in
+        try await ShellInProcess.show([.foreman], arguments: camera, in: phone) { app in
             try await openSheet(in: app)
             let row = app.screen.frame(of: scan)
             #expect(row.height >= TapTarget.minimumHeight)
             #expect(row.minX >= 0 && row.maxX <= phone.width, "\(row) is within the width")
-            #expect(row.midY < phone.height, "\(row) is reached without scrolling past the import")
+            #expect(row.minY >= app.screen.frame(of: importing).maxY - 1, "\(row) is under the import")
             try app.screen.tap(scan)
             try await app.screen.wait("The camera opens") { app.screen.names.contains("Save") }
         }

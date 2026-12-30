@@ -62,8 +62,8 @@ struct ReadyLinesWorkflowTests {
 
     private let records = CoachRecordsInMemory()
 
-    private func workflow(isOffered: Bool = true) throws -> ReadyLinesWorkflow {
-        ReadyLinesWorkflow(bank: try BankStub(), records: records, kinds: .standard, offered: { isOffered })
+    private func workflow() throws -> ReadyLinesWorkflow {
+        ReadyLinesWorkflow(bank: try BankStub(), records: records, kinds: .standard)
     }
 
     /// What the bank offers the CV of a person of `trade` who gave the coach these answers.
@@ -104,12 +104,6 @@ struct ReadyLinesWorkflowTests {
         try await records.save(CoachRecord(
             cv: cv, market: .italy, trade: nil, gender: nil, years: 6, qualifications: [:]))
         #expect(await (try workflow()).offer(for: cv, in: nil, job: job, qualifications: [:]) == .none)
-    }
-
-    @Test("a build that does not offer the coach offers no line")
-    func notOffered() async throws {
-        #expect(try await offer("warehouse", job: job) != .none)
-        #expect(await (try workflow(isOffered: false)).offer(for: cv, in: nil, job: job, qualifications: [:]) == .none)
     }
 
     @Test("the trade goes by the name in the person's gender")

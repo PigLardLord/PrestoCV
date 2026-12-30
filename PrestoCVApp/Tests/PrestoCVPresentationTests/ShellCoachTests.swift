@@ -24,26 +24,15 @@ struct ShellCoachTests {
         return chat
     }
 
-    @Test("the coach is the first way to start where it is offered, and leads to the chat")
+    @Test("the coach is the first way to start, there from the first frame, and leads to the chat")
     func offered() async {
-        let firstRun = Browsing().firstRun(coach: coach, offersScan: true)
-        await coach.offerGate.close()
-        let loading = Task { await firstRun.load() }
-        await waitUntil("the other ways") { firstRun.state == .firstRun }
-        #expect(firstRun.entries.first == .importCV, "The other ways do not wait for the answer")
+        let firstRun = Browsing().firstRun(offersScan: true)
+        #expect(firstRun.entries == [.coach, .importCV, .scan, .blank], "Before anything is read")
 
-        await coach.offerGate.open()
-        await loading.value
+        await firstRun.load()
 
         #expect(firstRun.entries.prefix(3) == [.coach, .importCV, .scan])
         guard case .coach? = firstRun.start(.coach) else { Issue.record("no chat"); return }
-    }
-
-    @Test("a build that does not offer the coach shows the ways it always had")
-    func hidden() async {
-        let firstRun = Browsing().firstRun(coach: CoachFake(isOffered: false))
-        await firstRun.load()
-        #expect(!firstRun.entries.contains(.coach))
     }
 
     @Test("closing the chat leaves what was open, and the next chat goes on from its answers")

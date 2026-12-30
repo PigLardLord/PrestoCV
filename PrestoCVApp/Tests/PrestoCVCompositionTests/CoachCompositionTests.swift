@@ -43,32 +43,40 @@ struct CoachCompositionTests {
         }
     }
 
-    @Test("The coach is offered only in a build that may show it: an install TestFlight made, no other", arguments: [
-        (DistributionAnswer.sandbox, true), (.production, false), (.xcode, false), (.unverified, false),
-    ])
-    func offeredByDistribution(answer: DistributionAnswer, isOffered: Bool) async throws {
+    /// The gates of a launch, by how the app was installed: only a test build has the corrections (#993).
+    private nonisolated static let installs: [(name: String, hasCorrections: Bool)] = [
+        ("debug", true), ("sandbox", true), ("production", false), ("xcode", false), ("unverified", false),
+    ]
+
+    @Test("Every install offers the coach at once; only a test build has the corrections", arguments: installs)
+    func offeredByInstall(name: String, hasCorrections: Bool) async throws {
         let paths = CompositionTests.paths()
         defer { try? FileManager.default.removeItem(at: paths.temporary) }
-        let firstRun = try await composition(paths, gate: .asking(FixedDistribution(answer))).screens.makeFirstRun()
-
+        let gate = DistributionAnswer(rawValue: name).map { TraceLaunchGate.asking(FixedDistribution($0)) } ?? .debug
+        let composition = try await composition(paths, gate: gate)
+        let screens = composition.screens
+        let firstRun = screens.makeFirstRun()
+        #expect(firstRun.entries.first == .coach, "Before anything is read")
         await firstRun.load()
+        #expect(firstRun.entries.prefix(2) == [.coach, .importCV])
 
-        #expect(firstRun.entries.contains(.coach) == isOffered, "\(answer)")
-        #expect(firstRun.entries.contains(.importCV), "The other ways stay")
+        var cv = CV(id: CVID(UUID()), title: "Marta", personal: PersonalDetails(
+            fullName: "Marta", summary: "Controllo le bolle e gestisco il magazino."))
+        cv.setLanguage(DocumentLanguage("it"))
+        cv = try await composition.repository.create(cv)
+        let shell = screens.makeShell(
+            list: screens.makeCVList(untitled: "", barUntitled: "", barNewCV: "", numbered: { title, _ in title }),
+            firstRun: firstRun, copyTitle: { $0 }, fileNamePattern: { _ in "CV %@" }, coachWords: { key, _ in key },
+            languageComesBefore: { $0.tag < $1.tag }, support: supportStub)
+        #expect(shell.open(.stored(CVReference(identity: cv.id.raw))) == .left)
+        await shell.editor?.load()
+        let corrections = try #require(shell.corrections)
+        await corrections.load()
+
+        #expect(corrections.card == (hasCorrections ? .corrections(1) : nil))
+        #expect(corrections.isInTheMenu == hasCorrections)
+        #expect(shell.exportNotice.isEmpty == !hasCorrections)
     }
-
-    #if DEBUG
-    @Test("A Debug build offers the coach")
-    func offeredInDebug() async throws {
-        let paths = CompositionTests.paths()
-        defer { try? FileManager.default.removeItem(at: paths.temporary) }
-        let firstRun = try await composition(paths, gate: .debug).screens.makeFirstRun()
-
-        await firstRun.load()
-
-        #expect(firstRun.entries.first == .coach)
-    }
-    #endif
 
     @Test("The launch removes the coach's record of a CV that is gone, and keeps the one of a CV in the store")
     func launchRemovesOrphanedRecords() async throws {
@@ -114,7 +122,7 @@ struct CoachCompositionTests {
     func proposesFromTheRecord() async throws {
         let paths = CompositionTests.paths()
         defer { try? FileManager.default.removeItem(at: paths.temporary) }
-        let composition = try await composition(paths, gate: .asking(FixedDistribution(.sandbox)))
+        let composition = try await composition(paths)
         await composition.recordsCleanUp.value
         var cv = CV(id: CVID(UUID()), title: "Marta")
         cv.setLanguage(DocumentLanguage("it"))

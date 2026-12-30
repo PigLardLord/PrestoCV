@@ -1,4 +1,3 @@
-#if DEBUG
 import Foundation
 import PrestoCVApplication
 import PrestoCVCoreTestSupport
@@ -9,8 +8,7 @@ import TradeCVs
 @testable import PrestoCVComposition
 
 /// The phrases of the person's trade beside the CV the coach made of their answers (#720): from the composition a
-/// launch makes, over the files the app bundles, to the card and the page. Debug builds only, as the composition offers
-/// the coach there without a store's answer.
+/// launch makes, over the files the app bundles, to the card and the page of an App Store install.
 @MainActor
 @Suite("The phrases of the trade in a CV the coach made")
 struct PhrasesOfTheCoachsCVTests {
@@ -21,7 +19,7 @@ struct PhrasesOfTheCoachsCVTests {
     ) async throws -> (shell: ShellNavigationModel, list: CVListViewModel) {
         let counter = CompositionTests.CompileCounter()
         let composition = try CompositionTests.ready(await Composition.make(CompositionTests.inputs(
-            paths, ids: ids, compileRules: CompositionTests.counting(counter), gate: .debug,
+            paths, ids: ids, compileRules: CompositionTests.counting(counter),
             appLanguage: .preferred([market.languageTag]), region: String(market.rawValue.suffix(2)),
             makePhraseBanks: Composition.bundledPhraseBanks(logger:))))
         let screens = composition.screens
@@ -176,4 +174,3 @@ struct PhrasesOfTheCoachsCVTests {
         #expect(try #require(page.rows.first { $0.id == skill.id }).standing == .inTheCV)
     }
 }
-#endif

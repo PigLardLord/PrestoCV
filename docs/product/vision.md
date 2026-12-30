@@ -28,7 +28,7 @@ This is the target ([ADR 0047](../architecture/adr/0047-let-the-person-write-the
 2. **The core is free for everyone, forever.** Writing, saving, the examples, the ready lines of each trade, the suggestions and the PDF are free. There is no account and no ads, and nothing in this list is ever behind a payment.
 3. **Private by default.** Everything works on the device. Nothing leaves it without the person's explicit consent. What the app downloads is public content that is the same for everyone, such as the ready lines of a country: a download carries nothing the person wrote and no identifier, and its host sees only what any website's host sees.
 4. **Open source.** The code is under Apache-2.0. The name and the icon are protected as trademarks.
-5. **European.** Six languages, the ESCO classification, and local conventions such as the German Lebenslauf and the Italian CV.
+5. **European.** Six languages, with the Spanish of Spain and the Portuguese of Portugal beside those of Latin America and Brazil, the ESCO classification, and local conventions such as the German Lebenslauf and the Italian CV.
 6. **Honest store listing.** AI is described as what it is and where it runs.
 7. **Scale with use, pay with revenue.** PrestoCV must keep working, and keep its costs covered, if many people start using it at once.
    - **No fixed costs before revenue.** Until the app earns money, it runs on free tiers: the device, static hosting, and the free build minutes of the Apple Developer Program.

@@ -13,11 +13,11 @@ public final class FirstRunViewModel {
     /// Why there are no examples, nil when they were read.
     private var examplesIssue: ExamplesIssue?
 
-    /// What the screen shows, in order: the coach once this build is known to offer it, then the import when it is
-    /// offered, and the scan right after it where the camera scans, then the examples as one entry, or the reason they
-    /// are missing, then blank. The screen renders these and decides nothing about them.
+    /// What the screen shows, in order: the coach (#719), then the import when it is offered, and the scan
+    /// right after it where the camera scans, then the examples as one entry, or the reason they are missing, then
+    /// blank. Only the examples wait for a read. The screen renders these and decides nothing about them.
     public var entries: [StartEntry] {
-        var entries: [StartEntry] = offersCoach ? [.coach] : []
+        var entries: [StartEntry] = [.coach]
         if offersImport {
             entries.append(.importCV)
         }
@@ -33,32 +33,26 @@ public final class FirstRunViewModel {
     }
 
     private var examples: [ExampleChoice] = []
-    private var offersCoach = false
     @ObservationIgnored private var samples: [CVID: CV] = [:]
     @ObservationIgnored private var examplesRead = false
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private let browsing: any CVBrowsing
     @ObservationIgnored private let editing: any CVEditing
-    @ObservationIgnored private let coach: any CoachInterviewing
     @ObservationIgnored private let offersImport: Bool
     @ObservationIgnored private let offersScan: Bool
 
-    /// `offersImport` puts the import first among the ways to start; it is false where no import screen can follow.
+    /// `offersImport` puts the import right after the coach; it is false where no import screen can follow.
     /// `offersScan` puts the scan right after it, where the device's camera scans (#679); with no import, there is no scan.
-    /// `coach` says whether the coach is offered before them (#719).
     public init(
-        browsing: any CVBrowsing, editing: any CVEditing, coach: any CoachInterviewing, offersImport: Bool,
-        offersScan: Bool
+        browsing: any CVBrowsing, editing: any CVEditing, offersImport: Bool, offersScan: Bool
     ) {
         self.browsing = browsing
         self.editing = editing
-        self.coach = coach
         self.offersImport = offersImport
         self.offersScan = offersScan
     }
 
-    /// Reads the store and, once, the examples, then asks whether the coach is offered: last, since that answer may wait
-    /// for the App Store's. The view calls it from its `.task`. Only the latest read publishes.
+    /// Reads the store and, once, the examples. The view calls it from its `.task`. Only the latest read publishes.
     public func load() async {
         generation += 1
         let mine = generation
@@ -74,9 +68,6 @@ public final class FirstRunViewModel {
             if !Task.isCancelled { state = .failed }
         }
         await readExamples(mine)
-        let offered = await coach.isOffered()
-        guard mine == generation else { return }
-        offersCoach = offered
     }
 
     private func readExamples(_ mine: Int) async {

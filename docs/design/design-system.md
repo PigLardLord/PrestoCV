@@ -1485,7 +1485,7 @@ screen. The walk shows the system's controls in menus (`02d-list-menu`, `03e-edi
 | the symbol, if no role fits: one case and one name | `PrestoCVNext/DesignSystem/Symbols.swift` |
 | the colour, if no role fits: one role, and a colour set when the colour is ours | `PrestoCVNext/DesignSystem/Colours.swift`, `PrestoCV/Assets.xcassets` |
 | the tile's colour, if no case fits: one case of `TileColour`, its role and its colour set | `PrestoCVNext/DesignSystem/SymbolTile.swift`, `PrestoCVNext/DesignSystem/Colours.swift`, `PrestoCV/Assets.xcassets` |
-| the word VoiceOver reads for the tile, in six languages | `PrestoCVNext/Resources/Localizable.xcstrings` |
+| the word VoiceOver reads for the tile, in each of the app's languages | `PrestoCVNext/Resources/Localizable.xcstrings` |
 | the pairs of the mark on its ground, of the white symbol on the tile and of the tile on the card | `docs/design/contrast-pairs.json` |
 | the rows | `docs/design/design-system.md` |
 | the first user: the screen that shows the new notice, and the tone its view model names | one file under `PrestoCVNext/Features`, one case of `NoticeTone` in `PrestoCVApp/Sources/PrestoCVPresentation` |

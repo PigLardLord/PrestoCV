@@ -19,7 +19,7 @@ struct BarTitleTests {
         "The title of a new CV is whole",
         arguments: [
             ("en", "New CV"), ("es", "Nuevo CV"), ("fr", "Nouveau CV"), ("de", "Lebenslauf"), ("it", "Nuovo CV"),
-            ("pt", "Novo CV"),
+            ("pt", "Novo CV"), ("es-ES", "Nuevo CV"), ("pt-PT", "Novo CV"),
         ])
     func newCV(tag: String, title: String) async throws {
         try await ShellInProcess.show([], in: Self.shape, locale: Locale(identifier: tag)) { app in
@@ -32,7 +32,8 @@ struct BarTitleTests {
         "The title of a CV without a name is whole",
         arguments: [
             ("en", "Untitled CV"), ("es", "CV sin título"), ("fr", "CV sans titre"), ("de", "Ohne Titel"),
-            ("it", "CV senza titolo"), ("pt", "CV sem título"),
+            ("it", "CV senza titolo"), ("pt", "CV sem título"), ("es-ES", "CV sin título"),
+            ("pt-PT", "CV sem título"),
         ])
     func nameless(tag: String, title: String) async throws {
         let nameless = SeededCV(id: "9D2C4B7E-5A1F-4E83-B6C0-2F7A8D9E1B34", title: "", name: "")

@@ -15,7 +15,7 @@ public enum StartChoice: Hashable, Sendable {
 
 /// What the start screen shows, in order: `FirstRunViewModel.entries`. Blank is always the last entry.
 public enum StartEntry: Hashable, Sendable, Identifiable {
-    /// The coach's questions, offered first in a build that offers them (#719).
+    /// The coach's questions, always the first entry (#719).
     case coach
     /// The person's own CV, offered when the app has an import flow.
     case importCV

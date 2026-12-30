@@ -7,14 +7,13 @@ import Testing
 import TradeCVs
 import TradeCoach
 
-/// The coach's interview on the core's own session, with what a test sets: whether it is offered, the session kept, and
-/// the failures of each step. It remembers what it kept and which CVs it was told of.
+/// The coach's interview on the core's own session, with what a test sets: the session kept, and the failures of
+/// each step. It remembers what it kept and which CVs it was told of.
 final class CoachFake: CoachInterviewing {
     static let thisYear = 2026
     static let languages = ["de", "en", "es", "fr", "it", "pt"]
     static let start = Date(timeIntervalSince1970: 1_797_000_000)
 
-    let offered: Bool
     /// What `begin()` gives.
     let kept = Mutex<PendingCoachSession?>(nil)
     let beginError = Mutex<CoachSessionFailure?>(nil)
@@ -34,10 +33,10 @@ final class CoachFake: CoachInterviewing {
     let cvLanguages = Mutex<[String]>([])
     /// The search each new chat starts from.
     let trades: TradesFake
-    /// Holds the answer of `isOffered()`.
-    let offerGate = Gate()
     /// Holds the answer of `isLeftHalfway()`, once it is known.
     let halfwayGate = Gate()
+    /// Holds `discard()` before it deletes.
+    let discardGate = Gate()
     /// Each refresh of the lines asked for, in order.
     let refreshes = Mutex<[LinesRefresh]>([])
     /// How many of them ended with their task cancelled.
@@ -55,14 +54,8 @@ final class CoachFake: CoachInterviewing {
     /// Holds each `keep(_:)` before it writes.
     let keepGate = Gate()
 
-    init(isOffered: Bool = true, trades: TradesFake = TradesFake([])) {
-        offered = isOffered
+    init(trades: TradesFake = TradesFake([])) {
         self.trades = trades
-    }
-
-    func isOffered() async -> Bool {
-        await offerGate.pass()
-        return offered
     }
 
     func begin(
@@ -143,6 +136,7 @@ final class CoachFake: CoachInterviewing {
     }
 
     func discard() async throws(CoachSessionFailure) {
+        await discardGate.pass()
         if let error = discardError.withLock({ $0 }) { throw error }
         kept.withLock { $0 = nil }
     }

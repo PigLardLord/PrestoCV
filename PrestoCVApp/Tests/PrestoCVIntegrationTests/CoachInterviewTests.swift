@@ -39,7 +39,7 @@ struct CoachInterviewTests {
         interview = CoachInterview(
             sessions: sessions, records: records, repository: repository, ids: SequentialIDGenerator(),
             clock: FixedTimeSource(Date(timeIntervalSince1970: 1_797_000_000)), languages: CoachForms.languages,
-            region: "IT", bank: bank) { true }
+            region: "IT", bank: bank)
     }
 
     private static let italian = DocumentLanguage("it") ?? .english
@@ -75,7 +75,6 @@ struct CoachInterviewTests {
         #expect(first.form == nil)
         #expect(first.market == .italy)
         #expect(startAgain().seed != first.seed)
-        #expect(await interview.isOffered())
     }
 
     @Test("a trade picked, and words that found none, each start a session of their own over their questions")

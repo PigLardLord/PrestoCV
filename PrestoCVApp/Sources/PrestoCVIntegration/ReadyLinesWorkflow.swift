@@ -14,23 +14,19 @@ public struct ReadyLinesWorkflow: ReadyLinesOffering {
     private let bank: any PhraseBankReading
     private let records: any CoachRecordStore
     private let kinds: TokenKinds
-    private let offered: @Sendable () async -> Bool
 
     /// - Parameters:
     ///   - records: What each CV made with the coach keeps beside it.
-    ///   - offered: Whether this build offers the lines. It may wait for the store's answer.
-    public init(bank: any PhraseBankReading, records: any CoachRecordStore, kinds: TokenKinds,
-                offered: @escaping @Sendable () async -> Bool) {
+    public init(bank: any PhraseBankReading, records: any CoachRecordStore, kinds: TokenKinds) {
         self.bank = bank
         self.records = records
         self.kinds = kinds
-        self.offered = offered
     }
 
     @concurrent public func offer(
         for cv: CVID, in language: DocumentLanguage?, job: EntryID?, qualifications: [String: Bool?]
     ) async -> ReadyLinesOffer {
-        guard await offered(), let record = await records.record(of: cv), let market = record.market,
+        guard let record = await records.record(of: cv), let market = record.market,
               let trade = record.trade else { return .none }
         let named = await bank.namedFiles(of: market)
         let files = named.map(\.file)

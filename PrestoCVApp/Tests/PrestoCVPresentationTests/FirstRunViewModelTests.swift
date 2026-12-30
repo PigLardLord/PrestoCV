@@ -52,7 +52,7 @@ struct FirstRunViewModelTests {
 
         #expect(examples(firstRun)?.map(\.title) == ["Nurse", "Electrician"])
         #expect(world.browsing.sampleCalls.withLock { $0 } == 1)
-        #expect(firstRun.entries == [.importCV, .examples(examples(firstRun) ?? []), .blank])
+        #expect(firstRun.entries == [.coach, .importCV, .examples(examples(firstRun) ?? []), .blank])
     }
 
     @Test("an example gives an unsaved draft under a new identity, and nothing is stored")
@@ -96,7 +96,7 @@ struct FirstRunViewModelTests {
 
         await firstRun.load()
 
-        #expect(firstRun.entries == [.importCV, .examplesIssue(.unavailable), .blank])
+        #expect(firstRun.entries == [.coach, .importCV, .examplesIssue(.unavailable), .blank])
         #expect(firstRun.state == .firstRun)
     }
 
@@ -112,8 +112,8 @@ struct FirstRunViewModelTests {
         #expect(try await world.editing.store.list().cvs.isEmpty)
     }
 
-    @Test("the import leads, then the examples as one entry in their order, then blank")
-    func importLeadsThenExamplesThenBlank() async throws {
+    @Test("the coach leads, then the import, then the examples as one entry in their order, then blank")
+    func coachLeadsThenImportExamplesAndBlank() async throws {
         let world = Browsing()
         samples(world, ["Nurse", "Electrician"])
         let firstRun = world.firstRun()
@@ -121,7 +121,7 @@ struct FirstRunViewModelTests {
 
         let examples = try #require(examples(firstRun))
         #expect(examples.map(\.title) == ["Nurse", "Electrician"])
-        #expect(firstRun.entries == [.importCV, .examples(examples), .blank])
+        #expect(firstRun.entries == [.coach, .importCV, .examples(examples), .blank])
     }
 
     @Test("where the camera scans, the scan comes right after the import, then the examples, then blank")
@@ -132,7 +132,7 @@ struct FirstRunViewModelTests {
         await firstRun.load()
 
         let examples = try #require(examples(firstRun))
-        #expect(firstRun.entries == [.importCV, .scan, .examples(examples), .blank])
+        #expect(firstRun.entries == [.coach, .importCV, .scan, .examples(examples), .blank])
     }
 
     @Test("the scan stays right after the import when the examples are missing or cannot be read")
@@ -146,8 +146,8 @@ struct FirstRunViewModelTests {
         await withoutExamples.load()
         await withIssue.load()
 
-        #expect(withoutExamples.entries == [.importCV, .scan, .blank])
-        #expect(withIssue.entries == [.importCV, .scan, .examplesIssue(.unavailable), .blank])
+        #expect(withoutExamples.entries == [.coach, .importCV, .scan, .blank])
+        #expect(withIssue.entries == [.coach, .importCV, .scan, .examplesIssue(.unavailable), .blank])
     }
 
     @Test("where no camera scans, there is no scan among the ways to start")
@@ -157,7 +157,7 @@ struct FirstRunViewModelTests {
         await firstRun.load()
 
         #expect(!firstRun.entries.contains(.scan))
-        #expect(firstRun.entries == [.importCV, .blank])
+        #expect(firstRun.entries == [.coach, .importCV, .blank])
     }
 
     @Test("without the import there is no scan either: the scan goes through the import")
@@ -166,7 +166,7 @@ struct FirstRunViewModelTests {
         let firstRun = world.firstRun(offersImport: false, offersScan: true)
         await firstRun.load()
 
-        #expect(firstRun.entries == [.blank])
+        #expect(firstRun.entries == [.coach, .blank])
     }
 
     @Test("scan is a code the screen turns into the import with its camera: nothing is scanned or stored here")
@@ -184,7 +184,7 @@ struct FirstRunViewModelTests {
         #expect(try await world.editing.store.list().cvs.isEmpty)
     }
 
-    @Test("without the import offered, the examples come first and blank last")
+    @Test("without the import offered, the examples follow the coach and blank is last")
     func noImportWhenNotOffered() async throws {
         let world = Browsing()
         samples(world, ["Nurse", "Electrician"])
@@ -192,17 +192,17 @@ struct FirstRunViewModelTests {
         await firstRun.load()
 
         let examples = try #require(examples(firstRun))
-        #expect(firstRun.entries == [.examples(examples), .blank])
+        #expect(firstRun.entries == [.coach, .examples(examples), .blank])
     }
 
-    @Test("without the import and without examples, blank stands alone beside the reason")
+    @Test("without the import and without examples, the coach and blank stand beside the reason")
     func noImportNoExamples() async {
         let world = Browsing()
         world.browsing.samplesError.withLock { $0 = .unavailable }
         let firstRun = world.firstRun(offersImport: false)
         await firstRun.load()
 
-        #expect(firstRun.entries == [.examplesIssue(.unavailable), .blank])
+        #expect(firstRun.entries == [.coach, .examplesIssue(.unavailable), .blank])
     }
 
     @Test("examples that failed to read say so where their entry would be")
@@ -212,7 +212,7 @@ struct FirstRunViewModelTests {
         let firstRun = world.firstRun()
         await firstRun.load()
 
-        #expect(firstRun.entries == [.importCV, .examplesIssue(.failed), .blank])
+        #expect(firstRun.entries == [.coach, .importCV, .examplesIssue(.failed), .blank])
     }
 
     @Test("an empty read of the examples leaves no entry and no issue")
@@ -221,8 +221,8 @@ struct FirstRunViewModelTests {
         let firstRun = world.firstRun()
         await firstRun.load()
 
-        #expect(firstRun.entries == [.importCV, .blank])
-        #expect(world.firstRun(offersImport: false).entries == [.blank])
+        #expect(firstRun.entries == [.coach, .importCV, .blank])
+        #expect(world.firstRun(offersImport: false).entries == [.coach, .blank])
     }
 
     @Test("a failed read followed by a successful one replaces the issue by the examples entry")
@@ -232,14 +232,14 @@ struct FirstRunViewModelTests {
         world.browsing.samplesError.withLock { $0 = .unavailable }
         let firstRun = world.firstRun()
         await firstRun.load()
-        #expect(firstRun.entries == [.importCV, .examplesIssue(.unavailable), .blank])
+        #expect(firstRun.entries == [.coach, .importCV, .examplesIssue(.unavailable), .blank])
 
         world.browsing.samplesError.withLock { $0 = nil }
         await firstRun.load()
 
         let examples = try #require(examples(firstRun))
         #expect(examples.map(\.title) == ["Nurse"])
-        #expect(firstRun.entries == [.importCV, .examples(examples), .blank])
+        #expect(firstRun.entries == [.coach, .importCV, .examples(examples), .blank])
     }
 
     @Test("every entry has its own identity")
@@ -249,7 +249,7 @@ struct FirstRunViewModelTests {
         let firstRun = world.firstRun(offersScan: true)
         await firstRun.load()
 
-        #expect(firstRun.entries.count == 4)
+        #expect(firstRun.entries.count == 5)
         #expect(Set(firstRun.entries.map(\.id)).count == firstRun.entries.count)
         #expect(StartEntry.examplesIssue(.failed).id != StartEntry.examples([]).id)
     }
@@ -277,17 +277,17 @@ struct FirstRunViewModelTests {
         await firstRun.load()
 
         #expect(firstRun.entries.last == .blank)
-        #expect(firstRun.entries.count == 3)
+        #expect(firstRun.entries.count == 4)
     }
 
-    @Test("each way to start is a row of its kind, in the order of the entries: import, scan, examples, blank")
+    @Test("each way to start is a row of its kind, in the order of the entries: coach, import, scan, examples, blank")
     func theRowsComeInTheirOrder() async {
         let world = Browsing()
         samples(world, ["Nurse"])
         let firstRun = world.firstRun(offersScan: true)
         await firstRun.load()
 
-        #expect(firstRun.entries.map(\.row) == [.importCV, .scan, .examples, .blank])
+        #expect(firstRun.entries.map(\.row) == [.coach, .importCV, .scan, .examples, .blank])
     }
 
     @Test("where no camera scans, no row is the scan")
@@ -297,7 +297,7 @@ struct FirstRunViewModelTests {
         let firstRun = world.firstRun(offersScan: false)
         await firstRun.load()
 
-        #expect(firstRun.entries.compactMap(\.row) == [.importCV, .examples, .blank])
+        #expect(firstRun.entries.compactMap(\.row) == [.coach, .importCV, .examples, .blank])
     }
 
     @Test("the reason the examples are missing stays a line: it is no row")
@@ -307,7 +307,7 @@ struct FirstRunViewModelTests {
         let firstRun = world.firstRun(offersScan: true)
         await firstRun.load()
 
-        #expect(firstRun.entries.map(\.row) == [.importCV, .scan, nil, .blank])
+        #expect(firstRun.entries.map(\.row) == [.coach, .importCV, .scan, nil, .blank])
         #expect(StartEntry.examplesIssue(.failed).row == nil)
     }
 
