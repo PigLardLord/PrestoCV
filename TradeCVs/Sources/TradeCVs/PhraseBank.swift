@@ -52,6 +52,9 @@ public struct BankTrade: Sendable, Equatable {
     /// The lines in the order they are shown, the most common first.
     let lines: [BankLine]
 
+    /// The ids of its lines, in their order.
+    public var lineIDs: [String] { lines.map(\.id) }
+
     /// The tokens of the gaps of its lines, whatever they need.
     public var gaps: Set<String> { lines.reduce(into: []) { $0.formUnion($1.gaps) } }
 

@@ -174,8 +174,8 @@ struct PublicationTests {
         try world.expect(await world.run("build", "--drop", old.hash.hex))
         try await world.publish(with: phone)
         let newer = try world.newest(), list = try #require(world["/data/publication/approved.json"])
-        let refusal = "it-IT curated revision 1 was signed and then left out, and cannot come back: take the wrong "
-            + "lines out of the text, which makes a new file with a new revision"
+        let refusal = "it-IT curated revision 1 was signed and then left out, and cannot come back: change the text, "
+            + "which makes a new file with a new revision"
         world.text(["l1": "Uno"])
         #expect(await world.run("build").standardError.contains(refusal))
         #expect(await world.run("build", "--drop", newer.hex).standardError.contains(refusal))
@@ -187,6 +187,33 @@ struct PublicationTests {
         world.text(["l1": "Uno di nuovo"])
         try world.expect(await world.run("build", "--drop", newer.hex))
         #expect(try world.approved().files.map(\.revision) == [3])
+    }
+
+    @Test("A newest file that was withdrawn is refused when its text comes back, and another text takes a new revision")
+    func withdrawnAndBack() async throws {
+        try await published()
+        world.text(["l1": "Una"])
+        try await world.publish(with: phone)
+        let withdrawn = try #require(world.approved().files.first)
+        world.text(["l1": "Uno"])
+        try world.expect(await world.run("build", "--drop", withdrawn.hash.hex))
+        try await world.publish(with: phone)
+        let list = try world.approved(), path = "/data/publication/approved.json"
+        #expect(list.files.map(\.revision) == [1])
+        world.text(["l1": "Una"])
+        let refusal = "it-IT curated revision 2 was signed and then left out, and cannot come back"
+        #expect(await world.run("build").standardError.contains(refusal))
+        world.write(try ApprovedBankFiles([withdrawn] + list.files).written(), path)
+        #expect(await world.run("report", "--out", "/r.md").standardError.contains(refusal))
+        #expect(await world.run("check").standardError.contains(refusal))
+        // The rebuild holds the rule too, so that no signing file goes to a phone that refuses it.
+        #expect(await world.run("rebuild", "--commit", world.merge(), "--out", "/n").standardError.contains("revision"))
+        world.write(list.written(), path)
+        world.text(["l1": "Una ancora"])
+        try world.expect(await world.run("build"))
+        #expect(try world.approved().files.map(\.revision) == [3, 1])
+        try await world.publish(with: phone)
+        #expect(await world.run("check").status == 0)
     }
 
     @Test("A signed file left out before the key changed may be listed again by the new key")
@@ -481,6 +508,44 @@ struct PublicationTests {
         world.write(nil, World.data + "/" + path)
         #expect(await world.run("check").status == 0)
         #expect(await world.run("site", "--out", "/site").status == 0)
+    }
+
+    @Test("A new message of a generation that is not the one given is refused, whichever is the later",
+          arguments: [(1, "r2/root/1.json"), (1, "r2/manifests/1.1.json"), (2, "r1/root/2.json")])
+    func otherGeneration(_ given: Int, _ name: String) async throws {
+        try await published()
+        _ = world.merge()
+        let path = "publication/" + name
+        world.write(Data("a".utf8), World.data + "/" + path)
+        let check = await PhraseBankCommand.run(
+            ["check", "--generation", "\(given)", "--recovery-key", "/recovery.pub", "--data", World.data], edge: world)
+        #expect(check.status == 1)
+        #expect(check.standardError
+            == "error: \(path): a new message of another generation than \(given), the one of --generation\n")
+    }
+
+    @Test("A new recovery key starts generation 2 with --generation 2, and generation 1 still passes once it is merged")
+    func nextGeneration() async throws {
+        try await published()
+        _ = world.merge()
+        let recovery = P256.Signing.PrivateKey(), next = Phone()
+        world.write(recovery.publicKey.x963Representation, "/recovery2.pub")
+        world.write(next.key.publicKey.x963Representation, "/signing2.pub")
+        func run(_ command: String, _ arguments: String...) async throws {
+            try world.expect(await PhraseBankCommand.run(
+                [command, "--generation", "2", "--recovery-key", "/recovery2.pub", "--data", World.data] + arguments,
+                edge: world))
+        }
+        try await run("root-key", "--public-key", "/signing2.pub", "--out", "/root2.json")
+        let message = Data("PrestoCV phrase bank root v1\n".utf8) + (try #require(world["/root2.json"]))
+        world.write(try recovery.signature(for: message).derRepresentation, "/root2.sig")
+        try await run("root-envelope", "--payload", "/root2.json", "--signature", "/root2.sig")
+        #expect(world["/data/publication/r2/root/1.json"] != nil)
+        try await run("check")
+        #expect(await world.run("check").status == 1)
+        _ = world.merge()
+        try await run("check")
+        #expect(await world.run("check").status == 0)
     }
 
     @Test("A note beside the publication's folders may come and go")

@@ -9,6 +9,8 @@ let package = Package(
     platforms: [.macOS("26.0")],
     dependencies: [
         .package(path: "../../TradeCVs"),
+        // For the tests alone: what the tool writes, the signing app reads, and the other way round.
+        .package(path: "../../PhraseBankSigner/BankSigning"),
         .package(url: "https://github.com/apple/swift-crypto.git", exact: "4.5.2"),
     ],
     targets: [
@@ -29,6 +31,7 @@ let package = Package(
             name: "PhraseBankPublishingTests",
             dependencies: [
                 "PhraseBankPublishing", "PhraseBankEdge", .product(name: "PhraseBankUpdates", package: "TradeCVs"),
+                .product(name: "BankSigning", package: "BankSigning"),
                 .product(name: "Crypto", package: "swift-crypto"),
             ]),
         .testTarget(

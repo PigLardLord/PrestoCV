@@ -8,6 +8,8 @@ public enum PublishingRefusal: Error, Sendable, Equatable {
     case missing(String)
     /// A file that has no place where it is.
     case unexpected(String)
+    /// A signed message that the branch has not, of another generation than the one given.
+    case otherGeneration(String, given: Int)
     /// A signed message, a payload or a list breaks a rule of ADR 0048, sections 2 and 3.
     case message(String, BankRefusal)
     /// A text of the bank that its reader refuses.
@@ -24,8 +26,8 @@ public enum PublishingRefusal: Error, Sendable, Equatable {
     case noText(String)
     /// The text builds an older file of the list: the newer ones have to be dropped.
     case olderRevision(String)
-    /// The approved list has an entry that was signed and that the last signed manifest left out for a newer one: a key
-    /// never lists it again.
+    /// The approved list has an entry that the key in use signed and that its last manifest left out: a key never lists
+    /// it again.
     case leftOutBefore(BankEntry)
     /// An entry whose revision is past the next one of its market and part.
     case skippedRevision(BankEntry, next: Int)
@@ -66,6 +68,8 @@ extension PublishingRefusal: CustomStringConvertible {
         switch self {
         case .missing(let path): "\(path): the file is not there"
         case .unexpected(let path): "\(path): the file has no place there"
+        case .otherGeneration(let path, let given):
+            "\(path): a new message of another generation than \(given), the one of --generation"
         case .message(let path, let refusal): "\(path): refused: \(refusal)"
         case .text(let path, let error): "\(path): \(error.path): \(error.reason)"
         case .file(let path, .unreadable(let error)): "\(path): \(error.path): \(error.reason)"
@@ -78,7 +82,7 @@ extension PublishingRefusal: CustomStringConvertible {
         case .olderRevision(let path): "\(path): the text builds an older approved file; drop the newer ones"
         case .leftOutBefore(let entry):
             "\(entry.market) \(entry.part) revision \(entry.revision) was signed and then left out, and cannot come "
-                + "back: take the wrong lines out of the text, which makes a new file with a new revision"
+                + "back: change the text, which makes a new file with a new revision"
         case .skippedRevision(let entry, let next):
             "\(DataRepository.approved): \(entry.market) \(entry.part) revision \(entry.revision) skips ahead: the "
                 + "next one is \(next); give it that number"

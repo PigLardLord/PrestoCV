@@ -1886,6 +1886,124 @@
    ]
   },
   {
+   "name": "BankSigning",
+   "path": "PhraseBankSigner/BankSigning/Sources/BankSigning",
+   "allowedImports": [
+    "Foundation",
+    "TradeCVs",
+    "PhraseBankUpdates"
+   ],
+   "rules": [
+    "R1",
+    "R2",
+    "R4",
+    "R7",
+    "R9",
+    "R11",
+    "R13",
+    "R14",
+    "R17"
+   ]
+  },
+  {
+   "name": "BankSigningPresentation",
+   "path": "PhraseBankSigner/BankSigning/Sources/BankSigningPresentation",
+   "allowedImports": [
+    "Foundation",
+    "Observation",
+    "BankSigning",
+    "PhraseBankUpdates"
+   ],
+   "rules": [
+    "R1",
+    "R2",
+    "R4",
+    "R5",
+    "R7",
+    "R9",
+    "R11",
+    "R13",
+    "R14",
+    "R17",
+    "R19m"
+   ]
+  },
+  {
+   "name": "BankSigningPhone",
+   "path": "PhraseBankSigner/BankSigning/Sources/BankSigningPhone",
+   "allowedImports": [
+    "Foundation",
+    "BankSigning",
+    "PhraseBankUpdates",
+    "CryptoKit",
+    "LocalAuthentication",
+    "Security"
+   ],
+   "rules": [
+    "R1",
+    "R7",
+    "R9",
+    "R13",
+    "R14",
+    "R17",
+    "R19c"
+   ]
+  },
+  {
+   "name": "PhraseBankSignerApp",
+   "path": "PhraseBankSigner/App",
+   "allowedImports": [
+    "SwiftUI",
+    "Foundation",
+    "BankSigning",
+    "BankSigningPresentation",
+    "BankSigningPhone"
+   ],
+   "rules": [
+    "R1",
+    "R7",
+    "R9",
+    "R11",
+    "R13",
+    "R14",
+    "R17",
+    "R19m"
+   ]
+  },
+  {
+   "name": "BankSigningTests",
+   "path": "PhraseBankSigner/BankSigning/Tests/BankSigningTests",
+   "kind": "test",
+   "allowedImports": [
+    "Testing",
+    "Foundation",
+    "Synchronization",
+    "TradeCVs",
+    "PhraseBankUpdates",
+    "BankSigning",
+    "BankSigningPresentation"
+   ],
+   "rules": [
+    "R16"
+   ]
+  },
+  {
+   "name": "BankSigningPhoneTests",
+   "path": "PhraseBankSigner/BankSigning/Tests/BankSigningPhoneTests",
+   "kind": "test",
+   "allowedImports": [
+    "CryptoKit",
+    "Testing",
+    "Foundation",
+    "PhraseBankUpdates",
+    "BankSigning",
+    "BankSigningPhone"
+   ],
+   "rules": [
+    "R16"
+   ]
+  },
+  {
    "name": "TradeCVsBundled",
    "path": "TradeCVs/Sources/TradeCVsBundled",
    "allowedImports": [
@@ -2284,6 +2402,7 @@
    "path": "Tools/PhraseBankTool/Tests/PhraseBankPublishingTests",
    "kind": "tool",
    "allowedImports": [
+    "BankSigning",
     "Crypto",
     "Foundation",
     "PhraseBankEdge",
@@ -2486,6 +2605,18 @@
   {
    "name": "TradeCVToolManifest",
    "path": "Tools/TradeCVTool/Package.swift",
+   "kind": "manifest",
+   "allowedImports": [
+    "PackageDescription"
+   ],
+   "rules": [
+    "R9m",
+    "R15"
+   ]
+  },
+  {
+   "name": "BankSigningManifest",
+   "path": "PhraseBankSigner/BankSigning/Package.swift",
    "kind": "manifest",
    "allowedImports": [
     "PackageDescription"

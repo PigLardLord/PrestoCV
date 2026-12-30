@@ -109,8 +109,12 @@ public struct RootMessage: Sendable, Equatable {
         guard epoch == due else { throw .epoch }
     }
 
-    /// The message of an envelope signed by the recovery key, of whatever epoch.
-    init(verifying envelope: Data, by recoveryKey: BankKey, cryptography: some BankCryptography) throws(BankRefusal) {
+    /// The message of an envelope signed by the recovery key, of whatever epoch: for a state kept on the device, whose
+    /// messages are checked as a chain, and for the app that signs, which has no chain. What comes from the site goes
+    /// through the reader above, with the epoch due.
+    public init(
+        verifying envelope: Data, by recoveryKey: BankKey, cryptography: some BankCryptography
+    ) throws(BankRefusal) {
         let payload = try SignedPayload(
             verifying: envelope, as: .rootMessage, by: recoveryKey, cryptography: cryptography)
         content = try RootMessageContent(try payload.json(), cryptography: cryptography)

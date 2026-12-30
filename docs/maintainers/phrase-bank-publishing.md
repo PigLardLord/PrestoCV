@@ -40,7 +40,7 @@ Every command ends with 0 when it did its step, 1 when it refused or found somet
    "$PB" check "${KEYS[@]}" --data "$DATA"
    ```
 
-   `build` adds each new file to the list above the older revisions. An older one leaves the list only with `--drop <sha256>`: keep the revision before the newest, and every one that an app version in use bundles or needs; drop them all when the newer file corrects wrong content or a `minimumBuild` too low. To withdraw the newest file, first put its text back, which works only while the last signed manifest still lists the file of that text. A file that was signed and then left out never comes back: `build`, `report` and `check` refuse it, and the way is to take the wrong lines out of the text, which makes a new file with a new revision. The report describes every listed file that the last signed manifest has not, each against the one before it, and running it again writes it again. Each file takes the next revision after the highest one merged or signed for its market and part: `build`, `report` and `check` refuse a list edited by hand that skips one. Commit the files that `build` wrote, and give the report in the pull request. The owner's yes on the report is the merge.
+   `build` adds each new file to the list above the older revisions. An older one leaves the list only with `--drop <sha256>`: keep the revision before the newest, and every one that an app version in use bundles or needs; drop them all when the newer file corrects wrong content or a `minimumBuild` too low. To withdraw the newest file, first put its text back, which works only while the last signed manifest still lists the file of that text. A file that was signed and then left out never comes back, whether a newer one took its place or the newest was withdrawn: `build`, `report`, `check` and `rebuild` refuse it, and so does the phone, by the same rule. To bring withdrawn content back, change the text, if only by one word: that makes a new file, which `build` gives a revision above every one signed. The same bytes come back only with a new key, which has signed nothing. The report describes every listed file that the last signed manifest has not, each against the one before it, and running it again writes it again. Each file takes the next revision after the highest one merged or signed for its market and part: `build`, `report` and `check` refuse a list edited by hand that skips one. Commit the files that `build` wrote, and give the report in the pull request. The owner's yes on the report is the merge.
 
 2. **The rebuild,** from the merged commit:
 
@@ -51,7 +51,7 @@ Every command ends with 0 when it did its step, 1 when it refused or found somet
 
    It writes `<epoch>.<version>.payload.json` and `<epoch>.<version>.signing.json`, and prints the fingerprint. Post the fingerprint on the pull request; the signing file goes to the phone by AirDrop. A second run elsewhere gives the same bytes.
 
-3. **The signature,** on the phone. The owner compares the numbers with the report's and the fingerprint with the pull request's, and signs. The 64 bytes of the signature come back by AirDrop.
+3. **The signature,** on the phone. The owner compares the numbers with the report's, and with them what each changed trade was and is, what each added or removed one holds (a trade with a new id is one of each) and the order of the trades, then the fingerprint with the pull request's, and signs. The 64 bytes of the signature come back by AirDrop.
 
 4. **The signature pull request,** on a branch from the data repository's `main`:
 
@@ -60,7 +60,7 @@ Every command ends with 0 when it did its step, 1 when it refused or found somet
    "$PB" check "${KEYS[@]}" --data "$DATA"
    ```
 
-   Commit the manifest that `envelope` wrote, and merge it before any other build, a withdrawal too: a rebuild from a `main` without it gives its version a second time, which the phone refuses because it has signed that version already. `check` rebuilds the last signed manifest from its source, and is the check of this pull request too. It also refuses a link, a name that is not UTF-8 or a file that the tool would not write under `publication/files` and `publication/r<n>`, and passes a pull request that takes one away.
+   Commit the manifest that `envelope` wrote, and merge it before any other build, a withdrawal too: a rebuild from a `main` without it gives its version a second time, which the phone refuses because it has signed that version already. `check` rebuilds the last signed manifest from its source, and is the check of this pull request too. It also refuses a link, a name that is not UTF-8 or a file that the tool would not write under `publication/files` and `publication/r<n>`, and passes a pull request that takes one away; and a new message of another generation than the one given, so the first messages of a new recovery key are checked with its own `--generation` and `--recovery-key`.
 
 5. **The site,** after that merge:
 

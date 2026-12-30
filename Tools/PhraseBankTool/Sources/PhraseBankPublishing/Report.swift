@@ -13,7 +13,7 @@ struct PublicationReport {
     let sample: Int
     let last: BankManifest?
     let sections: [Section]
-    private let entries: (added: [BankEntry], left: [BankEntry])
+    private let list: BankListChanges
 
     /// A listed file that the last signed manifest has not, against the one before it in its market and part; or a
     /// market and part whose newest file was left out, with no new one.
@@ -39,36 +39,17 @@ struct PublicationReport {
         let history = try repository.history(), last = history.last, files = try repository.approvedFiles()
         try repository.check(try repository.approved(), after: history, merged)
         self.last = last
-        let listed = files.map(\.entry), signed = last?.files ?? []
-        entries = (listed.filter { !signed.contains($0) }, signed.filter { !listed.contains($0) })
-        let places = Set((listed + signed).map { Place(market: $0.market, part: $0.part) }).sorted()
-        sections = try places.flatMap { place in
-            func section(from old: Listed?, to new: Listed?) -> Section {
-                let changes = PhraseBankChanges(from: old?.file, to: new?.file)
-                return Section(
-                    place: "\(place.market) \(place.part)", old: old?.entry, new: new?.entry, file: new?.file,
-                    oldBuild: old?.file.minimumBuild, changes: changes,
-                    sample: Self.sample(sample, of: changes, seed: new?.entry.hash.hex ?? "", repository.cryptography))
-            }
-            var before: Listed? = try signed.first(where: place.holds).map { ($0, try repository.built($0).file) }
-            let here: [Listed] = files.filter { place.holds($0.entry) }.map { ($0.entry, $0.file) }
-            // The oldest first: a device may use any of them, so each is told, not the newest alone.
-            let new = here.filter { !signed.contains($0.entry) }.reversed()
-            if new.isEmpty, before?.entry != here.first?.entry { return [section(from: before, to: here.first)] }
-            return new.map { file in
-                defer { before = file }
-                return section(from: before, to: file)
-            }
+        list = BankListChanges(from: last?.files ?? [], to: files.map(\.entry))
+        func file(_ entry: BankEntry?) throws -> PhraseBankFile? {
+            try entry.map { entry in try files.first { $0.entry == entry }?.file ?? repository.built(entry).file }
         }
-    }
-
-    private typealias Listed = (entry: BankEntry, file: PhraseBankFile)
-
-    private struct Place: Hashable, Comparable {
-        let market: String
-        let part: String
-        func holds(_ entry: BankEntry) -> Bool { entry.market == market && entry.part == part }
-        static func < (one: Place, other: Place) -> Bool { (one.market, one.part) < (other.market, other.part) }
+        sections = try list.steps.map { step in
+            let old = try file(step.old), new = try file(step.new), changes = PhraseBankChanges(from: old, to: new)
+            return Section(
+                place: "\(step.market) \(step.part)", old: step.old, new: step.new, file: new,
+                oldBuild: old?.minimumBuild, changes: changes,
+                sample: Self.sample(sample, of: changes, seed: step.new?.hash.hex ?? "", repository.cryptography))
+        }
     }
 
     /// The lines whose hash with the file's is lowest: the same at every run, and nobody chooses them without changing
@@ -95,9 +76,9 @@ struct PublicationReport {
             lines.append("The key in use has signed no manifest, so this is the whole bank.")
         }
         lines += ["", "## Files", ""]
-        lines += entries.added.map { "- listed: \(Self.words($0))" }
-        lines += entries.left.map { "- left out: \(Self.words($0))" }
-        if entries.added.isEmpty, entries.left.isEmpty { lines.append("The list is the signed one.") }
+        lines += list.listed.map { "- listed: \(Self.words($0))" }
+        lines += list.leftOut.map { "- left out: \(Self.words($0))" }
+        if list.listed.isEmpty, list.leftOut.isEmpty { lines.append("The list is the signed one.") }
         for section in sections { lines += [""] + text(of: section) }
         lines += ["", "## Checks", ""] + checks
         lines += ["", "## Panels", ""]
@@ -125,14 +106,22 @@ struct PublicationReport {
             "- lines added: \(Self.byOrigin(changes.added))",
             "- lines changed: \(Self.byOrigin(changes.changed.map(\.new)))",
             "- lines removed: \(Self.byOrigin(changes.removed))",
-            "- trades added: \(Self.list(changes.addedTrades))",
-            "- trades changed (names, occupations, qualifications or which lines): \(Self.list(changes.changedTrades))",
+            "- trades added: \(Self.list(changes.addedTrades.map(\.trade.id)))",
         ]
-        lines += changes.tradeNames.flatMap {
-            ["  - \(PrintedText.code($0.id)), names: \(Self.words($0.new))", "    - before: \(Self.words($0.old))"]
+        lines += changes.addedTrades.flatMap { Self.text(of: $0.trade, place: $0.place) }
+        lines += [
+            "- trades changed (names, occupations, needs, close trade, qualifications, which lines or their order): "
+                + Self.list(changes.changedTrades.map(\.id)),
+        ]
+        lines += changes.changedTrades.flatMap(Self.text(of:))
+        lines.append("- trades removed: \(Self.list(changes.removedTrades.map(\.id)))")
+        lines += changes.removedTrades.flatMap { Self.text(of: $0, place: nil) }
+        if let order = changes.tradeOrder {
+            lines += [
+                "- order of the trades that stay: \(Self.words(order.new))", "  - before: \(Self.words(order.old))",
+            ]
         }
         lines += [
-            "- trades removed: \(Self.list(changes.removedTrades))",
             "- printed names of qualifications added, changed or removed: \(changes.qualificationNames.count)",
         ]
         lines += changes.qualificationNames.map { "  - \(PrintedText.code($0.token)), \(Self.words($0))" }
@@ -150,6 +139,60 @@ struct PublicationReport {
             }
         }
         return lines
+    }
+
+    /// An added or a removed trade with every field, an empty one too: a trade that takes another id is one of each,
+    /// and a need it loses with that shows only there.
+    private static func text(of trade: BankTrade, place: Int?) -> [String] {
+        ["  - \(PrintedText.code(trade.id)), names: \(words(trade.names))"]
+            + (place.map { ["    - place among the trades: \($0)"] } ?? [])
+            + [
+                "    - needs: \(words(trade.needs))", "    - close trade: \(words(trade.closeTrade))",
+                "    - occupations: \(words(trade.occupations))",
+                "    - qualifications: \(words(trade.qualifications))",
+                "    - lines offered: \(list(trade.lineIDs))",
+            ]
+    }
+
+    /// Each field of a trade that is another, new and old.
+    private static func text(of trade: PhraseBankChanges.ChangedTrade) -> [String] {
+        let old = trade.old, new = trade.new, id = PrintedText.code(trade.id)
+        func change(_ name: String, _ new: String, _ old: String) -> [String] {
+            ["  - \(id), \(name): \(new)", "    - before: \(old)"]
+        }
+        return trade.fields.flatMap { field in
+            switch field {
+            case .names: change("names", words(new.names), words(old.names))
+            case .occupations: change("occupations", words(new.occupations), words(old.occupations))
+            case .needs: change("needs", words(new.needs), words(old.needs))
+            case .closeTrade: change("close trade", words(new.closeTrade), words(old.closeTrade))
+            case .qualifications: change("qualifications", words(new.qualifications), words(old.qualifications))
+            case .lines: text(ofLinesOf: trade, id)
+            }
+        }
+    }
+
+    /// Which lines a trade offers now: with the place of each added one, since the first are shown first.
+    private static func text(ofLinesOf trade: PhraseBankChanges.ChangedTrade, _ id: String) -> [String] {
+        let added = Set(trade.addedLines), removed = trade.removedLines
+        let places = trade.new.lineIDs.enumerated().filter { added.contains($0.element) }.map {
+            "\(PrintedText.code($0.element)) at \($0.offset + 1)"
+        }
+        var lines: [String] = []
+        if !places.isEmpty { lines.append("  - \(id), lines offered too: \(places.joined(separator: ", "))") }
+        if !removed.isEmpty { lines.append("  - \(id), lines offered no more: \(words(removed))") }
+        if let order = trade.lineOrder {
+            lines += [
+                "  - \(id), order of the lines that stay: \(words(order.new))", "    - before: \(words(order.old))",
+            ]
+        }
+        return lines
+    }
+
+    private static func words(_ value: String?) -> String { value.map(PrintedText.code) ?? "nothing" }
+
+    private static func words(_ values: [String]) -> String {
+        values.isEmpty ? "nothing" : values.map(PrintedText.code).joined(separator: ", ")
     }
 
     /// The shown name, those for a man and a woman, and the ones a search finds it by.

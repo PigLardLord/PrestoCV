@@ -117,6 +117,10 @@ struct DataRepository {
 
         /// The last manifest of the key that signs now.
         var last: BankManifest? { manifests.last { $0.epoch == chain.epoch } }
+        /// The highest revisions that key signed.
+        var highest: HighestRevisions {
+            HighestRevisions(of: manifests.filter { $0.epoch == chain.epoch }.flatMap(\.files))
+        }
         /// Every entry ever signed.
         var signed: [BankEntry] { manifests.flatMap(\.files) }
     }
@@ -134,7 +138,7 @@ struct DataRepository {
         }
         for epoch in 1...max(1, history.chain.epoch) {
             guard let key = history.chain.key(of: epoch) else { continue }
-            var last: BankManifest?
+            var last: BankManifest?, highest = HighestRevisions()
             while true {
                 let path = manifest(epoch, (last?.version ?? 0) + 1)
                 guard let envelope = try tree.bytes(of: path, limit: BankLimits.manifest) else { break }
@@ -143,12 +147,13 @@ struct DataRepository {
                 let read = try naming(path) { () throws(BankRefusal) in
                     let read = try BankManifest(
                         verifying: envelope, by: key, fileLimit: BankLimits.file, cryptography: cryptography)
-                    try read.content.check(epoch: epoch, after: last)
+                    try read.content.check(epoch: epoch, after: last, signed: highest)
                     try read.content.checkEntries(after: signed)
                     return read
                 }
                 history.manifests.append(read)
                 last = read
+                highest.add(read.files)
             }
         }
         if let path = rest.min() { throw PublishingRefusal.unexpected(path) }
@@ -165,20 +170,17 @@ struct MergedBranch {
 }
 
 extension DataRepository {
-    /// Whether the next manifest may list these files: after every signed one, and after the last of the key in use, as
-    /// the rebuild and the phone check it (ADR 0048, section 2); and with no revision skipped after the merged ones.
+    /// Whether the next manifest may list these files: after every signed one, and after those of the key in use, by
+    /// the rule that the rebuild and the phone hold too (ADR 0048, section 2); and with no revision skipped after the
+    /// merged ones.
     func check(_ list: ApprovedBankFiles, after history: History, _ merged: MergedBranch) throws {
         try naming(Self.approved) { () throws(BankRefusal) in try list.check(after: history.signed) }
-        let last = history.last?.files ?? []
+        let last = history.last, highest = history.highest
         do throws(BankRefusal) {
-            try list.check(after: last)
+            try list.check(after: last, signed: highest)
         } catch {
             // The first check passed, so what the second refuses was signed, and not by the last manifest.
-            let entry = list.files.first { entry in
-                !last.contains(entry) && last.contains {
-                    $0.market == entry.market && $0.part == entry.part && $0.revision > entry.revision
-                }
-            }
+            let entry = list.files.first { !(last?.files.contains($0) ?? false) && highest.reaches($0) }
             throw entry.map(PublishingRefusal.leftOutBefore) ?? .message(Self.approved, error)
         }
         try checkRevisions(of: list, after: try known(history, merged))
@@ -205,7 +207,7 @@ extension DataRepository {
         for entry in list.files.reversed() {
             let next = highest.next(entry.market, entry.part)
             guard entry.revision <= next else { throw PublishingRefusal.skippedRevision(entry, next: next) }
-            highest.add(entry)
+            highest.add([entry])
         }
     }
 
@@ -221,18 +223,23 @@ extension DataRepository {
         }
     }
 
-    /// Whether nothing is in the publication that the tool would not write there, a note beside its folders apart, and
-    /// no name is new that is not UTF-8. One that the branch has already, elsewhere in the repository, stops nothing.
+    /// Whether nothing is in the publication that the tool would not write there, a note beside its folders apart; no
+    /// signed message is new of another generation, whose recovery key is not here to check it, so that a false first
+    /// one would stand in the way of the next generation; and no name is new that is not UTF-8. One that the branch has
+    /// already, elsewhere in the repository, stops nothing.
     func checkPlaces(_ merged: MergedBranch) throws {
         let here = try tree.listing(under: "")
         func isInside(_ path: String) -> Bool { path == Self.publication || path.hasPrefix(Self.publication + "/") }
         if let odd = (here.links + here.misnamed).first(where: isInside) { throw PublishingRefusal.unexpected(odd) }
+        let known = try merged.tree.listing(under: ""), knownFiles = Set(known.files)
         for path in here.files where path.hasPrefix(Self.files + "/") || path.contains(/^publication\/r[0-9]+\//) {
             guard try hasPlace(path, in: tree) else { throw PublishingRefusal.unexpected(path) }
+            guard path.hasPrefix(Self.files + "/") || path.hasPrefix("\(Self.publication)/r\(generation)/")
+                    || knownFiles.contains(path)
+            else { throw PublishingRefusal.otherGeneration(path, given: generation) }
         }
-        let known = try merged.tree.listing(under: "").misnamed
         let new = here.misnamed.first { name in
-            !name.hasPrefix(".git/") && !known.contains { $0 == name || $0.hasPrefix(name + "/") }
+            !name.hasPrefix(".git/") && !known.misnamed.contains { $0 == name || $0.hasPrefix(name + "/") }
         }
         if let new { throw PublishingRefusal.misnamed(new) }
     }
@@ -247,19 +254,6 @@ extension DataRepository {
         }
         let message = /publication\/r[1-9][0-9]*\/(root\/[1-9][0-9]*|manifests\/[1-9][0-9]*\.[1-9][0-9]*)\.json/
         return path.wholeMatch(of: message) != nil
-    }
-}
-
-/// The highest revision of each market and part.
-struct HighestRevisions {
-    private var highest: [String: Int] = [:]
-
-    init(of entries: [BankEntry]) { for entry in entries { add(entry) } }
-
-    func next(_ market: String, _ part: String) -> Int { (highest["\(market) \(part)"] ?? 0) + 1 }
-
-    mutating func add(_ entry: BankEntry) {
-        highest["\(entry.market) \(entry.part)"] = max(entry.revision, next(entry.market, entry.part) - 1)
     }
 }
 

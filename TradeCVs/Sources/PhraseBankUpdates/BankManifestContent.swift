@@ -66,16 +66,20 @@ public struct BankManifestContent: Sendable, Equatable {
     // MARK: What may be signed next
 
     /// Whether a key of `epoch` whose last signed manifest is `last`, nil for a new key, may sign this one (section 3,
-    /// rows 1 and 2): the next version after it, naming its fingerprint, and the entries as `checkEntries` says.
-    public func check(epoch: Int, after last: BankManifest?) throws(BankRefusal) {
+    /// rows 1 and 2): the next version after it, naming its fingerprint, and every file that `last` has not above the
+    /// revisions the key signed.
+    /// - Parameter signed: the highest revisions of every manifest of the key, none for a new one.
+    public func check(epoch: Int, after last: BankManifest?, signed: HighestRevisions) throws(BankRefusal) {
         guard self.epoch == epoch, last.map({ $0.epoch == epoch }) ?? true else { throw .epoch }
         guard version == (last?.version ?? 0) + 1 else { throw .field("version") }
         guard previous == last?.fingerprint else { throw .field("previous") }
-        try checkEntries(after: last?.files ?? [])
+        try BankEntry.check(files, after: last?.files ?? [], signed: signed)
     }
 
-    /// The entries' rules after those signed before, in whatever manifest: `BankEntry.check(_:after:)`.
-    public func checkEntries(after signed: [BankEntry]) throws(BankRefusal) { try BankEntry.check(files, after: signed) }
+    /// The entries' rules after every one signed before, by whatever key: `BankEntry.check(_:after:signed:)`.
+    public func checkEntries(after signed: [BankEntry]) throws(BankRefusal) {
+        try BankEntry.check(files, after: signed, signed: HighestRevisions(of: signed))
+    }
 }
 
 // MARK: - The list of the approved files
@@ -106,7 +110,14 @@ public struct ApprovedBankFiles: Sendable, Equatable {
     }
 
     /// Whether a manifest that lists these files may come after the signed ones, as `BankManifestContent.checkEntries`.
-    public func check(after signed: [BankEntry]) throws(BankRefusal) { try BankEntry.check(files, after: signed) }
+    public func check(after signed: [BankEntry]) throws(BankRefusal) {
+        try BankEntry.check(files, after: signed, signed: HighestRevisions(of: signed))
+    }
+
+    /// Whether the key in use may list these files after its last manifest, as `BankManifestContent.check`.
+    public func check(after last: BankManifest?, signed: HighestRevisions) throws(BankRefusal) {
+        try BankEntry.check(files, after: last?.files ?? [], signed: signed)
+    }
 
     private static func sorted(_ files: [BankEntry]) -> [BankEntry] {
         files.sorted { ($0.market, $0.part, $1.revision) < ($1.market, $1.part, $0.revision) }
@@ -117,7 +128,8 @@ public struct ApprovedBankFiles: Sendable, Equatable {
 
 extension BankEntry {
     /// The market and part, whose entries stand newest first.
-    var place: String { market + "/" + part }
+    var place: String { Self.place(market, part) }
+    static func place(_ market: String, _ part: String) -> String { market + "/" + part }
 
     var json: String {
         BankJSON.object([
@@ -146,20 +158,18 @@ extension BankEntry {
         }
     }
 
-    /// The rules between entries and those signed before: an entry never changes for the same hash, and a file not
-    /// signed before has a revision above every one of its market and part.
-    static func check(_ files: [BankEntry], after signed: [BankEntry]) throws(BankRefusal) {
+    /// The rules between entries and those listed before: an entry never changes for the same hash, and a file not
+    /// listed before has a revision above every one signed for its market and part.
+    static func check(
+        _ files: [BankEntry], after listed: [BankEntry], signed: HighestRevisions
+    ) throws(BankRefusal) {
         var byHash: [BankHash: BankEntry] = [:]
-        var newest: [String: Int] = [:]
-        for entry in signed {
-            byHash[entry.hash] = entry
-            newest[entry.place] = max(newest[entry.place] ?? 0, entry.revision)
-        }
+        for entry in listed { byHash[entry.hash] = entry }
         for entry in files {
             if let before = byHash[entry.hash] {
                 guard before == entry else { throw .field("revision") }
             } else {
-                guard entry.revision > newest[entry.place] ?? 0 else { throw .field("revision") }
+                guard !signed.reaches(entry) else { throw .field("revision") }
             }
         }
     }
