@@ -424,8 +424,8 @@ struct CoachQuestionsLanguageTests {
         #expect(chat.text.isEmpty)
     }
 
-    @Test("A job in the person's own words that a trade of the new language replaces is told as left out")
-    func replacedJob() async throws {
+    @Test("A job in the person's own words is not replaced by the trade before, and is told as one to write again")
+    func jobNotReplaced() async throws {
         let chat = newChat()
         await chat.load()
         chat.pick(Self.italian)
@@ -438,10 +438,12 @@ struct CoachQuestionsLanguageTests {
         chat.write("Magasinier")
 
         try await changeCV(of: chat, to: Self.english)
-        #expect(chat.notice?.leavesOut == 1 && chat.notice?.staying == [])
+        #expect(chat.notice?.leavesOut == 0)
+        #expect(chat.notice?.staying == [.init(language: Self.french.language, count: 1)])
         chat.changeAnyway()
         chat.pickForQuestions(Self.english)
-        #expect(chat.trade == .words("Warehouse worker") && chat.reply(to: "coach.question.ownTrade") == nil)
+        #expect(chat.trade == .key("coach.trades.notListed"))
+        #expect(chat.reply(to: "coach.question.ownTrade") == .texts([.words("Magasinier")]))
     }
 
     @Test("Questions in the app's language follow it when it changes between two launches")

@@ -6,7 +6,9 @@ internal import TradeCoach
 public enum TradeSearchState: Hashable, Sendable {
     /// The trades are being read for the first time.
     case reading
-    /// The market has no trade to search.
+    /// There is no trade to search: the market's could not be read. The search is never open over a market that has
+    /// none: a new chat starts its questions, and one whose trade is changed opens the person's job
+    /// (`CoachChatViewModel`).
     case nothingToSearch
     /// Nothing is typed: the common trades.
     case common
@@ -53,7 +55,7 @@ public final class TradeSearchViewModel {
     /// where they are not in the CV's language.
     public var ownWords: String? {
         switch state {
-        case .noMatch, .nothingToSearch: takesOwnWords ? typed : nil
+        case .noMatch, .nothingToSearch: usableWords
         case .reading, .common, .found: nil
         }
     }
@@ -62,6 +64,7 @@ public final class TradeSearchViewModel {
     @ObservationIgnored private let takesOwnWords: Bool
     @ObservationIgnored private let start: @MainActor (CoachStart) -> Void
     @ObservationIgnored private let edited: @MainActor () -> Void
+    @ObservationIgnored private let foundNoTrades: @MainActor (_ typed: String) -> Void
     /// The trades of the rows, by id.
     @ObservationIgnored private var entries: [String: TradeEntry] = [:]
     /// The search that runs, nil while what is shown is up to date.
@@ -72,14 +75,17 @@ public final class TradeSearchViewModel {
     ///     CV's it would put a job in that language in the CV (#968).
     ///   - start: Starts the questions from what the person chose, or asks them over it.
     ///   - edited: Hears that the person typed: what was said of a choice before no longer holds.
+    ///   - foundNoTrades: Hears that the market was read and has no trade, with what the person typed meanwhile that
+    ///     can be theirs.
     init(
         trades: any TradeFinding, takesOwnWords: Bool, start: @escaping @MainActor (CoachStart) -> Void,
-        edited: @escaping @MainActor () -> Void
+        edited: @escaping @MainActor () -> Void, foundNoTrades: @escaping @MainActor (_ typed: String) -> Void
     ) {
         self.trades = trades
         self.takesOwnWords = takesOwnWords
         self.start = start
         self.edited = edited
+        self.foundNoTrades = foundNoTrades
         search()
     }
 
@@ -110,6 +116,9 @@ public final class TradeSearchViewModel {
         return String(query.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
     }
 
+    /// What was typed, when it can be the person's trade.
+    private var usableWords: String? { takesOwnWords ? typed : nil }
+
     private func search() {
         guard searching == nil else { return }
         searching = Task {
@@ -121,6 +130,7 @@ public final class TradeSearchViewModel {
             } while asked != typed
             searching = nil
             show(found)
+            if found == .nothingToSearch { foundNoTrades(usableWords ?? "") }
         }
     }
 
@@ -128,7 +138,7 @@ public final class TradeSearchViewModel {
         let before = state
         let matches: [(entry: TradeEntry, otherName: String?)]
         switch found {
-        case .nothingToSearch:
+        case .nothingToSearch, .unreadable:
             matches = []
             state = .nothingToSearch
         case .common(let trades):

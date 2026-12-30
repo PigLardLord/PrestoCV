@@ -29,15 +29,15 @@ struct UpdatedCoachBanksTests {
             CoachBankUpdates(refresher: device.refresher, logger: logger))
     }
 
-    private func trades(_ banks: UpdatedCoachBanks, _ market: Market = .italy) async -> [String] {
-        await banks.files(of: market).flatMap(\.trades).map(\.id)
+    private func trades(_ banks: UpdatedCoachBanks, _ market: Market = .italy) async -> [String]? {
+        await banks.files(of: market)?.flatMap(\.trades).map(\.id)
     }
 
     @Test("Before any refresh the bundled lines are read, and nothing is asked of the site nor written")
     func bundled() async throws {
         try await on(bundled: [shipped]) { device, banks, _ in
             #expect(await trades(banks) == ["cook"])
-            #expect(await trades(banks, .france).isEmpty)
+            #expect(await trades(banks, .france) == [])
             #expect(device.site.requests.withLock { $0 }.isEmpty)
             #expect(logger.events.isEmpty)
         }
@@ -50,7 +50,7 @@ struct UpdatedCoachBanksTests {
             device.publish(version: 2, [newer, french])
             await updates.refresh([.italy])
             #expect(await trades(banks) == ["baker"])
-            #expect(await trades(banks, .france).isEmpty)
+            #expect(await trades(banks, .france) == [], "Named and not asked for is neither refused nor damaged")
             #expect(device.site.requests.withLock { $0 } == ["root 2", "manifest", "file \(newer.hash)"])
             #expect(logger.entry("coach.bank.file")?.line
                 == "coach.bank.file market=it-IT part=curated outcome=kept")
@@ -98,7 +98,7 @@ struct UpdatedCoachBanksTests {
             device.publish(version: 2, [newer])
             device.site.files.withLock { $0[newer.hash] = BankFixtureFile("thief").bytes }
             await updates.refresh([.italy])
-            #expect(await trades(banks).isEmpty, "The bundled file is no longer named, and the site's is another")
+            #expect(await trades(banks) == [], "The bundled file is no longer named, and the site's is another")
             #expect(logger.entry("coach.bank.file")?.value("outcome") == .token("notReceived"))
         }
     }
@@ -114,25 +114,36 @@ struct UpdatedCoachBanksTests {
         }
     }
 
-    @Test("A download damaged on the disk gives no line, and the reading that passed over it is logged")
+    @Test("A download damaged on the disk is not a market with no trade, and the reading that passed over it is logged")
     func passedOver() async throws {
         try await on(bundled: [shipped]) { device, banks, updates in
             device.publish(version: 2, [newer])
             await updates.refresh([.italy])
             let file = device.store.appendingPathComponent("Files/\(newer.hash).json")
             try newer.bytes.dropLast().write(to: file)
-            #expect(await trades(banks).isEmpty)
+            #expect(await trades(banks) == nil)
             #expect(logger.entry("coach.bank.passedOver")?.line
                 == "coach.bank.passedOver market=it-IT part=curated check=notReceived")
         }
     }
 
-    @Test("With no bundled manifest there is no line and no request, and the log says why")
+    @Test("With no list that stands at the device's floor the bank cannot be read, in any market")
+    func noList() async throws {
+        try await on(bundled: [shipped]) { device, banks, updates in
+            device.publish(version: 2, [newer])
+            await updates.refresh([.italy])
+            try FileManager.default.removeItem(at: device.store)
+            #expect(await trades(banks) == nil)
+            #expect(await trades(banks, .france) == nil)
+        }
+    }
+
+    @Test("With no bundled manifest the bank cannot be read, nothing is asked of the site, and the log says why")
     func noManifest() async throws {
         try await on(bundled: nil) { device, banks, updates in
             device.publish(version: 2, [newer])
             await updates.refresh([.italy])
-            #expect(await trades(banks).isEmpty)
+            #expect(await trades(banks) == nil)
             #expect(device.site.requests.withLock { $0 }.isEmpty)
             #expect(logger.entries("coach.bank.noTrust").map(\.line)
                 == Array(repeating: "coach.bank.noTrust reason=bundle check=unreadable", count: 2))
@@ -167,7 +178,7 @@ struct UpdatedCoachBanksTests {
             let left = try FileManager.default.subpathsOfDirectory(atPath: device.store.path)
             #expect(!left.contains { $0.contains(newer.hash) || $0.contains("refresh") }, "\(left)")
             #expect(left.contains { $0.hasPrefix("state-") }, "\(left)")
-            #expect(await trades(banks).isEmpty, "The withdrawn bundled file does not come back")
+            #expect(await trades(banks) == [], "The withdrawn bundled file does not come back")
         }
     }
 

@@ -17,7 +17,8 @@ struct CoachLanguageViewTests {
     @Test("A new chat asks for the language alone, with no keyboard, and the one picked opens the search",
           arguments: [ScreenShape.phone.width, 1024])
     func first(width: CGFloat) async throws {
-        try await ShellInProcess.show([], in: ScreenShape(width: width)) { app in
+        let trades = ["-PrestoCVNextTrades", "invented"]   // in every language
+        try await ShellInProcess.show([], arguments: trades, in: ScreenShape(width: width)) { app in
             let chat = try await open(in: app)
             for offered in chat.languages {
                 #expect(app.screen.shows(name(of: offered)), "\(offered.language.tag)")
@@ -34,14 +35,47 @@ struct CoachLanguageViewTests {
         }
     }
 
+    @Test("In a language the app has no trades for the chat asks at once, with no trade above the answers")
+    func noTrades() async throws {
+        try await ShellInProcess.show([]) { app in
+            let chat = try await open(in: app)
+            let french = try #require(chat.languages.firstIndex { $0.language.tag == "fr" })
+            try await app.pickTheLanguage(at: french)
+            try await app.pickTheQuestionsLanguage(ofTheCV: false)
+
+            let name = String(localized: "coach.question.name")
+            try await app.screen.wait("The first question has the cursor") { app.screen.hasTheCursor(name) }
+            #expect(chat.status == .asking && chat.language.tag == "fr" && app.screen.shows(skip))
+            let notListed = String(localized: "coach.trades.notListed")
+            #expect(!app.screen.shows(notListed) && !app.screen.shows(field), "Nobody searched a trade")
+
+            chat.text = "Marta Blu"
+            chat.sendText()
+            let job = String(localized: "coach.question.ownTrade")
+            try await app.screen.wait("The job has the cursor, empty") {
+                app.screen.hasTheCursor(job) && chat.text.isEmpty
+            }
+            chat.text = "Foraine"
+            chat.sendText()
+            try await app.screen.wait(for: "Foraine")
+            try app.screen.tap("Foraine")
+            try await app.screen.wait("The job opens again, with the way out") {
+                app.screen.text(in: job) == "Foraine" && app.screen.shows(cancel)
+            }
+            #expect(chat.status == .asking && !app.screen.shows(notListed))
+        }
+    }
+
     @Test("The language stands above the trade, and a tap on it asks again, with the one in use marked")
     func changes() async throws {
-        try await ShellInProcess.show([], arguments: ["-PrestoCVNextTrades", "empty"]) { app in
+        try await ShellInProcess.show([], arguments: ["-PrestoCVNextTrades", "invented"]) { app in
             let chat = try await open(in: app)
             try await app.pickTheLanguage()
+            try await app.screen.wait("The search opens") { chat.trades != nil }
+            chat.trades?.goOnWithoutATrade()
+            try await app.screen.wait(for: skip)
             let notListed = String(localized: "coach.trades.notListed")
             try await app.screen.wait(for: notListed)
-            try app.screen.tap(notListed)
             let (first, second) = (name(of: chat.languages[0]), name(of: chat.languages[1]))
             try await app.screen.wait(for: first)
             #expect(app.screen.frame(of: first).minY < app.screen.frame(of: notListed).minY)

@@ -5,8 +5,8 @@ import PrestoCVWorkflowPorts
 import TradeCVs
 
 /// The adapter of `PhraseBanks` over what the device trusts now (ADR 0048, section 4): the files of the current signed
-/// list, bundled or downloaded, and no other. It never waits for the site. A device with no list it can trust has no
-/// line, and the search goes on with none.
+/// list, bundled or downloaded, and no other. It never waits for the site. A device with no list it can trust, or
+/// with no usable file left once some were refused, has no line, and the search hears that they could not be read.
 public struct UpdatedCoachBanks: PhraseBanks {
     private let reader: PhraseBankReader
     private let log: PhraseBankLog
@@ -16,15 +16,16 @@ public struct UpdatedCoachBanks: PhraseBanks {
         log = PhraseBankLog(logger: logger)
     }
 
-    @concurrent public func files(of market: Market) async -> [PhraseBankFile] {
+    @concurrent public func files(of market: Market) async -> [PhraseBankFile]? {
         do {
             let bank = try await reader.bank(of: market)
             log.faults(bank.faults)
             for refused in bank.refused { log.refused(refused) }
-            return bank.files.map(\.file)
+            let isUnreadable = bank.files.isEmpty && (!bank.hasList || !bank.refused.isEmpty)
+            return isUnreadable ? nil : bank.files.map(\.file)
         } catch {
             log.stopped(by: error)
-            return []
+            return nil
         }
     }
 }

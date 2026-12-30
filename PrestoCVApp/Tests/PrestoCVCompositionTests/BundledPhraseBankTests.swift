@@ -62,11 +62,12 @@ struct BundledPhraseBankTests {
         }
     }
 
-    @Test("In another market there is no trade to search, and the person's own words start the questions",
+    @Test("In another market there is no trade to search, and the questions start by themselves",
           arguments: Market.allCases.filter { $0 != .italy && $0.languageTag != "en" })
     func otherMarkets(market: Market) async throws {
-        try await search(in: market, over: Composition.bundledPhraseBanks(logger:)) { chat, search in
-            try goesOnWithOwnWords(chat, search)
+        try await search(in: market, over: Composition.bundledPhraseBanks(logger:)) { chat, _ in
+            #expect(chat.status == .asking && chat.trades == nil)
+            #expect(chat.question?.key == "coach.question.name")
         }
     }
 

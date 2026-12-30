@@ -24,9 +24,6 @@ final class CoachChatUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(start.waitForExistence(timeout: 30), "The coach is not offered")
         start.tap()
         pickTheFirstLanguage(in: app)
-        let noTrade = app.buttons["coach.trades.notListed"].firstMatch
-        XCTAssertTrue(noTrade.waitForExistence(timeout: 15), "The search of the trade did not open")
-        noTrade.tap()
         let last = app.buttons["Working on my own"].firstMatch
         let skip = app.buttons["coach.skip"].firstMatch
         XCTAssertTrue(skip.waitForExistence(timeout: 15), "The chat did not open")
@@ -95,9 +92,6 @@ final class CoachChatUITests: RuntimeIssueFailingTestCase {
         XCTAssertFalse(app.buttons["coach.unfinished.resume"].exists, "Nothing was left halfway")
         start.tap()
         pickTheFirstLanguage(in: app)
-        let noTrade = app.buttons["coach.trades.notListed"].firstMatch
-        XCTAssertTrue(noTrade.waitForExistence(timeout: 15), "The search of the trade did not open")
-        noTrade.tap()
         XCTAssertTrue(app.buttons["coach.skip"].firstMatch.waitForExistence(timeout: 15), "The questions did not start")
         let field = field(in: app)
         XCTAssertTrue(field.waitForExistence(timeout: 15), "The chat did not open")
@@ -115,7 +109,7 @@ final class CoachChatUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(resume.waitForExistence(timeout: 30), "No notice after a new launch")
         resume.tap()
         XCTAssertTrue(answer.waitForExistence(timeout: 15), "The chat did not go on from the answer")
-        XCTAssertFalse(noTrade.exists, "The search came before the question left open")
+        XCTAssertFalse(app.buttons["coach.trades.notListed"].exists, "The search came before the question left open")
         app.buttons["coach.close"].firstMatch.tap()
 
         let delete = app.buttons["coach.unfinished.delete"].firstMatch
