@@ -290,7 +290,7 @@ public final class Composition {
             records: ratings, version: version, clock: ContinuousClock(), pause: Self.pauseBeforeAsking
         )
         screens = ScreenFactory(
-            repository: stored, samples: samples, ids: inputs.ids, clock: inputs.clock,
+            repository: stored, records: stored, samples: samples, ids: inputs.ids, clock: inputs.clock,
             editorClock: ContinuousClock(), importer: importer, importFiles: importFiles, scanning: inputs.scanning,
             exportFiles: parts.exportFiles,
             exporter: parts.exporter, lookOptions: parts.lookOptions, languages: parts.languages,

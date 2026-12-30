@@ -45,7 +45,7 @@ struct RecordedCVsTests {
 
     /// A CV in the store with its record.
     private func stored() async throws -> CV {
-        let cv = try await cvs.create(CV(id: CVID(UUID()), title: "Marta"))
+        let cv = try await cvs.create(FixtureCV.full(id: CVID(UUID())))
         try await keepRecord(of: cv.id)
         return cv
     }
@@ -57,6 +57,62 @@ struct RecordedCVsTests {
         #expect(recorded() == [cv.id, other.id])
         try await cvs.delete(cv.id, revision: cv.revision)
         #expect(recorded() == [other.id])
+    }
+
+    // MARK: Copies
+
+    private var editing: EditCVWorkflow {
+        EditCVWorkflow(repository: cvs, ids: SequentialIDGenerator(), records: cvs)
+    }
+
+    @Test("a copy has the answers kept beside the CV, and each goes on with its own")
+    func copies() async throws {
+        let cv = try await stored()
+        var record = CoachRecord(
+            cv: cv.id, market: .italy, trade: "nurse", gender: .feminine, years: 6,
+            qualifications: ["nursing-degree": false])
+        try await records.save(record)
+        let copy = try await editing.duplicate(cv, title: "Copia")
+        #expect(await records.record(of: copy.id) == CoachRecord(
+            cv: copy.id, market: .italy, trade: "nurse", gender: .feminine, years: 6,
+            qualifications: ["nursing-degree": false]))
+        record.qualifications = ["nursing-degree": true]
+        try await records.save(record)
+        #expect(await records.record(of: copy.id)?.qualifications == ["nursing-degree": false])
+    }
+
+    @Test("a copy of a CV with nothing beside it has nothing either")
+    func copiesNothing() async throws {
+        let cv = try await cvs.create(FixtureCV.full(id: CVID(UUID())))
+        _ = try await editing.duplicate(cv, title: "Copia")
+        #expect(recorded().isEmpty)
+    }
+
+    @Test("the text of a CV deleted elsewhere, stored as a copy, still has the answers")
+    func copyOfADeletedCV() async throws {
+        let cvs = cvs, cv = try await cvs.create(FixtureCV.full(id: CVID(UUID())))
+        try await keepRecord(of: cv.id)
+        try await cvs.delete(cv.id, revision: cv.revision)
+        #expect(recorded().isEmpty)
+        let editing = EditCVWorkflow(repository: cvs, ids: SequentialIDGenerator(), records: cvs)
+        let copy = try await editing.duplicate(cv, title: "Copia")
+        #expect(recorded() == [copy.id])
+    }
+
+    @Test("no copy is made when the answers cannot be kept for it")
+    func recordOfACopyFails() async throws {
+        let cv = try await stored()
+        records.fails.withLock { $0 = true }
+        await #expect(throws: EditFailure.unavailable) { _ = try await editing.duplicate(cv, title: "Copia") }
+        #expect(try await cvs.list().cvs.map(\.id) == [cv.id])
+    }
+
+    @Test("a copy the store refuses leaves no answers behind")
+    func copyFails() async throws {
+        let cv = CV(id: CVID(UUID()), title: "")
+        try await keepRecord(of: cv.id)
+        await #expect(throws: EditFailure.notEnoughContent) { _ = try await editing.duplicate(cv, title: "") }
+        #expect(recorded() == [cv.id])
     }
 
     @Test("the launch removes the record of a CV that is gone, and keeps one whose CV is there or can be restored")

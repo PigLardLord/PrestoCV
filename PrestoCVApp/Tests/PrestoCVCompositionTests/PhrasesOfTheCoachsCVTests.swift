@@ -129,6 +129,20 @@ struct PhrasesOfTheCoachsCVTests {
         #expect(try await afterARelaunch(in: .italy).answers.first?.holds == true)
     }
 
+    @Test("A copy made in the list has the answers given to the coach", .timeLimit(.minutes(1)))
+    func copy() async throws {
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        _ = try await page(of: madeByTheCoach("healthcare-assistant", in: .italy, lacking: ["oss-qualification"]))
+        let (shell, list) = try await shell(in: .italy)
+        await list.load()
+        let copy = await list.duplicate(try #require(list.rows.first).reference, title: "Copia")
+        shell.open(.stored(try #require(copy)))
+        await shell.editor?.load()
+        let page = try #require(shell.readyLines)
+        await page.load()
+        #expect(page.answers.first?.id == "oss-qualification" && page.answers.first?.holds == false)
+    }
+
     @Test("An iOS developer finds the phrases of the trade in English", .timeLimit(.minutes(1)))
     func developer() async throws {
         defer { try? FileManager.default.removeItem(at: paths.temporary) }

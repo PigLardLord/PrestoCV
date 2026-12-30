@@ -348,7 +348,7 @@ struct ScreenFactoryTests {
     func listWaitsForEditorsMadeMeanwhile() async throws {
         let gate = WriteGate(holding: 1)
         let factory = ScreenFactory(
-            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate),
+            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate), records: NoRecords(),
             samples: InMemorySampleCVSource([]), ids: SequentialIDGenerator(), clock: SteppingClock(),
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
@@ -380,7 +380,7 @@ struct ScreenFactoryTests {
     func listShowsALaterEditOnItsNextLoad() async throws {
         let gate = WriteGate(holding: 2)
         let factory = ScreenFactory(
-            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate),
+            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate), records: NoRecords(),
             samples: InMemorySampleCVSource([]), ids: SequentialIDGenerator(), clock: SteppingClock(),
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
@@ -418,7 +418,7 @@ struct ScreenFactoryTests {
     func listDoesNotChaseTyping() async throws {
         let gate = WriteGate(holding: 1)
         let factory = ScreenFactory(
-            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate),
+            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate), records: NoRecords(),
             samples: InMemorySampleCVSource([]), ids: SequentialIDGenerator(), clock: SteppingClock(),
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),
@@ -452,7 +452,7 @@ struct ScreenFactoryTests {
     func aLaterEditReloadsTheList() async throws {
         let gate = WriteGate(holding: 2)
         let factory = ScreenFactory(
-            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate),
+            repository: GatedRepository(inner: InMemoryCVRepository(), gate: gate), records: NoRecords(),
             samples: InMemorySampleCVSource([]), ids: SequentialIDGenerator(), clock: SteppingClock(),
             editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: NoScanning(),

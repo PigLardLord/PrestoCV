@@ -6,8 +6,14 @@ import PrestoCVWorkflowPorts
 public struct EditCVWorkflow: CVEditing {
     private let repository: any CVRepository
     private let ids: any IDGenerator
+    private let records: any CoachRecordCopying
 
-    public init(repository: any CVRepository, ids: any IDGenerator) { self.repository = repository; self.ids = ids }
+    /// - Parameter records: What the coach keeps beside each CV of `repository`, which a copy takes along.
+    public init(repository: any CVRepository, ids: any IDGenerator, records: any CoachRecordCopying) {
+        self.repository = repository
+        self.ids = ids
+        self.records = records
+    }
 
     public func new() -> CV { NewCV(ids: ids)() }
 
@@ -23,8 +29,24 @@ public struct EditCVWorkflow: CVEditing {
         do { return try await RenameCV(repository: repository)(cv, to: title) } catch { throw EditFailure(error) }
     }
 
+    /// The coach's record is kept for the copy before the copy itself, so that no copy is ever in the store without the
+    /// answers on the qualifications its lines ask for (#720). When the record cannot be kept no copy is made: the CV
+    /// is as it was, and the person can try again.
     @concurrent public func duplicate(_ cv: CV, title: String) async throws(EditFailure) -> CV {
-        do { return try await DuplicateCV(repository: repository, ids: ids)(cv, title: title) } catch { throw EditFailure(error) }
+        let id = ids.next()
+        do { try await records.copyRecord(of: cv.id, to: id) } catch { throw .unavailable }
+        do {
+            return try await DuplicateCV(repository: repository, ids: PickedID(id: id))(cv, title: title)
+        } catch {
+            await records.removeRecord(ofMissing: id)
+            throw EditFailure(error)
+        }
+    }
+
+    /// The id picked for a copy.
+    private struct PickedID: IDGenerator {
+        let id: CVID
+        func next() -> CVID { id }
     }
 
     @concurrent public func delete(_ cv: CV) async throws(EditFailure) {

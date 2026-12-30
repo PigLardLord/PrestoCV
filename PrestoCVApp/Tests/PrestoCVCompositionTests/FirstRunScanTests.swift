@@ -14,7 +14,7 @@ struct FirstRunScanTests {
 
     private static func factory(scanning: any DocumentScanning) -> ScreenFactory {
         ScreenFactory(
-            repository: InMemoryCVRepository(), samples: InMemorySampleCVSource([]), ids: SequentialIDGenerator(),
+            repository: InMemoryCVRepository(), records: NoRecords(), samples: InMemorySampleCVSource([]), ids: SequentialIDGenerator(),
             clock: SteppingClock(), editorClock: ManualClock(), importer: NoImporter(), importFiles: NoImportFiles(),
             scanning: scanning, exportFiles: NoExportFiles(), exporter: NoExporter(), lookOptions: FixedLookOptions(),
             languages: [], languageDetector: NoDetectedLanguage(), coach: NoCoach(), makeTrades: { _ in NoTrades() },
