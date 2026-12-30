@@ -22,9 +22,9 @@ struct MiniButton: View {
 
     /// One of the ways on under a card, which share its width (`ProposalCard`): the capsule is as tall as its tap
     /// target.
-    init(filling title: LocalizedStringResource, action: @escaping () -> Void) {
+    init(filling title: LocalizedStringResource, emphasis: ButtonEmphasis = .standard, action: @escaping () -> Void) {
         self.title = title
-        emphasis = .standard
+        self.emphasis = emphasis
         fills = true
         self.action = action
     }

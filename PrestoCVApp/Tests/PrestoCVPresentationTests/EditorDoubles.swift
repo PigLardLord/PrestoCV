@@ -262,16 +262,18 @@ struct Editing {
     }
 
     /// The navigation of the shell, opening its editors over this store, its export sheets with `exports` its import
-    /// screens on the fakes of `imports`, its chats on `coach`, its ready lines from `bank` and its corrections
-    /// from `correcting`, with the system's background time seen by `time`.
+    /// screens on the fakes of `imports`, its chats on `coach`, its ready lines from `bank`, its corrections from
+    /// `correcting` and its proposed profile from `composing`, with the system's background time seen by `time`.
     func shell(time: BackgroundTimeSpy = BackgroundTimeSpy(), exports: ShellExports = ShellExports(),
                imports: ImportWorld = ImportWorld(), coach: CoachFake = CoachFake(),
                bank: OfferingFake = OfferingFake(),
-               correcting: CorrectingFake = CorrectingFake()) -> ShellNavigationModel {
+               correcting: CorrectingFake = CorrectingFake(),
+               composing: ComposingFake = ComposingFake()) -> ShellNavigationModel {
         ShellNavigationModel(makeEditor: { editor($0, alsoTelling: $1) }, makeExportSheet: { exports.sheet(for: $0) },
                              makePreview: { exports.preview(of: $0) },
                              makeReadyLines: { ReadyLinesViewModel(editor: $0, offering: bank) },
                              makeCorrections: { CorrectionsViewModel(editor: $0, correcting: correcting) },
+                             makeProposedProfile: { ProfileProposalViewModel(editor: $0, composing: composing) },
                              makeImporter: { imports.model() }, makeCoach: { coach.chat(ready: $0) },
                              reminder: coach.reminder(),
                              files: imports.files, backgroundTime: time)

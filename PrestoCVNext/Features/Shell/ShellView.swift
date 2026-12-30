@@ -176,7 +176,8 @@ struct ShellView: View {
             EditorView(
                 editor: editor, title: Text(verbatim: barTitle(of: editor)),
                 pageLook: shell.selectedRow(in: list.rows)?.pageLook,
-                readyLines: shell.readyLines, corrections: shell.corrections, review: shell.review,
+                readyLines: shell.readyLines, corrections: shell.corrections,
+                proposedProfile: shell.proposedProfile, review: shell.review,
                 export: { shell.openExport() }, share: shell.preview?.sheet.openShare,
                 discard: { shell.discardEditor() }
             )

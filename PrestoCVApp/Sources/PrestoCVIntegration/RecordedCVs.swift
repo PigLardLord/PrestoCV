@@ -39,8 +39,9 @@ public final class RecordedCVs: CVRepository, CoachRecordCopying {
     }
 
     @concurrent public func copyRecord(of original: CVID, to copy: CVID) async throws(CoachRecordFailure) {
-        guard let record = await records.record(of: original) ?? removed.withLock({ $0[original] }) else { return }
-        try await records.save(record.of(copy))
+        guard var record = await records.record(of: original) ?? removed.withLock({ $0[original] }) else { return }
+        record.cv = copy
+        try await records.save(record)
     }
 
     @concurrent public func removeRecord(ofMissing id: CVID) async {
@@ -77,12 +78,5 @@ public final class RecordedCVs: CVRepository, CoachRecordCopying {
     /// A record that stays is found again at the next launch, and the store logged why, so nothing is told.
     @concurrent private func remove(_ id: CVID) async {
         do { try await records.removeRecord(of: id) } catch { return }
-    }
-}
-
-private extension CoachRecord {
-    /// The same record beside another CV.
-    func of(_ cv: CVID) -> CoachRecord {
-        CoachRecord(cv: cv, market: market, trade: trade, gender: gender, years: years, qualifications: qualifications)
     }
 }

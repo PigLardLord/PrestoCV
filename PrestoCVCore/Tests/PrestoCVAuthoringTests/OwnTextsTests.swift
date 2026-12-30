@@ -115,6 +115,14 @@ struct OwnTextsTests {
         #expect(cv.job == "• Preparo gli ordini. \n\n- Scarico")
     }
 
+    @Test("a number at the start of a line stays in the CV when the text after it is corrected")
+    func numberStays() throws {
+        var cv = try lucasCV(work: "Lavoro qui dal\n1. mai 2019 come cuoco")
+        let text = try #require(cv.texts.first { $0.text.contains("2019") })
+        try cv.answer(.use(proposal: "Mai 2019 come cuoco."), to: text)
+        #expect(cv.job == "Lavoro qui dal\n1. Mai 2019 come cuoco.")
+    }
+
     @Test("a text that goes on in the next line in lower case is left out, and one that starts anew is not",
           arguments: [("Lavoro con\npersone anziane", []), ("Lavoro con\nScarico", ["Lavoro con", "Scarico"]),
                       ("Lavoro con\n- scarico", ["Lavoro con", "scarico"]),

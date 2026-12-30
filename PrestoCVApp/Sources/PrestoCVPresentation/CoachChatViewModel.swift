@@ -238,7 +238,7 @@ public final class CoachChatViewModel {
         status = .loading
         await ready()
         do {
-            let begun = try await coach.begin()
+            let begun = try await coach.begin(words: optionWords)
             guard !hasStarted else { return }
             if let begun, !begun.session.history.isEmpty { goOn(with: begun) } else { start() }
         } catch {
@@ -427,7 +427,7 @@ public final class CoachChatViewModel {
     /// The CV this chat made may be stored: its session is then kept no longer.
     func cvStored() {
         guard let id = pending?.seed else { return }
-        write { [coach] in await coach.cvStored(id) }
+        write { [coach, optionWords] in await coach.cvStored(id, words: optionWords) }
     }
 
     /// The app came to the front, or left it: the ready lines are asked for only while it is there.
@@ -841,10 +841,15 @@ public final class CoachChatViewModel {
         } + left.picks.dropFirst(options.count)
     }
 
+    /// The words of an option in a language, nil for one the catalogue does not word.
+    private var optionWords: @Sendable (Choice, DocumentLanguage) -> String? {
+        { [words] choice, language in CatalogKey.option(choice).map { words($0, ExportLanguage(language: language)) } }
+    }
+
     private func makeCV(of finished: CoachResult, in session: PendingCoachSession) async {
         do {
-            let cv = try await coach.cv(from: finished, of: session, words: { [words, language] choice in
-                CatalogKey.option(choice).map { words($0, language) }
+            let cv = try await coach.cv(from: finished, of: session, words: { [optionWords, language] choice in
+                optionWords(choice, language.language)
             })
             result = CVDraft(cv: cv)
             status = .finished

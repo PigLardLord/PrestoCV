@@ -144,6 +144,9 @@ public final class Composition {
         let bankUpdates: BankUpdates?
         /// The ready lines a UI test's fixture shows in place of the phrase bank's (#720): nil in the app as it ships
         let readyLines: (any ReadyLinesOffering)?
+        /// The answers a UI test's fixture composes the proposed profile from (#993): nil in the app as it ships, which
+        /// reads those kept beside the CV
+        let profile: (any ProfileComposing)?
         /// What corrects the person's own texts and which words a language has (#993): the on-device model and the
         /// system's spelling checker, or in a Debug build a UI test's fixture
         let corrector: any TextCorrecting
@@ -305,6 +308,9 @@ public final class Composition {
             readyLines: inputs.readyLines ?? ReadyLinesWorkflow(
                 bank: banks, records: coachSessions, kinds: .standard, offered: Self.isCoachOffered(inputs)),
             corrections: Self.corrections(inputs, logger: trace.logger),
+            profile: inputs.profile ?? ComposedProfileWorkflow(
+                records: coachSessions, texts: BundledProfileTexts(logger: trace.logger),
+                offered: Self.isCoachOffered(inputs)),
             wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
             backgroundTime: inputs.backgroundTime, appLanguage: inputs.appLanguage, legacyImport: legacyImport,
             rating: rating, logger: trace.logger
@@ -554,6 +560,7 @@ public final class Composition {
         let makePhraseBanks: MakePhraseBanks
         let bankUpdates: BankUpdates?
         let readyLines: (any ReadyLinesOffering)?
+        let profile: (any ProfileComposing)?
         let corrector: any TextCorrecting
         let dictionary: any KnownWords
         let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
@@ -604,6 +611,7 @@ public final class Composition {
         // An invented bank stands for the lines, so nothing may take its place
         bankUpdates = fixtures.trades == nil ? BankUpdates.shipped : nil
         readyLines = fixtures.readyLinesOffering()
+        profile = fixtures.profileComposing()
         corrector = fixtures.corrector(FoundationModelsCorrector())
         dictionary = fixtures.dictionary(SystemSpellChecker())
         makeTips = { logger in
@@ -634,6 +642,7 @@ public final class Composition {
         makePhraseBanks = { bundledPhraseBanks(logger: $0) }
         bankUpdates = BankUpdates.shipped
         readyLines = nil
+        profile = nil
         corrector = FoundationModelsCorrector()
         dictionary = SystemSpellChecker()
         makeTips = { StoreKitTips(logger: $0) }
@@ -682,6 +691,7 @@ public final class Composition {
             makePhraseBanks: makePhraseBanks,
             bankUpdates: bankUpdates,
             readyLines: readyLines,
+            profile: profile,
             corrector: corrector,
             dictionary: dictionary,
             legacyStore: DirectoryLegacyStore(directory: legacy, clock: SystemTimeSource()),

@@ -1,5 +1,5 @@
-/// A page that stands over the editor's form: the personal details, a row's, the ready lines of the person's trade, or
-/// the corrections of their own texts.
+/// A page that stands over the editor's form: the personal details, a row's, the ready lines of the person's trade,
+/// the corrections of their own texts, or the profile proposed from their answers.
 public enum EditorPage: Hashable, Sendable {
     case details
     case entry(EditorEntry)
@@ -7,9 +7,10 @@ public enum EditorPage: Hashable, Sendable {
     /// The question on a qualification, asked again over the page of the ready lines
     case qualification
     case corrections
+    case proposedProfile
 
     /// Whether the page keeps Export in its bar on a wide screen.
-    public var hasExport: Bool { self == .readyLines || self == .corrections }
+    public var hasExport: Bool { [.readyLines, .corrections, .proposedProfile].contains(self) }
 }
 
 extension EditorViewModel {
@@ -18,6 +19,7 @@ extension EditorViewModel {
         if let openedEntry { return [.entry(openedEntry)] }
         if isDetailsOpen { return [.details] }
         if isReadyLinesOpen { return reopenedQualification == nil ? [.readyLines] : [.readyLines, .qualification] }
+        if isProposedProfileOpen { return [.proposedProfile] }
         return isCorrectionsOpen ? [.corrections] : []
     }
 
@@ -29,6 +31,7 @@ extension EditorViewModel {
         if isDetailsOpen { closeDetails() }
         closeReadyLines()
         closeCorrections()
+        closeProposedProfile()
     }
 
     /// Opens the page of the ready lines (#720) in place of any other: from the card, the menu or the export's notice.
@@ -36,6 +39,7 @@ extension EditorViewModel {
         if openedEntry != nil { closeEntry() }
         if isDetailsOpen { closeDetails() }
         closeCorrections()
+        closeProposedProfile()
         isReadyLinesOpen = true
     }
 
@@ -44,7 +48,17 @@ extension EditorViewModel {
         if openedEntry != nil { closeEntry() }
         if isDetailsOpen { closeDetails() }
         closeReadyLines()
+        closeProposedProfile()
         isCorrectionsOpen = true
+    }
+
+    /// Opens the page of the proposed profile (#993) in place of any other, from its row in the form.
+    func openProposedProfile() {
+        if openedEntry != nil { closeEntry() }
+        if isDetailsOpen { closeDetails() }
+        closeReadyLines()
+        closeCorrections()
+        isProposedProfileOpen = true
     }
 
     /// The person went back to the form.
@@ -55,4 +69,7 @@ extension EditorViewModel {
 
     /// The person went back to the form.
     func closeCorrections() { isCorrectionsOpen = false }
+
+    /// The person went back to the form.
+    func closeProposedProfile() { isProposedProfileOpen = false }
 }

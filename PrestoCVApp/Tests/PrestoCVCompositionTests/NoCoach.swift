@@ -7,7 +7,9 @@ import TradeCoach
 /// A coach that no build offers, for a factory whose test shows none.
 struct NoCoach: CoachInterviewing {
     func isOffered() async -> Bool { false }
-    func begin() async throws(CoachSessionFailure) -> PendingCoachSession? { throw .unreadable }
+    func begin(
+        words: @Sendable (Choice, DocumentLanguage) -> String?
+    ) async throws(CoachSessionFailure) -> PendingCoachSession? { throw .unreadable }
     func begin(
         from start: CoachStart, language: DocumentLanguage, questions: DocumentLanguage
     ) -> PendingCoachSession {
@@ -29,7 +31,7 @@ struct NoCoach: CoachInterviewing {
     ) async throws(CoachDraftFailure) -> CV {
         throw CoachDraftFailure()
     }
-    func cvStored(_ id: CVID) async {}
+    func cvStored(_ id: CVID, words: @Sendable (Choice, DocumentLanguage) -> String?) async {}
     func isLeftHalfway() async throws(CoachSessionFailure) -> Bool { false }
     func discard() async throws(CoachSessionFailure) {}
     func refreshLines(for language: DocumentLanguage, market: Market?) async -> Bool { false }

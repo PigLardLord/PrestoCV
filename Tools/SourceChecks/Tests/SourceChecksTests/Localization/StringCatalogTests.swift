@@ -116,6 +116,10 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"coach.footnote.writeJob \(job) \(language)"#:
                     ValueTypes(["%@", "%@"], "CoachFootnote holds the job's name as a String, and LanguageName gives one"),
                 #"coach.questionsLanguage.always \(language)"#: ValueTypes(["%@"], "LanguageName gives a String"),
+                #"proposedProfile.leftOut.several \(count)"#: ValueTypes(
+                    ["%lld"], "the number of sentences left out, an Int"),
+                #"proposedProfile.source.answer \(String(localized: question.words))"#: ValueTypes(
+                    ["%@"], "the question's words are a String"),
                 #"coach.question.languageLevel \(language)"#: ValueTypes(["%@"], "CoachText's shown is a String"),
                 #"coach.problem.numberOutOfRange \(first) \(last)"#:
                     ValueTypes(["%lld", "%lld"], "CoachProblem holds two Ints"),

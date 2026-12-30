@@ -26,6 +26,8 @@ final class CoachFake: CoachInterviewing {
     /// Every session kept, in order.
     let saved = Mutex<[PendingCoachSession]>([])
     let stored = Mutex<[CVID]>([])
+    /// The words of a quality in English, as the last `cvStored` was given them.
+    let qualityWhenStored = Mutex<String?>(nil)
     /// What each new session started from, in order.
     let starts = Mutex<[CoachStart]>([])
     /// The language of each new session's CV, in order.
@@ -63,7 +65,9 @@ final class CoachFake: CoachInterviewing {
         return offered
     }
 
-    func begin() async throws(CoachSessionFailure) -> PendingCoachSession? {
+    func begin(
+        words: @Sendable (Choice, DocumentLanguage) -> String?
+    ) async throws(CoachSessionFailure) -> PendingCoachSession? {
         if let error = beginError.withLock({ $0 }) { throw error }
         return kept.withLock { $0 }
     }
@@ -123,7 +127,10 @@ final class CoachFake: CoachInterviewing {
         return cv
     }
 
-    func cvStored(_ id: CVID) async { stored.withLock { $0.append(id) } }
+    func cvStored(_ id: CVID, words: @Sendable (Choice, DocumentLanguage) -> String?) async {
+        stored.withLock { $0.append(id) }
+        qualityWhenStored.withLock { $0 = words(.quality("precision"), .english) }
+    }
 
     /// Whether a session is kept; which ones are done has its tests with the real interview.
     func isLeftHalfway() async throws(CoachSessionFailure) -> Bool {

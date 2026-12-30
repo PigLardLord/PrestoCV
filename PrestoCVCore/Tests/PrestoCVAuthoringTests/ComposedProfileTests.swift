@@ -201,6 +201,21 @@ struct ComposedProfileTests {
         return (profile.sentences.filter { $0.source != .qualities }.map(\.text), profile.leftOut)
     }
 
+    @Test("a word after which a sentence goes on joins the next line, and leaves nothing out at the end", arguments: [
+        ("Ich suche eine\nStelle im Lager", ["Ich suche eine Stelle im Lager."]),
+        ("Ich mag Kuchen und backe EINEN\nNun suche ich", ["Ich mag Kuchen und backe EINEN Nun suche ich."]),
+        ("Ich suche eine", ["Ich suche eine."]), ("Ich suche eine.\nStelle", ["Ich suche eine.", "Stelle."]),
+        ("Ich mag Vereine\nStelle gesucht", ["Ich mag Vereine.", "Stelle gesucht."]),
+    ])
+    func goesOnAfter(words: String, expected: [String]) throws {
+        let german = ProfileTexts(
+            oneYear: "{years} Jahr.", years: "{years} Jahre.", yearWords: ["jahre"], ageBefore: [], ageAfter: [],
+            qualities: [:], and: "und", goesOnAfter: ["eine", "einen"])
+        let profile = try #require(try cv(words).composedProfile(from: told(aboutThem: nil), texts: german,
+                                                                 isCutOff: whole))
+        #expect(profile.sentences.filter { $0.source == .text }.map(\.text) == expected && profile.leftOut.isEmpty)
+    }
+
     @Test("a line break inside a sentence ends nothing: the lines are joined, with no word or stop of the app",
           arguments: [("Cerco lavoro in una cucina\ndove poter crescere.",
                        ["Cerco lavoro in una cucina dove poter crescere."]),
@@ -225,6 +240,60 @@ struct ComposedProfileTests {
                       ("-5 gradi in cella", ["-5 gradi in cella."])])
     func listMarks(words: String, expected: [String]) throws {
         #expect(try sentences(of: words).own == expected)
+    }
+
+    @Test("a number at the start of a line is the mark of a list only in a list of numbers, else the person's own",
+          arguments: [("Cerco lavoro in una\n1. Classe come cuoco", ["Cerco lavoro in una 1. Classe come cuoco."]),
+                      ("Lavoro qui dal\n1. Mai 2019 come cuoco.", ["Lavoro qui dal 1. Mai 2019 come cuoco."]),
+                      ("Sono cuoco,\n1. Mai 2019\n2. Giugno", ["Sono cuoco, 1. Mai 2019 2. Giugno."]),
+                      ("Sono cuoco.\n1. Mai 2019 ho iniziato", ["Sono cuoco.", "1. Mai 2019 ho iniziato."]),
+                      ("3. Platz al concorso", ["3. Platz al concorso."]),
+                      ("Le mie doti:\n1. Preciso\n2. Puntuale", ["Le mie doti:", "Preciso.", "Puntuale."]),
+                      ("1. Preciso\n\n2. Uso del\nmuletto\n3) Puntuale",
+                       ["Preciso.", "Uso del muletto.", "Puntuale."])])
+    func numbers(words: String, expected: [String]) throws {
+        #expect(try sentences(of: words).own == expected)
+    }
+
+    @Test("the entries of a list of numbers are read whatever ends the line before", arguments: [
+        ("1. precisione,\n2. puntualità,\n3. ordine.", ["precisione, puntualità, ordine."]),
+        ("1. precisione;\n2. puntualità;\n3. ordine.", ["precisione; puntualità; ordine."]),
+        ("1. precisione\n2. puntualità\n3. ordine", ["precisione, puntualità, ordine."]),
+        ("1) precisione,\n2) puntualità,\n3) ordine", ["precisione, puntualità, ordine."]),
+        ("1. Lavoro in una\n2. Uso del muletto", ["Uso del muletto."]),
+        ("1. precisione,\nanche fine,\n2. ordine", ["precisione, anche fine, ordine."]),
+    ])
+    func entries(words: String, expected: [String]) throws {
+        let own = try sentences(of: words).own
+        #expect(own == expected)
+    }
+
+    @Test("a German date broken after its article keeps its day")
+    func dateAcrossLines() throws {
+        let german = ProfileTexts(
+            oneYear: "{years} Jahr.", years: "{years} Jahre.", yearWords: ["jahre"], ageBefore: [], ageAfter: [],
+            qualities: [:], and: "und", goesOnAfter: ["dem"])
+        let words = "Ich arbeite hier seit dem\n1. Mai 2019 als Koch."
+        let profile = try cv(words).composedProfile(from: told(aboutThem: nil), texts: german, isCutOff: whole)
+        #expect(profile?.sentences.last?.text == "Ich arbeite hier seit dem 1. Mai 2019 als Koch.")
+    }
+
+    @Test("a number in a quality of the person's own stays")
+    func numberInAQuality() throws {
+        let own = ProfileAnswers.Quality(label: "3. Platz al concorso", token: nil)
+        let profile = try cv("", skills: [own.label])
+            .composedProfile(from: told([own], aboutThem: nil), texts: italian, isCutOff: whole)
+        #expect(profile?.sentences.last?.text == "3. Platz al concorso.")
+    }
+
+    @Test("a text with a number that the person said ends there is not left out")
+    func endMeantWithANumber() throws {
+        func isCutOff(_ text: String) -> Bool { text.hasSuffix(" con") }
+        var cv = try cv("1. Lavoro con")
+        let text = try #require(cv.ownTexts(isCutOff: isCutOff).first)
+        try cv.answer(.leaveAsItIs, to: text)
+        let profile = try #require(cv.composedProfile(from: told(), texts: italian, isCutOff: isCutOff))
+        #expect(profile.leftOut.isEmpty && profile.sentences.last?.text == "1. Lavoro con.")
     }
 
     @Test("only a sentence whose last line seems cut off is left out, whole")
@@ -494,6 +563,47 @@ struct ComposedProfileTests {
         #expect(cv == used)
     }
 
+    @Test("the person's own words over a profile are theirs, keep the ticks of the lines left, and can be undone")
+    func useAsEdited() throws {
+        var cv = try cv(ticking: [experience, orders])
+        let before = cv
+        let profile = try #require(cv.composedProfile(from: told(), texts: italian, isCutOff: whole))
+        let words = profile.text.replacingOccurrences(of: "ricevimento merci", with: "carico merci")
+            .replacingOccurrences(of: "dettagli. ", with: "dettagli.\n")
+        let change = try cv.use(profile, as: "  " + words + "\n")
+        #expect(cv.personal.summary == words && change.isHeld(by: cv))
+        #expect(cv.draft?.origins[.personal(.summary)] == nil)
+        #expect(cv.draft?.records.map(\.line.id) == [experience.line.id])
+        #expect(cv.saveCheck() == .ok)
+        let undone = cv.undo(change)
+        #expect(undone && cv == before)
+    }
+
+    @Test("the words of the profile itself, given as the person's, are the profile used")
+    func useAsItIs() throws {
+        var one = try cv(ticking: [orders]), other = one
+        let profile = try #require(one.composedProfile(from: told(), texts: italian, isCutOff: whole))
+        let change = one.use(profile)
+        #expect(try other.use(profile, as: profile.text) == change && one == other)
+    }
+
+    @Test("blank words, too many, or another text in the CV are refused, and the CV stays as it is")
+    func useRefused() throws {
+        var cv = try cv(ticking: [orders])
+        let before = cv
+        let profile = try #require(cv.composedProfile(from: told(), texts: italian, isCutOff: whole))
+        #expect(throws: TextAnswerError.emptyText) { try cv.use(profile, as: " \n ") }
+        let long = String(repeating: "a", count: CVLimits.maxTextCharacters + 1)
+        #expect(throws: TextAnswerError.noRoom) { try cv.use(profile, as: long) }
+        #expect(cv == before)
+        var details = cv.personal
+        details.summary = "Un altro testo."
+        cv.setPersonalDetails(details)
+        let edited = cv
+        #expect(throws: TextAnswerError.textChanged) { try cv.use(profile, as: "Mie parole.") }
+        #expect(cv == edited)
+    }
+
     @Test("undone, the text, the ticks and the marks are as they were")
     func undo() throws {
         var cv = try cv(ticking: [experience, orders])
@@ -503,6 +613,31 @@ struct ComposedProfileTests {
         let change = try #require(used)
         let undone = cv.undo(change)
         #expect(undone && cv == before)
+    }
+
+    @Test("only the two texts known, the text of before comes back with its ticks, and can be left again")
+    func takeBack() throws {
+        var cv = try cv(ticking: [experience, orders])
+        let before = cv
+        cv.use(try #require(cv.composedProfile(from: told(), texts: italian, isCutOff: whole)))
+        let used = cv
+        let change = try cv.takeBack(used.personal.summary, to: before.personal.summary)
+        #expect(cv == before)
+        let undone = cv.undo(change)
+        #expect(undone && cv == used)
+        try cv.takeBack(used.personal.summary, to: "")
+        #expect(cv.personal.summary.isEmpty && cv.draft?.records.contains { $0.place == .summary } != true)
+    }
+
+    @Test("a text of before does not come back over another text, or when a CV cannot hold it")
+    func takeBackRefused() throws {
+        var cv = try cv(ticking: [orders])
+        let before = cv
+        #expect(throws: TextAnswerError.textChanged) { try cv.takeBack("Un altro testo.", to: "Prima.") }
+        #expect(throws: TextAnswerError.noRoom) {
+            try cv.takeBack(before.personal.summary, to: String(repeating: "a", count: CVLimits.maxTextCharacters + 1))
+        }
+        #expect(cv == before)
     }
 
     @Test("a profile is not used on another text, nor undone once the text changed")

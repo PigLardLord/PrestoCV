@@ -58,6 +58,7 @@ extension EditorViewModel {
         let place = place(of: reviewed)
         closeReadyLines()
         closeCorrections()
+        closeProposedProfile()
         switch place {
         case .details:
             openedEntry = nil

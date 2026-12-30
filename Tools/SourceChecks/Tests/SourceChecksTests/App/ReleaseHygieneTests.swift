@@ -397,6 +397,19 @@ struct ReleaseHygieneTests {
         }
     }
 
+    /// The tests of the proposed profile compose it from invented answers (#993); no Release build may put them in
+    /// place of the person's.
+    @Test("The invented answers of the proposed profile are read and given only by Debug builds")
+    func theInventedProfileIsReadOnlyInDebugBuilds() {
+        let lines = Self.shippedLines()
+        for name in ["proposedProfileArgument", "InventedProfile", "inventsProfile", "fixtures.profileComposing"] {
+            let reads = lines.filter { $0.code.contains(name) }
+            let offenders = reads.filter { !$0.isDebugOnly }
+            #expect(!reads.isEmpty, "The scan no longer finds \(name): update it with the code")
+            #expect(offenders.isEmpty, "\(name) outside #if DEBUG: \(offenders.map { "\($0.file):\($0.number)" })")
+        }
+    }
+
     /// The tests of the corrections read invented answers (#993); no Release build may put them in place of the
     /// model's.
     @Test("The invented corrections are read and given only by Debug builds")

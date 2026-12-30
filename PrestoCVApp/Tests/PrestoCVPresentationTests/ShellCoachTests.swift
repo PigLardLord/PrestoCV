@@ -110,6 +110,24 @@ struct ShellCoachTests {
         await waitUntil("the card") { page.card != nil }
     }
 
+    @Test("the profile is proposed once the CV is stored, from the answers kept beside it, whose words are the CV's")
+    func proposesTheProfileOnceStored() async throws {
+        let composing = ComposingFake()
+        composing.isRecorded.withLock { $0 = false }
+        let shell = editing.shell(coach: coach, composing: composing)
+        let chat = try await finished(in: shell)
+        shell.coachStatusChanged()
+        let editor = try #require(shell.editor), profile = try #require(shell.proposedProfile)
+        await editor.load()
+        await profile.load()
+        #expect(profile.rowLine == nil)
+        composing.isRecorded.withLock { $0 = true }
+        await editor.saveNow()
+        await waitUntil("the row") { profile.rowLine == .toDecide }
+        #expect(coach.qualityWhenStored.withLock { $0 } == "en<coach.quality.precision>")
+        await chat.settled()
+    }
+
     @Test("a chat that is not finished stays when its status changes")
     func stays() async throws {
         let shell = shell()

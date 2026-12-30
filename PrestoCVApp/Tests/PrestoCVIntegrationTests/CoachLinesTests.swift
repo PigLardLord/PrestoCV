@@ -47,9 +47,11 @@ struct CoachLinesTests {
         }
     }
 
-    @Test("The market of the CV's language comes first, then those of the CVs made with the coach, each once")
+    @Test("The market of the CV's language comes first, then those of the CVs with a trade of the bank, each once")
     func markets() async throws {
         try await made(in: .france, .italy, .france)
+        try await records.save(CoachRecord(
+            cv: CVID(UUID()), market: .spain, trade: nil, gender: nil, years: nil, qualifications: [:]))
         #expect(await interview(bank: bank).refreshLines(for: italian, market: nil))
         #expect(bank.asked.withLock { $0 } == [[.italy, .france]])
     }

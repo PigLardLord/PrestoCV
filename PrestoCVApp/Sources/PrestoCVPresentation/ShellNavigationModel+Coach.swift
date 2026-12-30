@@ -56,10 +56,11 @@ extension ShellNavigationModel {
         closeCoach()
         open(.draft(draft), review: nil, stored: { [weak self] in
             coach.cvStored()
-            // The lines of the trade are found by what is kept beside the CV, which is written only now
+            // The lines of the trade and the profile are made from what is kept beside the CV, written only now
             Task {
                 await coach.settled()
                 await self?.readyLines?.load()
+                await self?.proposedProfile?.load()
             }
         })
     }

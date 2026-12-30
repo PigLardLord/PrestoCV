@@ -57,6 +57,9 @@ struct CoachInterviewTests {
         return pending
     }
 
+    /// Every option in the words the chat showed.
+    private static let noWords: @Sendable (Choice, DocumentLanguage) -> String? = { _, _ in nil }
+
     private func cv(of pending: PendingCoachSession) async throws -> CV {
         guard case .finished(let result) = pending.session.state else {
             throw CoachDraftFailure()
@@ -66,7 +69,7 @@ struct CoachInterviewTests {
 
     @Test("with none kept there is none to go on with, and each new session has an id of its own")
     func starts() async throws {
-        #expect(try await interview.begin() == nil)
+        #expect(try await interview.begin(words: Self.noWords) == nil)
         let first = startAgain()
         #expect(first.session.history.isEmpty)
         #expect(first.form == nil)
@@ -115,7 +118,7 @@ struct CoachInterviewTests {
     func resumes() async throws {
         let half = try interview.applying(.answer(.text("Marta Galli")), to: startAgain())
         try await interview.keep(half)
-        #expect(try await interview.begin() == half)
+        #expect(try await interview.begin(words: Self.noWords) == half)
     }
 
     @Test("a year after this one is refused, as the clock tells the year")
@@ -136,15 +139,15 @@ struct CoachInterviewTests {
         #expect(cv.id == pending.seed)
         #expect(cv.personal.fullName == "Marta Galli")
 
-        await interview.cvStored(cv.id)
-        #expect(try await interview.begin() == pending, "The CV is not stored yet")
+        await interview.cvStored(cv.id, words: Self.noWords)
+        #expect(try await interview.begin(words: Self.noWords) == pending, "The CV is not stored yet")
 
         let other = try await repository.create(CV(id: CVID(UUID()), title: "Another"))
-        await interview.cvStored(other.id)
+        await interview.cvStored(other.id, words: Self.noWords)
         #expect(sessions.kept.withLock { $0 } == pending)
 
         _ = try await repository.create(cv)
-        await interview.cvStored(cv.id)
+        await interview.cvStored(cv.id, words: Self.noWords)
         #expect(sessions.kept.withLock { $0 } == nil)
     }
 
@@ -153,7 +156,7 @@ struct CoachInterviewTests {
         let pending = try finished(name: "Marta Galli")
         try await interview.keep(pending)
         _ = try await repository.create(try await cv(of: pending))
-        #expect(try await interview.begin() == nil)
+        #expect(try await interview.begin(words: Self.noWords) == nil)
         #expect(sessions.kept.withLock { $0 } == nil)
     }
 
@@ -190,7 +193,8 @@ struct CoachInterviewTests {
     private func record(of pending: PendingCoachSession) -> CoachRecord {
         CoachRecord(
             cv: pending.seed, market: .italy, trade: "nurse", gender: .feminine, years: 6,
-            qualifications: ["opi-registration": false, "driving-licence": true])
+            qualifications: ["opi-registration": false, "driving-licence": true],
+            profile: ProfileRecord(qualities: [], aboutThem: nil, choice: .none))
     }
 
     @Test("a stored CV of a bank's trade has its record, with a skipped qualification left out, then the session goes")
@@ -198,12 +202,12 @@ struct CoachInterviewTests {
         let pending = try nurse()
         try await interview.keep(pending)
         let cv = try await cv(of: pending)
-        await interview.cvStored(cv.id)
+        await interview.cvStored(cv.id, words: Self.noWords)
         #expect(records.kept.withLock { $0.isEmpty }, "the CV is not in the store")
 
         _ = try await repository.create(cv)
         records.sessionWhenSaved.withLock { $0 = { [sessions] in sessions.kept.withLock { $0 != nil } } }
-        await interview.cvStored(cv.id)
+        await interview.cvStored(cv.id, words: Self.noWords)
         #expect(records.kept.withLock { $0 } == [cv.id: record(of: pending)])
         #expect(records.wasKeptWhenSaved.withLock { $0 } == true, "the record is written before the session goes")
         #expect(sessions.kept.withLock { $0 } == nil)
@@ -220,7 +224,7 @@ struct CoachInterviewTests {
             expected.qualifications["opi-registration"] = true
             try await records.save(expected)
         }
-        #expect(try await interview.begin() == nil)
+        #expect(try await interview.begin(words: Self.noWords) == nil)
         #expect(records.kept.withLock { $0 } == [pending.seed: expected])
     }
 
@@ -230,7 +234,7 @@ struct CoachInterviewTests {
         try await interview.keep(pending)
         _ = try await repository.create(try await cv(of: pending))
         records.fails.withLock { $0 = true }
-        await interview.cvStored(pending.seed)
+        await interview.cvStored(pending.seed, words: Self.noWords)
         #expect(sessions.kept.withLock { $0 } == nil)
     }
 
@@ -242,25 +246,45 @@ struct CoachInterviewTests {
         records.afterSave.withLock { $0 = { [repository] in
             do { try await repository.delete(cv.id, revision: cv.revision) } catch { Issue.record(error) }
         } }
-        await interview.cvStored(cv.id)
+        await interview.cvStored(cv.id, words: Self.noWords)
         #expect(records.kept.withLock { $0.isEmpty })
         #expect(sessions.kept.withLock { $0 } == nil)
     }
 
-    @Test("a CV with no trade of the bank has no record")
-    func noTradeNoRecord() async throws {
-        let pending = try finished(name: "Marta Galli")
+    @Test("a CV with no trade of the bank has a record that names none, with what the person said of themselves",
+          arguments: [("it", Market.italy), ("tlh", nil)] as [(String, Market?)])
+    func noTradeInTheRecord(language: String, market: Market?) async throws {
+        var pending = interview.begin(from: .noTrade(searchedFor: ""),
+                                      language: try #require(DocumentLanguage(language)), questions: .english)
+        while case .asking(let question, _, _) = pending.session.state {
+            let event: CoachSession.Event = switch question.id {
+            case .name: .answer(.text("Marta Galli"))
+            case .years: .answer(.text("4"))
+            case .qualities: .answer(.picks([
+                .option(.quality("precision"), label: "Precision"), .ownWords("Pazienza")]))
+            case .goals: .answer(.text("Lavoro bene con tutti."))
+            default: .skip
+            }
+            pending = try interview.applying(event, to: pending)
+        }
         try await interview.keep(pending)
         _ = try await repository.create(try await cv(of: pending))
-        await interview.cvStored(pending.seed)
+        let words: @Sendable (Choice, DocumentLanguage) -> String? = { choice, asked in
+            choice == .quality("precision") && asked.tag == language ? "Precisione" : nil
+        }
+        #expect(try await interview.begin(words: words) == nil)
         #expect(sessions.kept.withLock { $0 } == nil)
-        #expect(records.kept.withLock { $0.isEmpty })
+        #expect(records.kept.withLock { $0 } == [pending.seed: CoachRecord(
+            cv: pending.seed, market: market, trade: nil, gender: nil, years: 4, qualifications: [:],
+            profile: ProfileRecord(
+                qualities: [.init(label: "Precisione", token: "precision"), .init(label: "Pazienza", token: nil)],
+                aboutThem: "Lavoro bene con tutti.", choice: .none))])
     }
 
     @Test("a session with every question skipped gives a CV nothing, so a new one starts")
     func nothingSaid() async throws {
         try await interview.keep(try finished(name: nil))
-        #expect(try await interview.begin() == nil)
+        #expect(try await interview.begin(words: Self.noWords) == nil)
     }
 
     @Test("only a session with something left to give is left halfway, and asking removes none")
@@ -293,15 +317,15 @@ struct CoachInterviewTests {
         sessions.removeError.withLock { $0 = nil }
         try await interview.discard()
         #expect(sessions.kept.withLock { $0 } == nil)
-        #expect(try await interview.begin() == nil)
+        #expect(try await interview.begin(words: Self.noWords) == nil)
     }
 
     @Test("a session that cannot be read is said so, and left as it is")
     func unreadable() async {
         sessions.error.withLock { $0 = .unreadable }
-        await #expect(throws: CoachSessionFailure.unreadable) { try await interview.begin() }
+        await #expect(throws: CoachSessionFailure.unreadable) { try await interview.begin(words: Self.noWords) }
         await #expect(throws: CoachSessionFailure.unreadable) { try await interview.isLeftHalfway() }
-        await interview.cvStored(CVID(UUID()))
+        await interview.cvStored(CVID(UUID()), words: Self.noWords)
     }
 
     @Test("the market of a CV is the person's country when it speaks the language, or one that does, or none",

@@ -227,28 +227,53 @@ public protocol CoachSessionStore: Sendable {
 
 // MARK: - What the page of the ready lines reads again
 
-/// What a CV made with the coach keeps beside it, so that the page of the ready lines knows them after a relaunch
-/// (#720): the trade of the phrase bank, and the answers that say which of its lines the person is offered. The CV's
-/// own file holds none of this. A CV with no trade of the bank has no record.
+/// What a CV made with the coach keeps beside it, so that the page of the ready lines and the one of the proposed
+/// profile know it after a relaunch (#720, #993): the trade of the phrase bank with the answers that say which of its
+/// lines the person is offered, and what they said of themselves. The CV's own file holds none of this.
 public struct CoachRecord: Sendable, Equatable {
-    public let cv: CVID
-    public let market: Market
-    /// The id of the trade in the market's files.
-    public let trade: String
+    public var cv: CVID
+    /// The market of the coach's questions; nil when no market speaks the CV's language.
+    public let market: Market?
+    /// The id of the trade in the market's files; nil for a trade the person wrote in their own words, which has no
+    /// ready lines. A record with a trade has its market.
+    public let trade: String?
     /// The gender of the name picked for the role, nil when the person did not say it.
     public let gender: Gender?
     /// The years in the trade, nil when skipped.
     public let years: Int?
     /// The qualifications answered: true when held. One that was skipped, or never asked, is not there.
     public var qualifications: [String: Bool]
+    /// What the proposed profile is composed from, and what was decided on it; nil in a record written before it was
+    /// kept.
+    public var profile: ProfileRecord?
 
-    public init(cv: CVID, market: Market, trade: String, gender: Gender?, years: Int?, qualifications: [String: Bool]) {
+    public init(
+        cv: CVID, market: Market?, trade: String?, gender: Gender?, years: Int?, qualifications: [String: Bool],
+        profile: ProfileRecord? = nil
+    ) {
         self.cv = cv
         self.market = market
         self.trade = trade
         self.gender = gender
         self.years = years
         self.qualifications = qualifications
+        self.profile = profile
+    }
+}
+
+/// What a CV made with the coach keeps for its proposed profile (#993).
+public struct ProfileRecord: Sendable, Equatable {
+    /// The qualities chosen or written, in the words of the CV.
+    public let qualities: [ProfileAnswers.Quality]
+    /// How the person described themselves, as they wrote it; nil when skipped.
+    public let aboutThem: String?
+    /// What they decided on the proposals.
+    public var choice: ProfileChoice
+
+    public init(qualities: [ProfileAnswers.Quality], aboutThem: String?, choice: ProfileChoice) {
+        self.qualities = qualities
+        self.aboutThem = aboutThem
+        self.choice = choice
     }
 }
 
@@ -285,8 +310,11 @@ public struct CoachDraftFailure: Error, Equatable, Sendable {
 public protocol CoachInterviewing: Sendable {
     /// Whether this build offers the coach. It may wait for the store's answer, so no other way to start waits for it.
     func isOffered() async -> Bool
-    /// The session the person left halfway; nil when none is kept or the one kept already became a CV.
-    func begin() async throws(CoachSessionFailure) -> PendingCoachSession?
+    /// The session the person left halfway; nil when none is kept or the one kept already became a CV, whose record is
+    /// then written if it was not. `words` are those of `cv(from:of:words:)`, in the language it gives.
+    func begin(
+        words: @Sendable (Choice, DocumentLanguage) -> String?
+    ) async throws(CoachSessionFailure) -> PendingCoachSession?
     /// A new session over the questions of `start`, asked in the language `questions`, for a CV in `language`, whatever
     /// is kept.
     func begin(
@@ -308,15 +336,15 @@ public protocol CoachInterviewing: Sendable {
     func keep(_ pending: PendingCoachSession) async throws(CoachSessionFailure)
     /// The CV of a finished session, in the session's language and not stored yet. `words` gives the words of an option
     /// in that language; one it gives none for is written as the chat showed it. The session stays kept until
-    /// `cvStored(_:)`.
+    /// `cvStored(_:words:)`.
     func cv(
         from result: CoachResult, of pending: PendingCoachSession, words: @Sendable (Choice) -> String?
     ) async throws(CoachDraftFailure) -> CV
     /// The CV made of the session `id` was given to may be in the store: when it is, its record is written
-    /// (`CoachRecord`), and then its session is kept no longer.
-    func cvStored(_ id: CVID) async
-    /// Whether a session is kept that `begin()` would go on with. It changes nothing: a session that has nothing left
-    /// to give is removed by the next `begin()`.
+    /// (`CoachRecord`), and then its session is kept no longer. `words` are those of `begin(words:)`.
+    func cvStored(_ id: CVID, words: @Sendable (Choice, DocumentLanguage) -> String?) async
+    /// Whether a session is kept that `begin(words:)` would go on with. It changes nothing: a session that has nothing
+    /// left to give is removed by the next `begin(words:)`.
     func isLeftHalfway() async throws(CoachSessionFailure) -> Bool
     /// Removes the session kept, with every answer in it, on the person's word.
     func discard() async throws(CoachSessionFailure)

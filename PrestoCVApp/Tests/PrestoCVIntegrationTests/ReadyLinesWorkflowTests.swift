@@ -98,8 +98,11 @@ struct ReadyLinesWorkflowTests {
         #expect(offered.dutiesWithoutAJob == 0)
     }
 
-    @Test("a CV with nothing kept beside it is offered no line: made by hand, imported, or of a trade of no list")
+    @Test("a CV with nothing kept beside it, or with no trade of a list, is offered no line")
     func noRecord() async throws {
+        #expect(await (try workflow()).offer(for: cv, in: nil, job: job, qualifications: [:]) == .none)
+        try await records.save(CoachRecord(
+            cv: cv, market: .italy, trade: nil, gender: nil, years: 6, qualifications: [:]))
         #expect(await (try workflow()).offer(for: cv, in: nil, job: job, qualifications: [:]) == .none)
     }
 

@@ -45,6 +45,8 @@ public final class EditorViewModel {
     var reopenedQualification: String?
     /// Whether the page of the corrections is open (`openCorrections()`), under any other page.
     var isCorrectionsOpen = false
+    /// Whether the page of the proposed profile is open (`openProposedProfile()`), under any other page.
+    var isProposedProfileOpen = false
     /// How many rows the person added, for the haptic of an addition: it changes once for each row added.
     public internal(set) var rowsAdded = 0
     /// How many rows went, for the haptic of a removal: it changes once for each row taken out of the form, never for a
@@ -142,6 +144,9 @@ public final class EditorViewModel {
     /// starts with none.
     @ObservationIgnored var listedDraft: CVReference?
     @ObservationIgnored var autosave: Autosave<CV>?
+    /// What waits for the CV to be stored, called at the end of a `saveNow()` that stored it: every way out of the
+    /// editor goes through one. The editor holds it, so it outlives the page that asked.
+    @ObservationIgnored var whenSaved: (@MainActor () async -> Void)?
     /// The writer of the CV the form stands on, which keeps its revision.
     @ObservationIgnored var writer: (any CVAutosaveWriting)?
     /// The content last given to the autosave.

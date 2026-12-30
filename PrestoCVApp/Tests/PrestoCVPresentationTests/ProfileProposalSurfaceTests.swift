@@ -20,11 +20,28 @@ struct ProfileProposalSurfaceTests {
             let _: String = sentence.text
             let _: ProfileProposal.Source = sentence.source
         }
-        page.keep()
+        page.open()
+        page.startEditing()
+        let editing: ProfileEditing = try #require(page.editing)
+        let _: (String, String?, Bool) = (editing.words, editing.current, editing.canBeUsed)
+        page.stopEditing()
+        await page.useEdited()
+        await page.keep()
+        page.review()
         await page.undo()
         await page.use(proposal)
-        let _: Bool = page.wasOutdated
-        let decision: ProfileDecision? = page.undoable
-        #expect(decision == .used)
+        let _: CorrectionProblem? = page.problem
+        let _: ProfileFocus? = page.focus
+        let _: (ProfileBarLine, ProfileRowLine?) = (page.barLine, page.rowLine)
+        #expect(page.occasion == page.occasion)
+        page.closeIfEmpty()
+        let standing: ProfileStanding = try #require(page.standing), decision = try #require(page.decision)
+        #expect(standing == .decided(decision) && decision.kind == .used && decision.action == .undo)
+        #expect(decision.text == proposal.text)
+        page.stayWithUsed()
+        await page.goBack()
+        if let review: ProfileReview = page.reviewed {
+            let _: (String, String?, Bool) = (review.text, review.before, review.isEdited)
+        }
     }
 }

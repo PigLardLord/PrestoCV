@@ -52,9 +52,10 @@ private struct ProfileTextsFile: Decodable {
     let ageAfter: Set<String>
     let qualities: [String: String]
     let and: String
+    let goesOnAfter: Set<String>
 
     var texts: ProfileTexts {
         ProfileTexts(oneYear: oneYear, years: years, yearWords: yearWords, ageBefore: ageBefore, ageAfter: ageAfter,
-                     qualities: qualities, and: and)
+                     qualities: qualities, and: and, goesOnAfter: goesOnAfter)
     }
 }

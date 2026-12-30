@@ -73,17 +73,21 @@ struct RecordedCVsTests {
         EditCVWorkflow(repository: cvs, ids: SequentialIDGenerator(), records: cvs)
     }
 
+    private static let profile = ProfileRecord(
+        qualities: [.init(label: "Pazienza", token: nil)], aboutThem: "Lavoro bene.",
+        choice: ProfileChoice(declined: ["Pazienza."], used: nil))
+
     @Test("a copy has the answers kept beside the CV, and each goes on with its own")
     func copies() async throws {
         let cv = try await stored()
         var record = CoachRecord(
             cv: cv.id, market: .italy, trade: "nurse", gender: .feminine, years: 6,
-            qualifications: ["nursing-degree": false])
+            qualifications: ["nursing-degree": false], profile: Self.profile)
         try await records.save(record)
         let copy = try await editing.duplicate(cv, title: "Copia")
         #expect(await records.record(of: copy.id) == CoachRecord(
             cv: copy.id, market: .italy, trade: "nurse", gender: .feminine, years: 6,
-            qualifications: ["nursing-degree": false]))
+            qualifications: ["nursing-degree": false], profile: Self.profile))
         record.qualifications = ["nursing-degree": true]
         try await records.save(record)
         #expect(await records.record(of: copy.id)?.qualifications == ["nursing-degree": false])
