@@ -128,7 +128,9 @@ struct SupportViewTests {
             try screen.tap(String(localized: "support.preview"))
             try await screen.wait(for: "App: ")
             #expect(screen.voice(of: support.file) == "en")
-            #expect(screen.voice(of: String(localized: "support.explain")) == nil)
+            let row = String(localized: "support.explain")
+            #expect(screen.shows(row), "The row whose voice is asked for is there")
+            #expect(screen.voice(of: row) == nil)
         }
     }
 
