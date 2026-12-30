@@ -121,27 +121,30 @@ struct CorrectionsPageTests {
 
     @Test("With words typed in a field out of sight, a tap to open another one brings it back, with the words")
     func anotherField() async throws {
-        let short = ScreenShape(height: 700, textSize: .accessibilityExtraExtraExtraLarge)
-        try await ShellInProcess.show([Self.cv], arguments: Self.arguments, in: short) { app in
+        // Jobs enough for the last one's card to be more than a screen under the sentence cut off, which comes first
+        let companies = ["Venn Logistica", "Prova Trasporti", "Esempio Depositi", "Campione Magazzini"]
+        let jobs = companies.map { Self.storeman.dropFirst().dropLast().replacing("Venn Logistica", with: $0) }
+        var cv = Self.cv
+        cv.sections["experiences"] = "[" + jobs.joined(separator: ",") + "]"
+        let last = String(localized: "editor.section.experience") + " · " + companies[3]
+        try await ShellInProcess.show([cv], arguments: Self.arguments, in: ScreenShape(height: 700)) { app in
             _ = try await app.openFirst()
             let corrections = try #require(app.shell.corrections)
-            try await app.screen.wait("The texts are read") { corrections.status == .toDecide(2) }
+            try await app.screen.wait("The texts are read") { corrections.status == .toDecide(5) }
             corrections.open()
             try await app.screen.tap(exactly: button("corrections.complete", summary))
             let field = String(localized: "corrections.written"), words = Self.cutOff + " i colleghi."
             try await app.screen.wait("The field opens") { app.screen.hasTheCursor(field) }
             try app.screen.type(words, into: field)
             try await app.screen.wait("The words are typed") { corrections.editing?.words == words }
-            let edit = button("corrections.edit", job), window = app.screen.window
+            let edit = button("corrections.edit", last)
             try await app.screen.wait("Edit of the other card is reached, with the field out of sight") {
                 app.screen.scrollToTheEnd()
-                return app.screen.shows(edit) && app.screen.frame(of: field).maxY <= 0
+                return app.screen.shows(edit) && !app.screen.isInSight(field)
             }
             try await app.screen.tap(exactly: edit)
             try await app.screen.wait("The field is on the screen, with the cursor and the words") {
-                let frame = app.screen.frame(of: field)
-                return app.screen.hasTheCursor(field) && app.screen.text(in: field) == words
-                    && frame.minY >= 0 && frame.minY < window.bounds.maxY
+                app.screen.hasTheCursor(field) && app.screen.text(in: field) == words && app.screen.isInSight(field)
             }
             #expect(corrections.editing?.isCompleting == true, "The other field did not open")
         }

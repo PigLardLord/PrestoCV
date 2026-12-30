@@ -106,6 +106,15 @@ extension ScreenInProcess {
         inputs(named: label).contains { $0.isFirstResponder }
     }
 
+    /// Whether the top of the field named `label` stands on the screen. Asked of the field's own view: a list keeps the
+    /// row with the cursor also when it is scrolled away, and VoiceOver's frame of that row is at infinity.
+    func isInSight(_ label: String) -> Bool {
+        guard let field = inputs(named: label).first, field.window != nil else { return false }
+        let hidden = sequence(first: field as UIView, next: \.superview).contains { $0.isHidden || $0.alpha == 0 }
+        let top = field.convert(field.bounds, to: window).minY
+        return !hidden && top >= 0 && top < window.bounds.maxY
+    }
+
     /// Selects all the text of the field named `label`, a text view, and gives whether the system offers to copy it
     /// then. The cursor leaves the field after.
     func selects(_ label: String) -> Bool {
