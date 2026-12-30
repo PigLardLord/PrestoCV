@@ -17,6 +17,8 @@ final class InventedReadyLines: ReadyLinesOffering {
         case both
         /// A trade whose qualification is asked before any line is offered
         case asks
+        /// The same, with no close trade for a no
+        case alone
     }
 
     static let qualification = "oss-qualification"
@@ -34,11 +36,12 @@ final class InventedReadyLines: ReadyLinesOffering {
         case .curated: Self.lines(Self.curated, trade: "Magazziniera", job: job)
         case .open: Self.lines(Self.open, trade: "Sarta", job: job)
         case .both: Self.lines(Self.curated + Self.open, trade: "Magazziniera", job: job)
-        case .asks:
+        case .asks, .alone:
             switch qualifications[Self.qualification] ?? kept.withLock({ $0[cv]?[Self.qualification] }) {
             case nil: .asks(qualification: Self.qualification, trade: "Operatrice socio-sanitaria")
             case let holds?:
-                Self.lines(Self.curated, trade: holds ? "Operatrice socio-sanitaria" : "Assistente familiare",
+                Self.lines(holds || bank == .asks ? Self.curated : [],
+                           trade: holds ? "Operatrice socio-sanitaria" : "Assistente familiare",
                            holds: holds, job: job)
             }
         }
@@ -84,7 +87,7 @@ final class InventedReadyLines: ReadyLinesOffering {
     ) -> ReadyLinesOffer {
         let offered = lines.compactMap { line in line.proposal(job: job).map { (proposal: $0, source: line.source) } }
         return .lines(OfferedLines(
-            trade: trade, isCloseTrade: holds == false, isInAnotherLanguage: false,
+            trade: trade, isCloseTrade: holds == false && !lines.isEmpty, isInAnotherLanguage: false,
             answered: holds.map {
                 [QualificationAnswer(qualification: qualification, holds: $0, isRequired: true)]
             } ?? [],

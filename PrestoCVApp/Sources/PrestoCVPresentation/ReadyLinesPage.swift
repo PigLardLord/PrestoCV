@@ -156,7 +156,7 @@ extension ReadyLinesViewModel {
     public var isInTheMenu: Bool {
         guard card == nil else { return false }
         if case .lines(let heading) = status, heading.isInAnotherLanguage, !rows.isEmpty { return true }
-        return offeredCard != nil
+        return offeredCard != nil || !answers.isEmpty
     }
 
     private var offeredCard: ReadyLinesCard? {

@@ -127,7 +127,7 @@ struct ReadyLinesPageTests {
     func changeAnswer() async throws {
         let card = String(localized: "readyLines.card.title.uncounted")
         let given = String(localized: "readyLines.answer.no"), other = String(localized: "readyLines.answer.yes")
-        let change = String(localized: "readyLines.answer.change.label")
+        let change = Self.change
         let yes = String(localized: "coach.yes"), no = String(localized: "coach.no")
         try await open(Self.oneJob, bank: "asks", card: card) { app, editor in
             try app.screen.tap(no)
@@ -146,6 +146,31 @@ struct ReadyLinesPageTests {
             try await app.screen.wait("The other answer stands") { app.screen.shows(other) && !app.screen.shows(given) }
             let close = String(localized: "readyLines.closeTrade \("Assistente familiare")")
             #expect(!app.screen.shows(close), "The phrases are of the person's own trade")
+        }
+    }
+
+    @Test("After a no with no close trade the More menu leads to the answer, and a yes brings the phrases")
+    func answerAlone() async throws {
+        let title = String(localized: "readyLines.title"), more = String(localized: "editor.menu.more")
+        let given = String(localized: "readyLines.answer.no")
+        let card = String(localized: "readyLines.card.title.uncounted")
+        try await open(Self.oneJob, bank: "alone", card: card) { app, editor in
+            try app.screen.tap(String(localized: "coach.no"))
+            try await app.screen.wait(for: given)
+            editor.pagesChanged(to: [])
+            try await app.screen.wait("The form is back, with no card") {
+                !app.screen.shows(given) && !app.screen.shows(card)
+            }
+            try await app.screen.choose(title, in: more)
+            try await app.screen.wait("The answer stands alone") {
+                app.screen.shows(given) && app.screen.shows(String(localized: "readyLines.empty.title"))
+            }
+            #expect(!app.screen.shows(duty))
+            try await app.screen.tap(exactly: Self.change)
+            let yes = String(localized: "coach.yes")
+            try await app.screen.wait(for: yes)
+            try app.screen.tap(yes)
+            try await app.screen.wait(for: duty)
         }
     }
 
@@ -265,6 +290,11 @@ struct ReadyLinesPageTests {
     }
 
     // MARK: Opening the page
+
+    /// What VoiceOver reads for the button that asks the question again: the question is with it.
+    private static let change = [
+        String(localized: "readyLines.answer.change.label"), String(localized: "coach.flag.oss-qualification"),
+    ].joined(separator: ", ")
 
     private static func phrases(_ bank: String) -> [String] { ["-PrestoCVNextReadyLines", bank] }
 

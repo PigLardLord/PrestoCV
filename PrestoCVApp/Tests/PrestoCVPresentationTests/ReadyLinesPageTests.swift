@@ -389,12 +389,18 @@ struct ReadyLinesPageTests {
         #expect(page.bank.kept == [["haccp": true]])
     }
 
-    @Test("a no with no close trade leaves the answer on the page, to be changed, and no card in the editor")
+    @Test("a no with no close trade leaves no card, and the menu leads to the answer, also once the CV is opened again")
     func noWithoutACloseTrade() async throws {
         let page = try await page(told: true, reserving: ["p1", "d1", "k1"])
         await page.page.answer("haccp", holds: false)
         #expect(page.page.hasNoLines && !page.page.showsNothing && page.page.answers.count == 1)
-        #expect(page.page.card == nil)
+        #expect(page.page.card == nil && page.page.isInTheMenu)
+        let again = ReadyLinesViewModel(editor: await page.world.editor(on: page.stored), offering: page.bank)
+        #expect(!again.isInTheMenu, "The answers are not read yet")
+        await again.load()
+        #expect(again.card == nil && again.isInTheMenu && again.answers.map(\.holds) == [false])
+        await again.answer("haccp", holds: true)
+        #expect(again.card != nil && !again.isInTheMenu)
     }
 
     @Test("a CV put in another language has no card, and its page is in the menu with the lines it has and the warning")

@@ -422,7 +422,7 @@ struct LaunchFixturesTests {
     }
 
     @Test("The invented ready lines are read, and need no folder; without them the app offers none", arguments: [
-        InventedReadyLines.Bank.curated, .open, .both, .asks,
+        InventedReadyLines.Bank.curated, .open, .both, .asks, .alone,
     ])
     func readyLines(_ bank: InventedReadyLines.Bank) async throws {
         let fixtures = try LaunchFixtures.parse([Self.program, "-PrestoCVNextReadyLines", bank.rawValue])
@@ -451,6 +451,8 @@ struct LaunchFixturesTests {
         #expect(await offered(.asks, job) == nil)
         #expect(await offered(.asks, job, [token: true])?.answered.first?.holds == true)
         #expect(await offered(.asks, job, [token: false])?.isCloseTrade == true)
+        let alone = await offered(.alone, job, [token: false])
+        #expect(alone?.lines.isEmpty == true && alone?.isCloseTrade == false && alone?.answered.count == 1)
     }
 
     @Test("The corrections' argument, or a test's store, gives invented answers for the model's")
