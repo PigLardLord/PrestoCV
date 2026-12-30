@@ -110,6 +110,34 @@ struct CorrectionsPageTests {
         }
     }
 
+    @Test("With words typed in a field out of sight, a tap to open another one brings it back, with the words")
+    func anotherField() async throws {
+        let short = ScreenShape(height: 700, textSize: .accessibilityExtraExtraExtraLarge)
+        try await ShellInProcess.show([Self.cv], arguments: Self.arguments, in: short) { app in
+            _ = try await app.openFirst()
+            let corrections = try #require(app.shell.corrections)
+            try await app.screen.wait("The texts are read") { corrections.status == .toDecide(2) }
+            corrections.open()
+            try await app.screen.tap(exactly: button("corrections.complete", summary))
+            let field = String(localized: "corrections.written"), words = Self.cutOff + " i colleghi."
+            try await app.screen.wait("The field opens") { app.screen.hasTheCursor(field) }
+            try app.screen.type(words, into: field)
+            try await app.screen.wait("The words are typed") { corrections.editing?.words == words }
+            let edit = button("corrections.edit", job), window = app.screen.window
+            try await app.screen.wait("Edit of the other card is reached, with the field out of sight") {
+                app.screen.scrollToTheEnd()
+                return app.screen.shows(edit) && app.screen.frame(of: field).maxY <= 0
+            }
+            try await app.screen.tap(exactly: edit)
+            try await app.screen.wait("The field is on the screen, with the cursor and the words") {
+                let frame = app.screen.frame(of: field)
+                return app.screen.hasTheCursor(field) && app.screen.text(in: field) == words
+                    && frame.minY >= 0 && frame.minY < window.bounds.maxY
+            }
+            #expect(corrections.editing?.isCompleting == true, "The other field did not open")
+        }
+    }
+
     @Test("What was decided on an earlier visit stands under its own header, with Review, and the menu leads there")
     func decidedBefore() async throws {
         try await open { app, editor in

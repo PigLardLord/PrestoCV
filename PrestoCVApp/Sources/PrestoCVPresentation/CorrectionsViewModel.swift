@@ -197,8 +197,11 @@ public final class CorrectionsViewModel {
 
     /// Opens the field on a card: to complete a sentence, with the text as it is, or to change a correction, with the
     /// proposed text, or with what the person had made of it.
-    public func startEditing(_ item: CorrectionItem) {
+    /// - Returns: False when the field of another card holds words of theirs: it stays open, and this one does not open.
+    @discardableResult
+    public func startEditing(_ item: CorrectionItem) -> Bool {
         problem = nil
+        if let editing, editing.isTyped, editing.item.id != item.id { return false }
         switch item.standing {
         case .cutOff: editing = CorrectionEditing(item: item, words: item.text.text)
         case .proposed(let correction):
@@ -206,6 +209,7 @@ public final class CorrectionsViewModel {
             editing = CorrectionEditing(item: item, words: isEdited ? item.text.text : correction.text)
         case .decided: break
         }
+        return true
     }
 
     /// Closes the field; nothing changes.

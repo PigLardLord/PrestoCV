@@ -141,6 +141,25 @@ extension ScreenInProcess {
         return view.subviews.flatMap(inputs(under:))
     }
 
+    // MARK: Scrolling
+
+    /// What scrolls the most on the screen: a form or a list, whose rows are cells, or a page.
+    var scroller: UIScrollView? {
+        func scrollers(in view: UIView) -> [UIScrollView] {
+            view.subviews.flatMap(scrollers(in:)) + [view as? UIScrollView].compactMap { $0 }
+        }
+        return scrollers(in: front).max { $0.contentSize.height < $1.contentSize.height }
+    }
+
+    /// Puts the end of what scrolls on the screen, as far as a finger can leave it. A test does it again at each look:
+    /// the rows above are measured as they come.
+    func scrollToTheEnd() {
+        guard let scroller else { return }
+        let highest = -scroller.adjustedContentInset.top
+        let end = scroller.contentSize.height + scroller.adjustedContentInset.bottom - scroller.bounds.height
+        scroller.contentOffset.y = max(highest, end)
+    }
+
     // MARK: Menus
 
     /// Opens the menu whose name starts with `start`, and chooses `option` in it. A menu that opens takes the keyboard

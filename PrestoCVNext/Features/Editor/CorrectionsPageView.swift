@@ -88,11 +88,21 @@ struct CorrectionsPageView: View {
             }
             .formStyle(.grouped)
             .readableScrollContent()
-        case .cards(let saysAllDecided): form(saysAllDecided: saysAllDecided)
+        case .cards(let saysAllDecided):
+            ScrollViewReader { scroll in
+                form(saysAllDecided: saysAllDecided) { showField(in: scroll) }
+            }
         }
     }
 
-    private func form(saysAllDecided: Bool) -> some View {
+    /// Leads to the open field, which keeps the words typed in it when the person taps to open another.
+    private func showField(in scroll: ScrollViewProxy) {
+        guard let field = corrections.editing else { return }
+        scroll.scrollTo(field.item.id, anchor: .top)
+        focus = .field
+    }
+
+    private func form(saysAllDecided: Bool, showField: @escaping () -> Void) -> some View {
         Form {
             SaveStatusInForm(isBrief: corrections.barLine.isBrief) {
                 WholeWordsText(corrections.barLine.words)
@@ -112,11 +122,11 @@ struct CorrectionsPageView: View {
                 }
             }
             ForEach(corrections.items) { item in
-                Section { row(item) }
+                Section { row(item, showField) }
             }
             if !corrections.alreadyDecided.isEmpty {
                 Section {
-                    ForEach(corrections.alreadyDecided) { row($0) }
+                    ForEach(corrections.alreadyDecided) { row($0, showField) }
                 } header: {
                     SectionHeader("corrections.decided.header")
                 }
@@ -132,8 +142,8 @@ struct CorrectionsPageView: View {
         .doneAboveTheKeyboard("editor.done", focus: DoneFields(typing: focus, in: pageFocus), afterDone: $afterDone)
     }
 
-    private func row(_ item: CorrectionItem) -> some View {
-        CorrectionRow(corrections: corrections, item: item, focus: pageFocus)
+    private func row(_ item: CorrectionItem, _ showField: @escaping () -> Void) -> some View {
+        CorrectionRow(corrections: corrections, item: item, focus: pageFocus, showField: showField)
     }
 }
 
@@ -171,6 +181,8 @@ private struct CorrectionRow: View {
     @Bindable var corrections: CorrectionsViewModel
     let item: CorrectionItem
     let focus: FieldFocus<CorrectionsFocus>
+    /// Leads to the field open on another card.
+    let showField: () -> Void
 
     var body: some View {
         if corrections.editing?.item.id == item.id {
@@ -284,7 +296,9 @@ private struct CorrectionRow: View {
             label: "corrections.action \(String(localized: title)) \(item.place.words)", perform: perform)
     }
 
-    private func startEditing() { corrections.startEditing(item) }
+    private func startEditing() {
+        if !corrections.startEditing(item) { showField() }
+    }
 
     /// What the open field holds.
     private var words: Binding<String> {

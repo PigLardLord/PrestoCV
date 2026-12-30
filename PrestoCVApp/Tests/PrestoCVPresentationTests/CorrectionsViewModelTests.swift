@@ -744,6 +744,25 @@ struct CorrectionsViewModelTests {
         #expect(page.work == "Parole mie.\n" + trucks && page.page.editing == nil && page.page.problem == nil)
     }
 
+    @Test("a tap that opens the field of another card leaves the words typed where they are, and opens it once they go",
+          arguments: [true, false])
+    func fieldOfAnotherCard(isTextGone: Bool) async throws {
+        let page = try await CorrectionsPage()
+        try page.type("Parole mie.", on: orders)
+        if isTextGone { page.editor.content.experiences[0].description = trucks }
+        page.leaveAndOpen()
+        let field = page.page.editing
+        for written in [trucks, profile] {
+            #expect(page.page.startEditing(try page.item(written)) == false, "the screen leads to the open field")
+            #expect(page.page.editing?.words == "Parole mie." && page.page.editing == field, "\(written)")
+        }
+        page.page.stopEditing()
+        page.page.startEditing(try page.item(trucks))
+        #expect(page.page.editing?.words == trucksRight)
+        page.page.startEditing(try page.item(profile))
+        #expect(page.page.editing?.words == profile, "a field left as it was gives way")
+    }
+
     @Test("the field on a correction stays on the screen when the completion it was made on is undone")
     func fieldOfACompletionUndone() async throws {
         let page = try await CorrectionsPage(), whole = profile + " gli altri"
