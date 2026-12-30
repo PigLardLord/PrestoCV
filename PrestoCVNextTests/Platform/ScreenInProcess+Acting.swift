@@ -171,6 +171,15 @@ extension ScreenInProcess {
         scroller.contentOffset.y = max(highest, end)
     }
 
+    /// Puts the top of what is called `name` just under `edge`, or as near as a finger can bring it: `scroller` never
+    /// goes past its end.
+    func scroll(_ scroller: UIScrollView, to name: String, below edge: CGFloat) {
+        let highest = -scroller.adjustedContentInset.top
+        let end = scroller.contentSize.height + scroller.adjustedContentInset.bottom - scroller.bounds.height
+        let wanted = scroller.contentOffset.y + frame(of: name).minY - edge
+        scroller.contentOffset.y = min(max(highest, end), max(highest, wanted.rounded(.down)))
+    }
+
     // MARK: Menus
 
     /// Opens the menu whose name starts with `start`, and chooses `option` in it. A menu that opens takes the keyboard

@@ -227,6 +227,40 @@ struct CorrectionsPageTests {
         }
     }
 
+    @Test("An App Store install shows none of the corrections decided in the CV by another install")
+    func decidedCorrectionsHiddenInTheAppStore() async throws {
+        let storage = "corrections-\(UUID().uuidString)"
+        try await ShellInProcess.show([Self.cv], storage: storage, arguments: Self.arguments, in: .longForm) { app in
+            let editor = try await app.openFirst()
+            let corrections = try #require(app.shell.corrections)
+            try await app.screen.wait("The texts are read") { corrections.status == .toDecide(2) }
+            await corrections.keep(try #require(corrections.items.last))
+            await corrections.leaveAsItIs(try #require(corrections.items.first))
+            #expect(corrections.isInTheMenu && corrections.status == .allDecided)
+            await editor.saveNow()
+        }
+        let file = ShellInProcess.storeFolder(of: storage).appending(path: Self.cv.fileName)
+        #expect(try String(contentsOf: file, encoding: .utf8).contains(#""decisions""#), "The CV holds them")
+        let store = Self.arguments + ["-PrestoCVNextDistribution", "production"]
+        try await ShellInProcess.show([], storage: storage, arguments: store, in: .longForm) { app in
+            let editor = try await app.openFirst()
+            let corrections = try #require(app.shell.corrections)
+            await corrections.load()
+            corrections.open()
+            try await app.screen.wait("The page has nothing") {
+                app.screen.reads(String(localized: "corrections.nothing.title"))
+            }
+            #expect(corrections.items.isEmpty && corrections.alreadyDecided.isEmpty && !corrections.isInTheMenu)
+            #expect(!app.screen.shows(String(localized: "corrections.decided.header")))
+            #expect(!app.screen.shows(Self.written) && !app.screen.shows(Self.cutOff))
+            editor.pagesChanged(to: [])
+            try await app.screen.wait("The form shows") { app.screen.showsTheCard(of: editor) }
+            try await app.screen.stays("No card shows") {
+                !app.screen.shows(card) && !app.screen.shows(String(localized: "corrections.card.cutOff \(1)"))
+            }
+        }
+    }
+
     @Test("At the largest text the buttons stand one under the other, inside the screen, each a full tap target")
     func largestText() async throws {
         try await open(in: .longFormAtTheLargestText) { app, _ in
