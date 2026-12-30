@@ -21,7 +21,7 @@ extension BankEntry {
 
     /// The file of this entry, checked in the order of ADR 0048, section 5: its length and hash before it is read. A
     /// `minimumBuild` above the app's refuses nothing here: the file waits for the version that can use it.
-    func file(from bytes: Data, cryptography: some BankCryptography) throws(BankFileRefusal) -> PhraseBankFile {
+    public func file(from bytes: Data, cryptography: some BankCryptography) throws(BankFileRefusal) -> PhraseBankFile {
         guard names(bytes, cryptography) else { throw .notReceived }
         let file: PhraseBankFile
         do throws(FormError) {

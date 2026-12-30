@@ -32,7 +32,7 @@ struct BundledBankBaselineTests {
     func otherFiles() async throws {
         let bytes = BundledPhraseBanksTests.json()
         let note = Data("a note".utf8)
-        let tooLarge = Data(repeating: 0x20, count: BundledPhraseBanks.fileLimit + 1)
+        let tooLarge = Data(repeating: 0x20, count: BankLimits.file + 1)
         let folder = try FormsFolder().write("it-IT.open.json", bytes).write("README.md", note)
             .write("it-IT.curated.json", tooLarge)
         let baseline = BundledBankBaseline(banks: BundledPhraseBanks(root: folder.root))

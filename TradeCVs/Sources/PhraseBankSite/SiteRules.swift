@@ -15,10 +15,8 @@ public enum BankSiteFailure: Error, Sendable, Equatable {
 
 /// The bank's folder on the site, for one format and one generation of the recovery key.
 struct SiteAddress: Sendable, Equatable {
-    /// The format of the messages this version reads.
-    static let format = 1
-
-    private let root: URL
+    private let site: URL
+    private let paths: BankPaths
 
     /// Nil unless `site` is `scheme` and a host, perhaps with a port, and nothing else: a user, a path or a query there
     /// would go out with every request.
@@ -27,14 +25,15 @@ struct SiteAddress: Sendable, Equatable {
               let host = parts.host, !host.isEmpty, parts.user == nil, parts.password == nil, parts.query == nil,
               parts.fragment == nil, parts.path.isEmpty || parts.path == "/", generation >= 1
         else { return nil }
-        root = site.appendingPathComponent("bank/f\(Self.format)/r\(generation)")
+        self.site = site
+        paths = BankPaths(generation: generation)
     }
 
-    var manifest: URL { root.appendingPathComponent("manifest.json") }
+    var manifest: URL { site.appendingPathComponent(paths.manifest) }
 
-    func rootMessage(epoch: Int) -> URL { root.appendingPathComponent("root/\(epoch).json") }
+    func rootMessage(epoch: Int) -> URL { site.appendingPathComponent(paths.rootMessage(epoch: epoch)) }
 
-    func file(_ hash: BankHash) -> URL { root.appendingPathComponent("files/\(hash.hex).json") }
+    func file(_ hash: BankHash) -> URL { site.appendingPathComponent(paths.file(hash)) }
 }
 
 /// How long a request may take, in seconds.

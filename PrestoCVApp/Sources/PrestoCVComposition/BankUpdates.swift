@@ -52,7 +52,7 @@ struct UpdatedBank: Sendable {
         let files = DownloadedBankFiles(folder: folder, protection: protection)
         let build = Int(build) ?? 1
         let keeper = BankTrustKeeper(
-            pins: given.pins, fileLimit: BundledPhraseBanks.fileLimit, baseline: given.baseline,
+            pins: given.pins, fileLimit: BankLimits.file, baseline: given.baseline,
             states: BankStateFiles(folder: folder, protection: protection), floors: given.floors, site: given.site,
             cryptography: given.cryptography)
         banks = UpdatedCoachBanks(
