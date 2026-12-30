@@ -25,6 +25,8 @@ struct EditorView: View {
     let title: Text
     /// The look of the CV's page on the card, as the list draws it; nil until it is known, such as for a draft.
     let pageLook: PageLook?
+    /// The phrases for the person's trade, beside the CV (#720).
+    let readyLines: ReadyLinesViewModel?
     /// The review of the import whose draft this is, nil for any other CV.
     let review: ImportReviewViewModel?
     /// Opens the export of this CV.
@@ -62,6 +64,8 @@ struct EditorView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("shell.detail.opened")
             .task { await editor.load() }
+            // Read once the CV is open, and again when its duties have another job to go in
+            .task(id: readyLines?.occasion) { await readyLines?.load() }
             // A narrow screen opens a job, a study and the like on a page of its own
             .onNarrowScreen { editor.layoutChanged(isNarrow: $0) }
             .announce(editor.announcement, sentences: { $0.sentences(in: locale) }) { editor.announcementWasTold($0) }
@@ -129,6 +133,9 @@ struct EditorView: View {
                     .accessibilityHint(Text("editor.card.hint"))
                     .accessibilityIdentifier("editor.card")
                 }
+                if let readyLines {
+                    ReadyLinesCardSection(lines: readyLines)
+                }
                 SummarySection(editor: editor, focus: detailFieldFocus)
                 ExperienceSection(editor: editor, focus: rowFieldFocus)
                 EducationSection(editor: editor, focus: rowFieldFocus)
@@ -151,6 +158,10 @@ struct EditorView: View {
                                 .disabled(!editor.canPerform(.reorder))
                                 .accessibilityIdentifier("editor.menu.reorder")
                         }
+                        if let readyLines, readyLines.isInTheMenu {
+                            Button("readyLines.title", symbol: .readyPhrases) { readyLines.open() }
+                                .accessibilityIdentifier("editor.menu.readyLines")
+                        }
                     } label: {
                         Label("editor.menu.more", symbol: .moreActions)
                     }
@@ -164,7 +175,8 @@ struct EditorView: View {
                     .accessibilityIdentifier("editor.export")
                 }
             }
-            .sharePresentationFromTheLastBarButton(share)
+            // Over the form, the page of the phrases has the Export the share hangs from
+            .sharePresentationFromTheLastBarButton(editor.pages.contains(.readyLines) ? nil : share)
             .rowEditing(isOn: reordering)
             .haptic(.addition, trigger: editor.rowsAdded)
             .haptic(.removal, trigger: editor.rowsRemoved)
@@ -221,6 +233,10 @@ struct EditorView: View {
                 // Rename opens it with the focus in the title field, which takes it once it is on screen (DetailsSection)
                 case .details: DetailsPage(editor: editor)
                 case .entry(let entry): EntryPage(editor: editor, entry: entry)
+                case .readyLines:
+                    if let readyLines {
+                        ReadyLinesPageView(lines: readyLines, editor: editor, export: export, share: share)
+                    }
                 }
             }
         }

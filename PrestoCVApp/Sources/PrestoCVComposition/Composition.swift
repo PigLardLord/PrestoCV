@@ -137,6 +137,9 @@ public final class Composition {
         /// What turns on the updates of the phrase bank from our site (ADR 0048), whose lines then take the place of
         /// the bundled ones. Nil in the app as it ships (`BankUpdates.shipped`): no request, no folder, no keychain item.
         let bankUpdates: BankUpdates?
+        /// The ready lines of the person's trade (#720): none until the phrase bank is composed, or in a Debug build a
+        /// UI test's fixture
+        let readyLines: any ReadyLinesOffering
         /// The store of the released app, whose CVs the launch moves into the new store before any screen reads it
         let legacyStore: any LegacyStore
         /// What removes the files of the released app that hold nothing the person wrote, once its import has gone through
@@ -289,8 +292,8 @@ public final class Composition {
             makeTrades: { [region = inputs.region] language in
                 FindTrade(banks: banks, market: .closest(language: language.tag, region: region))
             },
-            region: inputs.region, wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport,
-            autosavePause: inputs.autosavePause,
+            region: inputs.region, readyLines: inputs.readyLines,
+            wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
             backgroundTime: inputs.backgroundTime, appLanguage: inputs.appLanguage, legacyImport: legacyImport,
             rating: rating, logger: trace.logger
         )
@@ -518,6 +521,7 @@ public final class Composition {
         let camera: any DocumentScanning
         let makePhraseBanks: MakePhraseBanks
         let bankUpdates: BankUpdates?
+        let readyLines: any ReadyLinesOffering
         let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
         let bundled = resources.appendingPathComponent("Samples", isDirectory: true)
         let samples: URL
@@ -565,6 +569,7 @@ public final class Composition {
         makePhraseBanks = { fixtures.phraseBanks(bundledPhraseBanks(logger: $0)) }
         // An invented bank stands for the lines, so nothing may take its place
         bankUpdates = fixtures.trades == nil ? BankUpdates.shipped : nil
+        readyLines = fixtures.readyLinesOffering(NoReadyLines())
         makeTips = { logger in
             guard let given = fixtures.tips else { return StoreKitTips(logger: logger) }
             return GivenTips(given: given)
@@ -592,6 +597,7 @@ public final class Composition {
         camera = scanning
         makePhraseBanks = { bundledPhraseBanks(logger: $0) }
         bankUpdates = BankUpdates.shipped
+        readyLines = NoReadyLines()
         makeTips = { StoreKitTips(logger: $0) }
         mailAvailability = mail
         #endif
@@ -637,6 +643,7 @@ public final class Composition {
             region: Locale.current.region?.identifier,
             makePhraseBanks: makePhraseBanks,
             bankUpdates: bankUpdates,
+            readyLines: readyLines,
             legacyStore: DirectoryLegacyStore(directory: legacy, clock: SystemTimeSource()),
             legacyLeftovers: { LegacyLeftoversAdapter(paths: leftovers, logger: $0) },
             makeTips: makeTips,

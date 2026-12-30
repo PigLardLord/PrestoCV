@@ -2,6 +2,7 @@
 import DiagnosticTrace
 import Foundation
 import PrestoCVApplication
+import PrestoCVDomain
 import PrestoCVLegacyLeftovers
 import PrestoCVPresentation
 import PrestoCVWorkflowPorts
@@ -412,6 +413,51 @@ struct LaunchFixturesTests {
         }
         #expect(throws: LaunchFixtures.Failure.missingValue(argument: "-PrestoCVNextScanPages")) {
             try LaunchFixtures.parse([Self.program, "-PrestoCVNextScanPages"])
+        }
+    }
+
+    @Test("The invented ready lines are read, and need no folder; without them the app offers none", arguments: [
+        InventedReadyLines.Bank.curated, .open, .both, .asks,
+    ])
+    func readyLines(_ bank: InventedReadyLines.Bank) async throws {
+        let fixtures = try LaunchFixtures.parse([Self.program, "-PrestoCVNextReadyLines", bank.rawValue])
+
+        #expect(fixtures.readyLines == bank && fixtures.storage == .device && fixtures.unknownArguments.isEmpty)
+        #expect((fixtures.readyLinesOffering(NoReadyLines()) as? InventedReadyLines)?.bank == bank)
+        let plain = try LaunchFixtures.parse([Self.program]).readyLinesOffering(NoReadyLines())
+        let cv = CVID(UUID())
+        #expect(plain is NoReadyLines)
+        #expect(await plain.offer(for: cv, job: nil, qualifications: [:]) == .none)
+    }
+
+    @Test("Every invented line is offered, the duties once there is a job, and the qualification is asked first")
+    func inventedReadyLines() async throws {
+        let cv = CVID(UUID()), job = EntryID(1)
+        func offered(
+            _ bank: InventedReadyLines.Bank, _ job: EntryID?, _ told: [String: Bool] = [:]
+        ) async -> OfferedLines? {
+            let offer = await InventedReadyLines(bank: bank).offer(for: cv, job: job, qualifications: told)
+            if case .lines(let lines) = offer { return lines }
+            return nil
+        }
+        #expect(await offered(.curated, job)?.lines.count == 21)
+        #expect(await offered(.open, job)?.lines.count == 11)
+        #expect(await offered(.both, job)?.lines.count == 32)
+        let without = try #require(await offered(.curated, nil))
+        #expect(without.lines.count == 13 && without.dutiesWithoutAJob == 8)
+        let token = InventedReadyLines.qualification
+        #expect(await offered(.asks, job) == nil)
+        #expect(await offered(.asks, job, [token: true])?.missing == nil)
+        #expect(await offered(.asks, job, [token: false])?.missing == token)
+    }
+
+    @Test("Ready lines that are not in the list of the fixture are a failure of the launch")
+    func unreadableReadyLines() {
+        #expect(throws: LaunchFixtures.Failure.unreadableReadyLines) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextReadyLines", "real"])
+        }
+        #expect(throws: LaunchFixtures.Failure.missingValue(argument: "-PrestoCVNextReadyLines")) {
+            try LaunchFixtures.parse([Self.program, "-PrestoCVNextReadyLines"])
         }
     }
 

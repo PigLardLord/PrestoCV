@@ -127,7 +127,7 @@ struct CompositionTests {
             mail: mail, scanning: NoScanning(),
             appLanguage: appLanguage,
             sharesWithStandIn: false, region: region, makePhraseBanks: makePhraseBanks,
-            bankUpdates: bankUpdates, legacyStore: legacyStore,
+            bankUpdates: bankUpdates, readyLines: NoReadyLines(), legacyStore: legacyStore,
             legacyLeftovers: legacyLeftovers,
             makeTips: makeTips,
             settings: Self.settings

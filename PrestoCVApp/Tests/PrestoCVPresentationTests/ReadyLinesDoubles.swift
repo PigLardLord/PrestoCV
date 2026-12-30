@@ -33,6 +33,8 @@ final class OfferingFake: ReadyLinesOffering {
 /// Invented lines of a cook: a sentence with a gap, a duty and a skill.
 enum CookLines {
     static let source = ReadyLineSource(origin: .prestoCV, isCurated: true, isMachineTranslated: false)
+    static let esco = ReadyLineSource(origin: .esco, isCurated: false, isMachineTranslated: false)
+    static let onet = ReadyLineSource(origin: .onet, isCurated: false, isMachineTranslated: true)
 
     static func all(job: EntryID?) -> [LineProposal] {
         let years = LineSlot.counted("years", one: "anno", other: "anni")
@@ -42,11 +44,36 @@ enum CookLines {
     }
 
     static func offer(_ lines: [LineProposal], withoutAJob duties: Int = 0,
+                      reserved: Set<LineID> = [], from source: ReadyLineSource = source) -> ReadyLinesOffer {
+        offer(lines.map { ($0, source) }, withoutAJob: duties, reserved: reserved)
+    }
+
+    /// The lines each from a source of its own.
+    static func offer(_ lines: [(LineProposal, ReadyLineSource)], withoutAJob duties: Int = 0,
                       reserved: Set<LineID> = []) -> ReadyLinesOffer {
-        .lines(OfferedLines(trade: "Cuoca", missing: nil, unanswered: [], lines: lines,
-                            sources: Dictionary(uniqueKeysWithValues: lines.map { ($0.line.id, source) }),
+        .lines(OfferedLines(trade: "Cuoca", missing: nil, unanswered: [], lines: lines.map(\.0),
+                            sources: Dictionary(uniqueKeysWithValues: lines.map { ($0.0.line.id, $0.1) }),
                             dutiesWithoutAJob: duties, reserved: reserved))
     }
+
+    /// `count` lines without a gap that go in `place`: `s1`, `s2`, …, by the first letter of their ids.
+    static func many(_ count: Int, _ letter: String, in place: ProposalPlace) -> [LineProposal] {
+        (1...count).map { line("\(letter)\($0)", place, [.text("Frase \(letter)\($0).")]) }
+    }
+
+    /// `count` duties for `job`, none without one.
+    static func duties(_ count: Int, for job: EntryID?) -> [LineProposal] {
+        job.map { many(count, "d", in: .experience($0)) } ?? []
+    }
+
+    /// A line of the summary with a gap for a number and one for words.
+    static let twoGaps = line("p2", .summary, [
+        .text("Da "), .gap(.counted("years", one: "anno", other: "anni")), .text(" presso "), .gap(.plain("employer")),
+        .text("."),
+    ])
+
+    /// A skill with a value to write.
+    static let gappedSkill = line("k9", .skills, [.text("Impasti fino a "), .gap(.plain("kilos"))])
 
     /// A duty with a gap, for `job`.
     static func gappedDuty(job: EntryID) -> LineProposal {
