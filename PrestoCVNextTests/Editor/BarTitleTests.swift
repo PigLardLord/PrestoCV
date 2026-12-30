@@ -28,6 +28,27 @@ struct BarTitleTests {
         }
     }
 
+    @Test("A new CV that is given a name reads with it in the bar, while it stays open")
+    func newCVGivenAName() async throws {
+        try await ShellInProcess.show([], in: Self.shape) { app in
+            #expect(app.shell.open(.blank) == .left)
+            let new = String(localized: "shell.bar.new")
+            try await app.screen.wait("The bar reads \(new)") { Self.drawnWidth(of: new, in: app.screen) > 0 }
+
+            let editor = try #require(app.shell.editor)
+            editor.content.title = "Night Porter"
+            try await app.screen.wait("The bar reads the name") {
+                Self.drawnWidth(of: "Night Porter", in: app.screen) > 0
+            }
+            // A name alone is not enough for the store
+            editor.content.fullName = "Mara Ellison"
+            await editor.saveNow()
+            try await app.waitForList(["Night Porter"])
+            #expect(Self.drawnWidth(of: "Night Porter", in: app.screen) > 0, "Once the CV is stored")
+            #expect(Self.drawnWidth(of: new, in: app.screen) == 0)
+        }
+    }
+
     @Test(
         "The title of a CV without a name is whole",
         arguments: [

@@ -21,7 +21,7 @@ import SwiftUI
 /// page of their own.
 struct EditorView: View {
     @Bindable var editor: EditorViewModel
-    /// The CV's name as the list shows it, or "New CV" for a draft: the screen's title, shown nowhere else.
+    /// The CV's name as the form holds it, or "New CV" for a draft with none: the screen's title, shown nowhere else.
     let title: Text
     /// The look of the CV's page on the card, as the list draws it; nil until it is known, such as for a draft.
     let pageLook: PageLook?

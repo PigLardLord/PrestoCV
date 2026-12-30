@@ -26,11 +26,7 @@ public struct KeptEditor: Hashable, Sendable, Identifiable {
 
     @MainActor
     init(id: Int, editor: EditorViewModel) {
-        let content = editor.content
-        self.init(
-            id: id, reference: editor.storedReference, status: editor.saveStatus,
-            title: CVTitle(name: content.title, person: content.fullName, role: content.professionalTitle)
-        )
+        self.init(id: id, reference: editor.storedReference, status: editor.saveStatus, title: editor.content.cvTitle)
     }
 
     init(id: Int, reference: CVReference?, status: SaveStatus, title: CVTitle) {
