@@ -280,6 +280,26 @@ struct CorrectionsViewModelTests {
         #expect(page.page.status == .nothing && page.correcting.asked.last == "stage [en]")
     }
 
+    @Test("a language changed and changed back while a text is read ends as read, with nothing left to look at")
+    func changedBackWhileReading() async throws {
+        let page = try await CorrectionsPage(summary: "", correcting: CorrectingFake())
+        #expect(page.page.status == .nothing)
+        await page.correcting.gate.close()
+        await page.editor.setDocumentLanguage("en")
+        let english = Task { await page.page.load() }
+        await waitUntil("the English text") { await page.correcting.gate.waiting == 1 }
+        await page.editor.setDocumentLanguage("it")
+        let italian = Task { await page.page.load() }
+        await settle()
+        english.cancel()
+        await settle()
+        await page.correcting.gate.open()
+        await english.value
+        await italian.value
+        #expect(page.correcting.asked == [orders, trucks, "stage", orders + " [en]"])
+        #expect(page.page.status == .nothing && page.page.content != .checking)
+    }
+
     @Test("an answer in the old language that comes after the change is on no card, and ends nothing of the new asking",
           arguments: [CorrectionAnswer.proposal(CorrectingFake.correction(ordersRight)), .unavailable])
     func lateInTheOldLanguage(answer: CorrectionAnswer) async throws {
@@ -350,6 +370,25 @@ struct CorrectionsViewModelTests {
         #expect(try page.item(orders).decision?.kind == .edited)
         await page.page.undo(try page.item(orders))
         #expect(page.work == orders + "\n" + trucks)
+    }
+
+    @Test("a place typed at the start of a correction stays, on the card, at the next visit and in the store")
+    func editWithANumber() async throws {
+        let page = try await CorrectionsPage(), words = "3. Platz al concorso"
+        page.page.startEditing(try page.item(orders))
+        page.page.editing?.words = words
+        await page.page.useEdited()
+        #expect(page.work == words + "\n" + trucks && page.page.problem == nil)
+        #expect(try page.item(orders).decision == CorrectionDecision(kind: .edited, text: words, action: .undo))
+        #expect(page.editor.exportSnapshot()?.corrections.corrections == 1, "only the other text waits")
+        await page.editor.saveNow()
+        #expect(try await page.inStore().draft?.decisions.map(\.text) == [words])
+        page.page.startVisit()
+        let before = try page.before(orders)
+        #expect(before.decision?.text == words)
+        await page.page.review(before)
+        page.page.startEditing(try page.before(orders))
+        #expect(page.page.editing?.words == words)
     }
 
     @Test("a sentence completed can be corrected on a card of its own, and its end can be taken back")
