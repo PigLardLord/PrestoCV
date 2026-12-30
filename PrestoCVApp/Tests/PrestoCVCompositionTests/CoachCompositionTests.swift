@@ -27,7 +27,8 @@ struct CoachCompositionTests {
 
     /// No test here checks that the coach stays off the network: the import rules of
     /// `Tools/ArchitectureCheck/rules.json` do, as they let `PrestoCVCoachFiles` import no network module
-    /// (`FoundationNetworking`) and no port that reaches one. Foundation's own `URLSession` on Apple's platforms is
+    /// (`FoundationNetworking`). The one port that reaches the network, the site of the phrase bank's updates,
+    /// is off unless the composition is given its pins (`BankUpdatesTests`). Foundation's own `URLSession` on Apple's platforms is
     /// left to review.
     @Test("The coach lists the trades the app bundles, in every market")
     func coachIsLocal() async throws {

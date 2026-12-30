@@ -16,17 +16,19 @@ public struct CoachInterview: CoachInterviewing {
     private let clock: any TimeSource
     private let languages: [String]
     private let region: String?
+    private let bank: (any PhraseBankRefreshing)?
     private let offered: @Sendable () async -> Bool
 
     /// - Parameters:
     ///   - languages: The tags of the languages the app supports, offered among those the person speaks after the
     ///     language of the CV.
     ///   - region: The country the person's device is set to, which says the market of a CV's language.
+    ///   - bank: What brings the ready lines up to date; nil while the app ships no keys for its updates (ADR 0048).
     ///   - offered: Whether this build offers the coach. It may wait for the store's answer.
     public init(
         sessions: any CoachSessionStore, records: any CoachRecordStore, repository: any CVRepository,
         ids: any IDGenerator, clock: any TimeSource, languages: [String], region: String?,
-        offered: @escaping @Sendable () async -> Bool
+        bank: (any PhraseBankRefreshing)?, offered: @escaping @Sendable () async -> Bool
     ) {
         self.sessions = sessions
         self.records = records
@@ -35,6 +37,7 @@ public struct CoachInterview: CoachInterviewing {
         self.clock = clock
         self.languages = languages
         self.region = region
+        self.bank = bank
         self.offered = offered
     }
 
@@ -129,6 +132,20 @@ public struct CoachInterview: CoachInterviewing {
     }
 
     @concurrent public func discard() async throws(CoachSessionFailure) { try await sessions.remove() }
+
+    /// The market of the CV being written comes first: a refresh cut short has then begun with it.
+    @concurrent public func refreshLines(for language: DocumentLanguage, market: Market?) async -> Bool {
+        guard let bank else { return false }
+        var markets: [Market] = []
+        if let current = market ?? .closest(language: language.tag, region: region) { markets.append(current) }
+        for cv in await records.recorded() {
+            guard let made = await records.record(of: cv)?.market, !markets.contains(made) else { continue }
+            markets.append(made)
+        }
+        guard !markets.isEmpty, !Task.isCancelled else { return false }
+        await bank.refresh(markets)
+        return true
+    }
 
     /// A record already there is newer than the session. Without one the CV is whole all the same, and its page asks:
     /// the store logged the failure. A CV deleted while its record was written takes the record with it.

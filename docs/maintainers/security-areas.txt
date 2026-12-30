@@ -23,6 +23,9 @@ TradeCVs/Sources/PhraseBankUpdates/*
 TradeCVs/Sources/PhraseBankSite/*
 TradeCVs/Sources/PhraseBankDisk/*
 TradeCVs/Sources/PhraseBankKeychain/*
+TradeCVs/Sources/TradeCVsBundled/BundledBankBaseline.swift
+PrestoCVApp/Sources/PrestoCVCoachFiles/UpdatedCoachBanks.swift
+PrestoCVApp/Sources/PrestoCVComposition/BankUpdates.swift
 TradeCVs/Sources/TradeCVs/PhraseBank*
 TradeCVs/Sources/TradeCVs/BankText.swift
 

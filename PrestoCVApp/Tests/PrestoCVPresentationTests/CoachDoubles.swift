@@ -36,6 +36,20 @@ final class CoachFake: CoachInterviewing {
     let offerGate = Gate()
     /// Holds the answer of `isLeftHalfway()`, once it is known.
     let halfwayGate = Gate()
+    /// Each refresh of the lines asked for, in order.
+    let refreshes = Mutex<[LinesRefresh]>([])
+    /// How many of them ended with their task cancelled.
+    let cutShort = Mutex(0)
+    /// Whether the bank has updates to ask for.
+    let hasUpdates = Mutex(true)
+    /// Holds each refresh of the lines.
+    let refreshGate = Gate()
+
+    struct LinesRefresh: Equatable {
+        let language: String
+        let market: Market?
+    }
+
     /// Holds each `keep(_:)` before it writes.
     let keepGate = Gate()
 
@@ -126,6 +140,13 @@ final class CoachFake: CoachInterviewing {
         kept.withLock { $0 = nil }
     }
 
+    func refreshLines(for language: DocumentLanguage, market: Market?) async -> Bool {
+        refreshes.withLock { $0.append(LinesRefresh(language: language.tag, market: market)) }
+        await refreshGate.pass()
+        if Task.isCancelled { cutShort.withLock { $0 += 1 } }
+        return hasUpdates.withLock { $0 }
+    }
+
     static func session(
         over script: Script?, language: DocumentLanguage = .english, questions: DocumentLanguage = .english
     ) -> PendingCoachSession {
@@ -154,6 +175,8 @@ final class TradesFake: TradeFinding {
     private let index: TradeSearch
     let gate = Gate()
     let asked = Mutex<[String?]>([])
+    /// How many times it was told to read the bank again.
+    let readings = Mutex(0)
 
     init(_ entries: [TradeEntry]) { index = TradeSearch(entries) }
 
@@ -168,6 +191,8 @@ final class TradesFake: TradeFinding {
         await gate.pass()
         return index.trade(id)
     }
+
+    func readAgain() async { readings.withLock { $0 += 1 } }
 }
 
 extension CoachChatViewModel {
