@@ -70,6 +70,15 @@ struct EventFileStoreTests {
         try String(contentsOf: file, encoding: .utf8)
     }
 
+    /// Which file stands at the record's place, and when it was last written: known without reading it, so also while
+    /// the device is locked. A record replaced whole is another file.
+    private func identity() throws -> [String] {
+        let attributes = try FileManager.default.attributesOfItem(atPath: file.path)
+        return try [FileAttributeKey.systemFileNumber, .size, .modificationDate].map { key in
+            String(describing: try #require(attributes[key]))
+        }
+    }
+
     /// Forbids what the system forbids a locked device: reading the record's file, or removing what the folder holds.
     private func forbid(readingTheFile: Bool = false, removingTheFolder: Bool = false) throws {
         if readingTheFile { try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: file.path) }
@@ -435,7 +444,7 @@ struct EventFileStoreTests {
         let earlier = store()
         earlier.record(LogEntry(level: .error, category: .sample, event: "sample.earlier", fields: []), at: minute(0))
         await earlier.flush()
-        let before = try stored()
+        let before = try identity()
         try forbid(readingTheFile: true)
         let store = store()
 
@@ -446,8 +455,10 @@ struct EventFileStoreTests {
         await #expect(throws: EventRecordFailure.unreadable) { try await store.events(at: minute(3)) }
         #expect(log.events == ["record.readFailed"])
 
+        // Compared while the device is locked: once it is not, the store may write the waiting entries at any moment
+        let now = try identity()
+        #expect(now == before, "The file is left as it is")
         allow()
-        #expect(try self.stored() == before, "The file is left as it is")
         #expect(try await store.events(at: minute(3)).map(\.event.text) == ["sample.earlier", "sample.one", "sample.two"])
         #expect(log.events == ["record.readFailed"])
     }
