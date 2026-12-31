@@ -159,6 +159,7 @@ func useEveryPublicMember(of shell: ShellNavigationModel, rows: [CVRow]) async {
     switch screen { case .loading, .welcome, .split: break }
     let _: Bool = shell.canLeave
     let _: CVRow? = shell.selectedRow(in: rows)
+    let _: CVRow? = shell.openRow(in: rows)
     if let row = rows.first {
         let _: LeaveVerdict = shell.openThenExport(row.reference)
     }
