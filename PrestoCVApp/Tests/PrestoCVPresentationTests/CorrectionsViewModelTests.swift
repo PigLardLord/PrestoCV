@@ -82,18 +82,21 @@ private let profile = "Mi piace lavorare con"
 private struct CorrectionsPage {
     let world: Editing
     let correcting: CorrectingFake
+    /// Tells the language of the CV's words.
+    let words: LanguageDetectorStub
     let stored: CV
     let editor: EditorViewModel
     let page: CorrectionsViewModel
 
     init(_ world: Editing = Editing(), summary: String = profile, certifications: [Certification] = [],
-         loads: Bool = true,
+         loads: Bool = true, words: LanguageDetectorStub = LanguageDetectorStub(),
          correcting: CorrectingFake = CorrectingFake([
              orders: .proposal(CorrectingFake.correction(ordersRight)),
              trucks: .proposal(CorrectingFake.correction(trucksRight)),
          ])) async throws {
         self.world = world
         self.correcting = correcting
+        self.words = words
         stored = try await world.editing.store.create(
             CV(id: world.editing.ids.next(), title: "Magazzino",
                personal: PersonalDetails(fullName: "luca ferri", summary: summary),
@@ -103,7 +106,8 @@ private struct CorrectionsPage {
                    education: [Education(degree: "Diploma", school: "Valdarda", description: "stage")],
                    certifications: certifications)))
         editor = await world.editor(on: stored)
-        page = CorrectionsViewModel(editor: editor, correcting: correcting)
+        page = CorrectionsViewModel(editor: editor, correcting: correcting, languages: SheetWorld.offered,
+                                    languageDetector: words)
         if loads { await page.load() }
     }
 
@@ -326,6 +330,59 @@ struct CorrectionsViewModelTests {
         #expect(page.editor.exportSnapshot()?.corrections.corrections == 2)
         await page.page.load()
         #expect(page.correcting.asked.count == 3)
+    }
+
+    /// Two texts to correct, for a CV whose words alone tell its language.
+    private static func withNoMarket() -> CorrectingFake {
+        CorrectingFake([orders: .proposal(CorrectingFake.correction(ordersRight)),
+                        trucks: .proposal(CorrectingFake.correction(trucksRight))], hasMarket: false)
+    }
+
+    @Test("a CV started blank, that keeps no language, is corrected in the one of its words and still keeps none")
+    func languageOfTheWords() async throws {
+        let words = LanguageDetectorStub()
+        words.answers(DocumentLanguage("it"))
+        let page = try await CorrectionsPage(loads: false, words: words, correcting: Self.withNoMarket())
+        let occasion = page.page.occasion
+        await page.page.load()
+        #expect(page.page.occasion == occasion, "a language just read does not start the reading again")
+        #expect(page.page.counts == CorrectionCounts(corrections: 2, cutOffs: 1))
+        #expect(page.editor.exportSnapshot()?.corrections == page.page.counts, "the export says the same")
+        #expect(page.editor.held?.language == nil, "only the export fixes the language of the titles")
+        #expect(words.asked == [SheetWorld.offered.map(\.language)])
+    }
+
+    @Test("words that tell no language are not corrected, and are read again the next time the texts are looked at")
+    func wordsThatTellLater() async throws {
+        let words = LanguageDetectorStub()
+        let page = try await CorrectionsPage(summary: "", words: words, correcting: Self.withNoMarket())
+        #expect(page.page.status == .nothing && page.correcting.asked.isEmpty)
+        words.answers(DocumentLanguage("en"))
+        await page.page.load()
+        #expect(page.correcting.asked == [orders + " [en]", trucks + " [en]", "stage [en]"])
+        words.answers(DocumentLanguage("it"))
+        await page.page.load()
+        #expect(page.correcting.asked.suffix(3) == [orders, trucks, "stage"], "words written since may tell another")
+    }
+
+    @Test("the language a CV keeps is the one of its corrections, whatever its words tell")
+    func keptLanguageWins() async throws {
+        let words = LanguageDetectorStub()
+        words.answers(DocumentLanguage("it"))
+        let page = try await CorrectionsPage(summary: "", loads: false, words: words, correcting: Self.withNoMarket())
+        await page.editor.setDocumentLanguage("en")
+        await page.page.load()
+        #expect(page.correcting.asked == [orders + " [en]", trucks + " [en]", "stage [en]"] && words.asked.isEmpty)
+    }
+
+    @Test("a CV that keeps the language its words told asks nothing again")
+    func keptOnceExported() async throws {
+        let words = LanguageDetectorStub()
+        words.answers(DocumentLanguage("it"))
+        let page = try await CorrectionsPage(summary: "", words: words, correcting: Self.withNoMarket())
+        await page.editor.keepFoundLanguage("it")
+        await page.page.load()
+        #expect(page.correcting.asked.count == 3 && page.page.counts.corrections == 2)
     }
 
     @Test("a CV whose language changes says that it looks at the texts until they are read in the new one")
@@ -579,7 +636,8 @@ struct CorrectionsViewModelTests {
         await first.page.leaveAsItIs(try first.item(profile))
         await first.editor.saveNow()
         let editor = await first.world.editor(on: first.stored)
-        let again = CorrectionsViewModel(editor: editor, correcting: first.correcting)
+        let again = CorrectionsViewModel(
+            editor: editor, correcting: first.correcting, languages: [], languageDetector: LanguageDetectorStub())
         await again.load()
         #expect(again.items.map(\.written) == [trucks])
         #expect(again.alreadyDecided.map(\.written) == [profile, orders])
@@ -761,7 +819,8 @@ struct CorrectionsViewModelTests {
     @Test("words typed for a text decided elsewhere stand beside the decision, which they do not replace")
     func fieldOfATextDecidedElsewhere() async throws {
         let page = try await CorrectionsPage()
-        let other = CorrectionsViewModel(editor: page.editor, correcting: page.correcting)
+        let other = CorrectionsViewModel(
+            editor: page.editor, correcting: page.correcting, languages: [], languageDetector: page.words)
         try page.type("Parole mie.", on: orders)
         await other.keep(try #require(other.items.first { $0.written == orders }))
         page.leaveAndOpen()
