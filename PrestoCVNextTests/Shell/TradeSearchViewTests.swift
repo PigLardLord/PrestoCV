@@ -72,6 +72,31 @@ struct TradeSearchViewTests {
         }
     }
 
+    @Test("At the largest text a trade's long name stands in the field, with its question in sight and Send ready")
+    func longNameAtTheLargestText() async throws {
+        try await ShellInProcess.show([], arguments: Self.invented, in: Self.smallAtTheLargestText) { app in
+            let chat = try await search(in: app)
+            let trade = "Raw materials stock specialist"
+            chat.trades?.query = trade
+            try await app.screen.wait("The trade is found") { chat.trades?.rows.first?.name == trade }
+            chat.trades?.pick(try #require(chat.trades?.rows.first))
+            chat.text = "Marta Blu"
+            chat.sendText()
+            let question = String(localized: "coach.question.roleForm")
+            let send = String(localized: "coach.send")
+
+            try await app.screen.wait("The field holds the name and has the cursor") {
+                chat.text == trade && app.screen.hasTheCursor(question)
+            }
+            try await app.screen.wait("The question starts in sight, over the field") {
+                let asked = app.screen.frame(of: question)
+                return asked.height > 0 && asked.minY >= 0 && asked.minY < app.screen.frame(of: send).minY
+            }
+            #expect(app.screen.isInSight(question) && app.screen.isEnabled(send))
+            #expect(app.screen.frame(of: send).maxX <= Self.smallAtTheLargestText.width)
+        }
+    }
+
     @Test("With no match the text typed goes on as the trade")
     func goesOnWithOwnWords() async throws {
         try await ShellInProcess.show([], arguments: Self.invented) { app in
@@ -100,8 +125,8 @@ struct TradeSearchViewTests {
             chat.trades?.pick(try #require(chat.trades?.rows.first))
             chat.text = "Marta Blu"
             chat.sendText()
-            guard case .pick(let names)? = chat.question?.input else { Issue.record("no names to pick"); return }
-            chat.pick(try #require(names.first))
+            #expect(chat.text == "Nurse")
+            chat.sendText()
             let turns = chat.turns
             #expect(chat.trade == .words("Nurse") && turns.count == 2)
 

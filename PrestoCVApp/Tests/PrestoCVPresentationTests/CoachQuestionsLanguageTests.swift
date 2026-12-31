@@ -493,8 +493,7 @@ struct CoachQuestionsLanguageTests {
         await waitUntil("the trades") { search.state != .reading }
         search.pick(try #require(search.rows.first))
         chat.write("Marta Galli")
-        guard case .pick(let names)? = chat.question?.input else { Issue.record("no name to pick"); return }
-        chat.pick(try #require(names.first))
+        chat.sendTheOnlyName()
 
         try await changeCV(of: chat, to: Self.italian)
         #expect(chat.notice?.leavesOut == nil)

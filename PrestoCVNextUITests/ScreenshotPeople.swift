@@ -4,10 +4,11 @@ import XCTest
 /// first app's screenshots, with every section the new editor shows filled. The people, employers, schools and issuers
 /// are made up; every address and link is at example.com. Each phone number can reach nobody: the American one is in
 /// the 555-0100 to 555-0199 range kept for fiction, the German one among the numbers the Bundesnetzagentur keeps for
-/// films and plays, the French one among the numbers ARCEP keeps for audiovisual works; Italy, Mexico and Brazil keep
-/// no such range, so those numbers are all zeros.
+/// films and plays, the French one among the numbers ARCEP keeps for audiovisual works; Italy, Mexico, Spain, Brazil
+/// and Portugal keep no such range, so those numbers are all zeros. Spanish and Portuguese have two people each:
+/// `spanish` is of Mexico and `portuguese` of Brazil, whose texts the app shows in Latin America and Brazil.
 enum ScreenshotLanguage: CaseIterable {
-    case english, german, italian, spanish, french, portuguese
+    case english, german, italian, spanish, spanishOfSpain, french, portuguese, portugueseOfPortugal
 
     /// The complete CV of the language's person, made and last saved at `saved`.
     func cv(saved: Date) -> SeedCV {
@@ -16,8 +17,10 @@ enum ScreenshotLanguage: CaseIterable {
         case .german: Self.lenaHoffmann(saved: saved)
         case .italian: Self.giuliaConti(saved: saved)
         case .spanish: Self.luciaMartinez(saved: saved)
+        case .spanishOfSpain: Self.martaRuiz(saved: saved)
         case .french: Self.camilleLaurent(saved: saved)
         case .portuguese: Self.anaFerreira(saved: saved)
+        case .portugueseOfPortugal: Self.tiagoMoreira(saved: saved)
         }
     }
 }
@@ -187,7 +190,7 @@ extension ScreenshotLanguage {
     }
 }
 
-// MARK: - Spanish
+// MARK: - Spanish (Latin America)
 
 extension ScreenshotLanguage {
     private static func luciaMartinez(saved: Date) -> SeedCV {
@@ -195,7 +198,7 @@ extension ScreenshotLanguage {
             title: "Diseño gráfico – Estudio Alfarero", saved: saved, language: "es",
             personal: .init(
                 fullName: "Lucía Martínez", professionalTitle: "Diseñadora gráfica",
-                email: "lucia.martinez@example.com", phone: "00 0000 0000", location: "Guadalajara",
+                email: "lucia.martinez@example.com", phone: "00 0000 0000", location: "Guadalajara, Jal.",
                 website: "https://example.com/lucia-martinez",
                 summary: "Diseñadora gráfica con siete años de experiencia en identidad de marca y diseño editorial. "
                     + "Convierto ideas complejas en piezas claras y cuido cada detalle, "
@@ -207,7 +210,7 @@ extension ScreenshotLanguage {
                     period: .since(2020),
                     description: "Identidad visual y piezas editoriales para clientes del sector cultural.\n"
                         + "• Coordino a 2 diseñadores júnior\n"
-                        + "• Nueva imagen para un festival con 40.000 visitantes\n"
+                        + "• Nueva imagen para un festival con 40,000 visitantes\n"
                         + "• Plantillas que redujeron a la mitad el tiempo de maquetación"
                 ),
                 .init(
@@ -218,14 +221,14 @@ extension ScreenshotLanguage {
             ],
             education: [
                 .init(
-                    degree: "Grado en Diseño", school: "Escuela de Arte y Diseño Puerta Nueva",
+                    degree: "Licenciatura en Diseño", school: "Escuela de Arte y Diseño Puerta Nueva",
                     period: .from(2013, to: 2017), description: "Especialidad en diseño gráfico."
                 ),
             ],
             skills: [
                 .init(name: "Identidad de marca", level: 5), .init(name: "Diseño editorial", level: 5),
                 .init(name: "Maquetación", level: 5), .init(name: "Tipografía", level: 4),
-                .init(name: "Ilustración", level: 4), .init(name: "Preimpresión", level: 4),
+                .init(name: "Ilustración", level: 4), .init(name: "Preprensa", level: 4),
             ],
             languages: [
                 .init(language: "Español", proficiency: .native), .init(language: "Inglés", proficiency: .c1),
@@ -240,6 +243,63 @@ extension ScreenshotLanguage {
             ],
             profiles: [.init(platform: "Portafolio", link: "https://example.com/portafolio/lucia-martinez")],
             interests: ["Cerámica", "Cine", "Senderismo"]
+        )
+    }
+}
+
+// MARK: - Spanish (Spain)
+
+extension ScreenshotLanguage {
+    private static func martaRuiz(saved: Date) -> SeedCV {
+        SeedCV(
+            title: "Jefa de cocina – Azahar Viejo", saved: saved, language: "es-ES",
+            personal: .init(
+                fullName: "Marta Ruiz Ortega", professionalTitle: "Jefa de cocina",
+                email: "marta.ruiz@example.com", phone: "000 000 000", location: "Valencia",
+                website: "https://example.com/marta-ruiz",
+                summary: "Jefa de cocina con diez años de experiencia en restaurantes y hoteles. "
+                    + "Diseño cartas de temporada, organizo el trabajo del equipo y controlo los costes "
+                    + "sin renunciar a la calidad."
+            ),
+            experiences: [
+                .init(
+                    role: "Jefa de cocina", company: "Restaurante Azahar Viejo", location: "Valencia",
+                    period: .since(2021),
+                    description: "Cocina mediterránea de mercado para 70 comensales por servicio.\n"
+                        + "• Dirijo un equipo de 6 personas\n"
+                        + "• Una cuarta parte menos de desperdicio de alimentos\n"
+                        + "• Carta renovada con cada temporada"
+                ),
+                .init(
+                    role: "Cocinera", company: "Hotel Faro de Poniente", location: "Alicante",
+                    period: .from(2016, to: 2021),
+                    description: "Partida de carnes y pescados, y banquetes de hasta 200 invitados."
+                ),
+            ],
+            education: [
+                .init(
+                    degree: "Técnica Superior en Dirección de Cocina", school: "Escuela de Hostelería Puerto Claro",
+                    period: .from(2014, to: 2016), description: "Ciclo formativo de grado superior con prácticas."
+                ),
+            ],
+            skills: [
+                .init(name: "Cocina mediterránea", level: 5), .init(name: "Gestión de equipos", level: 5),
+                .init(name: "Control de costes", level: 4), .init(name: "Seguridad alimentaria", level: 4),
+                .init(name: "Diseño de cartas", level: 4), .init(name: "Repostería", level: 3),
+            ],
+            languages: [
+                .init(language: "Español", proficiency: .native), .init(language: "Valenciano", proficiency: .c1),
+                .init(language: "Inglés", proficiency: .b1),
+            ],
+            certifications: [
+                .init(
+                    name: "Curso de alergias e intolerancias", issuer: "Escuela de Hostelería Puerto Claro",
+                    description: "Menús adaptados y control de alérgenos en cocina.",
+                    issued: .init(year: 2020), link: "https://example.com/certificados/marta-ruiz"
+                ),
+            ],
+            profiles: [.init(platform: "Portfolio", link: "https://example.com/portfolio/marta-ruiz")],
+            interests: ["Huerto urbano", "Natación", "Fotografía"]
         )
     }
 }
@@ -301,7 +361,7 @@ extension ScreenshotLanguage {
     }
 }
 
-// MARK: - Portuguese
+// MARK: - Portuguese (Brazil)
 
 extension ScreenshotLanguage {
     private static func anaFerreira(saved: Date) -> SeedCV {
@@ -353,6 +413,63 @@ extension ScreenshotLanguage {
             ],
             profiles: [.init(platform: "Portfólio", link: "https://example.com/portfolio/ana-ferreira")],
             interests: ["Ciclismo", "Fotografia", "Voluntariado"]
+        )
+    }
+}
+
+// MARK: - Portuguese (Portugal)
+
+extension ScreenshotLanguage {
+    private static func tiagoMoreira(saved: Date) -> SeedCV {
+        SeedCV(
+            title: "Manutenção – Ria Clara", saved: saved, language: "pt-PT",
+            personal: .init(
+                fullName: "Tiago Moreira", professionalTitle: "Técnico de manutenção",
+                email: "tiago.moreira@example.com", phone: "000 000 000", location: "Aveiro",
+                website: "https://example.com/tiago-moreira",
+                summary: "Técnico de manutenção com nove anos de experiência na indústria. Faço manutenção "
+                    + "preventiva e corretiva, leio projetos elétricos e trabalho em equipa "
+                    + "para evitar paragens na produção."
+            ),
+            experiences: [
+                .init(
+                    role: "Técnico de manutenção industrial", company: "Cerâmica Ria Clara", location: "Aveiro",
+                    period: .since(2021),
+                    description: "Manutenção preventiva e corretiva de três linhas de produção.\n"
+                        + "• Coordenação de uma equipa de 4 técnicos\n"
+                        + "• Paragens não planeadas reduzidas em 30%\n"
+                        + "• Projeto de registo das intervenções no telemóvel"
+                ),
+                .init(
+                    role: "Eletromecânico", company: "Metalomecânica Serra Parda", location: "Águeda",
+                    period: .from(2017, to: 2021),
+                    description: "Montagem, afinação e reparação de máquinas, e gestão das peças em armazém."
+                ),
+            ],
+            education: [
+                .init(
+                    degree: "Curso Profissional de Manutenção Industrial", school: "Escola Profissional Farol da Barra",
+                    period: .from(2014, to: 2017), description: "Estágio numa fábrica de componentes metálicos."
+                ),
+            ],
+            skills: [
+                .init(name: "Manutenção preventiva", level: 5), .init(name: "Diagnóstico de avarias", level: 5),
+                .init(name: "Eletricidade industrial", level: 4), .init(name: "Leitura de projetos", level: 4),
+                .init(name: "Segurança no trabalho", level: 4), .init(name: "Trabalho em equipa", level: 4),
+            ],
+            languages: [
+                .init(language: "Português", proficiency: .native), .init(language: "Inglês", proficiency: .b2),
+                .init(language: "Espanhol", proficiency: .b1),
+            ],
+            certifications: [
+                .init(
+                    name: "Formação em automação industrial", issuer: "Escola Profissional Farol da Barra",
+                    description: "Programação e diagnóstico de autómatos em linhas de produção.",
+                    issued: .init(year: 2022), link: "https://example.com/certificados/tiago-moreira"
+                ),
+            ],
+            profiles: [.init(platform: "Perfil profissional", link: "https://example.com/perfil/tiago-moreira")],
+            interests: ["Caminhadas", "Fotografia", "Voluntariado"]
         )
     }
 }
