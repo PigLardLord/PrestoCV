@@ -5,22 +5,26 @@ import SwiftUI
 /// At the accessibility sizes a long word is wider than the line, and the system hyphenates it: the code of an error,
 /// "launchFixturesRejected", broke in two on an iPad at the largest size. This text takes the largest size, up to the
 /// one the person chose, at which each of its words fits on a line. It is never made smaller than the largest of the
-/// regular sizes, where every word of the app fits on a line.
+/// regular sizes, where every word of the app fits on a line; a text in half a line, such as the words of a button
+/// beside another, names a smaller one.
 ///
 /// It takes its font, weight, colour and alignment from the modifiers around it, as a `Text` does.
 struct WholeWordsText: View {
     private let content: Content
+    private let smallest: DynamicTypeSize
     @Environment(\.locale) private var locale
     @Environment(\.wordsLanguage) private var language
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    init(_ resource: LocalizedStringResource) {
+    init(_ resource: LocalizedStringResource, downTo smallest: DynamicTypeSize = WordFit.smallest) {
         content = .resource(resource)
+        self.smallest = smallest
     }
 
     /// A text the person wrote, shown as it is and never looked up.
     init(verbatim text: String) {
         content = .verbatim(text)
+        smallest = WordFit.smallest
     }
 
     var body: some View {
@@ -28,16 +32,9 @@ struct WholeWordsText: View {
         let words = WordFit.words(in: text)
         OpenWidthAsUnlimited {
             ViewThatFits(in: .horizontal) {
-                ForEach(WordFit.sizes(upTo: dynamicTypeSize), id: \.self) { size in
-                    ZStack(alignment: .topLeading) {
-                        // The widest word is the width this size needs; the text itself asks for none
-                        ForEach(words.indices, id: \.self) { index in
-                            Text(verbatim: words[index])
-                                .hidden()
-                                .accessibilityHidden(true)
-                        }
+                ForEach(WordFit.sizes(upTo: dynamicTypeSize, downTo: smallest), id: \.self) { size in
+                    RoomForWords(words: words) {
                         Text(verbatim: text, spokenIn: language)
-                            .frame(idealWidth: 0, alignment: .leading)
                     }
                     .dynamicTypeSize(size)
                 }
@@ -64,6 +61,45 @@ struct WholeWordsText: View {
     }
 }
 
+/// A text of the app at the size the person chose, which asks for the width of its widest word and no more: in a
+/// `ViewThatFits`, such as the one that lets a symbol go where the words need its room, it fits wherever none of its
+/// words would break.
+struct TextWithRoomForItsWords: View {
+    private let resource: LocalizedStringResource
+    @Environment(\.locale) private var locale
+
+    init(_ resource: LocalizedStringResource) {
+        self.resource = resource
+    }
+
+    var body: some View {
+        var shown = resource
+        shown.locale = locale
+        return RoomForWords(words: WordFit.words(in: String(localized: shown))) {
+            Text(resource)
+        }
+    }
+}
+
+/// A text that asks for the width of the widest of its words.
+private struct RoomForWords<Words: View>: View {
+    let words: [String]
+    @ViewBuilder let text: Words
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            // The widest word is the width this size needs; the text itself asks for none
+            ForEach(words.indices, id: \.self) { index in
+                Text(verbatim: words[index])
+                    .hidden()
+                    .accessibilityHidden(true)
+            }
+            text
+                .frame(idealWidth: 0, alignment: .leading)
+        }
+    }
+}
+
 /// Gives its content unlimited room where its parent leaves the width open, as a parent does when it asks for the
 /// ideal size.
 ///
@@ -86,10 +122,14 @@ private struct OpenWidthAsUnlimited: Layout {
 
 /// The sizes and the words that `WholeWordsText` tries.
 enum WordFit {
-    /// The person's own size first, then each smaller one down to the largest of the regular sizes. Every word of the
-    /// app fits on a line there, so a text is never made smaller than that.
-    static func sizes(upTo size: DynamicTypeSize) -> [DynamicTypeSize] {
-        let smallest = DynamicTypeSize.xxxLarge
+    /// The largest of the regular sizes. Every word of the app fits on a line there, so a text with a line of its own
+    /// is never made smaller than that.
+    static let smallest = DynamicTypeSize.xxxLarge
+
+    /// The person's own size first, then each smaller one down to the smallest the text may take.
+    static func sizes(
+        upTo size: DynamicTypeSize, downTo smallest: DynamicTypeSize = WordFit.smallest
+    ) -> [DynamicTypeSize] {
         guard size > smallest else { return [size] }
         return DynamicTypeSize.allCases.filter { $0 >= smallest && $0 <= size }.reversed()
     }
