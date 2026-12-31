@@ -16,6 +16,9 @@
 #     whole, by a rename, so that a copy that fails leaves no file of that language; and a run that is killed (no chance to
 #     clean up) leaves the captures of the languages it had finished, and none of the language it was in or of those after
 #     it, so that a --compose-only accepts only a language that is whole,
+#   - capture each language in the language and region of its people, Spain and Portugal apart from Latin America and
+#     Brazil, hand its test the app's texts in that variety, and agree with the composer on the varieties that have
+#     captures of their own,
 #   - run its tests where Xcode enforces their time allowance: the plan turns test timeouts on.
 #
 #   Tools/Release/store-screenshots-selftest.sh
@@ -32,7 +35,7 @@ BIN="$T/bin"; LOG="$T/calls.log"; COMPOSED="$T/composed.log"; DEVICES="$T/device
 mkdir -p "$BIN" "$T/tmp"
 mkfifo "$T/block" "$T/ready"
 XB_LOG="$T/xcodebuild.log"
-export PATH="$BIN:$PATH" TMPDIR="$T/tmp" FAKE_LOG="$LOG" FAKE_XCODEBUILD_LOG="$XB_LOG" FAKE_COMPOSED="$COMPOSED" FAKE_DEVICES="$DEVICES" FAKE_BLOCK="$T/block"
+export PATH="$BIN:$PATH" TMPDIR="$T/tmp" FAKE_LOG="$LOG" FAKE_XCODEBUILD_LOG="$XB_LOG" FAKE_COMPOSED="$COMPOSED" FAKE_TEXTS="$T/texts.log" FAKE_DEVICES="$DEVICES" FAKE_BLOCK="$T/block"
 LOCK="$TMPDIR/prestocv-store-screenshots/lock"
 OUT_DIR="$T/out"
 
@@ -80,7 +83,7 @@ case " $* " in *" -scheme PrestoCV "*) ;; *) echo "fake xcodebuild: not the Pres
 case " $* " in *" -testPlan StoreScreenshots "*) ;; *) echo "fake xcodebuild: not the StoreScreenshots plan: $*" >&2; exit 4 ;; esac
 case " $* " in
     *" -enumerate-tests "*)
-        # Xcode's list of the tests of the plan, as flat JSON written to the output path: the six tests of the screenshots among
+        # Xcode's list of the tests of the plan, as flat JSON written to the output path: the tests of the screenshots among
         # others, less those named in FAKE_ENUM_MISSING (a test missing from the plan or the target); FAKE_ENUM=errors has the
         # enumeration report an error, FAKE_ENUM=noplan has no value for the plan, FAKE_ENUM=fail has it fail; FAKE_ENUM=nullerrors,
         # objecterrors and plainnames write a list of another shape (errors null or an object, tests as bare names)
@@ -90,7 +93,8 @@ case " $* " in
 import json, sys
 out, mode, missing = sys.argv[1], sys.argv[2], sys.argv[3].split(",")
 name = lambda test: {"identifier": "PrestoCVNextUITests/%s()" % test}
-shots = ["StoreScreenshotsUITests/test" + language for language in ("English", "German", "Spanish", "French", "Italian", "Portuguese")]
+shots = ["StoreScreenshotsUITests/test" + language for language in
+         ("English", "German", "Spanish", "SpanishOfSpain", "French", "Italian", "Portuguese", "PortugueseOfPortugal")]
 enabled = [name(test) for test in ["CVListUITests/testListShowsRowsInOrder"] + shots if test.split("/test")[-1] not in missing]
 value = {"testPlan": "StoreScreenshots", "enabledTests": enabled, "disabledTests": [name("CVListUITests/testDuplicateAddsARow")]}
 document = {"errors": ["the enumeration found a problem"] if mode == "errors" else [], "values": [] if mode == "noplan" else [value]}
@@ -111,13 +115,22 @@ PY
                 -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testEnglish) language=en ;;
                 -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testGerman) language=de ;;
                 -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testSpanish) language=es ;;
+                -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testSpanishOfSpain) language=es-ES ;;
                 -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testFrench) language=fr ;;
                 -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testItalian) language=it ;;
                 -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testPortuguese) language=pt ;;
+                -only-testing:PrestoCVNextUITests/StoreScreenshotsUITests/testPortugueseOfPortugal) language=pt-PT ;;
                 -only-testing:*) echo "fake xcodebuild: no such test: ${argument#-only-testing:}" >&2; exit 4 ;;
             esac
         done
         [ -n "$language" ] || { echo "fake xcodebuild: no test of a language was named" >&2; exit 4; }
+        # The language, with one text the test was handed: "Send or save PDF" tells the varieties of Portuguese apart, and
+        # the way to answer questions those of Spanish
+        python3 -I - "$language" "$TEST_RUNNER_STORE_SCREENSHOT_STRINGS" >> "$FAKE_TEXTS" <<'PY'
+import base64, json, sys
+texts = json.loads(base64.b64decode(sys.argv[2]))
+print(sys.argv[1], texts["start.coach"], texts["export.share"], sep="|")
+PY
         while [ $# -gt 0 ]; do [ "$1" != -resultBundlePath ] || { mkdir -p "$2"; echo "$language" > "$2/language"; }; shift; done
         echo $$ > "${FAKE_CHILD_PID:-/dev/null}"
         # A signal reaches the script while the test runs: the test goes on for 5 s unless the script stops it, and a test
@@ -153,7 +166,7 @@ write_devices() {
 run() {
     local env=()
     while [ "$1" != -- ]; do env+=("$1"); shift; done; shift
-    : > "$LOG"; : > "$XB_LOG"; : > "$COMPOSED"; write_devices
+    : > "$LOG"; : > "$XB_LOG"; : > "$COMPOSED"; : > "$FAKE_TEXTS"; write_devices
     OUT="$(env ${env[@]+"${env[@]}"} "$SCRIPT" --output "$OUT_DIR" --devices iphone --languages en "$@" 2>&1 < /dev/null)"; RC=$?
 }
 
@@ -446,8 +459,50 @@ expect "    composes it" "the composer did not run" composed
 #     language asked for, in the new app's UI-test target, is refused at once and names what is missing, instead of failing
 #     after the build. The plan of the repository has every language. The refusals are made on a copy of the tool in a fake
 #     repository, whose plan is the one of the repository changed one way at a time.
-rm -rf "$LOCK"; run -- --languages en,de,es,fr,it,pt
+every="en,de,es,es-ES,fr,it,pt,pt-PT"
+rm -rf "$LOCK" "$OUT_DIR"; run -- --languages "$every"
 expect "the plan of the repository, for every language" "exit $RC: $OUT" [ "$RC" = 0 ]
+# Each language is captured in the language and region of its people, on the simulator and so in the system's screens
+set_to() {
+    called "simctl spawn OWN-UDID defaults write -g AppleLanguages -array $1" \
+        && called "simctl spawn OWN-UDID defaults write -g AppleLocale $2"
+}
+for pair in en:en_US de:de_DE es-MX:es_MX es-ES:es_ES fr:fr_FR it:it_IT pt-BR:pt_BR pt-PT:pt_PT; do
+    expect "  sets the simulator to ${pair%%:*} in ${pair##*:}" "no such language and region" set_to "${pair%%:*}" "${pair##*:}"
+done
+for language in ${every//,/ }; do
+    expect "  keeps the six captures of $language in a folder of their own" "the captures are: $(captures iphone "$language")" \
+        [ "$(captures iphone "$language")" = "$six" ]
+done
+# handed <language> <the way to answer questions> <the way to send the PDF>: the texts the language's test was handed
+handed() { grep -qxF "$1|$2|$3" "$FAKE_TEXTS"; }
+handed_what="the tests were handed: $(cat "$FAKE_TEXTS")"
+expect "  hands the test of es the texts of Latin America" "$handed_what" \
+    handed es "Responde unas preguntas" "Enviar o guardar PDF"
+expect "  hands the test of es-ES those of Spain" "$handed_what" \
+    handed es-ES "Responder a unas preguntas" "Enviar o guardar PDF"
+expect "  hands the test of pt the texts of Brazil" "$handed_what" \
+    handed pt "Responda a algumas perguntas" "Enviar ou salvar PDF"
+expect "  hands the test of pt-PT those of Portugal" "$handed_what" \
+    handed pt-PT "Responder a algumas perguntas" "Enviar ou guardar PDF"
+expect "  gives the composer every language" "the composer ran with: $(cat "$COMPOSED")" grep -qF " iphone $every" "$COMPOSED"
+# With no --languages the tool takes every language it knows
+rm -rf "$LOCK"; : > "$COMPOSED"
+OUT="$("$SCRIPT" --output "$OUT_DIR" --devices iphone --compose-only 2>&1 < /dev/null)"; RC=$?
+expect "no --languages" "exit $RC" [ "$RC" = 0 ]
+expect "  takes every language" "the composer ran with: $(cat "$COMPOSED")" grep -qF " iphone $every" "$COMPOSED"
+# The captures of a variety are its own: those of the language beside them do not stand in for them
+rm -rf "$LOCK" "$OUT_DIR"; put_captures iphone es 6
+run -- --compose-only --languages es,es-ES
+expect "es-ES without captures of its own" "exit $RC, want a failure" [ "$RC" != 0 ]
+expect "  names the missing capture" "no mention of iphone/es-ES/01.png" says "iphone/es-ES/01.png"
+expect "  does not compose" "the composer ran" not_composed
+# The composer takes the captures of those varieties for their locales: its list and the tool's are the same
+tool_varieties() { sed -n 's/^.*LANGUAGE_CODES="\([^"]*\)".*$/\1/p' "$SCRIPT" | tr ' ' '\n' | grep -e - | sort; }
+composer_varieties() { sed -n '/^let varietiesWithCaptures/s/[^"]*"\([^"]*\)"[^"]*/\1 /gp' "$COMPOSER" | tr ' ' '\n' | grep . | sort; }
+same_varieties() { [ -n "$(tool_varieties)" ] && [ "$(tool_varieties)" = "$(composer_varieties)" ]; }
+expect "the varieties with captures of their own" \
+    "the tool has: $(tool_varieties | tr '\n' ' '); the composer: $(composer_varieties | tr '\n' ' ')" same_varieties
 REPO="$T/repo"; REAL_SCRIPT="$SCRIPT"
 PLAN_COPY="$REPO/TestPlans/StoreScreenshots.xctestplan"
 mkdir -p "$REPO/Tools/Release" "$REPO/TestPlans" "$REPO/PrestoCVNext/Resources" "$REPO/docs/release"
@@ -555,10 +610,12 @@ PLAN="$HERE/../../TestPlans/StoreScreenshots.xctestplan"
 expect "the StoreScreenshots plan" "does not turn test timeouts on, so a test that hangs is never ended" grep -q '"testTimeoutsEnabled" : true' "$PLAN"
 
 # The composer writes the iPad's date again in the language of each locale, and refuses a language it has no date for: every
-# language of the listing has one
+# language of the listing has one, and so has each variety with captures of its own
 LISTING="$HERE/../../docs/release/store-listing.md"
-listed_languages() { sed -n 's/^## .*, \([a-z][a-z]\)\(-[A-Z][A-Z]\)\{0,1\}$/\1/p' "$LISTING" | sort -u; }
-dated_languages() { sed -n '/^let statusBarDates/,/^]/s/^    "\([a-z][a-z]\)": ".*",$/\1/p' "$COMPOSER" | sort -u; }
+listed_languages() {
+    { sed -n 's/^## .*, \([a-z][a-z]\)\(-[A-Z][A-Z]\)\{0,1\}$/\1/p' "$LISTING"; tool_varieties; } | sort -u
+}
+dated_languages() { sed -n '/^let statusBarDates/,/^]/s/^    "\([a-zA-Z-]*\)": ".*",$/\1/p' "$COMPOSER" | sort -u; }
 undated() { comm -23 <(listed_languages) <(dated_languages); }
 all_dated() { [ -n "$(listed_languages)" ] && [ -z "$(undated)" ]; }
 expect "the languages of the listing" "the composer has no status bar date for: $(undated | tr '\n' ' ')" all_dated

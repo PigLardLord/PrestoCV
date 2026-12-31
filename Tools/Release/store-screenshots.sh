@@ -2,13 +2,19 @@
 # Makes the App Store screenshots of every locale of docs/release/store-listing.md: captures six screens per language
 # of the app on simulators, then puts each caption of the listing above its screenshot, at the store size.
 #
-#   Tools/Release/store-screenshots.sh --output <dir> [--devices iphone,ipad] [--languages en,de,es,fr,it,pt]
+#   Tools/Release/store-screenshots.sh --output <dir> [--devices iphone,ipad] [--languages en,de,es,es-ES,fr,it,pt,pt-PT]
 #                                      [--ios <version>] [--simulator-prefix <name>] [--compose-only] [--listing <file>]
 #
 # Runs on a Mac with Xcode 27 or later. Devices:
 #   iphone      iPhone 6.9-inch, on an iPhone 17 Pro Max: 1320 x 2868
 #   iphone-6.3  iPhone 6.3-inch, on an iPhone 17 Pro: 1206 x 2622 (not in the default: only if App Store Connect asks for it)
 #   ipad        iPad 13-inch, on an iPad Pro 13-inch (M5): 2064 x 2752
+#
+# Languages, each with the texts of the app and the people of one variety:
+#   es, pt        Latin America and Brazil: the simulator is a phone of Mexico, or of Brazil
+#   es-ES, pt-PT  Spain and Portugal, whose locales take these captures and no other
+#   en, de, fr, it
+# A locale of the listing without captures of its own takes those of its language: en-GB en, es-MX es, pt-BR pt.
 #
 # For each device it uses the simulator "<prefix> <device>" (default prefix "PrestoCV store"), made on the first run
 # with the newest iOS runtime or the one --ios names. The tool erases the simulators it uses, so the prefix must start
@@ -58,11 +64,11 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 usage() { awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0" >&2; exit 2; }
 refuse() { echo "store-screenshots: $*" >&2; exit 2; }
 
-DEVICE_NAMES="iphone iphone-6.3 ipad"; LANGUAGE_CODES="en de es fr it pt"
+DEVICE_NAMES="iphone iphone-6.3 ipad"; LANGUAGE_CODES="en de es es-ES fr it pt pt-PT"
 # The number of screenshots the test of a language attaches, and the composer puts a caption on each
 SCREENSHOTS=6
 
-OUTPUT=""; DEVICES="iphone,ipad"; LANGUAGES="en,de,es,fr,it,pt"; IOS=""; PREFIX="PrestoCV store"; COMPOSE_ONLY=0
+OUTPUT=""; DEVICES="iphone,ipad"; LANGUAGES="${LANGUAGE_CODES// /,}"; IOS=""; PREFIX="PrestoCV store"; COMPOSE_ONLY=0
 LISTING="$ROOT/docs/release/store-listing.md"
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -119,7 +125,8 @@ TEST_PLAN=StoreScreenshots; TEST_TARGET=PrestoCVNextUITests; TEST_CLASS=StoreScr
 test_method() {
     case "$1" in
         en) echo testEnglish ;; de) echo testGerman ;; es) echo testSpanish ;;
-        fr) echo testFrench ;; it) echo testItalian ;; pt) echo testPortuguese ;;
+        es-ES) echo testSpanishOfSpain ;; fr) echo testFrench ;; it) echo testItalian ;;
+        pt) echo testPortuguese ;; pt-PT) echo testPortugueseOfPortugal ;;
         *) echo "unknown language $1" >&2; return 1 ;;
     esac
 }
@@ -257,9 +264,16 @@ device_type() {
 # The region the simulator is set to for a language (the people's own)
 region() {
     case "$1" in
-        en) echo en_US ;; de) echo de_DE ;; es) echo es_ES ;; fr) echo fr_FR ;; it) echo it_IT ;; pt) echo pt_BR ;;
+        en) echo en_US ;; de) echo de_DE ;; es) echo es_MX ;; es-ES) echo es_ES ;; fr) echo fr_FR ;;
+        it) echo it_IT ;; pt) echo pt_BR ;; pt-PT) echo pt_PT ;;
         *) echo "unknown language $1" >&2; return 1 ;;
     esac
+}
+
+# The language the simulator is set to for a language of the app. The system's own "es" is the Spanish of Spain, so the
+# languages of Latin America and Brazil name their country: the share sheet then speaks as the app does.
+system_language() {
+    case "$1" in es) echo es-MX ;; pt) echo pt-BR ;; *) echo "$1" ;; esac
 }
 
 # The UDID of the device's simulator, made if it does not exist yet. Returns 2 when --ios names a version the Mac has no
@@ -295,7 +309,7 @@ prepare() {
     xcrun simctl shutdown "$udid" >/dev/null 2>&1 || true
     xcrun simctl erase "$udid"
     simulator_boot "$udid"
-    xcrun simctl spawn "$udid" defaults write -g AppleLanguages -array "$language"
+    xcrun simctl spawn "$udid" defaults write -g AppleLanguages -array "$(system_language "$language")"
     xcrun simctl spawn "$udid" defaults write -g AppleLocale "$(region "$language")"
     for key in KeyboardAutocorrection KeyboardCheckSpelling; do
         xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences "$key" -bool NO
@@ -347,7 +361,7 @@ source, target, language, expected = Path(sys.argv[1]), Path(sys.argv[2]), sys.a
 found = {}
 for test in json.loads((source / "manifest.json").read_text()):
     for attachment in test.get("attachments", []):
-        match = re.fullmatch(r"([a-z]{2})-(\d{2})_.*", attachment.get("suggestedHumanReadableName", ""))
+        match = re.fullmatch(r"([a-z]{2}(?:-[A-Z]{2})?)-(\d{2})_.*", attachment.get("suggestedHumanReadableName", ""))
         if match and match.group(1) == language:
             found[int(match.group(2))] = source / attachment["exportedFileName"]
 if sorted(found) != list(range(1, expected + 1)):

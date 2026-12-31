@@ -1,15 +1,17 @@
 import UIKit
 import XCTest
 
-/// The screenshots of the App Store listing of the new app: six screens in each language of the app, with the made-up
-/// people of `ScreenshotLanguage`, attached to the test results at the full resolution of the simulator. The screens
-/// are, in their order: the list of CVs (on an iPad, with the complete CV open beside it), the editor of a complete
-/// CV, the import of a pasted CV, the ways to start a CV, the export sheet and the system's share sheet.
+/// The screenshots of the App Store listing of the new app: six screens in each language of the app, Spain and
+/// Portugal apart from Latin America and Brazil, with the made-up people of `ScreenshotLanguage`, attached to the test
+/// results at the full resolution of the simulator. The screens are, in their order: the list of CVs (on an iPad, with
+/// the complete CV open beside it), the editor of a complete CV, the import of a pasted CV, the ways to start a CV,
+/// the export sheet and the system's share sheet.
 ///
 /// It is in no test plan that CI runs: `Tools/Release/store-screenshots.sh` runs it through the `StoreScreenshots`
 /// test plan, on a simulator erased for each language and with a fixed status bar, and hands it the app's texts. Each
-/// attachment is named after the language and the screen, as in `de-03`. Nothing waits for a fixed time: each screen
-/// is taken once the element it shows has come to rest, and the export sheet once its page's text is on the screen.
+/// attachment is named after the language and the screen, as in `de-03` or `es-ES-03`. Nothing waits for a fixed time:
+/// each screen is taken once the element it shows has come to rest, and the export sheet once its page's text is on
+/// the screen.
 final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
 
     override func setUpWithError() throws {
@@ -25,8 +27,10 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
     @MainActor func testGerman() throws { try captureTheScreens(of: .german) }
     @MainActor func testItalian() throws { try captureTheScreens(of: .italian) }
     @MainActor func testSpanish() throws { try captureTheScreens(of: .spanish) }
+    @MainActor func testSpanishOfSpain() throws { try captureTheScreens(of: .spanishOfSpain) }
     @MainActor func testFrench() throws { try captureTheScreens(of: .french) }
     @MainActor func testPortuguese() throws { try captureTheScreens(of: .portuguese) }
+    @MainActor func testPortugueseOfPortugal() throws { try captureTheScreens(of: .portugueseOfPortugal) }
 
     @MainActor
     private func captureTheScreens(of language: ScreenshotLanguage) throws {
@@ -87,14 +91,17 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
             examples.waitForExistence(timeout: 30),
             "The ways to start offer the examples; \(issue.exists ? issue.label : "nothing says why they do not")"
         )
-        let ways = ["start.import": app.buttons["start.import"], "start.examples": examples,
+        let coach = app.buttons["start.coach"]
+        let ways = ["start.coach": coach, "start.import": app.buttons["start.import"], "start.examples": examples,
                     "start.blank": app.buttons["start.blank"]]
         for (key, way) in ways.sorted(by: { $0.key < $1.key }) {
             let text = try texts.text(key)
             XCTAssertTrue(way.exists, "The ways to start offer \(key)")
             XCTAssertTrue(way.label.mentions(text), "\(key) says \"\(text)\": \(way.label)")
         }
-        attachScreenshot(4, of: language, showing: examples)
+        waitUntilStill(coach)
+        XCTAssertTrue(coach.canBeTapped(in: app), "The first way, the questions, is in view")
+        attachScreenshot(4, of: language, showing: coach)
 
         app.buttons["start.import"].tap()
         let box = app.textViews["import.text"]
@@ -188,7 +195,7 @@ final class StoreScreenshotsUITests: RuntimeIssueFailingTestCase {
         let copied = clipboard.map { ["-PrestoCVNextPasteboard", Data($0.utf8).base64EncodedString()] } ?? []
         let app = XCUIApplication()
         app.launchArguments += [
-            "-AppleLanguages", "(\(language.code))", "-AppleLocale", language.region,
+            "-AppleLanguages", "(\(language.phoneLanguage))", "-AppleLocale", language.region,
             "-PrestoCVNextDistribution", "production", "-PrestoCVNextEmptyStorage", "-PrestoCVNextReadyDesigns",
         ] + seed + copied
         app.launch()

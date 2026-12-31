@@ -50,16 +50,11 @@ struct CoachTradeChangeTests {
     private func answered() async throws -> CoachChatViewModel {
         let chat = try await chat(of: "Infermiere/a")
         chat.write("Marta Galli")
-        try pickTheFirstName(in: chat)
+        chat.sendTheOnlyName()
         chat.answer(yes: true)
         chat.answer(yes: true)
         await chat.settled()
         return chat
-    }
-
-    private func pickTheFirstName(in chat: CoachChatViewModel) throws {
-        guard case .pick(let options)? = chat.question?.input else { Issue.record("no names to pick"); return }
-        chat.pick(try #require(options.first))
     }
 
     private var writes: Int { coach.saved.withLock { $0.count } }
@@ -110,9 +105,8 @@ struct CoachTradeChangeTests {
         #expect(chat.leavesOut == nil && !chat.isChanging && chat.status == .asking)
         #expect(chat.trade == .words("Assistente familiare"))
         #expect(chat.reply(to: "coach.question.name") == .texts([.words("Marta Galli")]))
-        guard case .pick(let options)? = chat.question?.input else { Issue.record("no names to pick"); return }
-        #expect(options.map(\.text) == [.words("Assistente familiare")])
-        chat.pick(options[0])
+        #expect(chat.text == "Assistente familiare")
+        chat.sendTheOnlyName()
         #expect(chat.reply(to: "coach.flag.bls-d") == .yes)
         #expect(chat.reply(to: "coach.flag.nursing-degree") == nil)
         await chat.settled()
@@ -214,7 +208,7 @@ struct CoachTradeChangeTests {
         chat.changeTrade()
         try await pick("Cuoco/a", in: chat)
         #expect(chat.leavesOut == nil && chat.trade == .words("Cuoco/a"))
-        #expect(chat.question?.input.isPick == true, "The role is asked again")
+        #expect(chat.question?.input == .field(.jobTitle), "The role is asked again")
         await chat.settled()
         #expect(coach.saved.withLock { $0.last?.session.script.trade?.trade } == "cook")
     }
@@ -267,8 +261,4 @@ struct CoachTradeChangeTests {
         chat.sendPicks()
         #expect(chat.problem == nil)
     }
-}
-
-private extension CoachInput {
-    var isPick: Bool { if case .pick = self { true } else { false } }
 }

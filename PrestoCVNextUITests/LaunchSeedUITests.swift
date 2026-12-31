@@ -17,8 +17,8 @@ final class LaunchSeedUITests: RuntimeIssueFailingTestCase {
     }
 
     /// Whether a phone number of a CV in `language` can reach nobody: in the range its country's regulator keeps for
-    /// films and books (555-0100 to 555-0199 in North America, Hamburg's 040 66969 000 to 999 in Germany, the root
-    /// 02 61 91 in France), or all zeros where the country keeps no such range (Italy, Mexico, Brazil).
+    /// films and books (555-0100 to 555-0199 in North America, Hamburg's 040 66969 000 to 999 in Germany, the root 02
+    /// 61 91 in France), or all zeros where the country keeps no such range (Italy, Mexico, Spain, Brazil, Portugal).
     private func reachesNobody(_ phone: String, language: String) -> Bool {
         let digits = phone.filter(\.isASCII).filter(\.isNumber)
         switch language {
@@ -32,10 +32,18 @@ final class LaunchSeedUITests: RuntimeIssueFailingTestCase {
     // MARK: Through the app
 
     /// The list shows a row for every CV, most recently saved first, with its label, person and role, its design and the
-    /// time since its save (#694), and no notice.
+    /// time since its save (#694), and no notice. Four CVs at a time, so that all their rows are on the screen.
     @MainActor
     func testTheAppOpensTheCVOfEveryLanguage() throws {
         let cvs = screenshotCVs()
+        for start in stride(from: 0, to: cvs.count, by: 4) {
+            try checkTheListShows(Array(cvs[start..<min(start + 4, cvs.count)]))
+        }
+    }
+
+    /// Launches the app on a store of its own that holds `cvs`, and checks their rows.
+    @MainActor
+    private func checkTheListShows(_ cvs: [SeedCV]) throws {
         let seed = try LaunchSeed.arguments(cvs)
         let app = XCUIApplication()
         app.launchArguments += [
