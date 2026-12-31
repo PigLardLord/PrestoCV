@@ -6,7 +6,8 @@ import SwiftUI
 /// what the button acts on ("Export PDF, Backend"); Voice Control takes the words on screen too.
 ///
 /// The words are always read whole (#984). The symbol says nothing that they do not: it goes at the accessibility text
-/// sizes, and at a regular size where the longest word has no room beside it, as "exportieren" on a narrow iPhone.
+/// sizes, and at a regular size where the longest word has no room beside it, as "exportieren" on a narrow iPhone. A
+/// word with no room even so is made smaller, down to the size the system starts from.
 struct QuietCapsuleButton: View {
     private let title: LocalizedStringResource
     private let symbol: Symbol
@@ -31,7 +32,7 @@ struct QuietCapsuleButton: View {
                         Image(symbol: symbol)
                     }
                 }
-                WholeWordsText(title)
+                WholeWordsText(title, downTo: .large)
                     .multilineTextAlignment(.center)
             }
             .font(.groupLabel)

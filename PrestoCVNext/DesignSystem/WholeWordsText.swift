@@ -5,22 +5,26 @@ import SwiftUI
 /// At the accessibility sizes a long word is wider than the line, and the system hyphenates it: the code of an error,
 /// "launchFixturesRejected", broke in two on an iPad at the largest size. This text takes the largest size, up to the
 /// one the person chose, at which each of its words fits on a line. It is never made smaller than the largest of the
-/// regular sizes, where every word of the app fits on a line.
+/// regular sizes, where every word of the app fits on a line; a text in half a line, such as the words of a button
+/// beside another, names a smaller one.
 ///
 /// It takes its font, weight, colour and alignment from the modifiers around it, as a `Text` does.
 struct WholeWordsText: View {
     private let content: Content
+    private let smallest: DynamicTypeSize
     @Environment(\.locale) private var locale
     @Environment(\.wordsLanguage) private var language
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    init(_ resource: LocalizedStringResource) {
+    init(_ resource: LocalizedStringResource, downTo smallest: DynamicTypeSize = WordFit.smallest) {
         content = .resource(resource)
+        self.smallest = smallest
     }
 
     /// A text the person wrote, shown as it is and never looked up.
     init(verbatim text: String) {
         content = .verbatim(text)
+        smallest = WordFit.smallest
     }
 
     var body: some View {
@@ -28,7 +32,7 @@ struct WholeWordsText: View {
         let words = WordFit.words(in: text)
         OpenWidthAsUnlimited {
             ViewThatFits(in: .horizontal) {
-                ForEach(WordFit.sizes(upTo: dynamicTypeSize), id: \.self) { size in
+                ForEach(WordFit.sizes(upTo: dynamicTypeSize, downTo: smallest), id: \.self) { size in
                     RoomForWords(words: words) {
                         Text(verbatim: text, spokenIn: language)
                     }
@@ -118,10 +122,14 @@ private struct OpenWidthAsUnlimited: Layout {
 
 /// The sizes and the words that `WholeWordsText` tries.
 enum WordFit {
-    /// The person's own size first, then each smaller one down to the largest of the regular sizes. Every word of the
-    /// app fits on a line there, so a text is never made smaller than that.
-    static func sizes(upTo size: DynamicTypeSize) -> [DynamicTypeSize] {
-        let smallest = DynamicTypeSize.xxxLarge
+    /// The largest of the regular sizes. Every word of the app fits on a line there, so a text with a line of its own
+    /// is never made smaller than that.
+    static let smallest = DynamicTypeSize.xxxLarge
+
+    /// The person's own size first, then each smaller one down to the smallest the text may take.
+    static func sizes(
+        upTo size: DynamicTypeSize, downTo smallest: DynamicTypeSize = WordFit.smallest
+    ) -> [DynamicTypeSize] {
         guard size > smallest else { return [size] }
         return DynamicTypeSize.allCases.filter { $0 >= smallest && $0 <= size }.reversed()
     }

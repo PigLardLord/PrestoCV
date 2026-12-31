@@ -7,10 +7,13 @@ import UIKit
 @Suite("QuietCapsuleButton: its words are read whole at every text size")
 @MainActor
 struct QuietCapsuleButtonTests {
-    /// The width the button has on the narrowest iPhone, 375 points wide: the whole card at the accessibility sizes,
-    /// where the two buttons stand one under the other, and half of it at the others
-    private static func width(at textSize: DynamicTypeSize) -> CGFloat {
-        let card: CGFloat = 375 - Spacing.medium * 4
+    /// The narrowest iPhone, and the same one with its display zoomed
+    private static let screens: [CGFloat] = [375, 320]
+
+    /// The width the button has on the screen: the whole card at the accessibility sizes, where the two buttons stand
+    /// one under the other, and half of it at the others
+    private static func width(at textSize: DynamicTypeSize, on screen: CGFloat = 375) -> CGFloat {
+        let card = screen - Spacing.medium * 4
         return textSize.isAccessibilitySize ? card : (card - Spacing.small) / 2
     }
 
@@ -19,8 +22,8 @@ struct QuietCapsuleButtonTests {
         return QuietCapsuleButton(title, symbol: symbol, label: title) {}
     }
 
-    private func height(of words: String, at textSize: DynamicTypeSize) throws -> CGFloat {
-        try laidOutSize(of: button(words), at: textSize, width: Self.width(at: textSize)).height
+    private func height(of words: String, at textSize: DynamicTypeSize, on screen: CGFloat) throws -> CGFloat {
+        try laidOutSize(of: button(words), at: textSize, width: Self.width(at: textSize, on: screen)).height
     }
 
     /// The pixels of the button, drawn by Core Graphics into a context of the test's own, at one pixel a point
@@ -41,16 +44,19 @@ struct QuietCapsuleButtonTests {
         return pixels
     }
 
+    /// The smaller sizes prove nothing: two of their lines are no taller than the tap target
     @Test(
-        "A long word stands on one line, as a letter does, up to the largest text",
+        "A long word stands on one line, no taller than a letter, up to the largest text",
         arguments: ["exportieren", "Duplizieren", "Bearbeiten", "Dupliquer", "Duplicate", "Exportar"],
-        [DynamicTypeSize.large, .xxxLarge, .accessibility1, .accessibility3, .accessibility5]
+        [DynamicTypeSize.xxLarge, .xxxLarge, .accessibility1, .accessibility3, .accessibility5]
     )
     func longWordStaysWhole(word: String, textSize: DynamicTypeSize) throws {
-        let long = try height(of: word, at: textSize)
-        let letter = try height(of: "I", at: textSize)
+        for screen in Self.screens {
+            let long = try height(of: word, at: textSize, on: screen)
+            let letter = try height(of: "I", at: textSize, on: screen)
 
-        #expect(long == letter, "\(word) at \(textSize)")
+            #expect(long <= letter, "\(word) at \(textSize), \(screen) points")
+        }
     }
 
     @Test("The symbol stands beside the words at the regular sizes, and leaves them the room at the accessibility ones")
