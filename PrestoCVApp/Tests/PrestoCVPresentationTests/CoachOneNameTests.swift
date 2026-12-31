@@ -99,6 +99,48 @@ struct CoachOneNameTests {
         #expect(chat.isChanging && chat.question?.input == .field(.jobTitle) && chat.text == "iOS developer")
     }
 
+    @Test("Spaces around the name change nothing")
+    func spacesAround() async throws {
+        let chat = try await chat(of: Self.developer)
+        chat.write("  iOS developer ")
+        await chat.settled()
+        #expect(kept == .choice(.roleName(.shown)))
+    }
+
+    @Test("Another way to write the same name is the person's own")
+    func otherCapitals() async throws {
+        let chat = try await chat(of: Self.developer)
+        chat.write("iOS Developer")
+        await chat.settled()
+        #expect(kept == .ownWords("iOS Developer"))
+    }
+
+    @Test("The field emptied has the name again once another answer was looked at")
+    func emptied() async throws {
+        let chat = try await chat(of: Self.developer)
+        chat.text = " "
+
+        chat.change(try #require(chat.turns.first))
+        chat.cancelChange()
+
+        #expect(chat.question?.key == Self.key && chat.text == "iOS developer")
+    }
+
+    @Test("The answer emptied counts as skipped, and the name is there again")
+    func answerEmptied() async throws {
+        let chat = try await chat(of: Self.developer)
+        chat.write("Senior iOS Developer")
+
+        chat.change(try role(in: chat))
+        chat.write("")
+
+        #expect(!chat.isChanging && chat.problem == nil)
+        await chat.settled()
+        #expect(kept == nil)
+        chat.change(try role(in: chat))
+        #expect(chat.text == "iOS developer")
+    }
+
     @Test("What is half written in it waits while another answer is changed")
     func halfWritten() async throws {
         let chat = try await chat(of: Self.developer)

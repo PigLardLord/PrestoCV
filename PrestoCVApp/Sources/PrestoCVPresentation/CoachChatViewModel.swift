@@ -829,6 +829,8 @@ public final class CoachChatViewModel {
     /// CV of `session`, but those that were left in another before.
     private func putAside(in session: PendingCoachSession) {
         guard let question else { return }
+        // Emptied, the field of a trade with one name starts from that name again
+        if onlyName != nil, Self.trimmed(text).isEmpty { return }
         var written: [String: DocumentLanguage] = [:]
         for words in [text] + picks.dropFirst(options.count).map({ shown($0.text) }) {
             let words = Self.trimmed(words)
