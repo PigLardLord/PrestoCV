@@ -328,8 +328,8 @@ public final class Composition {
     }
 
     /// The corrections of the person's own texts (#993), in every install.
-    /// Without the model they propose nothing: the spelling checker only says which words exist. A CV that names no
-    /// language has none.
+    /// Without the model they propose nothing: the spelling checker only says which words exist. A CV that keeps no
+    /// language is corrected in the one its words tell.
     private static func corrections(_ inputs: Inputs, logger: any DiagnosticLogger) -> OwnTextCorrectionWorkflow {
         OwnTextCorrectionWorkflow(
             correct: CorrectOwnWords(
