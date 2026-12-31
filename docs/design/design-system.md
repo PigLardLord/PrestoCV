@@ -743,11 +743,19 @@ screen that uses it.
 | `QuickPickGround` | What a `QuickPick` stands on, which decides the ground of its capsule. | — | `PrestoCVNext/DesignSystem/QuickPick.swift` |
 | `QuickPickGround.page` | The grey of a chat: the ground of a card. | — | `PrestoCVNext/DesignSystem/QuickPick.swift` |
 | `QuickPickGround.row` | A row or a card: the grey of a chip. | — | `PrestoCVNext/Features/Editor/ReadyLinesPageView.swift` |
-| `QuietCapsuleButton` | A quiet button of the approved designs: a symbol and words on a grey capsule, as wide as its column, such as Export PDF on the card of the latest CV. It takes its own tap, so in a row of a list it never selects the row. | It is at least a tap target tall and grows with the text. Its words are read whole: the symbol goes at the accessibility text sizes, and wherever the longest word has no room beside it; a word with no room even so is made smaller. VoiceOver reads the label the caller gives, which names what the button acts on; Voice Control takes the words on screen too. | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+| `QuietCapsuleArrangement` | One way the two buttons of a `QuietCapsulePair` can stand, and which ways are tried at a text size: a rule that a test reads. | — | `PrestoCVNext/DesignSystem/QuietCapsulePair.swift` |
+| `QuietCapsuleButton` | A quiet button of the approved designs: a symbol and words on a grey capsule, as wide as its column, such as Export PDF on the card of the latest CV. It takes its own tap, so in a row of a list it never selects the row. | It is at least a tap target tall and grows with the text. Its words are read whole: the symbol goes at the accessibility text sizes, and wherever the longest word has no room beside it; a word with no room even so is made smaller. Over the default text size, words on several lines keep `Spacing.small` above and under them. VoiceOver reads the label the caller gives, which names what the button acts on; Voice Control takes the words on screen too. | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+| `QuietCapsulePair` | Two quiet buttons on a card: side by side, as wide as each other, while both titles fit on one line beside their symbols, and one under the other, as wide as the card, as soon as one does not. Both show their symbol, or both leave it out. | Up to the default text size the two always stand side by side, each with the room for its own words. At the accessibility text sizes they always stand one under the other, without the symbols. | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+| `QuietCapsuleWords` | What a `QuietCapsuleButton` shows: what it has room for by itself, or what its pair chose for both. A screen does not set it. | — | `PrestoCVNext/DesignSystem/QuietCapsulePair.swift` |
+| `QuietCapsuleWords.asTheyFit` | The symbol and the words where each word has room beside it, else the words alone. | — | `PrestoCVNext/DesignSystem/QuietCapsulePair.swift` |
+| `QuietCapsuleWords.symbolAndOneLine` | The symbol, and the words on one line. | — | `PrestoCVNext/DesignSystem/QuietCapsulePair.swift` |
+| `QuietCapsuleWords.symbolAndWords` | The symbol, and the words on as many lines as they need. | — | `PrestoCVNext/DesignSystem/QuietCapsulePair.swift` |
+| `QuietCapsuleWords.wordsAlone` | The words alone. | — | `PrestoCVNext/DesignSystem/QuietCapsulePair.swift` |
 | `ReadableMargins` | The leading and trailing margins that keep the rows of a scrolling form at the readable width. | — | `PrestoCVNext/DesignSystem/ReadableWidthModifier.swift` |
 | `readableScrollContent()` | Keeps the rows of a scrolling list or form at the readable width, centred, while its background fills the space. | Where the space is narrower, the rows keep the system's margins. | `PrestoCVNext/Features/Editor/EditorView.swift` |
 | `readableWidth()` | Limits a view to the readable width and centres it in the space it is given. | — | `PrestoCVNext/Features/Editor/EditorNotices.swift` |
 | `ReviewRow` | A value to check, as a row that leads to its field: a mark, where the value stands, the person's own text, why to check it, and a chevron. | It is an `ActionRow`, so at least a tap target tall, and a tap anywhere on it counts. VoiceOver reads the place, the value and the reason as one button. | `PrestoCVNext/Features/Import/ImportReviewSheet.swift` |
+| `roomAroundLines()` | `Spacing.small` above and under a text on several lines in a capsule; nothing around a text on one line. A screen does not use it. | Only over the default text size. | `PrestoCVNext/DesignSystem/QuietCapsuleButton.swift` |
 | `roomySheetDetents(isNarrow:)` | `sheetDetents()` on a narrow screen; on a wide one the sheet opens as a roomy page at once. | At the accessibility text sizes the sheet opens at full height. | `PrestoCVNext/Features/Import/ImportReviewSheet.swift` |
 | `RowSign` | The sign in front of the words of an `ActionRow` as wide as its words: its symbol and its colour, the role of the row, and where its words stand. | The words say what the sign says. The row that removes takes the system's role that removes. | `PrestoCVNext/DesignSystem/ActionRow.swift` |
 | `RowSign.add` | The row adds an entry to a section: a plus in a circle, in `addMark`. | — | `PrestoCVNext/Features/Editor/RowsSection.swift` |
@@ -778,7 +786,7 @@ screen that uses it.
 | `SheetBarButton.done` | The work of the sheet is done: words with the symbol that confirms, at the place of a confirmation. | — | `PrestoCVNext/Features/Import/ImportReviewSheet.swift` |
 | `sheetDetents()` | The heights of a sheet that opens at half the screen and may grow to all of it. | At the accessibility text sizes the sheet opens at full height. | `PrestoCVNext/Features/Shell/NewCVSheet.swift` |
 | `sheetTitleBar(_:button:words:actionIdentifier:action:)` | The bar of a sheet: the title, small, and its one button. A case of `SheetBarButton` says what the button does: it leaves, it is done, or it closes. | The button stands at the place the system gives to a cancel or to a confirmation. | `PrestoCVNext/Features/FirstRun/ExamplesSheet.swift` |
-| `SideBySide` | Pieces side by side. With `sheetDetents()`, it is where the folder reads the text size to switch a layout. | At the accessibility text sizes the pieces stand one under the other, at the leading edge. | `PrestoCVNext/Features/Editor/DateFields.swift` |
+| `SideBySide` | Pieces side by side. The two buttons of a card stand in a `QuietCapsulePair` instead. | At the accessibility text sizes the pieces stand one under the other, at the leading edge. | `PrestoCVNext/Features/Editor/DateFields.swift` |
 | `SideBySidePieces` | What stands side by side. It decides how the pieces line up and how far apart they are. | — | `PrestoCVNext/DesignSystem/SideBySide.swift` |
 | `SideBySidePieces.fieldAndButton` | The box of a field, whose label stands over both, and the button that takes what it holds: level at the bottom, `Spacing.small` apart. | — | `PrestoCVNext/DesignSystem/LabeledField.swift` |
 | `SideBySidePieces.markAndWords` | The mark in front of something the person can take, and its words: level at the first line, `Spacing.medium` apart. | — | `PrestoCVNext/DesignSystem/StateMarkRow.swift` |
@@ -928,7 +936,7 @@ matches it. Every other form joins that list, as one line, by name.
 | the small first page of a PDF that opens the whole PDF | `PagePreview`, and `PagePlaceholder` while there is no PDF | |
 | a column beside a page on a wide screen | `inspectorPanel(isShown:roomChanged:panel:)` | |
 | words that open a page beside what the page is about, such as See all | `PageLinkButton` | |
-| a quiet button of the approved designs | `QuietCapsuleButton` | |
+| a quiet button of the approved designs | `QuietCapsuleButton`; two on a card, in a `QuietCapsulePair` | |
 | a small button inside a row or a card | `MiniButton` | |
 | a small button of the approved designs that starts the next step | | planned: `ProminentCapsuleButton` (#706) |
 | a phrase the person ticks to put it in the CV, with the field of its gap | `ProposalRow`; for another thing to take, `StateMarkRow` with a case of `StateMark` | |
@@ -1201,6 +1209,7 @@ The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSyste
 | `SelectionWashTests` | the selected row of a list stands on a light wash of the accent, and its lines are text, in light and in dark |
 | `ListRowTests` | VoiceOver reads a list row as one element, the title first, with its note in the language the screen shows; a detail that is empty takes no line |
 | `QuietCapsuleButtonTests`, `WholeWordsTextSizeTests`, `WordFitTests` | a text never breaks inside a word |
+| `QuietCapsulePairTests`, `CVCardButtonsTests` | the two buttons of a card stand side by side only while both titles fit on one line, and show their symbols together or not at all; at the default text size they stay side by side |
 | `ReadableMarginsTests` | the margins that centre a readable column |
 | `ReadableScrollContentTests` | the rows of a form follow the width of its window, narrow and wide |
 | `FieldNoteInFormTests` | a note under a field keeps the height its lines need |
@@ -1561,6 +1570,7 @@ into `PrestoCV/Assets.xcassets/AppCardIcon.imageset/` under the names its `Conte
 | the symbol button over content, and the text size at which it stops growing | `PrestoCVNext/DesignSystem/OverlayIconButton.swift`; `OverlayButton.diameter` |
 | the bar and the heights of a sheet | `PrestoCVNext/DesignSystem/SheetBar.swift` |
 | how far apart side-by-side pieces stand, and when they stack | `PrestoCVNext/DesignSystem/SideBySide.swift` |
+| when the two buttons of a card stand one under the other, and when they show their symbols | `PrestoCVNext/DesignSystem/QuietCapsulePair.swift` |
 | the values and the rows that changed | `docs/design/design-system.md` |
 
 What proves it: `git diff --stat` shows no file of a screen. `LookValuesTests`: no screen holds a system control in a
@@ -1632,7 +1642,7 @@ A component owns the accessibility of its pattern, so that a screen cannot forge
 | What | Who holds it |
 |---|---|
 | The person's text size | Every type role is built on a system text style (`typeFollowsTheTextSize`). A screen sets no limit on lines or on the text size (the family `clamp`). A text never breaks inside a word (`WholeWordsText`). |
-| The largest text sizes | A component owns its layout there: `PageRow`, `LabeledField`, `InlineNotice`, `NoticeButtons`, `SideBySide`, `NameAndValue`, `sheetDetents()`. A screen does not read the text size or switch a layout by it (the family `textSize`). The components carry unit tests at the largest size. |
+| The largest text sizes | A component owns its layout there: `PageRow`, `LabeledField`, `InlineNotice`, `NoticeButtons`, `SideBySide`, `NameAndValue`, `QuietCapsulePair`, `sheetDetents()`. A screen does not read the text size or switch a layout by it (the family `textSize`). The components carry unit tests at the largest size. |
 | VoiceOver | A component says what VoiceOver reads: `ScreenTitle` is a heading, `LoadingView` is one element, `LabeledField` reads its label and its note with the field. The words stay with the screen. |
 | Contrast | Every pair listed in `docs/design/contrast-pairs.json` reaches its floor in each appearance it is computed in (see "Contrast"), or is listed as pending with its issue; every colour role is in a pair; the ratios of the document are the computed ones (`ContrastPairsTests`). White reads on the fills (`FilledControlColourTests`, `PasteFillColourTests`). A text inside a button reads as text (`ButtonLabelStyleTests`, `PageRowColourTests`). |
 | Reduce Motion | `motion(_:value:)` shows a change at once when the person asked for less motion. A screen writes no animation of its own (the family `motion`). |
