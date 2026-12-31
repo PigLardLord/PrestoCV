@@ -59,11 +59,14 @@ enum EntryReader {
         // its date too (#545). The reading by the lines above the date alone is kept beside it: an entry it flags stays
         // flagged, so that no line read the new way hides a doubt the old way raised.
         var byLinesAbove = findings
-        let parts = tableParts(of: lines, kind: kind, headings: headings(of: lines, kind: kind), findings: &findings)
-        let partsByLinesAbove = tableParts(of: lines, kind: kind, headings: [:], findings: &byLinesAbove)
+        let tables = SectionTables(lines: lines) {
+            segments(of: Draft(head: [$0]), kind: kind, by: .withSchoolLeaverTitles)
+        }
+        let parts = tables.parts(headingsBy: .wholeEntry, findings: &findings)
+        let partsByLinesAbove = tables.parts(headingsBy: .linesAbove, findings: &byLinesAbove)
         let before = (findings.cv.experience.count, findings.cv.education.count)
         try read(partsByLinesAbove, section: section, kind: kind, into: &byLinesAbove)
-        guard blocks(of: parts) != blocks(of: partsByLinesAbove) else {
+        guard parts.map(\.blocks) != partsByLinesAbove.map(\.blocks) else {
             findings = byLinesAbove
             return
         }
@@ -72,23 +75,14 @@ enum EntryReader {
         keepChecks(of: byLinesAbove, after: before, into: &findings)
     }
 
-    private static func read(_ parts: [TablePart], section: Section, kind: Kind, into findings: inout Findings) throws {
+    private static func read(_ parts: [SectionTables.Part], section: Section, kind: Kind,
+                             into findings: inout Findings) throws {
         for part in parts {
             switch part {
             case .columns(let rows):
                 readLabelled(rows, section: section, kind: kind, into: &findings)
             case .ordinary(let ordinary, let isDoubtful):
                 try readOrdinary(ordinary, isDoubtful: isDoubtful, section: section, kind: kind, into: &findings)
-            }
-        }
-    }
-
-    /// The parts by the blocks of their lines, to tell two cuts of a section apart.
-    private static func blocks(of parts: [TablePart]) -> [[Int]] {
-        parts.map { part in
-            switch part {
-            case .columns(let rows): [-1] + rows.map(\.block.index)
-            case .ordinary(let held, let isDoubtful): [isDoubtful ? -3 : -2] + held.map(\.block.index)
             }
         }
     }
@@ -132,6 +126,20 @@ enum EntryReader {
             let order = sectionOrder(drafts, kind: kind, by: .withSchoolLeaverTitles)
             for draft in drafts {
                 append(draft, kind: kind, order: order, section: section, into: &findings)
+            }
+        }
+    }
+
+    /// The entries read from a table whose columns the vocabulary does not name are marked for the person to check.
+    private static func flagColumnsByOrder(_ before: (Int, Int), kind: Kind, into findings: inout Findings) {
+        switch kind {
+        case .experience:
+            for place in before.0..<findings.cv.experience.count where findings.cv.experience[place].check == nil {
+                findings.cv.experience[place].check = .roleOrEmployerByOrder
+            }
+        case .education:
+            for place in before.1..<findings.cv.education.count where findings.cv.education[place].check == nil {
+                findings.cv.education[place].check = .roleOrEmployerByOrder
             }
         }
     }
@@ -1123,280 +1131,6 @@ enum EntryReader {
             }
         } catch {
             return false
-        }
-    }
-
-    // MARK: Tables
-
-    /// A part of a section, read on its own: the rows of one table whose header names the columns, or everything else.
-    enum TablePart {
-        case columns([Line])
-        /// The lines read by their dates; `true` where they are rows of a table the header does not explain.
-        case ordinary([Line], Bool)
-
-        /// The part with one more line of description: a mapped part gets it as a line with no label, which the
-        /// labelled reading keeps as a detail of the entry open above.
-        func appending(_ line: Line) -> TablePart {
-            switch self {
-            case .columns(let rows): return .columns(rows + [line])
-            case .ordinary(let held, let isDoubtful): return .ordinary(held + [line], isDoubtful)
-            }
-        }
-    }
-
-    /// Cuts a section's lines into its tables and the lines between them. A Markdown table's header row is markup,
-    /// never data, and each table is read by its own header: a row ends the table when it does not follow the one
-    /// before without a gap, or has a single cell. Where the header names the columns, each cell of a row with as many
-    /// cells becomes a labelled line, the first one opening an entry. Any other row, and the rows of a table with no
-    /// known column name, are read by their dates like the rest of the section and are flagged.
-    private static func tableParts(of lines: [Line], kind: Kind, headings: [Int: Int],
-                                   findings: inout Findings) -> [TablePart] {
-        var result: [TablePart] = []
-        func add(_ line: Line, isDoubtful: Bool) {
-            if case .ordinary(let held, let flag)? = result.last, flag == isDoubtful {
-                result[result.count - 1] = .ordinary(held + [line], flag)
-            } else {
-                result.append(.ordinary([line], isDoubtful))
-            }
-        }
-        var names: [EntryVocabulary.EntryLabel?] = []
-        var inTable = false
-        var previous = -1
-        var table = 0
-        var rowsOfTable = -1
-        var lastRowWasMapped = true
-        var headerIsDistrusted = false
-        var afterUnplacedShortRow = false
-        for (place, line) in lines.enumerated() {
-            if line.block.kind == .tableHeader {
-                findings.leaveOut(line.block, .markup)
-                names = line.cells.map { EntryVocabulary.entryLabel($0.text) }
-                inTable = true
-                lastRowWasMapped = true
-                headerIsDistrusted = false
-                afterUnplacedShortRow = false
-                previous = line.block.index
-                table += 1
-                continue
-            }
-            // A row is written between the table's bars and follows the one before; a blank line between two rows keeps
-            // the table when the row is about the header's size (one cell more or fewer), and that size is flagged
-            // below. A much shorter or longer bar line after a gap is a heading or prose, and ends the table. Cells set
-            // apart by tabs or a wide gap are a line of their own.
-            let isRow = inTable && line.block.isTableRow && line.block.index == previous + 1
-                && (line.block.followsGap ? line.cells.count > 1 && abs(line.cells.count - names.count) <= 1
-                    : line.cells.count > 1 || line.cells.count == names.count)
-                && !(line.block.followsGap || !lastRowWasMapped ? contradictsHeader(line, names) : false)
-            if !isRow, inTable, continues(lines, at: place, after: result.last, ofTable: rowsOfTable == table,
-                                          kind: kind, headings: headings) {
-                // A line with no date right under a row is that job's description, not an entry of its own
-                previous = line.block.index
-                result[result.count - 1] = result[result.count - 1].appending(line)
-                continue
-            }
-            guard isRow else {
-                inTable = false
-                add(line, isDoubtful: false)
-                continue
-            }
-            previous = line.block.index
-            if isHeadingAfterAGap(line, names) { headerIsDistrusted = true }
-            let wasAfterUnplacedShortRow = afterUnplacedShortRow
-            if line.block.followsGap, line.cells.count < names.count { afterUnplacedShortRow = true }
-            guard names.contains(where: { $0 != nil }), line.cells.count == names.count,
-                  !headerIsDistrusted, !contradictsHeader(line, names) else {
-                lastRowWasMapped = false
-                add(line, isDoubtful: true)
-                continue
-            }
-            lastRowWasMapped = true
-            var opened = false
-            var rows: [Line] = []
-            for (column, cell) in line.cells.enumerated() where !cell.text.isEmpty {
-                var part = Line(block: line.block, cells: [cell], isBullet: false, isProse: false)
-                part.label = names[column]
-                part.labelValue = [cell]
-                part.opensRow = !opened
-                part.isToCheck = wasAfterUnplacedShortRow
-                opened = true
-                rows.append(part)
-            }
-            if case .columns(let held)? = result.last, rowsOfTable == table {
-                result[result.count - 1] = .columns(held + rows)
-            } else {
-                result.append(.columns(rows))
-                rowsOfTable = table
-            }
-        }
-        return result
-    }
-
-    // A short row after a gap that the header cannot place may be the heading of a new table, whatever its words: the rows
-    // after it stay mapped by the header (an omitted cell is the likelier reading) but are flagged until the next header,
-    // so a value may land in a wrong field only where the person is asked to check it.
-
-    /// Whether a row's own content contradicts the header: the header has a period column, and a cell that is a period
-    /// on its own stands in another column than the header's, or than where one omitted or extra cell puts it. Such a row is never mapped by the header; read by its dates, it is the
-    /// safe way to fail, whatever the row's size. Right under a mapped row it is only flagged; after a gap or an
-    /// unmapped row it ends the table.
-    private static func contradictsHeader(_ line: Line, _ names: [EntryVocabulary.EntryLabel?]) -> Bool {
-        guard let periodColumn = names.firstIndex(of: .period) else { return false }
-        // A row one cell shorter or longer than the header is flagged anyway; its period cell is where one omitted
-        // (or one extra) cell before it puts it, so that is no contradiction.
-        let shift = line.cells.count - names.count
-        let explained = abs(shift) == 1 ? periodColumn + shift : periodColumn
-        return line.cells.enumerated().contains { column, cell in
-            column != periodColumn && column != explained && isPeriodAlone(cell)
-        }
-    }
-
-    /// Whether a bar line after a blank line, one cell short of the header, names a column of its own (`Selected work |
-    /// 2018 – 2020 | Summary`): it is the heading of a new section, not an employer-less row, so the header is no longer
-    /// trusted and the rows after it are read without it, flagged. A short row with no such cell stays a flagged row of the table.
-    private static func isHeadingAfterAGap(_ line: Line, _ names: [EntryVocabulary.EntryLabel?]) -> Bool {
-        guard line.block.followsGap, line.cells.count < names.count else { return false }
-        return line.cells.contains {
-            EntryVocabulary.entryLabel($0.text) != nil || headingWords.contains(SectionVocabulary.key($0.text))
-        }
-    }
-
-    /// Words a column or section heading uses for its text column, which the entry labels do not name. A row of data
-    /// and a heading cannot otherwise be told apart by their cells, so a short row with none of these stays a row.
-    private static let headingWords: Set<String> = [
-        "summary", "notes", "note", "details", "description", "highlights", "overview",
-        "riepilogo", "sintesi", "dettagli", "descrizione",
-        "zusammenfassung", "notizen", "beschreibung",
-        "resumen", "notas", "detalles", "descripcion", "resume", "resumo", "detalhes", "descricao",
-    ]
-
-    private static func isPeriodAlone(_ cell: Piece) -> Bool {
-        let text = cell.text.trimmingCharacters(in: .whitespaces)
-        guard let match = DateReader.periods(in: text).first else { return false }
-        return text[match.range].trimmingCharacters(in: .whitespaces) == text
-    }
-
-    /// Whether a line with no date, right under a row of the table being read, goes on with that row's entry.
-    /// The undated lines just before the next dated line that its heading takes (`headsADatedEntry`) are that entry's
-    /// when the ordinary reader can take them so (no bullet, no prose, no gap, no table row): none of them is a detail,
-    /// they name its employer and role. The lines before those are still the row's.
-    private static func continues(
-        _ lines: [Line], at place: Int, after last: TablePart?, ofTable current: Bool, kind: Kind, headings: [Int: Int]
-    ) -> Bool {
-        let line = lines[place]
-        guard !line.block.followsGap, line.period == nil, line.label == nil, !line.isDurationOnly else { return false }
-        // Only a mapped row keeps a line under it as its detail: the rows the header does not explain are read by
-        // their dates, where a line under a row's date is a part of its heading, as it always was
-        let isMapped = if case .columns? = last { true } else { false }
-        if headsADatedEntry(lines, from: place, kind: kind, headings: isMapped ? headings : [:]) { return false }
-        switch last {
-        case .columns?: return current
-        case .ordinary(_, let isDoubtful)?: return isDoubtful
-        case nil: return false
-        }
-    }
-
-    /// Whether the line at `start`, with the undated lines after it, is the heading of the dated line that ends the run
-    /// with no gap between: one of the lines right above the date that its heading takes (`headings`, by default what
-    /// the lines above a date hold: see `usualHeading`). A line further up stays the row's when it reads as a
-    /// description; one that may name a part of a heading stays the next entry's, as such lines were always read, for
-    /// the person to check.
-    private static func headsADatedEntry(_ lines: [Line], from start: Int, kind: Kind, headings: [Int: Int]) -> Bool {
-        guard let date = nextDate(in: lines, from: start), let usual = usualHeading(of: lines[date]) else {
-            return false
-        }
-        let above = date - start
-        return above <= (headings[date] ?? usual) || above <= usual && mayNameAPart(lines[start], kind: kind)
-    }
-
-    /// The dated line that ends the run of undated lines from `start`, with no gap, table row, bullet, prose, label or
-    /// duration in it, and at most two lines above the date: no heading takes more.
-    private static func nextDate(in lines: [Line], from start: Int) -> Int? {
-        for place in start..<min(lines.count, start + 3) {
-            let line = lines[place]
-            if line.block.followsGap || line.block.isTableRow || line.isBullet || line.isProse { return nil }
-            if line.period != nil { return place > start ? place : nil }
-            if line.label != nil || line.isDurationOnly { return nil }
-        }
-        return nil
-    }
-
-    /// The lines above a dated line that its heading takes, by those lines alone: the employer and the role above a
-    /// date alone, the employer above a dated line that holds the role. Nil for an undated line.
-    private static func usualHeading(of line: Line) -> Int? {
-        guard let period = line.period else { return nil }
-        return line.cells.count == 1 && line.cells[0].trimmed().text == period.piece.text ? 2 : 1
-    }
-
-    /// The lines right above each dated line, by its place, that its heading takes, where a table row may hold the
-    /// lines above it (#545). A heading names the entry's two main parts, the role and the employer (the degree and the
-    /// school): no more lines above a date than the usual ones, and none for a part the dated line itself or the lines
-    /// right under it name, as a role written under its dates. A line under a date names its parts when it is no
-    /// description, no place and no bullet, and is not the next date's heading.
-    private static func headings(of lines: [Line], kind: Kind) -> [Int: Int] {
-        guard lines.contains(where: { $0.block.kind == .tableHeader }) else { return [:] }
-        var sizes: [Int: Int] = [:]
-        for date in lines.indices.reversed() {
-            guard let usual = usualHeading(of: lines[date]) else { continue }
-            var named = usual == 2 ? 0 : partsNamed(by: lines[date], kind: kind)
-            var below = date + 1
-            while below < lines.count, isOwnLine(lines, at: below, sizes: sizes) {
-                let parts = partsNamed(by: lines[below], kind: kind)
-                guard parts > 0 else { break }
-                named += parts
-                below += 1
-            }
-            sizes[date] = min(usual, max(0, 2 - named))
-        }
-        return sizes
-    }
-
-    /// Whether the line under a date may be that date's own: undated, after no gap, no table row, bullet, prose, label
-    /// or duration, and not one of the lines the next date's heading takes.
-    private static func isOwnLine(_ lines: [Line], at place: Int, sizes: [Int: Int]) -> Bool {
-        let line = lines[place]
-        guard line.period == nil, line.label == nil, !line.isDurationOnly, !line.block.followsGap,
-              !line.block.isTableRow, !line.isBody else { return false }
-        guard let next = nextDate(in: lines, from: place) else { return true }
-        return next - place > sizes[next] ?? 0
-    }
-
-    /// How many main parts of a heading a line names: a role or an employer (a degree or a school) by their words, or a
-    /// name no list knows, its words capitalised ("Planner", "Harbor Systems"). A place names none, nor do words in
-    /// lower case no list knows, as a description is written ("Supported pupils").
-    private static func partsNamed(by line: Line, kind: Kind) -> Int {
-        segments(of: Draft(head: [line]), kind: kind, by: .withSchoolLeaverTitles).filter { segment in
-            switch segment.part {
-            case .primary, .secondary: true
-            case .unknown: isCapitalised(segment.piece)
-            case .location, .address: false
-            }
-        }.count
-    }
-
-    /// Whether a line may name a part of a heading: a main part, a place or an address, or words all capitalised.
-    private static func mayNameAPart(_ line: Line, kind: Kind) -> Bool {
-        segments(of: Draft(head: [line]), kind: kind, by: .withSchoolLeaverTitles).contains { segment in
-            segment.part != .unknown || isCapitalised(segment.piece)
-        }
-    }
-
-    /// Whether every word of a piece opens with a capital, as a name is written.
-    private static func isCapitalised(_ piece: Piece) -> Bool {
-        let words = piece.words
-        return !words.isEmpty && words.allSatisfy { $0.first?.isUppercase == true }
-    }
-
-    /// The entries read from a table whose columns the vocabulary does not name are marked for the person to check.
-    private static func flagColumnsByOrder(_ before: (Int, Int), kind: Kind, into findings: inout Findings) {
-        switch kind {
-        case .experience:
-            for place in before.0..<findings.cv.experience.count where findings.cv.experience[place].check == nil {
-                findings.cv.experience[place].check = .roleOrEmployerByOrder
-            }
-        case .education:
-            for place in before.1..<findings.cv.education.count where findings.cv.education[place].check == nil {
-                findings.cv.education[place].check = .roleOrEmployerByOrder
-            }
         }
     }
 
