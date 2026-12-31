@@ -11,6 +11,10 @@ struct SpanIndexTests {
         spans.firstIndex { $0.contains(span) }
     }
 
+    private func span(_ lower: Int, _ upper: Int, _ counter: ReadCounter) -> ClosedRange<CountedBound> {
+        CountedBound(value: lower, counter: counter)...CountedBound(value: upper, counter: counter)
+    }
+
     @Test("The first span that holds a span is the first in the order given, whatever the spans and however they nest")
     func agreesWithTheSearchOfAll() {
         var generator = SplitMix(seed: 20_261_026)
@@ -34,39 +38,35 @@ struct SpanIndexTests {
     @Test("Many lines and many questions about them are a search of the lines for each question only in the order of their logarithm")
     func isNotASearchOfAll() {
         // 40,000 lines of ten characters, and a question about a passage of each
-        expectLinear("questions", whole: 40_000, cost: { count in
-            let spans = (0..<count).map { SourceSpan($0 * 11, $0 * 11 + 10) }
+        expectLinear("questions", whole: 40_000, steps: { count in
+            let counter = ReadCounter()
+            let index = SpanIndex((0..<count).map { span($0 * 11, $0 * 11 + 10, counter) })
             var found = 0
-            let seconds = cpuSeconds {
-                let index = SpanIndex(spans)
-                for line in spans.indices.reversed() {
-                    if index.firstHolding(SourceSpan(line * 11 + 2, line * 11 + 6)) == line { found += 1 }
-                }
+            for line in (0..<count).reversed() {
+                if index.firstHolding(span(line * 11 + 2, line * 11 + 6, counter)) == line { found += 1 }
             }
-            #expect(found == spans.count)
-            return seconds
+            #expect(found == count)
+            return counter.reads
         })
     }
 
     @Test("A span that holds all the others does not make each question a search of them")
     func nestingIsNotASearchOfAll() {
         // 40,000 lines, and after them the span of the whole text: the passage of each line is in two spans
-        expectLinear("nesting", whole: 40_000, cost: { count in
-            let lines = (0..<count).map { SourceSpan($0 * 11, $0 * 11 + 10) }
-            let spans = lines + [SourceSpan(0, count * 11)]
+        expectLinear("nesting", whole: 40_000, steps: { count in
+            let counter = ReadCounter()
+            let lines = (0..<count).map { span($0 * 11, $0 * 11 + 10, counter) }
+            let index = SpanIndex(lines + [span(0, count * 11, counter)])
             var found = 0
             var held = 0
-            let seconds = cpuSeconds {
-                let index = SpanIndex(spans)
-                for line in lines.indices {
-                    let passage = SourceSpan(line * 11 + 2, line * 11 + 6)
-                    if index.firstHolding(passage) == line { found += 1 }
-                    if index.holds(passage) { held += 1 }
-                }
+            for line in lines.indices {
+                let passage = span(line * 11 + 2, line * 11 + 6, counter)
+                if index.firstHolding(passage) == line { found += 1 }
+                if index.holds(passage) { held += 1 }
             }
-            #expect(found == lines.count)
-            #expect(held == lines.count)
-            return seconds
+            #expect(found == count)
+            #expect(held == count)
+            return counter.reads
         })
     }
 }

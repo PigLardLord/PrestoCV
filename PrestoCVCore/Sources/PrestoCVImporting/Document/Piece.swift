@@ -102,6 +102,11 @@ struct Piece: Equatable {
     /// open. The brackets are counted once and the ends move inward in one pass: a piece of a hundred thousand brackets
     /// is trimmed in one read, not one read for each bracket it takes off.
     func trimmed() -> Piece {
+        sub(Self.trimmedRange(of: text))
+    }
+
+    /// The range of a text that `trimmed` keeps.
+    static func trimmedRange<Text: BidirectionalCollection<Character>>(of text: Text) -> Range<Text.Index> {
         var start = text.startIndex
         var end = text.endIndex
         var opens = 0
@@ -111,7 +116,7 @@ struct Piece: Equatable {
         }
         while true {
             while start < end, Piece.isTrimmable(text[start]) { start = text.index(after: start) }
-            guard start < end else { return sub(end..<end) }
+            guard start < end else { return end..<end }
             while end > start, Piece.isTrimmable(text[text.index(before: end)]) { end = text.index(before: end) }
             let first = text[start]
             let last = text[text.index(before: end)]
@@ -133,7 +138,7 @@ struct Piece: Equatable {
                 opens = 0
                 closes = 0
             } else {
-                return sub(start..<end)
+                return start..<end
             }
         }
     }
@@ -161,31 +166,44 @@ struct Piece: Equatable {
     /// The pieces between the separators, trimmed, without the empty ones. A separator of letters only splits
     /// between whole words, and none splits inside a pair of brackets: "Course (Pro, Advanced)" is one piece.
     func split(by separators: [String]) -> [Piece] {
-        var pieces: [Piece] = []
+        Self.rangesBetween(separators, in: text).map { sub($0).trimmed() }.filter { !$0.isEmpty }
+    }
+
+    /// The ranges of a text between the separators, in order, the empty ones too.
+    static func rangesBetween<Text: BidirectionalCollection<Character>>(
+        _ separators: [String], in text: Text
+    ) -> [Range<Text.Index>] {
+        var ranges: [Range<Text.Index>] = []
         var start = text.startIndex
         var index = text.startIndex
-        var bracketed = bracketedRanges()[...]
+        var bracketed = bracketedRanges(in: text)[...]
         while index < text.endIndex {
             if let range = bracketed.first, range.lowerBound == index {
                 index = range.upperBound
                 bracketed = bracketed.dropFirst()
-            } else if let separator = separators.first(where: { matches($0, at: index) }) {
-                pieces.append(sub(start..<index))
+            } else if let separator = separators.first(where: { matches($0, in: text, at: index) }) {
+                ranges.append(start..<index)
                 index = text.index(index, offsetBy: separator.count)
                 start = index
             } else {
                 index = text.index(after: index)
             }
         }
-        pieces.append(sub(start..<text.endIndex))
-        return pieces.map { $0.trimmed() }.filter { !$0.isEmpty }
+        ranges.append(start..<text.endIndex)
+        return ranges
     }
 
     /// The outermost ranges of the text between a bracket and the one that closes it, brackets included, in order: "("
     /// with ")" and "[" with "]". A bracket that is never closed, or never opened, bounds nothing.
     func bracketedRanges() -> [Range<String.Index>] {
-        var ranges: [Range<String.Index>] = []
-        var open: [(character: Character, index: String.Index)] = []
+        Self.bracketedRanges(in: text)
+    }
+
+    private static func bracketedRanges<Text: BidirectionalCollection<Character>>(
+        in text: Text
+    ) -> [Range<Text.Index>] {
+        var ranges: [Range<Text.Index>] = []
+        var open: [(character: Character, index: Text.Index)] = []
         var index = text.startIndex
         while index < text.endIndex {
             let character = text[index]
@@ -203,8 +221,10 @@ struct Piece: Equatable {
         return ranges
     }
 
-    private func matches(_ separator: String, at index: String.Index) -> Bool {
-        guard text[index...].hasPrefix(separator) else { return false }
+    private static func matches<Text: BidirectionalCollection<Character>>(
+        _ separator: String, in text: Text, at index: Text.Index
+    ) -> Bool {
+        guard text[index...].starts(with: separator) else { return false }
         guard separator.allSatisfy({ $0.isLetter || $0 == " " }) else { return true }
         let end = text.index(index, offsetBy: separator.count)
         let before = index == text.startIndex ? nil : text[text.index(before: index)]
