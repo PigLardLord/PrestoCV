@@ -53,11 +53,14 @@ func growth(whole size: Int, steps: (Int) throws -> Int) rethrows -> Double {
 
 /// Expects the steps of a reading to grow with its text and not faster. Steps are the same at every run and on every
 /// machine: this is the check for any work that something counts, an `AnalysisWork`, a `CountedText` or a
-/// `CountedBound`.
+/// `CountedBound`. A reading takes a step for each part of its text at least: fewer steps say that the count is not
+/// wired to the work, and a count that stands still passes for the best growth there is.
 func expectLinear(
     _ what: String, whole size: Int, steps: (Int) throws -> Int, sourceLocation: SourceLocation = #_sourceLocation
 ) rethrows {
+    let whole = try steps(size)
     let ratio = try growth(whole: size, steps: steps)
+    #expect(whole >= size, "\(what): \(whole) steps for \(size) parts", sourceLocation: sourceLocation)
     #expect(
         ratio < linearGrowthBound, "\(what): \(ratio) times the steps of a quarter", sourceLocation: sourceLocation
     )
