@@ -67,7 +67,9 @@ struct LockWaitSteps: Sendable, CustomTestStringConvertible {
 let yieldingWait = StoreOptions.LockWait(deadline: .seconds(3600), interval: .milliseconds(1)) { _ in await Task.yield() }
 
 func repo(_ dir: URL, wait: StoreOptions.LockWait, clock: any TimeSource = SteppingClock()) -> FileCVRepository {
-    FileCVRepository(directory: dir, clock: clock, logger: SilentLogger(), options: StoreOptions(protection: .unprotected, lockWait: wait))
+    FileCVRepository(clock: clock, logger: SilentLogger(),
+                     quarantine: FileQuarantine(store: dir, clock: clock),
+                     options: StoreOptions(protection: .unprotected, lockWait: wait))
 }
 
 /// Runs `operation`, and if it has not returned within `bound` releases `lock`, so that a call stuck in a blocking

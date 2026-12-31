@@ -11,7 +11,7 @@ public enum FileProtection: Sendable, Equatable {
 
 /// What the composition root gives the CV store beside its location and its clock: the size cap of a file, the
 /// protection class of what it writes and how long it waits for the store's lock. Grouped, so that the store's
-/// initializer keeps to three parameters.
+/// initializer takes them as one parameter.
 public struct StoreOptions: Sendable {
     public var maxFileBytes: Int
     public var protection: FileProtection

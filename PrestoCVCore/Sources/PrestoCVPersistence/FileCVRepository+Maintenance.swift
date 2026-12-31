@@ -3,9 +3,7 @@ import PrestoCVDomain
 import PrestoCVApplication
 
 extension FileCVRepository {
-    /// The quarantine's files, oldest first, named as `restore(quarantined:)` takes them. The date is the one stamped on entry.
-    /// A file whose name is none a quarantine makes (put there by hand) is not listed: it cannot be restored, and the purge
-    /// removes it when it is old.
+    /// The quarantine's files (`FileQuarantine.files()`); a store that was never created has none.
     public func quarantined() async throws(RepositoryError) -> [QuarantinedFile] {
         switch storeState() {
         case .absent: return []
@@ -13,16 +11,7 @@ extension FileCVRepository {
         case .present: break
         }
         return try await withStoreLock { () throws(RepositoryError) -> [QuarantinedFile] in
-            var files: [QuarantinedFile] = []
-            for name in try quarantineNames() {
-                guard let id = QuarantinedFile.id(inName: name) else { continue }
-                let modified: Date?
-                do { modified = try FileManager.default.attributesOfItem(atPath: quarantine.appendingPathComponent(name).path)[.modificationDate] as? Date }
-                catch { throw .unreadable(file: name) }
-                guard let modified else { throw .unreadable(file: name) }
-                files.append(QuarantinedFile(name: name, id: id, enteredAt: modified))
-            }
-            return files.sorted { ($0.enteredAt, $0.name) < ($1.enteredAt, $1.name) }
+            try quarantine.files()
         }
     }
 
@@ -42,7 +31,7 @@ extension FileCVRepository {
             for name in names.sorted() where name != ".lock" && name != Self.eraseGenerationName {
                 if keepingLedger, name == Self.legacyLedgerName {
                     report.remaining.append(RemainingItem(kind: .ledger, name: name))
-                } else if name == "Quarantine", Self.isRealDirectory(quarantine) == true { eraseQuarantine(into: &report) }
+                } else if name == FileQuarantine.folderName, quarantine.isRealDirectory == true { eraseQuarantine(into: &report) }
                 else { remove(directory.appendingPathComponent(name), kind: Self.kind(ofStoreEntry: name), into: &report) }
             }
             return report
@@ -53,12 +42,12 @@ extension FileCVRepository {
     /// as itself (the target of a link is never touched).
     private func eraseQuarantine(into report: inout EraseAllReport) {
         let names: [String]
-        do { names = try FileManager.default.contentsOfDirectory(atPath: quarantine.path) }
-        catch { report.remaining.append(RemainingItem(kind: .quarantined, name: quarantine.lastPathComponent)); return }
-        for name in names.sorted() { remove(quarantine.appendingPathComponent(name), kind: .quarantined, into: &report) }
+        do { names = try FileManager.default.contentsOfDirectory(atPath: quarantine.folder.path) }
+        catch { report.remaining.append(RemainingItem(kind: .quarantined, name: FileQuarantine.folderName)); return }
+        for name in names.sorted() { remove(quarantine.url(name), kind: .quarantined, into: &report) }
         guard report.remaining.allSatisfy({ $0.kind != .quarantined }) else { return }   // a folder that still holds files stays
         var folder = EraseAllReport(erased: 0)
-        remove(quarantine, kind: .quarantined, into: &folder)
+        remove(quarantine.folder, kind: .quarantined, into: &folder)
         report.remaining += folder.remaining
     }
 
@@ -73,6 +62,6 @@ extension FileCVRepository {
         if name.hasSuffix(suffix) { return .cv }
         if name.hasSuffix(stagedSuffix) { return .staged }
         if name == legacyLedgerName { return .ledger }
-        return name == "Quarantine" ? .quarantined : .other
+        return name == FileQuarantine.folderName ? .quarantined : .other
     }
 }
