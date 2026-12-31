@@ -1,6 +1,6 @@
 # The diagnostic log
 
-The import, the AI draft and the launch write what they did to one interface, `DiagnosticLogger`, which carries no CV content ([ADR 0030](architecture/adr/0030-log-through-one-interface-that-carries-no-cv-content.md)). In the app, the entry point sends every entry to the unified log of the device, under the subsystem `com.PigLardLord.prestocv`. This page says how to read that log, what it holds, and how to add a line to it.
+The import and the launch write what they did to one interface, `DiagnosticLogger`, which carries no CV content ([ADR 0030](architecture/adr/0030-log-through-one-interface-that-carries-no-cv-content.md)). In the app, the entry point sends every entry to the unified log of the device, under the subsystem `com.PigLardLord.prestocv`. This page says how to read that log, what it holds, and how to add a line to it.
 
 ## Reading the log
 
@@ -55,7 +55,7 @@ A new kind is reviewed for what it can carry, and added to the list of ADR 0030.
 |---|---|---|
 | `debug` | debug | Detail for a live session. The device does not keep it. |
 | `info` | info | A step finished, with counts and time. |
-| `notice` | default | A decision the person would notice: a section not recognised, a claim withdrawn, the model unavailable. |
+| `notice` | default | A decision the person would notice: a section not recognised, a correction stopped by its check. |
 | `error` | error | A failure the person sees. |
 | `fault` | fault | A state that should be impossible. |
 
@@ -64,9 +64,9 @@ One example of each. The first and the last are not in the code yet:
 ```swift
 logger.debug(.importing, "import.columns", .count("columns", 2))
 logger.info(.importing, "import.finished", .token("kind", "text"), .count("sections", 6), .duration("elapsed", stopwatch.elapsed))
-logger.notice(.draft, "draft.claims", .count("checked", 4), .count("withdrawn", 1), .flag("unchecked", false))
+logger.notice(.importing, "import.unrecognised", .count("headings", 1), .count("unplaced", 0))
 logger.error(.importing, "import.failed", .token("kind", "pdf"), .error(error), .duration("elapsed", stopwatch.elapsed))
-logger.fault(.draft, "draft.stage", .token("stage", "result"))
+logger.fault(.importing, "import.stage", .token("stage", "result"))
 ```
 
 ## What the app logs
@@ -93,28 +93,6 @@ The tables list every event the code writes; the source checks fail when the cod
 | `import.cancelled` | info | `kind`, `elapsed` | The screen went away while the import ran. |
 
 The `import.file.*` events name no path and no file name: a file is only ever described by what happened to it.
-
-The AI screen reads every text with the import before it asks for a draft ([ADR 0034](architecture/adr/0034-read-a-text-that-is-already-a-cv-with-the-import.md)), so the import's events, with `kind=text`, come before the draft's. When the import fails, or reads a text that is not a CV, the person is not told and the AI draft starts; the diagnostics of a TestFlight install then list a CV import before the AI draft.
-
-### The AI draft (category `draft`)
-
-A draft ends with one of `draft.finished`, `draft.cancelled`, `draft.refused`, `draft.rejected` or `draft.failed`; one asked for while the model cannot run ends with `draft.unavailable`.
-
-| Event | Level | Fields | When |
-|---|---|---|---|
-| `draft.availability` | info, notice when not available | `available`, `reason` (when not available) | Whether the model can run: the first availability each AI draft use case reads, and each change after that. The app builds two use cases (the one that decides whether the AI draft is offered, and the AI screen's), so a launch can log the same availability twice, once from each. |
-| `draft.unavailable` | notice | `reason` | A draft was asked for while the model cannot run. |
-| `draft.rejected` | notice | `check` (`request`, `language` or `result`), `error`, `elapsed` (a result only) | The description broke a rule of the request, the device lacks the language data that grounding it needs (`draft.language` shows which), or the draft left after the checks broke a rule of the validation. |
-| `draft.language` | info, notice when the data is missing | `supported`, `language` (when supported), `data` (`notNeeded`, `present` or `missing`) | The language of the description, and the device's language data that grounding it needs. |
-| `draft.started` | info | `characters` | The model was asked. |
-| `draft.retried` | notice | `stage` (`model` for the facts, `writing` for a section), `error` | A request of the model failed below the model (`serviceFailed`) and is tried once more ([ADR 0031](architecture/adr/0031-let-the-ai-draft-write-around-the-facts.md)). |
-| `draft.written` | info | `summary`, `roles` (the jobs given duties), `technologies`, `softSkills` | What the requests of the sections wrote around the facts and their checks kept, before the final check reads it ([ADR 0031](architecture/adr/0031-let-the-ai-draft-write-around-the-facts.md), "A request per section"). |
-| `draft.unwritten` | notice | `step` (`attribution`, `jobs`, `skills` or `summary`), `error` | A step after the facts failed or ran out of time: the draft keeps the facts and what the earlier requests wrote, and asks nothing more. |
-| `draft.claims` | info, notice when one was withdrawn | `checked` (the personal items put to the check), `withdrawn`, `unchecked` (the check gave no answer, so every item is withdrawn and left blank) | The claim check judged the personal items ([ADR 0028](architecture/adr/0028-check-each-personal-claim-of-the-ai-draft-again.md)). |
-| `draft.finished` | info | `elapsed` | The draft is ready. |
-| `draft.refused` | notice | `elapsed` | The model's guardrails refused the description. |
-| `draft.cancelled` | info | `stage`, `elapsed` | The person left, or asked again, while the draft was written. |
-| `draft.failed` | error | `stage` (`model`, `grounding`, `claimCheck` or `result`; a first pass that runs out of time fails at `model` with `generationFailed`), `error`, `elapsed` | A step failed. |
 
 ### The correction (category `correction`)
 
@@ -153,7 +131,7 @@ The reason is the group of the damage, never the text of the check that found it
 
 | Event | Level | Fields | When |
 |---|---|---|---|
-| `trace.writeFailed` | error | `error` (`write`) | A run or the session's events could not be written to the device. The draft or the import goes on. |
+| `trace.writeFailed` | error | `error` (`write`) | A run or the session's events could not be written to the device. The import goes on. |
 | `trace.readFailed` | error | `error` (`corruptRun` or `write`) | A stored run or the session's events did not read back, or the folder could not be listed; the run is left out of the list. |
 | `trace.shareFailed` | error | `error` (`share`) | The copies of a run to share could not be made or removed. |
 
@@ -252,11 +230,10 @@ The listener starts before the launch's trace exists, so an event it logs before
 
 ## The trace of a test build
 
-A TestFlight or Debug build also keeps a **trace**: each step of every AI draft and every import of pasted text, with the text it read and wrote ([ADR 0032](architecture/adr/0032-record-each-step-of-the-ai-draft-and-the-import-in-test-builds.md)). It is not this log: it lives in its own package, `DiagnosticTrace`, and never goes to the unified log.
+A TestFlight or Debug build also keeps a **trace**: each step of every import of pasted text, with the text it read and wrote ([ADR 0032](architecture/adr/0032-record-each-step-of-the-ai-draft-and-the-import-in-test-builds.md)). It is not this log: it lives in its own package, `DiagnosticTrace`, and never goes to the unified log.
 
 - **When it is on:** in a Debug build, and in a Release build installed from TestFlight, which the app checks once per launch with `AppTransaction`. An App Store install, an unverified record, an offline first launch and an unknown answer all leave it off; the app then writes no file and makes no folder. A Debug build takes `-diagnosticsDistribution sandbox|production|unknown` to run the Release check with one answer.
-- **What a run holds:** the input, then steps named from a closed set (`input`, `availability`, `languageData`, `request`, `response`, `check`, `removal`, `timing`, `finalDraft`, `event`, `failure`, `truncated`). Every entry of this log written while a run of its kind is open (`draft` for the AI draft, `import` for the import) appears in it as an `event` step, with the same line; the others go to the session's events.
-- **What an AI draft's run holds, in order:** `input` (the description), `availability` and `languageData`; the `request` and `response` of the first pass (`call=draft`) and a `response` with `stage=model`, the draft it wrote; a `removal` with `stage=grounding`, what the rules took out of those facts; for each request of a section ([ADR 0031](architecture/adr/0031-let-the-ai-draft-write-around-the-facts.md)) a `request` and a `response` named by `call` (`job`, with its `role`, `jobRepair`, `tools`, `softSkills`, `moreSkills`, `summarySentence`, `summarySentenceRepair`), whose answer is the raw one, or `answered=false` with the error when there was none; a `response` with `stage=writing`, the summary, the duties of each job and the skills their checks kept (`wrote=false` when there was nothing to write around); a second `removal` with `stage=grounding`, what the final grounding changed or added to the facts with that writing around them; the `check` and the `removal` of the claim check; the `removal` of the result; `timing`, where `grounding` is the sum of both runs; and `finalDraft`. A draft that stops adds a `failure` and its `timing`. The log of the same draft carries none of the text.
+- **What a run holds:** the input, then steps named from a closed set (`input`, `availability`, `languageData`, `request`, `response`, `check`, `removal`, `timing`, `finalDraft`, `event`, `failure`, `truncated`). Every entry of this log written while a run of its kind is open (`import` for the import) appears in it as an `event` step, with the same line; the others go to the session's events.
 - **Where it is:** `Library/Application Support/Diagnostics/` in the app's container: per run `run-<time>-<kind>-<id>.json` and the same name in `.txt`, a summary a person can read; and `session-events.json`. The ten newest runs and the last 200 session events are kept. The folder is excluded from backup (set again, and checked, at every launch before a file is written, so a folder an earlier launch left is covered; a failure writes nothing) and deleted with the app. A launch whose gate stays closed (an App Store build over a TestFlight install, or an answer that did not arrive) deletes the folder and the share copies. The share copies (`Share/`) hold the run's JSON and summary and the session events, with complete protection; the ones a launch finds are removed, and a copy that fails to write is removed with the rest.
 - **Reading it:** the "Share diagnostics" button at the top of the CV list, shown only while the trace is on, lists the runs and previews the summary; its share button hands the two files of a run to the system share sheet, for example to AirDrop them to a Mac. Nothing leaves the device otherwise. On a simulator, the files are in the app's data container (`xcrun simctl get_app_container booted com.PigLardLord.prestocv data`).
 - **Adding a step:** a type that traces takes an `any DiagnosticTracer` in its initialiser, with no default value (R17), and records with a step name and fields: `.text`, `.count`, `.flag`, `.duration` and `.token`. A test passes a `RecordingTracer`, from `DiagnosticTraceTestSupport`, and a preview a `NoTracer`.

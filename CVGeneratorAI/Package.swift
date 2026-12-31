@@ -13,7 +13,7 @@ var targets: [Target] = [
         .product(name: "DiagnosticLoggingTestSupport", package: "DiagnosticLogging"),
     ]),
 ]
-var dependencies: [Package.Dependency] = [.package(path: "../DiagnosticLogging")]
+let dependencies: [Package.Dependency] = [.package(path: "../DiagnosticLogging")]
 
 // Apple-only adapters (the platform column of docs/architecture/modules.md): not part of a Linux build.
 #if !os(Linux)
@@ -27,32 +27,6 @@ targets.append(.target(name: "CVDraftingSpellChecker", dependencies: ["CVDraftin
 targets.append(.testTarget(name: "CVDraftingSpellCheckerTests", dependencies: [
     "CVDraftingSpellChecker", "CVDrafting", "CVDraftingTestSupport",
 ]))
-#endif
-
-// Legacy targets: declared only on Apple hosts, and deleted when their replacement is wired in (ADR 0012).
-#if !os(Linux)
-dependencies += [.package(path: "../DiagnosticTrace")]
-products.append(.library(name: "CVGeneratorAI", targets: ["CVGeneratorAI"]))
-targets += [
-    .target(
-        name: "CVGeneratorAI",
-        dependencies: [
-            .product(name: "DiagnosticLogging", package: "DiagnosticLogging"),
-            .product(name: "DiagnosticTrace", package: "DiagnosticTrace"),
-        ],
-        path: "Sources/CVGeneratorAI"
-    ),
-    .testTarget(
-        name: "CVGeneratorAITests",
-        dependencies: [
-            "CVGeneratorAI", .product(name: "DiagnosticLogging", package: "DiagnosticLogging"),
-            .product(name: "DiagnosticLoggingTestSupport", package: "DiagnosticLogging"),
-            .product(name: "DiagnosticTrace", package: "DiagnosticTrace"),
-            .product(name: "DiagnosticTraceTestSupport", package: "DiagnosticTrace"),
-        ],
-        path: "Tests/CVGeneratorAITests"
-    ),
-]
 #endif
 
 let package = Package(
