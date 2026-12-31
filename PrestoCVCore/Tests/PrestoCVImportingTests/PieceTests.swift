@@ -97,9 +97,10 @@ struct PieceTests {
             ("nested", { String(repeating: "[(", count: $0) + String(repeating: ")]", count: $0) + String(repeating: "(", count: $0) }),
         ]
         for (name, text) in shapes {
-            expectLinear(name, whole: 10_000, cost: { size in
-                let whole = piece(text(size))
-                return cpuSeconds { _ = whole.trimmed() }
+            expectLinear(name, whole: 10_000, steps: { size in
+                let counter = ReadCounter()
+                _ = Piece.trimmedRange(of: CountedText(text: text(size), counter: counter))
+                return counter.reads
             })
         }
     }
@@ -139,7 +140,7 @@ struct PieceTests {
 
     @Test("Cutting a long line many times does not read the line again for each cut, whatever its characters", arguments: ["Leeds, ", "Léeds, ", "📞 Leeds, ", "Leeds, 𝔸"])
     func cuttingIsLinear(unit: String) {
-        expectLinear(unit, whole: 100_000 / unit.count, cost: { units in
+        expectLinear(unit, whole: 100_000 / unit.count, seconds: { units in
             let whole = piece(String(repeating: unit, count: units))
             var cuts: [Piece] = []
             let seconds = cpuSeconds {
@@ -186,7 +187,7 @@ struct PieceTests {
 
     @Test("The places of the spans in a long piece are found without counting from its start for each", arguments: ["Leeds, ", "Léeds, ", "📞 Leeds, ", "Leeds, 𝔸"])
     func rangeOfSpanIsLinear(unit: String) {
-        expectLinear(unit, whole: 100_000 / unit.unicodeScalars.count, cost: { units in
+        expectLinear(unit, whole: 100_000 / unit.unicodeScalars.count, seconds: { units in
             let whole = piece(String(repeating: unit, count: units), at: 5)
             let count = whole.span.count
             var found = 0
@@ -209,12 +210,11 @@ struct PieceTests {
             ("accents", { String(repeating: "é | [", count: $0) }),
         ]
         for (name, text) in shapes {
-            expectLinear(name, whole: 10_000, cost: { size in
-                let whole = piece(text(size))
-                var pieces: [Piece] = []
-                let seconds = cpuSeconds { pieces = whole.split(by: Separators.strong) }
-                #expect(pieces.count < 20_001)
-                return seconds
+            expectLinear(name, whole: 10_000, steps: { size in
+                let counter = ReadCounter()
+                let ranges = Piece.rangesBetween(Separators.strong, in: CountedText(text: text(size), counter: counter))
+                #expect(ranges.count < 20_001)
+                return counter.reads
             })
         }
     }

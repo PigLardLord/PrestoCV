@@ -93,7 +93,7 @@ struct ReadingWorkTests {
         sourceLocation: SourceLocation = #_sourceLocation, text: (Int) -> String
     ) {
         let reading = importer()
-        expectLinear(shape, whole: units, cost: { size in
+        expectLinear(shape, whole: units, seconds: { size in
             let pasted = text(size)
             var failure: (any Error)?
             let seconds = cpuSeconds { do { _ = try reading.importText(pasted) } catch { failure = error } }
@@ -149,7 +149,7 @@ struct ReadingWorkTests {
     @Test("The section of each passage that nothing placed is found by its place in the text, not by looking through the blocks of every section")
     func theSectionOfALostLineIsFoundByItsPlace() {
         // 45 thousand one-letter lines in one section, none of them placed by any reader: each one is looked up
-        expectLinear("lost lines", whole: 45_000, cost: { lines in
+        expectLinear("lost lines", whole: 45_000, seconds: { lines in
             let text = "Experience\n" + String(repeating: "a\n", count: lines)
             let (document, leftOut) = DocumentBuilder.build(lines: PlainTextReader.lines(of: text).map { RawLine(text: $0) }, format: .pastedText)
             let sections = SectionSegmenter.sections(of: document)
@@ -164,27 +164,17 @@ struct ReadingWorkTests {
 
     @Test("A check of growth tells a pass over a text from a pass over it for each of its parts")
     func theCheckOfGrowthTellsTheTwoApart() {
-        // The probes report the steps they take, not the CPU time the steps take. On a busy machine, or one that has not
-        // brought a core up to speed for a short run, a step costs more in the quarter-size run than in the whole (6.59
-        // came out for the quadratic probe, 16 being the ratio of its steps): a bound halfway between 4 and 16 holds for
-        // the steps of a probe on any machine and for the time of one only on a quiet one.
-        func pass(_ size: Int) -> Double {
-            var steps = 0, sum = 0
-            for index in 0..<size { sum &+= index ^ (sum >> 3); steps += 1 }
-            #expect(sum != 1)
-            return Double(steps)
+        func reads(_ size: Int, passes: Int) -> Int {
+            let counter = ReadCounter()
+            let text = CountedText(text: String(repeating: "a", count: size), counter: counter)
+            for _ in 0..<passes { _ = text.count }
+            return counter.reads
         }
-        func passForEachPart(_ size: Int) -> Double {
-            var steps = 0, sum = 0
-            for part in 0..<size { for index in 0..<size { sum &+= index ^ part; steps += 1 } }
-            #expect(sum != 1)
-            return Double(steps)
-        }
-        let linear = growth(whole: 400, cost: pass)
-        let quadratic = growth(whole: 400, cost: passForEachPart)
-        #expect(linear.ratio == 4, "\(linear)")
-        #expect(quadratic.ratio == 16, "\(quadratic)")
-        #expect(linear.ratio < linearGrowthBound && linearGrowthBound < quadratic.ratio)
+        let linear = growth(whole: 400, steps: { reads($0, passes: 1) })
+        let quadratic = growth(whole: 400, steps: { reads($0, passes: $0) })
+        #expect(linear == 4)
+        #expect(quadratic == 16)
+        #expect(linear < linearGrowthBound && linearGrowthBound < quadratic)
     }
 
     @Test("The CPU time of a call is the time it computes, not the time it lasts")

@@ -32,9 +32,7 @@ enum JobsUnderTheSummary {
                 split.append(section)
                 continue
             }
-            // Each line is read once, and looked at a few times beside its neighbours' dates (R8)
-            try work.count(section.blocks.count * 4)
-            guard let start = jobsStart(in: section, document: document) else {
+            guard let start = try jobsStart(in: section, document: document, work: &work) else {
                 split.append(section)
                 continue
             }
@@ -48,9 +46,13 @@ enum JobsUnderTheSummary {
         return split
     }
 
-    /// The index of the block of the section where its jobs start, if it holds any after its own sentences.
-    private static func jobsStart(in section: Section, document: SourceDocument) -> Int? {
-        let lines = section.blocks.map { EntryReader.line($0, cells: section.cells(of: $0, in: document)) }
+    /// The index of the block of the section where its jobs start, if it holds any after its own sentences. Each line
+    /// is read once, and looked at once more beside the dates before it and after it: each reading and each look counts
+    /// as it is made (R8).
+    private static func jobsStart(
+        in section: Section, document: SourceDocument, work: inout AnalysisWork
+    ) throws -> Int? {
+        let lines = try section.blocks.map { try line(of: $0, in: section, document: document, work: &work) }
         var hasOwnLine = false
         var runStart = 0
         var afterLastDates = 0
@@ -65,6 +67,7 @@ enum JobsUnderTheSummary {
             guard hasOwnLine, period.value.end != nil else { continue }
             let before = lines[max(runStart, afterLastDates)..<index]
             let after = lines[(index + 1)...].prefix { !$0.isBody && $0.period == nil }
+            try work.count(before.count + 1 + after.count)
             let holdsItsEntry = holdsItsEntry(line, in: document)
             let opens = [Array(before), Array(after)].contains { side in
                 let head = side.map { text(of: $0) }
@@ -74,6 +77,13 @@ enum JobsUnderTheSummary {
             if opens { return runStart }
         }
         return nil
+    }
+
+    private static func line(
+        of block: SourceBlock, in section: Section, document: SourceDocument, work: inout AnalysisWork
+    ) throws -> EntryReader.Line {
+        try work.count(1)
+        return EntryReader.line(block, cells: section.cells(of: block, in: document))
     }
 
     private static func text(of line: EntryReader.Line) -> String {
