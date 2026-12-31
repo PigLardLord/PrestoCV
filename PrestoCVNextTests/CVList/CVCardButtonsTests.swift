@@ -37,10 +37,11 @@ struct CVCardButtonsTests {
         }
     }
 
-    @Test("At the largest regular size both buttons show their symbol, or neither does", arguments: languages, screens)
+    @Test("At the largest regular size both buttons keep their symbol", arguments: languages, screens)
     func symbolsGoTogether(language: String, screen: CGFloat) async throws {
         try await eachCard(in: language, on: screen, at: .extraExtraExtraLarge) { buttons, card in
-            #expect(buttons.firstShowsSymbol == buttons.secondShowsSymbol, "\(card): \(buttons)")
+            #expect(buttons.firstShowsSymbol, "\(card): \(buttons)")
+            #expect(buttons.secondShowsSymbol, "\(card): \(buttons)")
         }
     }
 
