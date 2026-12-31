@@ -220,7 +220,8 @@ public final class ScreenFactory {
         }, makeReadyLines: { editor in
             ReadyLinesViewModel(editor: editor, offering: self.readyLines)
         }, makeCorrections: { editor in
-            CorrectionsViewModel(editor: editor, correcting: self.corrections)
+            CorrectionsViewModel(editor: editor, correcting: self.corrections, languages: self.languages,
+                                 languageDetector: self.languageDetector)
         }, makeProposedProfile: { editor in
             ProfileProposalViewModel(editor: editor, composing: self.profile)
         }, makeImporter: { self.makeImport(support: support) }, makeCoach: { ready in

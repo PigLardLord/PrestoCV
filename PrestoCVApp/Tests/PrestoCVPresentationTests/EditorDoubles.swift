@@ -274,7 +274,10 @@ struct Editing {
         ShellNavigationModel(makeEditor: { editor($0, alsoTelling: $1) }, makeExportSheet: { exports.sheet(for: $0) },
                              makePreview: { exports.preview(of: $0) },
                              makeReadyLines: { ReadyLinesViewModel(editor: $0, offering: bank) },
-                             makeCorrections: { CorrectionsViewModel(editor: $0, correcting: correcting) },
+                             makeCorrections: {
+                                 CorrectionsViewModel(editor: $0, correcting: correcting, languages: [],
+                                                      languageDetector: LanguageDetectorStub())
+                             },
                              makeProposedProfile: { ProfileProposalViewModel(editor: $0, composing: composing) },
                              makeImporter: { imports.model() }, makeCoach: { coach.chat(ready: $0) },
                              reminder: coach.reminder(),

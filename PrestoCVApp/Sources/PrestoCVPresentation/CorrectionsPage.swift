@@ -38,7 +38,8 @@ public enum CorrectionsContent: Hashable, Sendable {
 public struct CorrectionsOccasion: Hashable, Sendable {
     let isOpen: Bool
     let pages: [EditorPage]
-    /// The one really used: a CV that keeps the language found in its words, the same, is not looked at again.
+    /// The one of the corrections for the language the CV keeps; not the one its words tell, which is read on the
+    /// occasion and would start another.
     let language: DocumentLanguage?
 }
 
@@ -66,7 +67,8 @@ extension CorrectionsViewModel {
     }
 
     public var occasion: CorrectionsOccasion {
-        CorrectionsOccasion(isOpen: editor.shownCV != nil, pages: editor.pages, language: language)
+        CorrectionsOccasion(isOpen: editor.shownCV != nil, pages: editor.pages,
+                            language: correcting.correctionLanguage(for: editor.held?.language))
     }
 
     /// Why the last action on this card changed nothing; nil on any other card.
