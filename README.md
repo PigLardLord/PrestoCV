@@ -1,15 +1,14 @@
 # PrestoCV
 
-PrestoCV is a CV and résumé app for iPhone and iPad, written in SwiftUI. You write your CV once and export it as a PDF in any of several designs. Where the device supports Apple's Foundation Models, the app can also write a first draft on the device from a description in your own words. The app is in English, German, Spanish, French, Italian and Portuguese, and so are the headings of the documents it exports. A macOS version is part of the target architecture ([ADR 0004](docs/architecture/adr/0004-native-multiplatform-app.md)).
+PrestoCV is a CV and résumé app for iPhone and iPad, written in SwiftUI. You write your CV once and export it as a PDF in any of several designs. If you don't know where to start, the app asks one question at a time and makes the CV from your answers. The app is in English, German, Spanish, French, Italian and Portuguese, and so are the headings of the documents it exports. A macOS version is part of the target architecture ([ADR 0004](docs/architecture/adr/0004-native-multiplatform-app.md)).
 
 The source is licensed under the [Apache License 2.0](LICENSE). The name and the icon are not (see [License](#license)).
 
 ## Privacy
 
 PrestoCV collects no data. It has no account, no analytics, no advertising and no server of its own:
-- the CVs and the unsaved edits stay on the device, in the app's `Application Support/PrestoCVNext` folder, and go into the device's backups like the data of any app. The first version of the app kept the CVs in `Application Support/PrestoCV`: the app moves them to the new folder, and a CV whose move left something for the person to check keeps its old file until the person has seen it;
-- the AI draft is written on the device by Apple's Foundation Models, so the description is not sent anywhere;
-- in a release build, a CV leaves the device only as a PDF that the person shares or saves. A TestFlight or Debug build also keeps a trace of each step of the AI draft and the import on the device, and it leaves the device only when the person shares it ([ADR 0032](docs/architecture/adr/0032-record-each-step-of-the-ai-draft-and-the-import-in-test-builds.md)).
+- the CVs, the answers to the questions and the unsaved edits stay on the device, in the app's `Application Support/PrestoCVNext` folder, and go into the device's backups like the data of any app. The first version of the app kept the CVs in `Application Support/PrestoCV`: the app moves them to the new folder, and a CV whose move left something for the person to check keeps its old file until the person has seen it;
+- in a release build, a CV leaves the device only as a PDF that the person shares or saves. A TestFlight or Debug build also keeps a trace of each step of the import on the device, and it leaves the device only when the person shares it ([ADR 0032](docs/architecture/adr/0032-record-each-step-of-the-ai-draft-and-the-import-in-test-builds.md)).
 
 The privacy manifest, `PrestoCV/PrivacyInfo.xcprivacy`, declares no tracking and no collected data. A feature that sends data off the device would need its own ADR, and would change this section and the manifest in the same pull request. A privacy or security problem is reported as [SECURITY.md](SECURITY.md) says.
 
