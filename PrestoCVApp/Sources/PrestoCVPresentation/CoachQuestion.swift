@@ -115,11 +115,21 @@ extension CoachQuestion {
         case .open: .field(CoachField(question.id))
         case .number, .year: .field(.digits)
         case .yesNo: .yesNo
+        case .pick where Self.onlyName(of: question, names: names) != nil: .field(CoachField(question.id))
         case .pick(let options, _): .pick(options.enumerated().map {
             CoachOption(id: $0.offset, text: CoachText($0.element, names: names))
         })
         case .multiPick: .picks
         }
+    }
+
+    /// The name of a trade that has one for everybody, when the question asks to pick it or write another: a choice
+    /// with one option is none, so the name stands in the field. Nil for any other question.
+    static func onlyName(of question: Question, names: TradeNames?) -> String? {
+        guard case .pick(let options, allowsOwn: true) = question.kind, options.count == 1,
+              case .words(let name) = CoachText(options[0], names: names)
+        else { return nil }
+        return name
     }
 }
 

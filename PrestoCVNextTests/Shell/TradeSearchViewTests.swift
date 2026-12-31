@@ -100,8 +100,8 @@ struct TradeSearchViewTests {
             chat.trades?.pick(try #require(chat.trades?.rows.first))
             chat.text = "Marta Blu"
             chat.sendText()
-            guard case .pick(let names)? = chat.question?.input else { Issue.record("no names to pick"); return }
-            chat.pick(try #require(names.first))
+            #expect(chat.text == "Nurse")
+            chat.sendText()
             let turns = chat.turns
             #expect(chat.trade == .words("Nurse") && turns.count == 2)
 

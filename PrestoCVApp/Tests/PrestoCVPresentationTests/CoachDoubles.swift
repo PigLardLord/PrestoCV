@@ -233,6 +233,12 @@ extension CoachChatViewModel {
     /// What the person did with the question of this catalog key.
     func reply(to key: String) -> CoachReply? { turns.first { $0.question.key == key }?.reply }
 
+    /// Sends the name the field starts from, for a trade with one for everybody.
+    func sendTheOnlyName() {
+        #expect(question?.input == .field(.jobTitle) && !text.isEmpty, "The name of the trade is not in the field")
+        sendText()
+    }
+
     /// Writes an answer and sends it, as Return does.
     func write(_ words: String) {
         text = words

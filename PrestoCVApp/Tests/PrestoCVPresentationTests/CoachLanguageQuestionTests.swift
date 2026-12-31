@@ -47,8 +47,7 @@ struct CoachLanguageQuestionTests {
         chat.pick(Self.italian)
         try await pickTheNurse(in: chat)
         chat.write("Marta Galli")
-        guard case .pick(let names)? = chat.question?.input else { Issue.record("no names to pick"); return chat }
-        chat.pick(try #require(names.first))
+        chat.sendTheOnlyName()
         chat.answer(yes: true)
         chat.answer(yes: true)
         await chat.settled()

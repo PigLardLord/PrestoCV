@@ -169,6 +169,8 @@ public final class CoachChatViewModel {
     /// The options and the maximum of the multiple pick asked.
     @ObservationIgnored private var options: [Choice] = []
     @ObservationIgnored private var mostPicks: Int?
+    /// The only name of the trade, while the question asked is what the job is called and its field starts from it.
+    @ObservationIgnored private var onlyName: String?
     /// What the person had not sent in each question left to change an answer, by question, until it is asked again: a
     /// change can open a second question before the chat is back at the first.
     @ObservationIgnored private var unsent: [String: Unsent] = [:]
@@ -276,10 +278,17 @@ public final class CoachChatViewModel {
     public func sendText() {
         guard canSendText else { return }
         switch question?.input {
-        case .field: send(.answer(.text(text)))
+        case .field: send(.answer(written))
         case .picks: if hasWords { addOwnWords() }
         case .yesNo, .pick, nil: break
         }
+    }
+
+    /// What the field holds, as the question takes it: the trade's only name sent as it is stays the trade's, and any
+    /// other words are the person's own.
+    private var written: Answer {
+        guard let onlyName else { return .text(text) }
+        return Self.trimmed(text) == onlyName ? .choice(options[0]) : .ownWords(text)
     }
 
     public func answer(yes: Bool) {
@@ -779,7 +788,12 @@ public final class CoachChatViewModel {
         mostPicks = nil
         picks = []
         leftUnsent = [:]
-        text = if case .text(let words) = session.session.prefill(for: asked.id) { words } else { "" }
+        onlyName = CoachQuestion.onlyName(of: asked, names: names)
+        text = switch session.session.prefill(for: asked.id) {
+        case .text(let words): words
+        case .ownWords(let words) where onlyName != nil: words
+        default: onlyName ?? ""
+        }
         switch asked.kind {
         case .pick(let choices, _): options = choices
         case .multiPick(let choices, let max, _):
