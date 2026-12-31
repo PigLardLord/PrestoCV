@@ -365,6 +365,17 @@ struct CorrectionsViewModelTests {
         #expect(page.correcting.asked.suffix(3) == [orders, trucks, "stage"], "words written since may tell another")
     }
 
+    @Test("words that no longer tell a language have no corrections")
+    func wordsThatTellNoMore() async throws {
+        let words = LanguageDetectorStub()
+        words.answers(DocumentLanguage("it"))
+        let page = try await CorrectionsPage(summary: "", words: words, correcting: Self.withNoMarket())
+        #expect(page.page.counts.corrections == 2)
+        words.answers(nil)
+        await page.page.load()
+        #expect(page.page.counts.corrections == 0)
+    }
+
     @Test("the language a CV keeps is the one of its corrections, whatever its words tell")
     func keptLanguageWins() async throws {
         let words = LanguageDetectorStub()
