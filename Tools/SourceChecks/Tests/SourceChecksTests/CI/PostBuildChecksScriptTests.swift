@@ -26,7 +26,6 @@ struct PostBuildChecksScriptTests {
         "ROOT/Tools/ScreenWalk/selftest.sh",
         "swift test --package-path ROOT/PrestoCVApp",
         "xcodebuild build -project ROOT/PrestoCV.xcodeproj -scheme PrestoCV -destination generic/platform=macOS -derivedDataPath LOGS/mac-build CODE_SIGNING_ALLOWED=NO -quiet",
-        "swift build --package-path ROOT/CVPDFExporterExamples",
         "swift test --skip-build --package-path ROOT/CVPDFExporter",
     ]
     /// More than any run of the script prints with the stand-ins (a few KB), in bytes.
