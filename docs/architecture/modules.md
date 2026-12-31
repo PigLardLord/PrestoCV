@@ -369,10 +369,6 @@ The store also records each design's origin, `bundled` (installed by the catalog
 | `CVDraftingSpellChecker` | outbound adapter | iOS, macOS | `CVDrafting`, AppKit, UIKit, Foundation |
 
 **`CVDrafting`**
-- **`CVDraft`:** plain `Sendable` structs; optional wherever the user may not have said it. A job has an optional start year, an optional end year and whether it is current.
-- **Use case:** `DraftCV` validates the input, generates, then validates the output. Streaming follows the same path.
-- **Ports:** `DraftGenerating` (untyped `throws`, cancellable) and `DraftAvailability`.
-- **`DraftingError`:** one case per model failure.
 - **The correction of a text the person wrote** ([ADR 0047](adr/0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md)):
   - `CorrectOwnWords` sends one text and its language through the port `TextCorrecting`, waits up to a time limit, and answers with a proposal, unchanged, cut off, unavailable or failed. It logs under the category `correction`, never a word of the text.
   - `CorrectionCheck` compares the answer with the person's text word by word, and refuses it when in doubt.
@@ -386,8 +382,6 @@ The store also records each design's origin, `bundled` (installed by the catalog
   - The corrections' page uses it, through `OwnTextCorrectionWorkflow` and `CorrectionsViewModel` (#993).
 
 **`CVDraftingFoundationModels`**
-- Internal `@Generable` schema, a session with instructions, availability from `SystemLanguageModel`.
-- Until it is implemented it throws a typed "unavailable" error; it never returns an empty draft.
 - `FoundationModelsCorrector` corrects one text in a session of its own, with the instructions the probe measured, in the text's language. It logs nothing; the framework's errors become the port's.
 
 **`CVDraftingSpellChecker`**
@@ -739,7 +733,7 @@ BoundedZip: a leaf; Tools/ScreenWalk (ScreenWalkTools, screen-walk) ─▶ Bound
 TradeCVs: a leaf; TradeCoach ─▶ TradeCVs; TradeCVsBundled ─▶ TradeCVs, PhraseBankUpdates; PhraseBankDisk ─▶ PhraseBankUpdates ─▶ TradeCVs; PhraseBankSite, PhraseBankKeychain ─▶ PhraseBankUpdates; Tools/TradeCVTool (TradeCVGeneration, TradeCVCommand, TradeCVEdge, TradeCVPage, trade-cv) ─▶ TradeCVs
 Tools/PhraseBankTool: phrase-bank ─▶ PhraseBankEdge ─▶ PhraseBankPublishing ─▶ PhraseBankUpdates, TradeCVs; PhraseBankEdge ─▶ Crypto (swift-crypto)
 
-Forbidden: any edge between PrestoCVCore, CVPDFExporter and CVGeneratorAI, except to DiagnosticLogging (ADR 0030) and DiagnosticTrace (ADR 0032).
+Forbidden: any edge between PrestoCVCore, CVPDFExporter and CVGeneratorAI. Each may depend on DiagnosticLogging (ADR 0030); PrestoCVCore also on DiagnosticTrace (ADR 0032).
 Forbidden: any edge from a domain, application or port target to an adapter target.
 Forbidden: PrestoCVPresentation → PrestoCVIntegration.
 ```
