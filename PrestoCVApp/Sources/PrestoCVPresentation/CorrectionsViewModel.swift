@@ -83,10 +83,9 @@ public final class CorrectionsViewModel {
     // MARK: - Asking
 
     /// Asks for the corrections the texts lack, one at a time, until every text has its answer or the task that calls
-    /// is cancelled. The view calls it at each `occasion`. A model that is missing ends it, and an install without the
-    /// corrections never starts.
+    /// is cancelled. The view calls it at each `occasion`. A model that is missing ends it.
     public func load() async {
-        guard editor.shownCV != nil, await correcting.isOffered(), !Task.isCancelled else { return }
+        guard editor.shownCV != nil, !Task.isCancelled else { return }
         if editor.corrections == nil { editor.corrections = CorrectionsRead(correcting: correcting) }
         lastCaller += 1
         let caller = lastCaller

@@ -16,13 +16,11 @@ final class CorrectingFake: OwnTextCorrecting {
     let gate = Gate()
     /// A model that answers though it was cancelled.
     let answersLate: Bool
-    private let offered: Bool
     /// Whether a CV that says no language has the market's.
     private let hasMarket: Bool
 
-    init(_ answers: [String: CorrectionAnswer] = [:], answersLate: Bool = false, offered: Bool = true,
+    init(_ answers: [String: CorrectionAnswer] = [:], answersLate: Bool = false,
          hasMarket: Bool = true) {
-        self.offered = offered
         self.hasMarket = hasMarket
         self.answers = Mutex(answers)
         self.answersLate = answersLate
@@ -36,8 +34,6 @@ final class CorrectingFake: OwnTextCorrecting {
     func givesFirst(_ answer: CorrectionAnswer) { first.withLock { $0 = answer } }
 
     func answers(_ text: String, _ answer: CorrectionAnswer) { answers.withLock { $0[text] = answer } }
-
-    func isOffered() async -> Bool { offered }
 
     func isCutOff(_ text: String, in language: DocumentLanguage?) -> Bool { text.hasSuffix(" con") }
 

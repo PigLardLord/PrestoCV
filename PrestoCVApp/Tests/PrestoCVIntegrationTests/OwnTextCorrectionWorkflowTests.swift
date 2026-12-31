@@ -57,7 +57,7 @@ struct OwnTextCorrectionWorkflowTests {
         OwnTextCorrectionWorkflow(
             correct: CorrectOwnWords(corrector: model, dictionary: WordsStub(), limit: limit,
                                      clock: ContinuousClock(), logger: SilentLogger()),
-            market: market, offered: { true })
+            market: market)
     }
 
     private func marked(_ correction: TextCorrection) -> [String] {
@@ -110,13 +110,6 @@ struct OwnTextCorrectionWorkflowTests {
     func kinds(written: String, proposed: String, kinds: [WordChange.Kind]) async {
         let correction = await workflow(ModelStub(.never)).correction(from: "uso \(written)", to: "uso \(proposed)")
         #expect(correction.changes.map(\.kinds) == [kinds])
-    }
-
-    @Test("whether this install has the corrections is the composition's word", arguments: [true, false])
-    func offered(answer: Bool) async {
-        let correct = CorrectOwnWords(corrector: ModelStub(.never), dictionary: WordsStub(), limit: .seconds(1),
-                                      clock: ContinuousClock(), logger: SilentLogger())
-        #expect(await OwnTextCorrectionWorkflow(correct: correct, market: nil) { answer }.isOffered() == answer)
     }
 
     @Test("a word taken away marks the two beside it, and a word added marks itself")

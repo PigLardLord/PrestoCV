@@ -335,7 +335,7 @@ public final class Composition {
             correct: CorrectOwnWords(
                 corrector: inputs.corrector, dictionary: inputs.dictionary, limit: longestCorrection,
                 clock: ContinuousClock(), logger: logger),
-            market: nil, offered: { true }
+            market: nil
         )
     }
 

@@ -75,15 +75,21 @@ struct CorrectionsPageTests {
         #expect(await corrections(on: cutOff, missing).card == .cutOffs(1))
     }
 
-    @Test("an install without the corrections looks at no text and shows nothing, the cut-off sentence too")
-    func notOffered() async {
-        let correcting = CorrectingFake([pack: .proposal(CorrectingFake.correction("Preparo pacchi"))], offered: false)
-        for text in [pack, cutOff] {
-            let page = await corrections(on: text, correcting)
-            #expect(page.card == nil && !page.isInTheMenu && page.status == .nothing)
-            #expect(page.editor.exportSnapshot()?.corrections == CorrectionCounts(corrections: 0, cutOffs: 0))
-        }
-        #expect(correcting.asked.isEmpty)
+    @Test("the page explains the corrections where there is one, decided too, and not over cut-off sentences alone")
+    func explainsCorrections() async throws {
+        let sentence = await corrections(on: cutOff)
+        #expect(sentence.items.map(\.standing) == [.cutOff] && !sentence.explainsCorrections)
+        await sentence.leaveAsItIs(try #require(sentence.items.first))
+        #expect(!sentence.explainsCorrections, "decided here")
+        sentence.open()
+        #expect(sentence.alreadyDecided.count == 1 && !sentence.explainsCorrections, "decided before")
+
+        let page = await corrections(on: pack)
+        #expect(page.explainsCorrections)
+        await page.use(try #require(page.items.first))
+        #expect(page.explainsCorrections, "decided here")
+        page.open()
+        #expect(page.alreadyDecided.count == 1 && page.explainsCorrections, "decided before")
     }
 
     @Test("while the first text is looked at, the page waits, and the bar says so")

@@ -215,52 +215,37 @@ struct CorrectionsPageTests {
         }
     }
 
-    @Test("An App Store install shows no card, nothing in the menu and no row over the export, whatever is to correct")
-    func hiddenInTheAppStore() async throws {
+    @Test("An App Store install has the card, the way in the menu, the row over the export and the page")
+    func inTheAppStore() async throws {
         let arguments = Self.arguments + ["-PrestoCVNextDistribution", "production"]
         try await ShellInProcess.show([Self.cv], arguments: arguments, in: .longForm) { app in
-            let editor = try await app.openFirst()
-            try await app.screen.wait("The form shows") { app.screen.showsTheCard(of: editor) }
-            await app.shell.corrections?.load()
-            try await app.screen.stays("No card shows") { !app.screen.shows(card) }
-            #expect(app.shell.corrections?.isInTheMenu == false)
+            _ = try await app.openFirst()
+            try await app.screen.wait(for: card)
+            #expect(app.shell.corrections?.isInTheMenu == true)
             app.shell.openExport()
-            try await app.screen.wait("The export opens") { app.shell.exportSheet != nil }
-            try await app.screen.stays("No row over the export") { !app.screen.shows(card) }
+            let review = String(localized: "corrections.export.review.label")
+            try await app.screen.wait("The row is over the export") {
+                app.shell.exportSheet != nil && app.screen.shows(card) && app.screen.shows(review)
+            }
+            try await app.screen.tap(exactly: review)
+            try await app.screen.wait("The page opens") { app.shell.exportSheet == nil && app.screen.shows(intro) }
         }
     }
 
-    @Test("An App Store install shows none of the corrections decided in the CV by another install")
-    func decidedCorrectionsHiddenInTheAppStore() async throws {
-        let storage = "corrections-\(UUID().uuidString)"
-        try await ShellInProcess.show([Self.cv], storage: storage, arguments: Self.arguments, in: .longForm) { app in
-            let editor = try await app.openFirst()
-            let corrections = try #require(app.shell.corrections)
-            try await app.screen.wait("The texts are read") { corrections.status == .toDecide(2) }
-            await corrections.keep(try #require(corrections.items.last))
-            await corrections.leaveAsItIs(try #require(corrections.items.first))
-            #expect(corrections.isInTheMenu && corrections.status == .allDecided)
-            await editor.saveNow()
-        }
-        let file = ShellInProcess.storeFolder(of: storage).appending(path: Self.cv.fileName)
-        #expect(try String(contentsOf: file, encoding: .utf8).contains(#""decisions""#), "The CV holds them")
-        let store = Self.arguments + ["-PrestoCVNextDistribution", "production"]
-        try await ShellInProcess.show([], storage: storage, arguments: store, in: .longForm) { app in
-            let editor = try await app.openFirst()
-            let corrections = try #require(app.shell.corrections)
-            await corrections.load()
-            corrections.open()
-            try await app.screen.wait("The page has nothing") {
-                app.screen.reads(String(localized: "corrections.nothing.title"))
-            }
-            #expect(corrections.items.isEmpty && corrections.alreadyDecided.isEmpty && !corrections.isInTheMenu)
-            #expect(!app.screen.shows(String(localized: "corrections.decided.header")))
-            #expect(!app.screen.shows(Self.written) && !app.screen.shows(Self.cutOff))
-            editor.pagesChanged(to: [])
-            try await app.screen.wait("The form shows") { app.screen.showsTheCard(of: editor) }
-            try await app.screen.stays("No card shows") {
-                !app.screen.shows(card) && !app.screen.shows(String(localized: "corrections.card.cutOff \(1)"))
-            }
+    @Test("Over a sentence cut off alone the page says nothing of corrections, nor of who proposes them")
+    func cutOffAlone() async throws {
+        let source = String(localized: "corrections.ai")
+        try await open { app, _ in #expect(app.screen.shows(source), "With a correction it does") }
+        var cv = SeededCV.foreman(holding: [:])
+        cv.language = "it"
+        cv.summary = Self.cutOff
+        try await ShellInProcess.show([cv], arguments: Self.arguments, in: .longForm) { app in
+            _ = try await app.openFirst()
+            let card = String(localized: "corrections.card.cutOff \(1)")
+            try await app.screen.wait(for: card)
+            try app.screen.tap(card)
+            try await app.screen.wait(for: button("corrections.complete", summary))
+            #expect(!app.screen.shows(intro) && !app.screen.shows(source))
         }
     }
 

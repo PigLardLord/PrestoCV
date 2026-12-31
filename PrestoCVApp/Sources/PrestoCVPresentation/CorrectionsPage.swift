@@ -58,6 +58,10 @@ extension CorrectionsViewModel {
         return status == .checking ? .checking : .nothing
     }
 
+    /// Whether the page says what a correction changes and who proposes it: with sentences that seem cut off alone,
+    /// which code finds, neither would be true.
+    public var explainsCorrections: Bool { (items + alreadyDecided).contains(where: \.standing.isOfACorrection) }
+
     public var occasion: CorrectionsOccasion {
         CorrectionsOccasion(isOpen: editor.shownCV != nil, pages: editor.pages, language: language)
     }
@@ -72,4 +76,19 @@ extension CorrectionsViewModel {
     }
 
     private var hasCards: Bool { !items.isEmpty || !alreadyDecided.isEmpty }
+}
+
+extension CorrectionItem.Standing {
+    /// Whether a correction was proposed on the text, not only that its sentence seems cut off.
+    fileprivate var isOfACorrection: Bool {
+        switch self {
+        case .cutOff: false
+        case .proposed: true
+        case .decided(let decision):
+            switch decision.kind {
+            case .used, .edited, .kept: true
+            case .leftAsItIs, .completed: false
+            }
+        }
+    }
 }

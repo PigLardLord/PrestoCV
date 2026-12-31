@@ -8,19 +8,14 @@ import TradeCVs
 public struct OwnTextCorrectionWorkflow: OwnTextCorrecting {
     private let correct: CorrectOwnWords
     private let market: Market?
-    private let offered: @Sendable () async -> Bool
 
     /// - Parameters:
     ///   - market: The market of the coach's session: the language of a CV that says none. With none either, such a CV
     ///     has no corrections.
-    ///   - offered: Whether this install has the corrections: the composition's gate.
-    public init(correct: CorrectOwnWords, market: Market?, offered: @escaping @Sendable () async -> Bool) {
+    public init(correct: CorrectOwnWords, market: Market?) {
         self.correct = correct
         self.market = market
-        self.offered = offered
     }
-
-    @concurrent public func isOffered() async -> Bool { await offered() }
 
     public func isCutOff(_ text: String, in language: DocumentLanguage?) -> Bool {
         CorrectionLanguage(of: language, in: market).map { CutOffText.isCutOff(text, in: $0) } ?? false
