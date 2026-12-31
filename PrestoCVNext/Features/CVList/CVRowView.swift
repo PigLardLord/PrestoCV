@@ -51,7 +51,7 @@ struct CVRowView: View {
         case .card:
             VStack(alignment: .leading, spacing: Spacing.medium) {
                 openPart(.card)
-                SideBySide(.rowParts) {
+                QuietCapsulePair {
                     exportButton
                     QuietCapsuleButton(
                         "list.action.duplicate", symbol: .duplicate, label: "list.action.duplicate.label \(row.label)",
@@ -64,7 +64,7 @@ struct CVRowView: View {
         case .onlyCV:
             VStack(spacing: Spacing.medium) {
                 openPart(.large)
-                SideBySide(.rowParts) {
+                QuietCapsulePair {
                     QuietCapsuleButton(
                         "list.action.edit", symbol: .edit, label: "list.action.edit.label \(row.label)", action: open
                     )

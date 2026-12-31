@@ -88,9 +88,45 @@ struct QuietCapsuleButtonTests {
         }
     }
 
+    @Test(
+        "Over the default size, in a list, a title on two lines keeps a little room above and under it, one line none",
+        arguments: [
+            (DynamicTypeSize.large, CGFloat(0)), (.xxLarge, Spacing.small), (.xxxLarge, Spacing.small),
+            (.accessibility5, Spacing.small),
+        ]
+    )
+    func roomAroundTwoLines(textSize: DynamicTypeSize, room: CGFloat) async throws {
+        let titles = ["I", "I\nI"]
+        let heights = Heights()
+        let list = List {
+            ForEach(titles, id: \.self) { title in
+                button(title)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights.ofWord[title] = $0 }
+                Text(verbatim: title)
+                    .font(.groupLabel)
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights.ofText[title] = $0 }
+            }
+        }
+        .dynamicTypeSize(textSize)
+
+        try await ScreenInProcess.show(list) { shown in
+            try await shown.wait("Every title is laid out") {
+                heights.ofWord.count == titles.count && heights.ofText.count == titles.count
+            }
+            for (title, margin) in zip(titles, [0, room]) {
+                let text = try #require(heights.ofText[title])
+                let button = try #require(heights.ofWord[title])
+                let expected = max(TapTarget.minimumHeight, text + 2 * margin)
+                #expect(abs(button - expected) < 1, "\(title.count) characters at \(textSize)")
+            }
+        }
+    }
+
     /// How tall each button of a list is, as the list lays it out
     private final class Heights {
         var ofWord: [String: CGFloat] = [:]
+        /// How tall each title is as a text of its own, with no button around it
+        var ofText: [String: CGFloat] = [:]
     }
 
     @Test("The symbol stands beside the words at the regular sizes, and leaves them the room at the accessibility ones")
