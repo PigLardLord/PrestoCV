@@ -22,7 +22,7 @@ public struct DirectoryLegacyStore: LegacyStore {
 
     public func records() async throws(RepositoryError) -> [LegacyRecord] {
         let names = try candidateNames()
-        let fallback = Date(timeIntervalSince1970: clock.now().timeIntervalSince1970.rounded(.down))
+        let fallback = clock.wholeSecond()
         return names.map { record(named: $0, fallback: fallback) }
     }
 

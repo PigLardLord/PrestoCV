@@ -10,6 +10,7 @@ import Testing
 /// The store of a test, in a folder of its own, without file protection (a locked keybag refuses a protected write).
 private func store(_ folder: URL) -> FileCVRepository {
     FileCVRepository(directory: folder, clock: SteppingClock(), logger: SilentLogger(),
+                     quarantine: FileQuarantine(store: folder, clock: SteppingClock()),
                      options: StoreOptions(protection: .unprotected))
 }
 

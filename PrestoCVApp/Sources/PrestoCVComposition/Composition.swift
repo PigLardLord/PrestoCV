@@ -418,7 +418,7 @@ public final class Composition {
         } catch {
             return .failed(CompositionFailure(error))
         }
-        let repository = FileCVRepository(directory: inputs.paths.store, clock: inputs.clock, logger: trace.logger)
+        let repository = cvStore(in: inputs.paths.store, clock: inputs.clock, logger: trace.logger)
         let importer = ImportLegacyStore(source: inputs.legacyStore, target: repository)
         let outcome = await importLegacy(with: importer)
         await cleanLeftovers(after: outcome, with: inputs.legacyLeftovers(trace.logger))
@@ -443,6 +443,16 @@ public final class Composition {
             inputs: inputs, repository: repository, legacyImport: legacyImport, parts: parts, tips: tips, trace: trace,
             record: record, supportFiles: supportFiles
         ))
+    }
+
+    /// The store of the person's CVs and the quarantine of its damaged files, made together so that both are in one
+    /// folder.
+    private static func cvStore(
+        in folder: URL, clock: any TimeSource, logger: any DiagnosticLogger
+    ) -> FileCVRepository {
+        FileCVRepository(
+            directory: folder, clock: clock, logger: logger, quarantine: FileQuarantine(store: folder, clock: clock)
+        )
     }
 
     /// Moves the CVs of the released app's store into the new store before any screen reads it, so the first-run decision

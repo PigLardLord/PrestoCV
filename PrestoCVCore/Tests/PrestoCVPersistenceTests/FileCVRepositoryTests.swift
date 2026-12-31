@@ -33,7 +33,8 @@ func repo(
     _ dir: URL, clock: any TimeSource = SteppingClock(), maxFileBytes: Int = StoreOptions().maxFileBytes,
     logger: any DiagnosticLogger = SilentLogger()
 ) -> FileCVRepository {
-    FileCVRepository(directory: dir, clock: clock, logger: logger, options: StoreOptions(maxFileBytes: maxFileBytes, protection: .unprotected))
+    FileCVRepository(directory: dir, clock: clock, logger: logger, quarantine: FileQuarantine(store: dir, clock: clock),
+                     options: StoreOptions(maxFileBytes: maxFileBytes, protection: .unprotected))
 }
 func fileName(_ id: CVID) -> String { "\(id.raw.uuidString).cv.json" }
 
@@ -423,19 +424,31 @@ struct FileRepositoryTests {
     // The protection class is given to the repository, like its location, and the default is the app's: complete.
     @Test("a repository built with the defaults writes atomically and asks for complete data protection")
     func defaultWriteOptions() {
-        let options = FileCVRepository(directory: tempDir(), clock: SteppingClock(), logger: SilentLogger()).writeOptions
+        let dir = tempDir()
+        let options = FileCVRepository(
+            directory: dir, clock: SteppingClock(), logger: SilentLogger(),
+            quarantine: FileQuarantine(store: dir, clock: SteppingClock())
+        ).writeOptions
         #expect(options.contains(.atomic) && options.contains(.completeFileProtection))
     }
 
     @Test("a repository built with no protection still writes atomically, and asks for no protection class")
     func noProtectionWriteOptions() {
-        let options = FileCVRepository(directory: tempDir(), clock: SteppingClock(), logger: SilentLogger(), options: StoreOptions(protection: .unprotected)).writeOptions
+        let dir = tempDir()
+        let options = FileCVRepository(
+            directory: dir, clock: SteppingClock(), logger: SilentLogger(),
+            quarantine: FileQuarantine(store: dir, clock: SteppingClock()), options: StoreOptions(protection: .unprotected)
+        ).writeOptions
         #expect(options == [.atomic])
     }
 
     @Test("a size cap given without a protection keeps the complete one")
     func sizeCapKeepsDefaultProtection() {
-        let options = FileCVRepository(directory: tempDir(), clock: SteppingClock(), logger: SilentLogger(), options: StoreOptions(maxFileBytes: 64)).writeOptions
+        let dir = tempDir()
+        let options = FileCVRepository(
+            directory: dir, clock: SteppingClock(), logger: SilentLogger(),
+            quarantine: FileQuarantine(store: dir, clock: SteppingClock()), options: StoreOptions(maxFileBytes: 64)
+        ).writeOptions
         #expect(options.contains(.atomic) && options.contains(.completeFileProtection))
     }
 
@@ -450,7 +463,10 @@ struct FileRepositoryTests {
           .enabled(if: !runningInSimulator, "the simulator neither applies nor reports data protection"))
     func dataProtection() async throws {
         let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
-        _ = try await FileCVRepository(directory: dir, clock: SteppingClock(), logger: SilentLogger()).create(named("Ada"))   // the defaults, as the app builds it
+        _ = try await FileCVRepository(                                    // the defaults, as the app builds it
+            directory: dir, clock: SteppingClock(), logger: SilentLogger(),
+            quarantine: FileQuarantine(store: dir, clock: SteppingClock())
+        ).create(named("Ada"))
         let attributes = try FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent(fileName(id1)).path)
         #expect(attributes[.protectionKey] as? FileProtectionType == .complete, "protection: \(String(describing: attributes[.protectionKey]))")
     }

@@ -97,6 +97,7 @@
  ],
  "infrastructureTypes": [
   "FileCVRepository",
+  "FileQuarantine",
   "FileDesignStore",
   "BundleDesignSource",
   "BundleHeadingTableSource",

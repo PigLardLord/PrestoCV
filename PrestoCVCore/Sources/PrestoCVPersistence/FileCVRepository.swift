@@ -19,16 +19,20 @@ public actor FileCVRepository: CVRepository, CVStoreMaintenance {
     let clock: any TimeSource
     /// Where the store writes what it finds damaged: counts and words chosen in code, never a file name (`StoreLog.swift`).
     let logger: any DiagnosticLogger
+    /// Where the listing sets damaged files aside. The composition root builds it over the same `directory`.
+    let quarantine: FileQuarantine
     /// The files already logged as not set aside, so that a listing repeats no line for them (once per file and run).
     private var unquarantined: Set<String> = []
     let maxFileBytes: Int
     let lockWait: StoreOptions.LockWait
     /// The options of every write, from the protection class the composition root gave: complete unless it said otherwise.
     nonisolated let writeOptions: Data.WritingOptions
-    var quarantine: URL { directory.appendingPathComponent("Quarantine", isDirectory: true) }
 
-    public init(directory: URL, clock: any TimeSource, logger: any DiagnosticLogger, options: StoreOptions = StoreOptions()) {
-        self.directory = directory; self.clock = clock; self.logger = logger
+    public init(
+        directory: URL, clock: any TimeSource, logger: any DiagnosticLogger, quarantine: FileQuarantine,
+        options: StoreOptions = StoreOptions()
+    ) {
+        self.directory = directory; self.clock = clock; self.logger = logger; self.quarantine = quarantine
         self.maxFileBytes = options.maxFileBytes; self.lockWait = options.lockWait; self.writeOptions = options.writing
     }
 
@@ -83,23 +87,6 @@ public actor FileCVRepository: CVRepository, CVStoreMaintenance {
             return errno == ENOENT && !Self.passesThroughDanglingLink(directory.path) ? .absent : .unavailable(.cannotList)
         }
         return (status.st_mode & S_IFMT) == S_IFDIR ? .present : .unavailable(.notADirectory)
-    }
-
-    /// Whether `url` is a real directory, not a link to one; nil when nothing is there.
-    static func isRealDirectory(_ url: URL) -> Bool? {
-        var status = stat()
-        guard lstat(url.path, &status) == 0 else { return errno == ENOENT ? nil : false }
-        return (status.st_mode & S_IFMT) == S_IFDIR
-    }
-
-    /// The quarantine's entries. An absent quarantine is empty; one that is not a real directory is never used.
-    func quarantineNames() throws(RepositoryError) -> [String] {
-        switch Self.isRealDirectory(quarantine) {
-        case nil: return []
-        case false?: throw .storeUnavailable(.notADirectory)
-        case true?:
-            do { return try FileManager.default.contentsOfDirectory(atPath: quarantine.path) } catch { throw .storeUnavailable(.cannotList) }
-        }
     }
 
     /// Whether the path, or one of its ancestors, is a symbolic link whose target is missing: a store that was moved
@@ -177,16 +164,12 @@ public actor FileCVRepository: CVRepository, CVStoreMaintenance {
         return .wouldNotReadBack(file: name)
     }
 
-    /// Timestamps are stored with whole-second precision (ISO 8601), so they are normalised before use;
-    /// otherwise a fractional clock would make every write fail its read-back check.
-    private func now() -> Date { Date(timeIntervalSince1970: clock.now().timeIntervalSince1970.rounded(.down)) }
-
     // MARK: CVRepository
 
     public func create(_ cv: CV) async throws(RepositoryError) -> CV {
         try await withStoreLock { () throws(RepositoryError) -> CV in
             guard try current(cv.id) == nil else { throw .alreadyExists(cv.id) }
-            let stored = cv.stored(revision: 1, at: now()); try write(stored); return stored
+            let stored = cv.stored(revision: 1, at: clock.wholeSecond()); try write(stored); return stored
         }
     }
 
@@ -194,7 +177,7 @@ public actor FileCVRepository: CVRepository, CVStoreMaintenance {
         try await withStoreLock { () throws(RepositoryError) -> CV in
             guard let existing = try current(cv.id) else { throw .notFound(cv.id) }
             guard existing.revision == cv.revision else { throw .conflict(cv.id, storedRevision: existing.revision) }
-            let stored = cv.stored(revision: cv.revision + 1, at: now())
+            let stored = cv.stored(revision: cv.revision + 1, at: clock.wholeSecond())
             let written = CV(id: stored.id, revision: stored.revision, createdAt: existing.createdAt, updatedAt: stored.updatedAt, title: stored.title,
                              personal: stored.personal, sections: stored.sections, design: stored.design, language: stored.language,
                              draft: stored.draft)
@@ -232,51 +215,48 @@ public actor FileCVRepository: CVRepository, CVStoreMaintenance {
         case .unavailable(let failure): throw .storeUnavailable(failure)
         case .present: break
         }
-        return try await withStoreLock { () throws(RepositoryError) -> CVListing in
-            let files: [URL]
-            do { files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) }
-            catch { throw .storeUnavailable(.cannotList) }
-            var cvs: [CV] = [], issues: [StoreIssue] = []
-            for file in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) where file.lastPathComponent.hasSuffix(Self.suffix) {
-                let name = file.lastPathComponent
-                switch read(file) {
-                case .absent: continue                                   // removed since the directory was listed
-                case .cv(let cv): cvs.append(cv)
-                case .newer(let v): issues.append(.upgradeRequired(file: name, version: v))
-                case .unreadable: issues.append(.unreadable(file: name))
-                case .tooLarge(let n): issues.append(.tooLarge(file: name, bytes: n))
-                case .corrupt(let reason):
-                    let token = CorruptReason(reason).token
-                    if moveToQuarantine(file) {
-                        issues.append(.corrupt(file: name, reason: reason))
-                        logger.notice(.store, "store.quarantined", .token("reason", token))
-                    } else {
-                        issues.append(.quarantineFailed(file: name))
-                        if unquarantined.insert(name).inserted {
-                            logger.error(.store, "store.quarantineFailed", .token("reason", token))
-                        }
-                    }
-                }
-            }
-            return CVListing(cvs: cvs.sorted { ($0.updatedAt ?? .distantPast) > ($1.updatedAt ?? .distantPast) }, issues: issues)
-        }
+        return try await withStoreLock { () throws(RepositoryError) -> CVListing in try readAll() }
     }
 
-    /// Moves a corrupt file into the quarantine, which must be a real directory of the store, never a link.
-    private func moveToQuarantine(_ file: URL) -> Bool {
-        do {
-            try FileManager.default.createDirectory(at: quarantine, withIntermediateDirectories: true)
-            guard Self.isRealDirectory(quarantine) == true else { return false }
-            // The retention period starts now: the file's own modification time says nothing about when it was isolated.
-            try FileManager.default.setAttributes([.modificationDate: now()], ofItemAtPath: file.path)
-            var target = quarantine.appendingPathComponent(file.lastPathComponent)
-            var n = 1
-            while FileManager.default.fileExists(atPath: target.path) {
-                target = quarantine.appendingPathComponent("\(n)~" + file.lastPathComponent); n += 1   // "~" never occurs in a UUID
+    /// Reads every CV file, under the lock the caller holds: the CVs, the last changed first, and an issue for each
+    /// file that gives none.
+    private func readAll() throws(RepositoryError) -> CVListing {
+        var cvs: [CV] = [], issues: [StoreIssue] = []
+        for file in try storedFiles() {
+            let name = file.lastPathComponent
+            switch read(file) {
+            case .absent: continue                                   // removed since the directory was listed
+            case .cv(let cv): cvs.append(cv)
+            case .newer(let v): issues.append(.upgradeRequired(file: name, version: v))
+            case .unreadable: issues.append(.unreadable(file: name))
+            case .tooLarge(let n): issues.append(.tooLarge(file: name, bytes: n))
+            case .corrupt(let reason): issues.append(setAside(file, because: reason))
             }
-            try FileManager.default.moveItem(at: file, to: target)
-            return true
-        } catch { return false }
+        }
+        return CVListing(cvs: cvs.sorted { ($0.updatedAt ?? .distantPast) > ($1.updatedAt ?? .distantPast) }, issues: issues)
+    }
+
+    /// The CV files of the store, in the order of their names.
+    private func storedFiles() throws(RepositoryError) -> [URL] {
+        let files: [URL]
+        do { files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) }
+        catch { throw .storeUnavailable(.cannotList) }
+        return files.filter { $0.lastPathComponent.hasSuffix(Self.suffix) }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    /// Sets a corrupt file aside and logs it, and answers what the listing reports for it. One that cannot be moved
+    /// stays where it is and is reported at every listing.
+    private func setAside(_ file: URL, because reason: String) -> StoreIssue {
+        let name = file.lastPathComponent, token = CorruptReason(reason).token
+        guard quarantine.setAside(file) else {
+            if unquarantined.insert(name).inserted {
+                logger.error(.store, "store.quarantineFailed", .token("reason", token))
+            }
+            return .quarantineFailed(file: name)
+        }
+        logger.notice(.store, "store.quarantined", .token("reason", token))
+        return .corrupt(file: name, reason: reason)
     }
 
     // MARK: CVStoreMaintenance
@@ -287,11 +267,11 @@ public actor FileCVRepository: CVRepository, CVStoreMaintenance {
             throw .invalidName(name)
         }
         return try await withStoreLock { () throws(RepositoryError) -> CV in
-            if Self.isRealDirectory(quarantine) == false { throw .storeUnavailable(.notADirectory) }
-            let source = quarantine.appendingPathComponent(name)
+            if quarantine.isRealDirectory == false { throw .storeUnavailable(.notADirectory) }
+            let source = quarantine.url(name)
             let original = name.replacingOccurrences(of: #"^\d+~"#, with: "", options: .regularExpression)
             let target = directory.appendingPathComponent(original)
-            guard source.deletingLastPathComponent().standardizedFileURL == quarantine.standardizedFileURL else { throw .invalidName(name) }
+            guard source.deletingLastPathComponent().standardizedFileURL == quarantine.folder.standardizedFileURL else { throw .invalidName(name) }
             guard let uuid = UUID(uuidString: String(original.prefix(36))) else { throw .invalidName(name) }
             guard !FileManager.default.fileExists(atPath: target.path) else { throw .alreadyExists(CVID(uuid)) }
             let cv: CV
@@ -313,8 +293,7 @@ public actor FileCVRepository: CVRepository, CVStoreMaintenance {
             let name = id.raw.uuidString + Self.suffix
             // A staged copy of an adoption goes with the CV; the ledger stays, so the source is not imported again.
             var victims = [directory.appendingPathComponent(name), directory.appendingPathComponent(Self.stagedName(for: id))]
-            let quarantined = try quarantineNames()
-            victims += quarantined.filter { $0 == name || $0.hasSuffix("~" + name) }.map { quarantine.appendingPathComponent($0) }
+            victims += try quarantine.copies(of: name)
             for v in victims {
                 guard try Self.exists(v) else { continue }
                 do { try FileManager.default.removeItem(at: v) } catch { throw .writeFailed(file: v.lastPathComponent, cause: FailureCause(error)) }
@@ -325,15 +304,7 @@ public actor FileCVRepository: CVRepository, CVStoreMaintenance {
     /// A file's age in the quarantine counts from when it entered it: quarantining stamps it with the clock.
     public func purgeQuarantine(olderThan date: Date) async throws(RepositoryError) -> Int {
         try await withStoreLock { () throws(RepositoryError) -> Int in
-            var removed = 0
-            for n in try quarantineNames() {
-                let u = quarantine.appendingPathComponent(n)
-                let modified: Date?
-                do { modified = try FileManager.default.attributesOfItem(atPath: u.path)[.modificationDate] as? Date } catch { throw .unreadable(file: n) }
-                guard let modified, modified < date else { continue }
-                do { try FileManager.default.removeItem(at: u); removed += 1 } catch { throw .writeFailed(file: n, cause: FailureCause(error)) }
-            }
-            return removed
+            try quarantine.purge(olderThan: date)
         }
     }
 }
