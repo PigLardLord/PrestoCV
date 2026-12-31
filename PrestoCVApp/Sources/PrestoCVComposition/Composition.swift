@@ -418,7 +418,10 @@ public final class Composition {
         } catch {
             return .failed(CompositionFailure(error))
         }
-        let repository = FileCVRepository(directory: inputs.paths.store, clock: inputs.clock, logger: trace.logger)
+        let repository = FileCVRepository(
+            clock: inputs.clock, logger: trace.logger,
+            quarantine: FileQuarantine(store: inputs.paths.store, clock: inputs.clock)
+        )
         let importer = ImportLegacyStore(source: inputs.legacyStore, target: repository)
         let outcome = await importLegacy(with: importer)
         await cleanLeftovers(after: outcome, with: inputs.legacyLeftovers(trace.logger))
