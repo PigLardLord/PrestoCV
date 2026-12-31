@@ -89,6 +89,7 @@ public final class CVListViewModel {
     @ObservationIgnored private let barNewCV: String
     @ObservationIgnored private let numbered: @MainActor (String, Int) -> String
     @ObservationIgnored private let clock: @MainActor () -> Date
+    @ObservationIgnored private let openEditors: @MainActor () -> [EditorViewModel]
     @ObservationIgnored private let editorsStored: @MainActor () async -> Void
     /// The CVs as the store listed them. A change reads its CV here, when the intent comes.
     @ObservationIgnored private var listed: [CV] = []
@@ -114,11 +115,13 @@ public final class CVListViewModel {
     ///   - barUntitled: The view's words for a CV with no title in the editor's bar, which is narrower than the list (R13).
     ///   - barNewCV: The view's words for a CV not stored yet in the editor's bar (R13).
     ///   - now: The time the view words "saved ... ago" from.
+    ///   - openEditors: The editors still alive: the one of a CV renamed on its row takes the new name.
     ///   - editorsStored: Returns when every open editor has stored what it showed at its turn; the store is read after.
     public init(
         browsing: any CVBrowsing, editing: any CVEditing, lookOptions: any LookOptionsProviding, untitled: String,
         barUntitled: String, barNewCV: String,
         numbered: @escaping @MainActor (String, Int) -> String, now: @escaping @MainActor () -> Date,
+        openEditors: @escaping @MainActor () -> [EditorViewModel],
         editorsStored: @escaping @MainActor () async -> Void
     ) {
         self.untitled = untitled
@@ -130,6 +133,7 @@ public final class CVListViewModel {
         self.lookOptions = lookOptions
         looks = lookOptions.options()
         self.clock = now
+        self.openEditors = openEditors
         self.editorsStored = editorsStored
         self.now = now()
     }
@@ -314,13 +318,15 @@ public final class CVListViewModel {
 
     // MARK: - Changes
 
-    /// Renames the CV of the row; the store trims the title and keeps it to one line.
+    /// Renames the CV of the row; the store trims the title and keeps it to one line. An editor open on the CV takes
+    /// the name before the list is read again, which stores what the editor shows.
     public func rename(_ reference: CVReference, to title: String) async {
         guard let cv = cv(of: reference) else { return }
         let intent = begin(reference)
         do {
             let renamed = try await editing.rename(cv, to: title)
             if isLatest(intent, on: reference) { replace(renamed) }
+            for editor in openEditors() { await editor.takeName(of: renamed) }
             await changed(reference, intent)
         } catch {
             await failed(error, on: reference, intent)

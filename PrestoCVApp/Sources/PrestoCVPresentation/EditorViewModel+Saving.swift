@@ -9,14 +9,19 @@ extension EditorViewModel {
     /// person's attempt to store: every field that cannot be read is a problem from now on (`problems`).
     public func saveNow() async {
         meetEveryProblem()
-        while let replacing { await replacing.value }
-        guard let autosave else { return }
-        do {
-            try await autosave.flush()
-        } catch {
-            // A cancelled write is no failure: the content waits for the next write, and the status says so
-            refreshSaveStatus()
-        }
+        var flushed: Autosave<CV>?
+        repeat {
+            while let replacing { await replacing.value }
+            guard let autosave else { return }
+            flushed = autosave
+            do {
+                try await autosave.flush()
+            } catch {
+                // A cancelled write is no failure: the content waits for the next write, and the status says so
+                refreshSaveStatus()
+            }
+            // A rename in the list meanwhile gave the form another autosave, which has what this one did not store
+        } while flushed !== autosave
         if storeHoldsWhatItShows { await whenSaved?() }
     }
 
@@ -80,6 +85,31 @@ extension EditorViewModel {
                 failed(with: SaveStatus(error))
             }
         }
+    }
+
+    /// The CV was renamed on its row in the list, and the store holds it as `renamed`: the form takes the name and goes
+    /// on from there, with every other field as typed, so that the next write is no conflict. A write the rename
+    /// overtook is made again. It runs after any replacement that runs.
+    ///
+    /// Nothing is taken, and the next write finds the conflict, when the person typed another title here, or when the
+    /// store changed otherwise since this editor's last write (another window), as the form does not show that change.
+    /// Nor after a look or a language the store refused, whose failure is still to be answered.
+    func takeName(of renamed: CV) async {
+        guard base?.id == renamed.id else { return }
+        guard replacing != nil else { return standOnName(of: renamed) }
+        await replace { [self] in standOnName(of: renamed) }
+    }
+
+    private func standOnName(of renamed: CV) {
+        guard let last = lastStored, last.id == renamed.id, renamed.revision == last.revision + 1, changeFailure == nil,
+              let title = shownCV?.title, title == last.title || title == renamed.title else { return }
+        form.title = renamed.title
+        guard let shown = shownCV else { return }
+        standOn(renamed, unchangedFrom: renamed, writer: editing.autosaveWriter(startingFrom: renamed), isStored: true)
+        // The ready lines and the marks as the person left them, which the store may not hold yet
+        base = renamed.holding(contentOf: shown)
+        passOnTheForm()
+        refreshSaveStatus()
     }
 
     /// Runs `body`, which replaces the CV the form stands on or the look and the language it holds, after the
