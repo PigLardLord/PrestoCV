@@ -33,7 +33,7 @@ func repo(
     _ dir: URL, clock: any TimeSource = SteppingClock(), maxFileBytes: Int = StoreOptions().maxFileBytes,
     logger: any DiagnosticLogger = SilentLogger()
 ) -> FileCVRepository {
-    FileCVRepository(directory: dir, clock: clock, logger: logger, quarantine: FileQuarantine(store: dir, clock: clock),
+    FileCVRepository(clock: clock, logger: logger, quarantine: FileQuarantine(store: dir, clock: clock),
                      options: StoreOptions(maxFileBytes: maxFileBytes, protection: .unprotected))
 }
 func fileName(_ id: CVID) -> String { "\(id.raw.uuidString).cv.json" }
@@ -426,7 +426,7 @@ struct FileRepositoryTests {
     func defaultWriteOptions() {
         let dir = tempDir()
         let options = FileCVRepository(
-            directory: dir, clock: SteppingClock(), logger: SilentLogger(),
+            clock: SteppingClock(), logger: SilentLogger(),
             quarantine: FileQuarantine(store: dir, clock: SteppingClock())
         ).writeOptions
         #expect(options.contains(.atomic) && options.contains(.completeFileProtection))
@@ -436,7 +436,7 @@ struct FileRepositoryTests {
     func noProtectionWriteOptions() {
         let dir = tempDir()
         let options = FileCVRepository(
-            directory: dir, clock: SteppingClock(), logger: SilentLogger(),
+            clock: SteppingClock(), logger: SilentLogger(),
             quarantine: FileQuarantine(store: dir, clock: SteppingClock()), options: StoreOptions(protection: .unprotected)
         ).writeOptions
         #expect(options == [.atomic])
@@ -446,7 +446,7 @@ struct FileRepositoryTests {
     func sizeCapKeepsDefaultProtection() {
         let dir = tempDir()
         let options = FileCVRepository(
-            directory: dir, clock: SteppingClock(), logger: SilentLogger(),
+            clock: SteppingClock(), logger: SilentLogger(),
             quarantine: FileQuarantine(store: dir, clock: SteppingClock()), options: StoreOptions(maxFileBytes: 64)
         ).writeOptions
         #expect(options.contains(.atomic) && options.contains(.completeFileProtection))
@@ -464,7 +464,7 @@ struct FileRepositoryTests {
     func dataProtection() async throws {
         let dir = tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
         _ = try await FileCVRepository(                                    // the defaults, as the app builds it
-            directory: dir, clock: SteppingClock(), logger: SilentLogger(),
+            clock: SteppingClock(), logger: SilentLogger(),
             quarantine: FileQuarantine(store: dir, clock: SteppingClock())
         ).create(named("Ada"))
         let attributes = try FileManager.default.attributesOfItem(atPath: dir.appendingPathComponent(fileName(id1)).path)

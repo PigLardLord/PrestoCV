@@ -14,10 +14,13 @@ import PrestoCVApplication
 public struct FileQuarantine: Sendable {
     static let folderName = "Quarantine"
 
+    /// The folder of the store, which the store itself takes from here.
+    let store: URL
     let folder: URL
     private let clock: any TimeSource
 
     public init(store: URL, clock: any TimeSource) {
+        self.store = store
         folder = store.appendingPathComponent(Self.folderName, isDirectory: true)
         self.clock = clock
     }

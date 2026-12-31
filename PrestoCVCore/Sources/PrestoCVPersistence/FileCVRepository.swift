@@ -15,12 +15,12 @@ import PrestoCVApplication
 /// processes; the composition root still keeps one instance per process (ADR 0008). While the lock is held elsewhere
 /// the call suspends between attempts and holds no thread, and it gives up at the deadline of `StoreOptions.lockWait`.
 public actor FileCVRepository: CVRepository, CVStoreMaintenance {
-    let directory: URL
     let clock: any TimeSource
     /// Where the store writes what it finds damaged: counts and words chosen in code, never a file name (`StoreLog.swift`).
     let logger: any DiagnosticLogger
-    /// Where the listing sets damaged files aside. The composition root builds it over the same `directory`.
+    /// Where the listing sets damaged files aside. It knows the store's folder, so the two cannot be in different ones.
     let quarantine: FileQuarantine
+    nonisolated var directory: URL { quarantine.store }
     /// The files already logged as not set aside, so that a listing repeats no line for them (once per file and run).
     private var unquarantined: Set<String> = []
     let maxFileBytes: Int
@@ -29,10 +29,10 @@ public actor FileCVRepository: CVRepository, CVStoreMaintenance {
     nonisolated let writeOptions: Data.WritingOptions
 
     public init(
-        directory: URL, clock: any TimeSource, logger: any DiagnosticLogger, quarantine: FileQuarantine,
+        clock: any TimeSource, logger: any DiagnosticLogger, quarantine: FileQuarantine,
         options: StoreOptions = StoreOptions()
     ) {
-        self.directory = directory; self.clock = clock; self.logger = logger; self.quarantine = quarantine
+        self.clock = clock; self.logger = logger; self.quarantine = quarantine
         self.maxFileBytes = options.maxFileBytes; self.lockWait = options.lockWait; self.writeOptions = options.writing
     }
 

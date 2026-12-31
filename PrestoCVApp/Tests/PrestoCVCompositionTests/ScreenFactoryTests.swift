@@ -60,7 +60,7 @@ struct ScreenFactoryTests {
     private static func writeSamples(_ fixture: Fixture, count: Int) async throws {
         try FileManager.default.createDirectory(at: fixture.samples, withIntermediateDirectories: true)
         let writer = FileCVRepository(
-            directory: fixture.samples, clock: SteppingClock(), logger: SilentLogger(),
+            clock: SteppingClock(), logger: SilentLogger(),
             quarantine: FileQuarantine(store: fixture.samples, clock: SteppingClock())
         )
         for index in 1...count {
