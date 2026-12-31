@@ -54,6 +54,8 @@ public final class CorrectionsViewModel {
     private var asking: Task<Void, Never>?
     /// The language the texts were looked at in last.
     private var readLanguage: DocumentLanguage?
+    /// The language whose last answer was that the device has no model.
+    private var languageWithNoModel: DocumentLanguage?
     /// The callers of `load` that still wait: with none, nothing is asked any more.
     @ObservationIgnored private var callers: Set<Int> = []
     @ObservationIgnored private var lastCaller = 0
@@ -79,6 +81,13 @@ public final class CorrectionsViewModel {
 
     /// Whether the texts were looked at, and in another language: the page cannot say yet that nothing is to decide.
     private var isUnread: Bool { editor.corrections != nil && language != nil && language != readLanguage }
+
+    /// Whether a correction may still come while the person looks: texts are being read, and the device has a model as
+    /// far as is known.
+    var mayStillPropose: Bool {
+        guard asking != nil, languageWithNoModel != language, let cv else { return false }
+        return editor.corrections?.next(in: cv) != nil
+    }
 
     // MARK: - Asking
 
@@ -133,8 +142,10 @@ public final class CorrectionsViewModel {
             // Only the language asked for may have no model
             case .unavailable:
                 guard question.language == language else { continue }
+                languageWithNoModel = question.language
                 return asking = nil
             }
+            languageWithNoModel = nil
         }
         guard !Task.isCancelled else { return }
         // Nothing is left to ask in the language of now, which may have changed since the last text was asked for

@@ -59,8 +59,11 @@ extension CorrectionsViewModel {
     }
 
     /// Whether the page says what a correction changes and who proposes it: with sentences that seem cut off alone,
-    /// which code finds, neither would be true.
-    public var explainsCorrections: Bool { (items + alreadyDecided).contains(where: \.standing.isOfACorrection) }
+    /// which code finds, neither would be true. While texts are still read it does, so that the first correction moves
+    /// no card under a finger.
+    public var explainsCorrections: Bool {
+        mayStillPropose || (items + alreadyDecided).contains(where: \.standing.isOfACorrection)
+    }
 
     public var occasion: CorrectionsOccasion {
         CorrectionsOccasion(isOpen: editor.shownCV != nil, pages: editor.pages, language: language)
