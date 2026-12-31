@@ -101,9 +101,8 @@ struct TradeSearchViewModelTests {
         #expect(chat.status == .asking && chat.trades == nil)
         #expect(coach.saved.withLock { $0.isEmpty }, "Nothing is answered yet")
         chat.write("Marta Galli")
-        guard case .pick(let options) = chat.question?.input else { Issue.record("no names to pick"); return }
-        #expect(options.map(\.text) == [.words("Infermiere/a")])
-        chat.pick(options[0])
+        #expect(chat.text == "Infermiere/a")
+        chat.sendTheOnlyName()
         #expect(chat.question?.key == "coach.flag.nursing-degree")
     }
 
