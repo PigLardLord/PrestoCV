@@ -232,6 +232,17 @@ struct CorrectionsPageTests {
         }
     }
 
+    @Test("A CV started blank, which keeps no language, has the corrections of the one its words are in")
+    func languageOfTheWords() async throws {
+        var cv = Self.cv
+        cv.language = nil
+        cv.summary = "Lavoro in magazzino da dieci anni e mi piace organizzare bene gli ordini della giornata."
+        try await ShellInProcess.show([cv], arguments: Self.arguments, in: .longForm) { app in
+            _ = try await app.openFirst()
+            try await app.screen.wait(for: card)
+        }
+    }
+
     @Test("Over a sentence cut off alone the page says nothing of corrections, nor of who proposes them")
     func cutOffAlone() async throws {
         let source = String(localized: "corrections.ai")

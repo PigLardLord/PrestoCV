@@ -46,7 +46,7 @@ public final class CorrectionsViewModel {
     // MARK: What it works on
 
     let editor: EditorViewModel
-    private let correcting: any OwnTextCorrecting
+    let correcting: any OwnTextCorrecting
     /// The decisions made in this visit, in their order.
     private var visit: [Made] = []
     /// The decisions opened again: with the correction each was made on, or nil for a sentence cut off.
@@ -58,15 +58,23 @@ public final class CorrectionsViewModel {
     private var languageWithNoModel: DocumentLanguage?
     /// Whether the texts are read because of a decision, and not of an occasion: the person is among the cards then.
     private var readsAfterADecision = false
+    @ObservationIgnored private let languages: [ExportLanguage]
+    @ObservationIgnored private let languageDetector: any CVLanguageDetecting
     /// The callers of `load` that still wait: with none, nothing is asked any more.
     @ObservationIgnored private var callers: Set<Int> = []
     @ObservationIgnored private var lastCaller = 0
     /// The last asking, which the next one lets end: the model has one text at a time.
     @ObservationIgnored private var lastAsking: Task<Void, Never>?
 
-    public init(editor: EditorViewModel, correcting: any OwnTextCorrecting) {
+    /// - Parameters:
+    ///   - languages: The languages a CV can be made in.
+    ///   - languageDetector: Reads the language of the words of a CV that keeps none, as the export does.
+    public init(editor: EditorViewModel, correcting: any OwnTextCorrecting, languages: [ExportLanguage],
+                languageDetector: any CVLanguageDetecting) {
         self.editor = editor
         self.correcting = correcting
+        self.languages = languages
+        self.languageDetector = languageDetector
     }
 
     /// The CV as the form shows it, in the language chosen last.
@@ -77,9 +85,12 @@ public final class CorrectionsViewModel {
     }
 
     /// The language the texts are corrected in now; nil with no corrections in the CV's.
-    var language: DocumentLanguage? { correcting.correctionLanguage(for: editor.held?.language) }
+    var language: DocumentLanguage? { correcting.correctionLanguage(for: languageOfTheCV) }
 
-    private func isCutOff(_ text: String) -> Bool { correcting.isCutOff(text, in: editor.held?.language) }
+    /// The one the CV keeps, or the one its words told when they were last read.
+    private var languageOfTheCV: DocumentLanguage? { editor.held?.language ?? editor.corrections?.languageOfTheWords }
+
+    private func isCutOff(_ text: String) -> Bool { correcting.isCutOff(text, in: languageOfTheCV) }
 
     /// Whether the texts were looked at, and in another language: the page cannot say yet that nothing is to decide.
     private var isUnread: Bool { editor.corrections != nil && language != nil && language != readLanguage }
@@ -138,7 +149,18 @@ public final class CorrectionsViewModel {
         return task
     }
 
+    /// Reads the language of the words of a CV that keeps none, such as one started blank. The CV does not keep it: the
+    /// headings take their language at the export, from all the words there are by then (#407).
+    private func readTheWords() async {
+        guard let cv, cv.language == nil else { return }
+        let told = await languageDetector.language(of: cv, among: languages.map(\.language))
+        guard !Task.isCancelled else { return }
+        editor.corrections?.languageOfTheWords = told
+    }
+
     private func askForEach() async {
+        await readTheWords()
+        guard !Task.isCancelled else { return }
         readLanguage = language
         while !Task.isCancelled, let cv, let question = editor.corrections?.next(in: cv) {
             readLanguage = question.language

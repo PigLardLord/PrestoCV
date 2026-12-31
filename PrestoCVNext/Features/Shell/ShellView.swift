@@ -175,7 +175,7 @@ struct ShellView: View {
         if let editor = shell.editor {
             EditorView(
                 editor: editor, title: Text(verbatim: list.barTitle(of: shell.detail, editor: editor)),
-                pageLook: shell.selectedRow(in: list.rows)?.pageLook,
+                pageLook: shell.openRow(in: list.rows)?.pageLook,
                 readyLines: shell.readyLines, corrections: shell.corrections,
                 proposedProfile: shell.proposedProfile, review: shell.review,
                 export: { shell.openExport() }, share: shell.preview?.sheet.openShare,

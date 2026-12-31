@@ -100,7 +100,7 @@ struct RepositoryTests {
     @Test("The root holds the app's project, its catalog and the folders whose code ships", arguments: [
         "PrestoCV.xcodeproj/project.xcproj", "PrestoCVNext/Resources/Localizable.xcstrings", "PrestoCV/PrivacyInfo.xcprivacy",
         "PrestoCVNext/Features", "PrestoCVCore/Sources/PrestoCVCore", "CVPDFExporter/Sources/CVPDFExporter",
-        "CVGeneratorAI/Sources/CVGeneratorAI",
+        "CVGeneratorAI/Sources/CVDrafting",
     ])
     func rootIsTheRepository(path: String) {
         #expect(FileManager.default.fileExists(atPath: Repository.root.appendingPathComponent(path).path), "\(path) is not under \(Repository.root.path)")

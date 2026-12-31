@@ -515,6 +515,13 @@ public final class ShellNavigationModel {
         return rows.first { $0.reference == selection }
     }
 
+    /// The listed row of the CV the page shows, for the page's picture: also of a CV that began as a draft, once it is
+    /// stored, which has a row that is not selected. Nil when the list does not have it.
+    public func openRow(in rows: [CVRow]) -> CVRow? {
+        guard let shown = editor?.storedReference ?? selection else { return nil }
+        return rows.first { $0.reference == shown }
+    }
+
     /// The system moved to `column`. Going back to the list closes what is open only while the split view shows one
     /// column at a time: the sidebar the system writes while the split view changes between one column and two (a
     /// rotation, a resized window) is not the person going back. Nor is the sidebar it writes while the person goes

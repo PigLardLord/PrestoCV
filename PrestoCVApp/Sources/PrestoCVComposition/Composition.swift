@@ -307,7 +307,7 @@ public final class Composition {
             // The lines of a trade are the ones of the bank its search reads
             readyLines: inputs.readyLines ?? ReadyLinesWorkflow(
                 bank: banks, records: coachSessions, kinds: .standard),
-            corrections: Self.corrections(inputs, logger: trace.logger),
+            corrections: RememberedCorrections(Self.corrections(inputs, logger: trace.logger)),
             profile: inputs.profile ?? ComposedProfileWorkflow(
                 records: coachSessions, texts: BundledProfileTexts(logger: trace.logger)),
             wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
@@ -328,8 +328,8 @@ public final class Composition {
     }
 
     /// The corrections of the person's own texts (#993), in every install.
-    /// Without the model they propose nothing: the spelling checker only says which words exist. A CV that names no
-    /// language has none.
+    /// Without the model they propose nothing: the spelling checker only says which words exist. A CV that keeps no
+    /// language is corrected in the one its words tell.
     private static func corrections(_ inputs: Inputs, logger: any DiagnosticLogger) -> OwnTextCorrectionWorkflow {
         OwnTextCorrectionWorkflow(
             correct: CorrectOwnWords(

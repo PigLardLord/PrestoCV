@@ -18,18 +18,23 @@ struct CorrectionsRead {
     }
 
     let correcting: any OwnTextCorrecting
+    /// The language the words of a CV that keeps none tell; the one a CV keeps comes first.
+    var languageOfTheWords: DocumentLanguage?
     /// The corrections by what was asked; nil where there is nothing to propose.
     private var found: [Question: TextCorrection?] = [:]
 
     init(correcting: any OwnTextCorrecting) { self.correcting = correcting }
 
+    private func language(of cv: CV) -> DocumentLanguage? { cv.language ?? languageOfTheWords }
+
     /// Nil for a CV in a language with no corrections.
     private func question(on text: OwnText, in cv: CV) -> Question? {
-        correcting.correctionLanguage(for: cv.language).map { Question(text, $0) }
+        correcting.correctionLanguage(for: language(of: cv)).map { Question(text, $0) }
     }
 
     func texts(of cv: CV) -> [OwnText] {
-        cv.ownTexts { correcting.isCutOff($0, in: cv.language) }
+        let language = language(of: cv)
+        return cv.ownTexts { correcting.isCutOff($0, in: language) }
     }
 
     /// The correction to decide on for `text` of `cv`.

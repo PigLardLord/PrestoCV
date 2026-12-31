@@ -62,7 +62,7 @@ A leaf package that depends on no other package ([ADR 0030](adr/0030-log-through
 | `DiagnosticTraceFiles` | outbound adapter (the store) | iOS, macOS, Linux ✓ | `DiagnosticTrace`, `DiagnosticLogging`, Foundation, Synchronization |
 | `DiagnosticTraceDistribution` | outbound adapter (how the app was installed) | iOS, macOS | `DiagnosticTrace`, StoreKit |
 
-Each step of the AI draft and of the import, with the text it read and wrote, kept on the device in TestFlight and Debug builds only ([ADR 0032](adr/0032-record-each-step-of-the-ai-draft-and-the-import-in-test-builds.md)). It carries CV content, so it is a package of its own, apart from `DiagnosticLogging`, which never does. It depends on `DiagnosticLogging` only. `PrestoCVCore` and `CVGeneratorAI` may depend on its `DiagnosticTrace` target, and only on that one; only the composition root imports its adapters and makes its recorder, gate and decorators, which the checker's `compositionOnly` rule enforces.
+Each step of the import, with the text it read and wrote, kept on the device in TestFlight and Debug builds only ([ADR 0032](adr/0032-record-each-step-of-the-ai-draft-and-the-import-in-test-builds.md)). It carries CV content, so it is a package of its own, apart from `DiagnosticLogging`, which never does. It depends on `DiagnosticLogging` only. `PrestoCVCore` may depend on its `DiagnosticTrace` target, and only on that one; only the composition root imports its adapters and makes its recorder, gate and decorators, which the checker's `compositionOnly` rule enforces.
 
 **`DiagnosticTrace`**
 - **The port, `DiagnosticTracer`:** `begin(kind)` opens a run of a kind (`aiDraft` or `textImport`) and returns its `TraceRunRecording`, which records steps and finishes with an outcome; `record(_:_:into:)` adds a step to the run whose `TraceScope` the work is in (`within` sets it: the run, `suppressed` or none; a step outside a run is dropped); `mirror(_:)` takes a log entry. Every call is synchronous and never throws.
@@ -369,10 +369,6 @@ The store also records each design's origin, `bundled` (installed by the catalog
 | `CVDraftingSpellChecker` | outbound adapter | iOS, macOS | `CVDrafting`, AppKit, UIKit, Foundation |
 
 **`CVDrafting`**
-- **`CVDraft`:** plain `Sendable` structs; optional wherever the user may not have said it. A job has an optional start year, an optional end year and whether it is current.
-- **Use case:** `DraftCV` validates the input, generates, then validates the output. Streaming follows the same path.
-- **Ports:** `DraftGenerating` (untyped `throws`, cancellable) and `DraftAvailability`.
-- **`DraftingError`:** one case per model failure.
 - **The correction of a text the person wrote** ([ADR 0047](adr/0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md)):
   - `CorrectOwnWords` sends one text and its language through the port `TextCorrecting`, waits up to a time limit, and answers with a proposal, unchanged, cut off, unavailable or failed. It logs under the category `correction`, never a word of the text.
   - `CorrectionCheck` compares the answer with the person's text word by word, and refuses it when in doubt.
@@ -386,8 +382,6 @@ The store also records each design's origin, `bundled` (installed by the catalog
   - The corrections' page uses it, through `OwnTextCorrectionWorkflow` and `CorrectionsViewModel` (#993).
 
 **`CVDraftingFoundationModels`**
-- Internal `@Generable` schema, a session with instructions, availability from `SystemLanguageModel`.
-- Until it is implemented it throws a typed "unavailable" error; it never returns an empty draft.
 - `FoundationModelsCorrector` corrects one text in a session of its own, with the instructions the probe measured, in the text's language. It logs nothing; the framework's errors become the port's.
 
 **`CVDraftingSpellChecker`**
@@ -399,8 +393,6 @@ The store also records each design's origin, `bundled` (installed by the catalog
 - **`CVDraftingSpellCheckerTests`** (Apple hosts) may import `CVDraftingSpellChecker`, `CVDrafting`, `CVDraftingTestSupport` and Testing. They ask the system's checker which words of `SampleWords` it has, so that the stand-in on Linux stays true, and whether it offers the right word for the clear misspellings; the order of its other spellings changes with the system and the moment.
 - **`CVDraftingTests`** may import `CVDrafting`, `CVDraftingTestSupport`, `DiagnosticLogging`, `DiagnosticLoggingTestSupport` and Testing. They test the check of a correction on a table of right and wrong ones in the six languages, the texts cut off, the changes between two texts, and the use case with a corrector in memory, on Linux too.
 - **`CVDraftingFoundationModelsTests`** (Apple hosts) may import `CVDraftingFoundationModels`, `CVDrafting`, Testing and `FoundationModels`. They test the instructions of each language and how the framework's errors read; they never run the model.
-
-**The legacy target `CVGeneratorAI`**, which version 1 ships ([ADR 0022](adr/0022-ship-legacy-app-as-v1.md)), depends on `DiagnosticLogging` on Apple hosts: its use case takes a `DiagnosticLogger` and a `Clock` in its initialiser, and logs under the category `draft` the availability of the model and why not, the language of the description and the state of its data, a generation started, finished, cancelled or refused by the guardrails, with its time, the claims checked and withdrawn, as counts, and the check that rejected a request or a draft ([ADR 0030](adr/0030-log-through-one-interface-that-carries-no-cv-content.md)). It also depends on `DiagnosticTrace`: the use case, the model service and the claim checker take a `DiagnosticTracer`, and record each step of a draft with its text ([ADR 0032](adr/0032-record-each-step-of-the-ai-draft-and-the-import-in-test-builds.md)). Its tests may also import `DiagnosticLoggingTestSupport` and `DiagnosticTraceTestSupport`.
 
 ---
 
@@ -561,6 +553,7 @@ A local package next to the Xcode project. The compiler holds the app's layers t
 - **`ReadyLinesWorkflow`** (#720) implements `ReadyLinesOffering` over the bank, the coach's records (`CoachRecordStore`: the market, the trade, the gender, the years and each answer on a qualification) and the `TokenKinds` the app can ask: `offer(to:seed:knowing:)` with the CV's id as the seed, the profile's lines to the summary, the duties to the job given, the skills to the skills, each with the hash of its part's file. What needs a qualification the app has no question for is not offered, and no close trade takes the place of such a trade, since the person said no to nothing. A CV with no record beside it, made by hand or imported, is offered nothing, nor is one whose record names no trade; nor is a CV in another language than its market's, whose answers and reserved lines are told all the same. `keep(_:for:)` writes one answer given on the page in the record as it is then (`CoachRecordStore.change(recordOf:_:)`, one step for every window), so the coach and the pages share one; it makes no record. `ReadyLinesViewModel` asks it for a no before the CV changes, and a no that cannot be kept changes nothing; it asks for a yes once the CV is stored, if it is still the answer then, and a yes is written only over the answer it took the place of: wherever the app is interrupted, the stricter answer is the one kept.
 - **`ComposedProfileWorkflow`** (#993) implements `ProfileComposing` over the coach's records (`CoachRecordStore`: the person's answers and the market), the `ProfileTextsReading` and the cut-off rule of the corrections (`CutOffText`, in the CV's language). `composer(for:)` gives none for a CV with no record; `keep(_:for:)` writes in the record what the person decided: the sentences they did not want, the profile they used with the text of before, or neither once they took it back. The texts are those of the CV's language, in the market's variety when the CV names only the language, and in the market's language when it names none; with no market they are those of the CV's own language, or none.
 - **`OwnTextCorrectionWorkflow`** (#993) implements `OwnTextCorrecting` over `CorrectOwnWords`, which holds the model, the time limit of each text and the check, and the market of the coach's session, whose language is that of a CV that names none; with no market such a CV has no corrections. It tells the cut-off texts by `CutOffText` and each `WordChange` by what VoiceOver says of it: an accent, a capital, a full stop or a comma added, or what the word becomes. A language other than the six has no corrections. The composition builds it with the on-device model (`FoundationModelsCorrector`), the system's spelling checker and 20 seconds for each text, and with no market. As the coach, its phrases and the proposed profile, they are in every install. Without the model nothing is proposed, since the checker only says which words exist; a sentence that seems cut off is still told, by code.
+- **`RememberedCorrections`** (#1017) implements `OwnTextCorrecting` over another one: it keeps the answers found, in memory alone and up to a limit, by the words, the language of the corrections and whether the end is meant, so that a CV opened again asks nothing twice. A failure or a missing model is asked for again.
 - **`PrestoCVIntegrationTests`** may import `PrestoCVIntegration`, `PrestoCVWorkflowPorts`, `PrestoCVApplication`, `PrestoCVCoreTestSupport` (the in-memory repository, the clock and the fixtures), `PrestoCVDomain`, `PrestoCVImporting`, `PrestoCVImportingTestSupport`, `CVDocumentModel`, `CVDesignCatalog`, `CVRendering`, `CVRenderingTestSupport` (the fake renderer and the PDF inspector for Linux), `CVBundledHeadings`, `PrestoCVPersistence` and `DiagnosticLogging` (the coach's CV saved and read back through the file store), `TradeCVs`, `TradeCoach` and `TradeCVsBundled` (the coach's result, the bundled forms, and the pilot's forms in `CoachForms/`), `CVDrafting` (the corrections' use case with a model of the test), Testing, Foundation, Synchronization. They run on Linux with `swift test --package-path PrestoCVApp`.
 
 **`PrestoCVPresentation`**
@@ -732,16 +725,16 @@ PrestoCVLegacyLeftovers ─▶ PrestoCVWorkflowPorts, DiagnosticLogging
 PrestoCVCoachFiles ─▶ PrestoCVWorkflowPorts, PrestoCVApplication, PrestoCVDomain, TradeCVs, TradeCoach, TradeCVsBundled, PhraseBankUpdates, DiagnosticLogging
 PrestoCVWorkflowPorts, PrestoCVIntegration, PrestoCVPresentation ─▶ TradeCVs, TradeCoach
 PrestoCVTipsStoreKit ─▶ PrestoCVWorkflowPorts, DiagnosticLogging, StoreKit, UIKit, AppKit
-PrestoCVImporting, PrestoCVImportingPDFKit, PrestoCVImportingVision, CVGeneratorAI (legacy) ─▶ DiagnosticLogging
+PrestoCVImporting, PrestoCVImportingPDFKit, PrestoCVImportingVision ─▶ DiagnosticLogging
 DiagnosticLoggingOSLog ─▶ DiagnosticLogging
 DiagnosticEventsFiles ─▶ DiagnosticEvents ─▶ DiagnosticLogging
-PrestoCVImporting, CVGeneratorAI (legacy) ─▶ DiagnosticTrace ─▶ DiagnosticLogging
+PrestoCVImporting ─▶ DiagnosticTrace ─▶ DiagnosticLogging
 DiagnosticTraceFiles, DiagnosticTraceDistribution ─▶ DiagnosticTrace
 BoundedZip: a leaf; Tools/ScreenWalk (ScreenWalkTools, screen-walk) ─▶ BoundedZip
 TradeCVs: a leaf; TradeCoach ─▶ TradeCVs; TradeCVsBundled ─▶ TradeCVs, PhraseBankUpdates; PhraseBankDisk ─▶ PhraseBankUpdates ─▶ TradeCVs; PhraseBankSite, PhraseBankKeychain ─▶ PhraseBankUpdates; Tools/TradeCVTool (TradeCVGeneration, TradeCVCommand, TradeCVEdge, TradeCVPage, trade-cv) ─▶ TradeCVs
 Tools/PhraseBankTool: phrase-bank ─▶ PhraseBankEdge ─▶ PhraseBankPublishing ─▶ PhraseBankUpdates, TradeCVs; PhraseBankEdge ─▶ Crypto (swift-crypto)
 
-Forbidden: any edge between PrestoCVCore, CVPDFExporter and CVGeneratorAI, except to DiagnosticLogging (ADR 0030) and DiagnosticTrace (ADR 0032).
+Forbidden: any edge between PrestoCVCore, CVPDFExporter and CVGeneratorAI. Each may depend on DiagnosticLogging (ADR 0030); PrestoCVCore also on DiagnosticTrace (ADR 0032).
 Forbidden: any edge from a domain, application or port target to an adapter target.
 Forbidden: PrestoCVPresentation → PrestoCVIntegration.
 ```
