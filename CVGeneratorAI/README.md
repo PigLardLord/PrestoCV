@@ -1,6 +1,6 @@
 # CVGeneratorAI
 
-The package of AI Drafting. It holds the correction of a text the person wrote, on the device
+The correction of a text the person wrote, on the device
 ([ADR 0047](../docs/architecture/adr/0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md)).
 
 | Target | What it does |

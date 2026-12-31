@@ -1,6 +1,6 @@
 # PrestoCV
 
-PrestoCV is a CV and résumé app for iPhone and iPad, written in SwiftUI. You write your CV once and export it as a PDF in any of several designs. If you don't know where to start, the app asks one question at a time and makes the CV from your answers. The app is in English, German, Spanish, French, Italian and Portuguese, and so are the headings of the documents it exports. A macOS version is part of the target architecture ([ADR 0004](docs/architecture/adr/0004-native-multiplatform-app.md)).
+PrestoCV is a CV and résumé app for iPhone and iPad, written in SwiftUI. You write your CV once and export it as a PDF in any of several designs. If you don't know where to start, the app asks one question at a time and makes the CV from your answers, and it offers ready lines for your trade where it has them. It imports a CV you already have, and on a device with Apple Intelligence it proposes corrections of your texts. The app is in English, German, Spanish, French, Italian and Portuguese, and so are the headings of the documents it exports. The project also builds for macOS ([ADR 0004](docs/architecture/adr/0004-native-multiplatform-app.md)); the App Store has the iPhone and iPad app.
 
 The source is licensed under the [Apache License 2.0](LICENSE). The name and the icon are not (see [License](#license)).
 
@@ -18,23 +18,19 @@ The app is called PrestoCV on the App Store ("PrestoCV: CV & Resume Maker"), und
 
 ## Status
 
-Version 1.0 is for iPhone and iPad. It is the legacy app with its bugs fixed ([ADR 0022](docs/architecture/adr/0022-ship-legacy-app-as-v1.md)). A macOS version comes later.
-
-The code is being rebuilt on a target architecture that is enforced mechanically (ADR 0001), one context at a time. The current app and packages are the legacy code that the migration replaces, and it goes on after version 1:
-- the architecture is in `docs/architecture/`;
-- the order of work is issue #98.
+The app is built on the architecture in `docs/architecture/`, which is enforced mechanically (ADR 0001). The [migration strategy](docs/architecture/README.md#migration-strategy) says what is left of it.
 
 ## Where things are
 
 | Path | What it is |
 |---|---|
 | `docs/product/` | The product vision: for whom PrestoCV is, its principles (including scaling with use and paying with revenue), the business model and the release plan. |
-| `docs/architecture/` | The target architecture: overview and migration strategy, rules R1–R18, modules and allowed imports, glossary, ADRs. |
+| `docs/architecture/` | The architecture: overview and migration strategy, rules R1–R19, modules and allowed imports, glossary, ADRs. |
 | `docs/maintainers/` | How the maintainer works: how pull requests are reviewed, and how the trade CVs' recovery key is made and used. |
 | `PrestoCV/` | The app's `Info.plist`, icon `PrestoCV/PrestoCV.icon` ([docs/design/app-icon.md](docs/design/app-icon.md)), asset catalog, privacy manifest and sample CVs. |
-| `PrestoCVCore/`, `CVPDFExporter/`, `CVGeneratorAI/` | The packages of the three contexts: CV Authoring, the design catalog and document rendering, and AI Drafting. `PrestoCVCore/` and `CVPDFExporter/` also hold their legacy targets, being replaced by the new ones. |
+| `PrestoCVCore/`, `CVPDFExporter/`, `CVGeneratorAI/` | CV Authoring and CV Import; the design catalog and document rendering; the correction of the person's texts. |
 | [`PrestoCVCore/Sources/BoundedZip/`](PrestoCVCore/Sources/BoundedZip/README.md) | The reader of the entries a caller wants from a ZIP archive, in memory and within bounds, with no dependency; its README says what it reads and what it refuses. |
-| `PrestoCVApp/` | The new app package: workflow ports, presentation, integration and the composition root. |
+| `PrestoCVApp/` | The app package: workflow ports, presentation, integration, adapters and the composition root. |
 | `PrestoCVNext/`, `PrestoCVNextTests/`, `PrestoCVNextUITests/` | The app's code, which the `PrestoCV` target compiles, its unit tests and its UI tests. |
 | `CVPDFExporterExamples/` | The exporter's demos and template viewer, kept apart from the library. |
 | `DiagnosticLogging/`, `docs/logging.md` | The diagnostic log (ADR 0030): one interface that carries no CV content, its decorators and its unified log adapter; the support record of every build (ADR 0043), from which Contact support makes a file the person reads before sending; the guide says how to read the log, what each event holds and how to add one. |
@@ -69,17 +65,17 @@ xcodebuild test -project PrestoCV.xcodeproj -scheme PrestoCV -destination 'platf
 
 What the app stores, and what a later version must still read:
 
-- **Saved CVs:** `Application Support/PrestoCV/CVs`. Version 1 ships the legacy app ([ADR 0022](docs/architecture/adr/0022-ship-legacy-app-as-v1.md)), so these files are a released format: when the app switches to the new persistence ([ADR 0009](docs/architecture/adr/0009-persisted-schema-v1.md)), it imports them once. CVs saved by development builds before version 1, in `Documents`, are not migrated.
-- **Saving:** the editor saves by itself, a second after the last change, and at once when it is left or the app leaves the foreground (`Autosave`). A change made outside the editor (a rename, a copy, a deletion, a look chosen in the export sheet) waits for the changes before it to the same CV (`StoredCVChangeQueue`), and is decided on the CV as stored at that moment (`ChangeStoredCV`).
-- **The look of a CV:** the design, palette and fonts of its PDF, an optional `look` key of its file (`CVLook`). A new CV starts with `CVLook.standard`. A CV saved before the look existed has no key, and shows the design chosen last on the device, from `Application Support/PrestoCV/export-preferences.json`, which nothing writes any more. `ExportLookResolver` and `LookChange` say how a missing or unknown part is shown and kept.
-- **Leftover edits:** earlier versions kept unsaved edits in `Application Support/PrestoCV/UnsavedEdits`, one `edits_<uuid>.json` per editing. They are a released format: the next launch stores them once and removes them (`LeftoverEditsImport`).
-- **Samples:** version 1 offers five samples, `PrestoCV/Resources/<name>_cv.json` in English and `<name>_cv.<language>.json` in German, Spanish, French, Italian and Portuguese. The schema 1 samples in `PrestoCV/Resources/Samples/` (`DirectorySampleCVSource`) are for the switch, and version 1 does not ship them.
+- **Saved CVs:** one file per CV in `Application Support/PrestoCVNext/Store`, schema 2 (`CVFileV2`, [ADR 0045](docs/architecture/adr/0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md)). A schema 1 file is still read.
+- **Version 1.0's files:** `Application Support/PrestoCV/CVs` is a released format ([ADR 0022](docs/architecture/adr/0022-ship-legacy-app-as-v1.md)): the app imports those CVs once (`ImportLegacyStore`). The unsaved edits 1.0 kept in `Application Support/PrestoCV/UnsavedEdits` stay where they are, unread. CVs saved by development builds before 1.0, in `Documents`, are not migrated.
+- **Saving:** the editor saves by itself, a second after the last change, and at once when it is left or the app leaves the foreground (`Autosave`).
+- **The look of a CV:** the design, palette and fonts of its PDF (`DesignChoice`, changed by `LookChange`).
+- **Samples:** the example CVs are the schema 1 files in `PrestoCV/Resources/Samples/` (`DirectorySampleCVSource`). The files `PrestoCV/Resources/<name>_cv.json` and `<name>_cv.<language>.json` are version 1.0's.
 
 The doc comments of the types named here give the details, and their tests hold them.
 
 ## Releasing
 
-Xcode Cloud archives version 1, signs it and uploads it to TestFlight ([ADR 0024](docs/architecture/adr/0024-run-apple-ci-and-releases-on-xcode-cloud.md)), in two workflows:
+Xcode Cloud archives the app, signs it and uploads it to TestFlight ([ADR 0024](docs/architecture/adr/0024-run-apple-ci-and-releases-on-xcode-cloud.md)), in two workflows:
 - **Main:** a merge to `main` archives a build for the internal testers. It runs no tests: the Linux checks tested that tree on its pull request, and the Mac check tests `main` once a day.
 - **Release:** a GitHub Release with a tag such as `v1.2.3`, or a push to a branch such as `release/1.2.3`, tests that commit, archives version 1.2.3 and uploads it.
 
