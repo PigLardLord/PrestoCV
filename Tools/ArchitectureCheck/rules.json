@@ -1997,29 +1997,6 @@
    "rules": []
   },
   {
-   "name": "CVGeneratorAI",
-   "path": "CVGeneratorAI/Sources/CVGeneratorAI",
-   "kind": "legacy",
-   "allowedImports": [
-    "DiagnosticLogging",
-    "DiagnosticTrace"
-   ],
-   "rules": []
-  },
-  {
-   "name": "CVGeneratorAITests",
-   "path": "CVGeneratorAI/Tests/CVGeneratorAITests",
-   "kind": "legacy",
-   "allowedImports": [
-    "CVGeneratorAI",
-    "DiagnosticLogging",
-    "DiagnosticLoggingTestSupport",
-    "DiagnosticTrace",
-    "DiagnosticTraceTestSupport"
-   ],
-   "rules": []
-  },
-  {
    "name": "PrestoCVNextApp",
    "path": "PrestoCVNext/App",
    "docName": "App/",

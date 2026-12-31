@@ -62,7 +62,7 @@ A leaf package that depends on no other package ([ADR 0030](adr/0030-log-through
 | `DiagnosticTraceFiles` | outbound adapter (the store) | iOS, macOS, Linux ✓ | `DiagnosticTrace`, `DiagnosticLogging`, Foundation, Synchronization |
 | `DiagnosticTraceDistribution` | outbound adapter (how the app was installed) | iOS, macOS | `DiagnosticTrace`, StoreKit |
 
-Each step of the AI draft and of the import, with the text it read and wrote, kept on the device in TestFlight and Debug builds only ([ADR 0032](adr/0032-record-each-step-of-the-ai-draft-and-the-import-in-test-builds.md)). It carries CV content, so it is a package of its own, apart from `DiagnosticLogging`, which never does. It depends on `DiagnosticLogging` only. `PrestoCVCore` and `CVGeneratorAI` may depend on its `DiagnosticTrace` target, and only on that one; only the composition root imports its adapters and makes its recorder, gate and decorators, which the checker's `compositionOnly` rule enforces.
+Each step of the import, with the text it read and wrote, kept on the device in TestFlight and Debug builds only ([ADR 0032](adr/0032-record-each-step-of-the-ai-draft-and-the-import-in-test-builds.md)). It carries CV content, so it is a package of its own, apart from `DiagnosticLogging`, which never does. It depends on `DiagnosticLogging` only. `PrestoCVCore` may depend on its `DiagnosticTrace` target, and only on that one; only the composition root imports its adapters and makes its recorder, gate and decorators, which the checker's `compositionOnly` rule enforces.
 
 **`DiagnosticTrace`**
 - **The port, `DiagnosticTracer`:** `begin(kind)` opens a run of a kind (`aiDraft` or `textImport`) and returns its `TraceRunRecording`, which records steps and finishes with an outcome; `record(_:_:into:)` adds a step to the run whose `TraceScope` the work is in (`within` sets it: the run, `suppressed` or none; a step outside a run is dropped); `mirror(_:)` takes a log entry. Every call is synchronous and never throws.
@@ -400,8 +400,6 @@ The store also records each design's origin, `bundled` (installed by the catalog
 - **`CVDraftingTests`** may import `CVDrafting`, `CVDraftingTestSupport`, `DiagnosticLogging`, `DiagnosticLoggingTestSupport` and Testing. They test the check of a correction on a table of right and wrong ones in the six languages, the texts cut off, the changes between two texts, and the use case with a corrector in memory, on Linux too.
 - **`CVDraftingFoundationModelsTests`** (Apple hosts) may import `CVDraftingFoundationModels`, `CVDrafting`, Testing and `FoundationModels`. They test the instructions of each language and how the framework's errors read; they never run the model.
 
-**The legacy target `CVGeneratorAI`**, which version 1 ships ([ADR 0022](adr/0022-ship-legacy-app-as-v1.md)), depends on `DiagnosticLogging` on Apple hosts: its use case takes a `DiagnosticLogger` and a `Clock` in its initialiser, and logs under the category `draft` the availability of the model and why not, the language of the description and the state of its data, a generation started, finished, cancelled or refused by the guardrails, with its time, the claims checked and withdrawn, as counts, and the check that rejected a request or a draft ([ADR 0030](adr/0030-log-through-one-interface-that-carries-no-cv-content.md)). It also depends on `DiagnosticTrace`: the use case, the model service and the claim checker take a `DiagnosticTracer`, and record each step of a draft with its text ([ADR 0032](adr/0032-record-each-step-of-the-ai-draft-and-the-import-in-test-builds.md)). Its tests may also import `DiagnosticLoggingTestSupport` and `DiagnosticTraceTestSupport`.
-
 ---
 
 ## Package `TradeCVs` — Trade CVs
@@ -732,10 +730,10 @@ PrestoCVLegacyLeftovers ─▶ PrestoCVWorkflowPorts, DiagnosticLogging
 PrestoCVCoachFiles ─▶ PrestoCVWorkflowPorts, PrestoCVApplication, PrestoCVDomain, TradeCVs, TradeCoach, TradeCVsBundled, PhraseBankUpdates, DiagnosticLogging
 PrestoCVWorkflowPorts, PrestoCVIntegration, PrestoCVPresentation ─▶ TradeCVs, TradeCoach
 PrestoCVTipsStoreKit ─▶ PrestoCVWorkflowPorts, DiagnosticLogging, StoreKit, UIKit, AppKit
-PrestoCVImporting, PrestoCVImportingPDFKit, PrestoCVImportingVision, CVGeneratorAI (legacy) ─▶ DiagnosticLogging
+PrestoCVImporting, PrestoCVImportingPDFKit, PrestoCVImportingVision ─▶ DiagnosticLogging
 DiagnosticLoggingOSLog ─▶ DiagnosticLogging
 DiagnosticEventsFiles ─▶ DiagnosticEvents ─▶ DiagnosticLogging
-PrestoCVImporting, CVGeneratorAI (legacy) ─▶ DiagnosticTrace ─▶ DiagnosticLogging
+PrestoCVImporting ─▶ DiagnosticTrace ─▶ DiagnosticLogging
 DiagnosticTraceFiles, DiagnosticTraceDistribution ─▶ DiagnosticTrace
 BoundedZip: a leaf; Tools/ScreenWalk (ScreenWalkTools, screen-walk) ─▶ BoundedZip
 TradeCVs: a leaf; TradeCoach ─▶ TradeCVs; TradeCVsBundled ─▶ TradeCVs, PhraseBankUpdates; PhraseBankDisk ─▶ PhraseBankUpdates ─▶ TradeCVs; PhraseBankSite, PhraseBankKeychain ─▶ PhraseBankUpdates; Tools/TradeCVTool (TradeCVGeneration, TradeCVCommand, TradeCVEdge, TradeCVPage, trade-cv) ─▶ TradeCVs
