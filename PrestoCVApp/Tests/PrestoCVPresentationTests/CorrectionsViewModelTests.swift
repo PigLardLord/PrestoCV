@@ -16,13 +16,11 @@ final class CorrectingFake: OwnTextCorrecting {
     let gate = Gate()
     /// A model that answers though it was cancelled.
     let answersLate: Bool
-    private let offered: Bool
     /// Whether a CV that says no language has the market's.
     private let hasMarket: Bool
 
-    init(_ answers: [String: CorrectionAnswer] = [:], answersLate: Bool = false, offered: Bool = true,
+    init(_ answers: [String: CorrectionAnswer] = [:], answersLate: Bool = false,
          hasMarket: Bool = true) {
-        self.offered = offered
         self.hasMarket = hasMarket
         self.answers = Mutex(answers)
         self.answersLate = answersLate
@@ -36,8 +34,6 @@ final class CorrectingFake: OwnTextCorrecting {
     func givesFirst(_ answer: CorrectionAnswer) { first.withLock { $0 = answer } }
 
     func answers(_ text: String, _ answer: CorrectionAnswer) { answers.withLock { $0[text] = answer } }
-
-    func isOffered() async -> Bool { offered }
 
     func isCutOff(_ text: String, in language: DocumentLanguage?) -> Bool { text.hasSuffix(" con") }
 
@@ -176,6 +172,51 @@ struct CorrectionsViewModelTests {
         let page = try await CorrectionsPage(summary: "")
         page.editor.content.education[0].description = "stage con"
         #expect(page.page.items.map(\.written) == ["stage con", orders, trucks])
+    }
+
+    @Test("while texts are still looked at the page explains the corrections, so that the first moves no card")
+    func explainsWhileLooking() async throws {
+        let shown = try await CorrectionsPage(loads: false, correcting: CorrectingFake())
+        let page = shown.page
+        await shown.correcting.gate.close()
+        let loading = Task { await page.load() }
+        await waitUntil("the first text") { await shown.correcting.gate.waiting == 1 }
+        #expect(page.items.map(\.standing) == [.cutOff] && page.explainsCorrections)
+        await shown.correcting.gate.open()
+        await loading.value
+        #expect(!page.explainsCorrections, "nothing was found")
+    }
+
+    @Test("the look that a decision starts does not bring back what the page explains over sentences cut off alone")
+    func explainsNothingAfterADecision() async throws {
+        let shown = try await CorrectionsPage(correcting: CorrectingFake())
+        let page = shown.page
+        #expect(!page.explainsCorrections)
+        await shown.correcting.gate.close()
+        let deciding = Task { await page.leaveAsItIs(try shown.item(profile)) }
+        await waitUntil("the text looked at") { await shown.correcting.gate.waiting == 1 }
+        #expect(!page.explainsCorrections)
+        await shown.correcting.gate.open()
+        try await deciding.value
+        #expect(!page.explainsCorrections, "nothing was found")
+    }
+
+    @Test("with no model the page does not explain the corrections again at each look, until the model answers")
+    func explainsNothingWithNoModel() async throws {
+        let correcting = CorrectingFake([orders: .unavailable])
+        let shown = try await CorrectionsPage(loads: false, correcting: correcting)
+        let page = shown.page
+        page.editor.content.experiences[0].description = orders
+        await page.load()
+        #expect(!page.explainsCorrections)
+        await correcting.gate.close()
+        correcting.answers(orders, .proposal(CorrectingFake.correction(ordersRight)))
+        let loading = Task { await page.load() }
+        await waitUntil("the second look") { await correcting.gate.waiting == 1 }
+        #expect(!page.explainsCorrections)
+        await correcting.gate.open()
+        await loading.value
+        #expect(page.explainsCorrections, "the model is ready now")
     }
 
     @Test("with no model the sentence cut off stands alone, and one text is asked for each time the page appears")

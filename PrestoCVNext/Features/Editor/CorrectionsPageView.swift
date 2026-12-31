@@ -114,7 +114,7 @@ struct CorrectionsPageView: View {
                 Section {
                     AllDone(title: "corrections.allDecided.title", line: "corrections.allDecided.line")
                 }
-            } else {
+            } else if corrections.explainsCorrections {
                 Section {} footer: {
                     WholeWordsText("corrections.intro")
                         .font(.detail)
@@ -132,10 +132,12 @@ struct CorrectionsPageView: View {
                     SectionHeader("corrections.decided.header")
                 }
             }
-            Section {} footer: {
-                WholeWordsText("corrections.ai")
-                    .footerTextStyle()
-                    .accessibilityIdentifier("corrections.ai")
+            if corrections.explainsCorrections {
+                Section {} footer: {
+                    WholeWordsText("corrections.ai")
+                        .footerTextStyle()
+                        .accessibilityIdentifier("corrections.ai")
+                }
             }
         }
         .formStyle(.grouped)

@@ -970,9 +970,8 @@ struct ScreenFactoryTests {
     }
 }
 
-/// An install without the corrections of the person's own texts
+/// Nothing is proposed on the person's own texts
 struct NoCorrections: OwnTextCorrecting {
-    func isOffered() async -> Bool { false }
     func isCutOff(_ text: String, in language: DocumentLanguage?) -> Bool { false }
     func correctionLanguage(for language: DocumentLanguage?) -> DocumentLanguage? { nil }
     func correction(

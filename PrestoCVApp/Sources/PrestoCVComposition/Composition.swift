@@ -327,19 +327,7 @@ public final class Composition {
         )
     }
 
-    /// Whether this is a test build, where the diagnostics may record too: a Debug build, or a verified TestFlight
-    /// install (ADR 0032). An App Store install is none, nor is one whose store gives no answer. It may wait for that
-    /// answer.
-    private static func isTestBuild(_ inputs: Inputs) -> @Sendable () async -> Bool {
-        let gate = inputs.gate
-        return {
-            await gate.answered()
-            return gate.gate.isOpen
-        }
-    }
-
-    /// The corrections of the person's own texts (#993), only in a test build until they are tried on a real iPhone:
-    /// `offered: { true }` then gives them to every install.
+    /// The corrections of the person's own texts (#993), in every install.
     /// Without the model they propose nothing: the spelling checker only says which words exist. A CV that names no
     /// language has none.
     private static func corrections(_ inputs: Inputs, logger: any DiagnosticLogger) -> OwnTextCorrectionWorkflow {
@@ -347,7 +335,7 @@ public final class Composition {
             correct: CorrectOwnWords(
                 corrector: inputs.corrector, dictionary: inputs.dictionary, limit: longestCorrection,
                 clock: ContinuousClock(), logger: logger),
-            market: nil, offered: isTestBuild(inputs)
+            market: nil
         )
     }
 

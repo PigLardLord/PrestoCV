@@ -6,7 +6,7 @@ The texts of PrestoCV's App Store product page for version 1.2, one section per 
 - **Limits.** Name and subtitle: 30 characters. Keywords: 100 bytes of UTF-8, each keyword longer than two characters, separated by commas without spaces. Promotional text: 170 characters. Description, What's New and review notes: 4,000 characters. App Review Guideline 2.3.7 rules out prices and "free" claims in the name, the subtitle and the screenshots, and competitors' names in the keywords; guideline 2.3.1 asks for review notes that say specifically how to reach every feature.
 - **What's New.** Version 1.2 is an update, so it has the field, and the text covers what is new since 1.1.4: a short lead line and up to six lines of what a person notices, in this order: the questions that make a CV (issue 718), the ready phrases (issue 720; Italian and English only, the languages that have them), "Proposed summary" (issue 719), the app's own texts for Spain and Portugal in those two localizations (issue 590), and two fixes: the last line of a long text, and the name of a CV renamed while it is open. It names no price, no "free" and no AI draft. The checker still lets What's New, and no other field, name the AI draft of version 1.0.
 - **Counts.** The source checks (`Tools/SourceChecks`, `StoreListing`, run by `swift test --package-path Tools/SourceChecks`) count every text of this file, check it against those limits, and check that the table under [Character counts](#character-counts) is current. After changing a text, run `swift run --package-path Tools/SourceChecks store-listing-counts --write` from the repository root: it rewrites the table, and `swift test` then checks the texts.
-- **What each claim rests on.** Every feature named here is in the app as it ships (the new app, `PrestoCVNext/`), and the checker fails on a word of a feature that 1.2 lacks: the AI draft, Apple Intelligence, the on-device model and the Mac. The camera scan, the scanned PDF and the LinkedIn import are in the app, so their words are allowed. The words, with the reason of each, are in `Tools/Release/store-listing-retired-words.json`; a locale still written for 1.0 would be on its list of pending locales until its texts were rewritten (the list is empty: every locale has its 1.2 texts), and the checks refuse a list with a locale that the target branch's list lacks (read with `git show origin/<target>:…`, from the ref in `PRESTOCV_TARGET_REF`), so the list only shrinks. The pull request that changes this file lists the file of each claim.
+- **What each claim rests on.** Every feature named here is in the app as it ships (the new app, `PrestoCVNext/`), and the checker fails on a word of a feature that 1.2 lacks: the AI draft, Apple Intelligence, the on-device model and the Mac. The corrections of the person's own texts (issue 993) do use Apple Intelligence, on the device: the notes for App Review name it for them. The camera scan, the scanned PDF and the LinkedIn import are in the app, so their words are allowed. The words, with the reason of each, are in `Tools/Release/store-listing-retired-words.json`; a locale still written for 1.0 would be on its list of pending locales until its texts were rewritten (the list is empty: every locale has its 1.2 texts), and the checks refuse a list with a locale that the target branch's list lacks (read with `git show origin/<target>:…`, from the ref in `PRESTOCV_TARGET_REF`), so the list only shrinks. The pull request that changes this file lists the file of each claim.
 - **The copy is written for each market, not translated.** The register follows the app's own texts: "Sie" in German, "vous" in French, "tu" in Italian and Spanish, "você" in Brazilian Portuguese, and the third person without "você" in European Portuguese, as Portuguese marketing copy does. The French texts put a no-break space (U+00A0) before a colon and inside « », as French typography does: keep it when copying them.
 
 ## Settings for every localization
@@ -80,7 +80,7 @@ Characters are Unicode characters; keywords are counted in UTF-8 bytes, which is
 | pt-PT | 30 | 29 | 94 | 149 | 2314 | 24 / 59 (6 captions) | 600 |
 | pt-BR | 28 | 29 | 95 | 149 | 2235 | 24 / 56 (6 captions) | 551 |
 
-Notes for App Review: 3909 characters (4000).
+Notes for App Review: 3995 characters (4000).
 <!-- counts:end -->
 
 ## Notes for App Review
@@ -95,21 +95,21 @@ START
 2. Edit any section; the editor saves by itself ("Saved on this device" under the title). In "My CVs", touch and hold a CV for "Duplicate", "Rename" and "Delete". Examples have no name or contact details: add them before exporting.
 3. "Export" in the editor opens "Export CV": the PDF, with "Template", "Colours" and "Fonts"; each choice updates the PDF.
 4. "Send or save PDF" at the bottom opens the share sheet.
-5. Change a CV, close the app and reopen it: the change is there.
 
 IMPORT
 - "Paste or import a CV" opens "Import a CV": paste a CV's text with the system's paste button, tap "Choose a PDF" and pick one from Files (a scanned PDF is read too).
 - "Scan a CV" opens the camera (asked for at the first scan) and reads the pages.
 - Open in: open a PDF from Files in PrestoCV and the import starts; if the open CV has changes it cannot save, the app first asks "Import the PDF?".
-- "Choose LinkedIn’s archive" shows how to request LinkedIn's data export; "Choose the ZIP" opens Files. There is no LinkedIn sign-in. Any other ZIP shows "No LinkedIn Profile".
+- "Choose LinkedIn’s archive" shows how to request LinkedIn's data export; "Choose the ZIP" opens Files. There is no LinkedIn sign-in.
 - After an import, "What to check" in the notice above the form opens "Check the import": the values to check and, under "Not imported", the text that fits no field.
 - If a PDF, scan or ZIP cannot be read, the alert can offer "Contact Support": an email with the support file; the CV is attached only if the user turns it on.
 - The CV is read on the device; nothing is uploaded.
 
 NEW IN 1.2
-- "Answer a few questions" is the first way to start. Pick the CV's language, then find a job under "Search for your job", or go on without one. Each question has a field or answers to tap, and "Skip"; tap an answer to change it. Closing keeps the answers for later.
+- "Answer a few questions" is the first way to start. Pick the CV's language, then find a job under "Search for your job", or go on without one. Each question has a field or answers to tap, and "Skip"; tap an answer to change it.
 - Ready phrases: in a CV in English choose "iOS developer". The card under the name in the editor opens "Phrases for your CV": tick a phrase to add it. The phrases are inside the app.
 - "Proposed summary" under the summary joins the person's own answers by fixed rules, on the device.
+- Corrections: with Apple Intelligence on, misspell a word in a job's description, in a CV made with the questions, then go back. The card in the editor opens the corrections, made on the device; the person accepts or refuses each.
 
 AFTER AN UPDATE FROM 1.0.x
 - The first launch after an update from 1.0.x finds the earlier CVs and opens them in the editor. If a CV lost a field (never on a fresh install), the sheet "Imported with changes" lists "What was left out" and "To check". "Not now" closes it and keeps the old copies.

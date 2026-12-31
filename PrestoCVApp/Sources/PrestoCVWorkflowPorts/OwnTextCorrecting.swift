@@ -3,9 +3,6 @@ import PrestoCVDomain
 /// Finds what to propose on the texts a person wrote (ADR 0047, #993): a corrected spelling and grammar, one text at a
 /// time, on this device, and the end that a sentence seems to lack. Nothing here changes the CV.
 public protocol OwnTextCorrecting: Sendable {
-    /// Whether this install has the corrections at all: where it does not, no text is looked at and nothing is shown.
-    func isOffered() async -> Bool
-
     /// Whether `text` seems cut off. The rule is code's, so it holds on every device; never in a language it does not
     /// know. `language` is the CV's; nil when it says none.
     func isCutOff(_ text: String, in language: DocumentLanguage?) -> Bool
