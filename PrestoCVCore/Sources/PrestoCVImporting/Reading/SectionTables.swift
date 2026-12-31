@@ -40,9 +40,9 @@ struct SectionTables {
     /// The section's lines.
     private let lines: [Line]
     /// The segments of a line read alone, each with the part of an entry its words name.
-    private let segments: (Line) -> [EntryReader.Segment]
+    private let segments: (Line) -> [EntryParts.Segment]
 
-    init(lines: [Line], segments: @escaping (Line) -> [EntryReader.Segment]) {
+    init(lines: [Line], segments: @escaping (Line) -> [EntryParts.Segment]) {
         self.lines = lines
         self.segments = segments
     }

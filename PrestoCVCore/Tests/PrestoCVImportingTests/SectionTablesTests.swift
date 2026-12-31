@@ -37,9 +37,8 @@ struct SectionTablesTests {
         let (document, sections) = pasted("Experience\n" + text)
         let section = try #require(sections.first { $0.kind == .experience })
         let lines = section.blocks.map { EntryReader.line($0, cells: section.cells(of: $0, in: document)) }
-        let tables = SectionTables(lines: lines) {
-            EntryReader.segments(of: EntryReader.Draft(head: [$0]), kind: .experience, by: .withSchoolLeaverTitles)
-        }
+        let entryParts = EntryParts(kind: .experience, by: .withSchoolLeaverTitles)
+        let tables = SectionTables(lines: lines) { entryParts.segments(of: [$0]) }
         var findings = Findings(document: document)
         let parts = tables.parts(headingsBy: evidence, findings: &findings)
         return (parts.map(Shown.init), findings.leftOut.filter { $0.reason == .markup }.map(\.text))

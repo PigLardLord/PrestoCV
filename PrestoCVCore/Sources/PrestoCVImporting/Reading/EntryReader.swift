@@ -7,6 +7,8 @@ import PrestoCVDomain
 /// failing both, by the order the section's other entries use, and then the entry is flagged.
 enum EntryReader {
 
+    typealias Segment = EntryParts.Segment
+
     enum Kind { case experience, education }
 
     /// A line of the section, as the entry rules see it.
@@ -50,6 +52,9 @@ enum EntryReader {
         var inheritsADoubtfulHeading = false
         /// The section's two readings part the lines next to this entry's date differently, and neither fits better.
         var boundsUnsure = false
+
+        /// The lines that hold the entry's parts, in their order: all but its description.
+        var partLines: [Line] { head + (anchor.map { [$0] } ?? []) + tail }
     }
 
     static func read(_ section: Section, kind: Kind, into findings: inout Findings) throws {
@@ -59,9 +64,8 @@ enum EntryReader {
         // its date too (#545). The reading by the lines above the date alone is kept beside it: an entry it flags stays
         // flagged, so that no line read the new way hides a doubt the old way raised.
         var byLinesAbove = findings
-        let tables = SectionTables(lines: lines) {
-            segments(of: Draft(head: [$0]), kind: kind, by: .withSchoolLeaverTitles)
-        }
+        let entryParts = EntryParts(kind: kind, by: .withSchoolLeaverTitles)
+        let tables = SectionTables(lines: lines) { entryParts.segments(of: [$0]) }
         let parts = tables.parts(headingsBy: .wholeEntry, findings: &findings)
         let partsByLinesAbove = tables.parts(headingsBy: .linesAbove, findings: &byLinesAbove)
         let before = (findings.cv.experience.count, findings.cv.education.count)
@@ -123,7 +127,7 @@ enum EntryReader {
             readLabelled(lines, section: section, kind: kind, into: &findings)
         } else {
             let drafts = try drafts(of: lines, section: section, kind: kind, findings: &findings)
-            let order = sectionOrder(drafts, kind: kind, by: .withSchoolLeaverTitles)
+            let order = sectionOrder(drafts, by: EntryParts(kind: kind, by: .withSchoolLeaverTitles))
             for draft in drafts {
                 append(draft, kind: kind, order: order, section: section, into: &findings)
             }
@@ -382,364 +386,16 @@ enum EntryReader {
 
     // MARK: The parts of an entry
 
-    enum Part: Equatable { case primary, secondary, location, unknown, address }
-
-    struct Segment {
-        let piece: Piece
-        var part: Part
-        /// The part came from a connector or a word, not from the order.
-        var isMarked: Bool
-        /// A place whose start no rule tells: the person checks it.
-        var isUnsure = false
-        /// A weak connector split the entry before words with no legal form ("for Systems and Services"): the split keeps every
-        /// word, and the person checks which part is the role.
-        var isGuessedSplit = false
-        /// The segment is what follows a connector, and this is the span of what comes before it: a line parted at "at"
-        /// stays one line where its parts are details (#313).
-        var followsConnectorOf: SourceSpan?
-        /// The segment is one of the parts a comma divides its line into: "Kingsway Sixth Form College, Leeds".
-        var isCommaPart = false
-        /// A place that opens with a part the lists do not name by its names alone (`isNamedByTheLists`): that part may
-        /// be the employer or the school ("Larkin Hardware, Ohio, USA", "Roma Capitale"), so the place is checked when
-        /// the entry names no other.
-        var mayHoldAMainPart = false
-    }
-
-    /// How a line's place is cut from the parts before it.
-    enum PlaceCut: Equatable {
-        /// By the place lists alone, as before #320. The reading by evidence keeps every check this one gives.
-        case byTheLists
-        /// By the lists, with evidence they do not give (#320): which main parts the entry's other pieces name, and
-        /// whether a province or state code in brackets ends the line, as in "Imola (BO)".
-        case byEvidence(namesPrimary: Bool, namesSecondary: Bool, codeFollows: Bool)
-    }
-
-    /// Which short part that no word marks an entry takes for its place, once its role and employer (degree and school)
-    /// are filled.
-    enum ShortPlace: Equatable {
-        /// The first short capitalised one, wherever it stands, as before #312. The reading by its line keeps every
-        /// check this one gives.
-        case byItsShape
-        /// The same on a line of the entry's head: the line of its dates or of a main part. A line of its own is the
-        /// place only when it is shaped as a place's name, and then it is checked, since a short detail can be written
-        /// so ("Promoted"); one that reads as text ("Built the tools") is a detail (#312).
-        case byItsLine
-    }
-
-    /// The segments of an entry's lines without its dates and durations, each with the part it reads as by `lists`.
-    static func segments(of draft: Draft, kind: Kind, by lists: EntryVocabulary.StudyWords) -> [Segment] {
-        segments(of: draft, kind: kind, by: lists, places: .byTheLists)
-    }
-
-    /// The segments of an entry's lines, each place cut as `places` says. By evidence, each piece's place is cut
-    /// knowing which main parts the entry's other pieces name by their words.
-    static func segments(of draft: Draft, kind: Kind, by lists: EntryVocabulary.StudyWords,
-                         places: PlaceCut) -> [Segment] {
-        let lines = draft.head + (draft.anchor.map { [$0] } ?? []) + draft.tail
-        let pieces = lines.flatMap { linePieces($0) }
-        let segments = pieces.enumerated().flatMap { index, piece in
-            let others = pieces.enumerated().filter { $0.offset != index }.map(\.element)
-            var cut = places
-            if case .byEvidence = places {
-                let elsewhere = others.flatMap {
-                    split($0, kind: kind, by: lists, readsWeakConnectors: false, places: .byTheLists)
-                }
-                cut = .byEvidence(namesPrimary: elsewhere.contains { $0.part == .primary },
-                                  namesSecondary: elsewhere.contains { $0.part == .secondary }, codeFollows: false)
-            }
-            return split(piece, kind: kind, by: lists,
-                         readsWeakConnectors: !otherPartHoldsEmployer(piece, others: others, kind: kind), places: cut)
-        }
-        return kind == .education && lists == .withSchoolLeaverTitles ? levelsBesideANamedSchool(segments) : segments
-    }
-
-    /// A school named only by its kind or level ("High School", "Oberschule") reads as the school only where no
-    /// other piece names one: beside "Lincoln High School" it is the level the person reached, so the degree, or a
-    /// detail when a qualification is named too.
-    private static func levelsBesideANamedSchool(_ segments: [Segment]) -> [Segment] {
-        let levels = segments.indices.filter { EntryVocabulary.namesOnlyAKindOfSchool(segments[$0].piece.text) }
-        let namesASchool = segments.indices.contains { segments[$0].part == .secondary && !levels.contains($0) }
-        guard namesASchool else { return segments }
-        let namesADegree = segments.contains { $0.part == .primary }
-        var result = segments
-        for index in levels { result[index].part = namesADegree ? .unknown : .primary }
-        return result
-    }
-
-    /// Whether something besides the weak connector can name the employer: another piece, or a part after a comma of the
-    /// piece itself, that reads as an organisation or is no recognised place, by the lists or by its shape (four unknown words are a name, not a
-    /// city). Then the weak connector stays in the title: "Teacher for Special Needs, Acme Ltd, Leeds", a title above
-    /// "Acme Ltd" and "Leiter für Logistik" above "Beispiel Nord Süd West" keep it. A short name no list knows ("Acme")
-    /// has the shape of a place and is no evidence either way.
-    private static func otherPartHoldsEmployer(_ piece: Piece, others: [Piece], kind: Kind) -> Bool {
-        let afterComma = piece.split(by: [", "]).dropFirst()
-            .map { classify($0, kind: kind, by: .withSchoolLeaverTitles) }
-        let inOthers = others.flatMap {
-            split($0, kind: kind, by: .withSchoolLeaverTitles, readsWeakConnectors: false, places: .byTheLists)
-        }
-        let ownEmployerIsNamed = namesAnEmployer(after: piece)
-        return (afterComma + inOthers).contains { canHoldEmployer($0, shortNameCounts: !ownEmployerIsNamed) }
-    }
-
-    /// Whether what follows a weak connector in the piece is a name on its own: a legal form or two capitalised words ("for Acme Ltd",
-    /// "für Klinikum Beispiel"). One word ("for Systems", "für Logistik") may be the end of a title.
-    private static func namesAnEmployer(after piece: Piece) -> Bool {
-        for connector in EntryVocabulary.weakConnectors {
-            guard let range = piece.text.firstRange(of: connector) else { continue }
-            let head = employerHead(piece.sub(range.upperBound..<piece.text.endIndex).trimmed())
-            if namesAnOrganisation(head, asCompetingEmployer: true) && (hasLegalForm(head) || head.words.count >= 2 && EntryVocabulary.isCapitalisedName(head)) { return true }
-        }
-        return false
-    }
-
-    /// Whether a name reads as an organisation: by the lists, or a school-word name of three or more capitalised words
-    /// ("Institut für Informatik"); a school word alone ("für Grundschule") is a title's tail.
-    private static func namesAnOrganisation(_ name: String, asCompetingEmployer: Bool = false) -> Bool {
-        // A tail that reads as a name only through its particle and holds nothing but generic vocabulary ("Systems and
-        // Integration") is a title's tail: it never displaces the employer beside it. With no employer beside it, it still splits
-        // (flagged), because a real employer without a legal form must not be hidden inside the title.
-        if asCompetingEmployer, EntryVocabulary.hasLinkingParticle(name), !EntryVocabulary.isOrganisationBeyondGenericWords(name),
-           !EntryVocabulary.isSchool(name) { return false }
-        return EntryVocabulary.isOrganisation(name)
-            || EntryVocabulary.isSchool(name) && name.words.count >= 3 && EntryVocabulary.isCapitalisedName(name)
-    }
-
-    /// A short name no list knows ("Acme") fills the employer slot when the weak connector's own employer is no name by
-    /// itself; beside a named employer it is read as a place ("Developer for Acme Ltd | Leeds").
-    private static func canHoldEmployer(_ segment: Segment, shortNameCounts: Bool) -> Bool {
-        switch segment.part {
-        case .secondary: true
-        case .unknown: shortNameCounts || !hasPlaceShape(segment.piece, by: .withSchoolLeaverTitles)
-        case .primary, .address, .location: false
-        }
-    }
-
-    /// The pieces of a line without its dates and durations, cut at the strong separators.
-    private static func linePieces(_ line: Line) -> [Piece] {
-        var removed = line.durations
-        if let period = line.period?.piece { removed.append(period) }
-        return line.cells.flatMap { cell -> [Piece] in
-            let ranges = removed.filter { cell.span.contains($0.span) }.map { cell.range(of: $0.span) }
-            return cell.removing(ranges).flatMap { $0.split(by: Separators.strong + [" - "]) }
-        }
-    }
-
-    /// A segment split at a role's connector ("Developer at Acme") or at its commas, each part classified. A place in
-    /// brackets at the end, "Tienda Ejemplo S.L. (Madrid)", is a part of its own.
-    private static func split(_ piece: Piece, kind: Kind, by lists: EntryVocabulary.StudyWords,
-                              readsWeakConnectors: Bool, places: PlaceCut) -> [Segment] {
-        if piece.text.hasSuffix(")"), let open = piece.text.lastIndex(of: "("), open > piece.text.startIndex {
-            let inside = piece.sub(piece.text.index(after: open)..<piece.text.index(before: piece.text.endIndex)).trimmed()
-            let before = piece.sub(piece.text.startIndex..<open).trimmed()
-            let looksLikePlace = (1...3).contains(inside.words.count) && inside.text.first?.isUppercase == true
-                && !inside.text.contains(where: \.isNumber) && EntryVocabulary.isOrganisation(before.text)
-            if !before.isEmpty, Places.isKnownPlace(inside.text) || Places.isCountryOrRegion(inside.text) || looksLikePlace {
-                var cut = places
-                if case .byEvidence(let namesPrimary, let namesSecondary, _) = places {
-                    // Two capitals in brackets are the code of a province or a state: "Imola (BO)", "Medford (NY)"
-                    let isCode = inside.text.count == 2 && inside.text.allSatisfy(\.isUppercase)
-                    cut = .byEvidence(namesPrimary: namesPrimary, namesSecondary: namesSecondary, codeFollows: isCode)
-                }
-                // "Harbor Clinic (London, OR)": a code the place does not vouch for leaves it to be checked (#781)
-                let isUnsure = !namesTheRegionsOfItsTowns(inside.split(by: [", "])[...])
-                return split(before, kind: kind, by: lists, readsWeakConnectors: readsWeakConnectors, places: cut)
-                    + [Segment(piece: inside, part: .location, isMarked: true, isUnsure: isUnsure)]
-            }
-        }
-        if kind == .experience {
-            for connector in EntryVocabulary.roleEmployerConnectors {
-                guard readsWeakConnectors || !EntryVocabulary.weakConnectors.contains(connector),
-                      let range = piece.text.firstRange(of: connector) else { continue }
-                let role = piece.sub(piece.text.startIndex..<range.lowerBound).trimmed()
-                let employer = piece.sub(range.upperBound..<piece.text.endIndex).trimmed()
-                // A weak connector splits only before an organisation ("Developer for Acme Ltd"); "for Special Needs" is a title.
-                if EntryVocabulary.weakConnectors.contains(connector), !namesAnOrganisation(employerHead(employer)) { continue }
-                guard !role.isEmpty, !employer.isEmpty, EntryVocabulary.isRole(role.text) || EntryVocabulary.isOrganisation(employer.text)
-                        || role.words.count <= 4 && employer.words.count <= 5 else { continue }
-                let guessed = EntryVocabulary.weakConnectors.contains(connector)
-                    && !hasLegalForm(employerHead(employer))
-                let parts = piece.sub(range.upperBound..<piece.text.endIndex).split(by: [", "])
-                let named = [Segment(piece: role, part: .primary, isMarked: true)]
-                    + parts.prefix(1).map {
-                        Segment(piece: $0, part: .secondary, isMarked: true, isGuessedSplit: guessed,
-                                followsConnectorOf: role.span)
-                    }
-                // The role and the employer the connector names leave the town before a code to the place
-                let rest = Array(parts.dropFirst())
-                guard case .byEvidence(_, _, true) = places, let town = rest.last, hasPlaceShape(town, by: lists) else {
-                    return named + rest.map { classify($0, kind: kind, by: lists) }
-                }
-                return named + rest.dropLast().map { classify($0, kind: kind, by: lists) }
-                    + [Segment(piece: town, part: .location, isMarked: true)]
-            }
-        }
-        let parts = piece.split(by: [", "])
-        // "Leeds, United Kingdom": short capitalised parts that end with a known country or region are one place
-        if let place = placeStart(in: parts, kind: kind, by: lists, places: places) {
-            return placed(parts, from: place, in: piece, kind: kind, by: lists)
-        }
-        return parts.map { part in
-            var segment = classify(part, kind: kind, by: lists)
-            segment.isCommaPart = parts.count > 1
-            return segment
-        }
-    }
-
-    /// The parts of a line before its place, each classified, then the place from `place.start` to the line's end.
-    private static func placed(_ parts: [Piece], from place: (start: Int, isUnsure: Bool, mayHoldAMainPart: Bool),
-                               in piece: Piece, kind: Kind, by lists: EntryVocabulary.StudyWords) -> [Segment] {
-        guard let last = parts.last else { return [] }
-        let lower = piece.range(of: parts[place.start].span).lowerBound
-        let upper = piece.range(of: last.span).upperBound
-        var location = Segment(piece: piece.sub(lower..<upper), part: .location, isMarked: true,
-                               isUnsure: place.isUnsure)
-        location.mayHoldAMainPart = place.mayHoldAMainPart
-        return parts[..<place.start].map { classify($0, kind: kind, by: lists) } + [location]
-    }
-
-    /// The text of an employer up to its first comma: what follows ("Leeds") is a place, not a part of the name.
-    private static func employerHead(_ employer: Piece) -> String {
-        employer.split(by: [", "]).first?.text ?? employer.text
-    }
-
-    /// Where the place starts in the parts of a line, cut as `places` says (#320). By evidence, a town before the code
-    /// of its province or state, "CEFLA Società Cooperativa, Imola (BO)", is the place where the entry names both
-    /// its main parts by their words, on its other pieces or before the town. Otherwise the lists cut the place, and a
-    /// place that opens with a part no list knows may hold a main part ("Larkin Hardware, Ohio, USA"): the entry checks
-    /// it where it names no other. A part no list knows before a known town stays in the details, whatever the entry
-    /// names: it may be a district or a department, "Prenzlauer Berg, Berlin" or "Team Payments, Berlin".
-    private static func placeStart(in parts: [Piece], kind: Kind, by lists: EntryVocabulary.StudyWords,
-                                   places: PlaceCut) -> (start: Int, isUnsure: Bool, mayHoldAMainPart: Bool)? {
-        guard case .byEvidence(let namesPrimary, let namesSecondary, let codeFollows) = places else {
-            return placeStart(in: parts, by: lists).map { ($0.start, $0.isUnsure, false) }
-        }
-        if codeFollows, let town = parts.last, hasPlaceShape(town, by: lists) {
-            let before = parts.dropLast().map { classify($0, kind: kind, by: lists) }
-            if namesPrimary || before.contains(where: { $0.part == .primary }),
-               namesSecondary || before.contains(where: { $0.part == .secondary }) {
-                return (parts.count - 1, false, false)
-            }
-        }
-        guard let place = placeStart(in: parts, by: lists) else { return nil }
-        return (place.start, place.isUnsure, !isNamedByTheLists(parts[place.start].text))
-    }
-
-    /// Whether the lists name a part of a place by its names alone: known cities and areas, a country or a region, or
-    /// a postal code or a mode of work beside them. Anything else may be an employer's or a school's name: a part no
-    /// list knows ("Larkin Hardware"), a known name beside other words ("Roma Capitale", "Sciences Po Paris"), or an
-    /// area by its form, which is also how an administration is named ("Provincia di Siena", "Regione Veneto") (#296).
-    private static func isNamedByTheLists(_ text: String) -> Bool {
-        Places.isPlaceOnly(text) || Places.isCountryOrRegion(text)
-    }
-
-    /// Where the place starts in the parts of a line that ends with a country or a region: the city before it, and the
-    /// regions before that, as in "Springfield, Illinois, United States". What comes before the city, "Harbor Law Firm,
-    /// Medford, Ohio", is no part of the place. The lists cut the place from what comes before it only where they tell the
-    /// city: a known city, or a part before an area by its form or before a region that is no country. Before a country a
-    /// part no list knows may be the city or the employer ("Curitiba, Paraná, Brasil"), so the run of short capitalised
-    /// parts back to an organisation, a role, a school or a degree is the place, unsure, and no part of it moves to the
-    /// employer (ADR 0027, #301). A region's code with no evidence that it names the town's region leaves the place
-    /// unsure too: "London, OR" may name an operating room (#781).
-    private static func placeStart(in parts: [Piece],
-                                   by lists: EntryVocabulary.StudyWords) -> (start: Int, isUnsure: Bool)? {
-        guard parts.count >= 2, let last = parts.last, Places.isCountryOrRegion(last.text) else { return nil }
-        var start = parts.count - 2
-        while start > 0, Places.isCountryOrRegion(parts[start].text) { start -= 1 }
-        // A city before an area the rules do not know: "Leeds, West Yorkshire, United Kingdom". An area by its form, or a known
-        // city before a part that is none, belongs to the place; "Harbor Law Firm, Medford, Ohio" keeps its employer.
-        if start > 0, Places.isArea(parts[start].text) || (!Places.isPlaceOnly(parts[start].text) && Places.isPlaceOnly(parts[start - 1].text)) {
-            start -= 1
-        }
-        guard parts[start...].allSatisfy({ hasPlaceShape($0, by: lists) }) else { return nil }
-        let cut = start
-        if start > 0, !isCityByTheLists(parts[start], before: parts[start + 1]) {
-            while start > 0, hasPlaceShape(parts[start - 1], by: lists) { start -= 1 }
-        }
-        return (start, start < cut || !namesTheRegionsOfItsTowns(parts[cut...]))
-    }
-
-    /// Whether each country or region after a place's town, its first part, names the town's region, as a place after a
-    /// connector needs (`Places.isRegion`, #771): a region named in full or a country does, a code only before its own
-    /// country or after a town the lists know in its region ("Akron, OH", "Akron, Summit County, OH"). "OR" in "London,
-    /// OR" may name an operating room, and nothing tells which, so the place stays as it is read and the person checks
-    /// it (#781).
-    private static func namesTheRegionsOfItsTowns(_ parts: ArraySlice<Piece>) -> Bool {
-        parts.indices.dropFirst().allSatisfy { index in
-            let next = parts.indices.contains(index + 1) ? parts[index + 1].text : nil
-            return !Places.isCountryOrRegion(parts[index].text)
-                || Places.isRegion(parts[index].text, of: parts[parts.startIndex].text, before: next)
-        }
-    }
-
-    /// A part that can be a part of a place: up to three words, capitalised, that name no organisation, role, school or
-    /// degree.
-    private static func hasPlaceShape(_ part: Piece, by lists: EntryVocabulary.StudyWords) -> Bool {
-        part.words.count <= 3 && part.text.first?.isUppercase == true && !EntryVocabulary.isOrganisation(part.text)
-            && !EntryVocabulary.isRole(part.text) && !EntryVocabulary.isSchool(part.text, by: lists)
-            && !EntryVocabulary.isDegree(part.text, by: lists)
-    }
-
-    /// Whether the lists tell `part` as the city that starts a place: a city they know, or a part before an area by its
-    /// form ("Leeds, West Yorkshire") or before a region that is no country ("Medford, Ohio").
-    private static func isCityByTheLists(_ part: Piece, before next: Piece) -> Bool {
-        (Places.isPlaceOnly(part.text) && !Places.isCountryOrRegion(part.text)) || Places.isArea(next.text)
-            || (Places.isCountryOrRegion(next.text) && !Places.isCountry(next.text))
-    }
-
-    static func classify(_ piece: Piece, kind: Kind, by lists: EntryVocabulary.StudyWords) -> Segment {
-        let text = piece.text
-        let isPlace = Places.isKnownPlace(text) && piece.words.count <= 4
-        switch kind {
-        case .experience:
-            let isOrganisation = EntryVocabulary.isOrganisation(text)
-            let isRole = EntryVocabulary.isRole(text)
-            if isOrganisation && !isRole { return Segment(piece: piece, part: .secondary, isMarked: true) }
-            if isRole && !isOrganisation { return Segment(piece: piece, part: .primary, isMarked: true) }
-            if isRole && isOrganisation {
-                return Segment(piece: piece, part: hasLegalForm(text) ? .secondary : .primary, isMarked: true)
-            }
-        case .education:
-            let isSchool = EntryVocabulary.isSchool(text, by: lists)
-            let isDegree = EntryVocabulary.isDegree(text, by: lists)
-            // A piece with a word of each names the degree when a degree word opens it ("Diploma di scuola
-            // superiore"), or when it names a qualification and no school word opens it ("High School Diploma"); a
-            // school word before a subject keeps the school ("School of Computer Science", "Facoltà di Ingegneria")
-            if isSchool && isDegree {
-                let firstWord = piece.words.first.map(String.init) ?? ""
-                let namesTheDegree = EntryVocabulary.isDegree(firstWord, by: lists) || lists == .withSchoolLeaverTitles
-                    && EntryVocabulary.namesADegree(text) && !EntryVocabulary.isSchool(firstWord, by: lists)
-                return Segment(piece: piece, part: namesTheDegree ? .primary : .secondary, isMarked: true)
-            }
-            if isSchool { return Segment(piece: piece, part: .secondary, isMarked: true) }
-            if isDegree { return Segment(piece: piece, part: .primary, isMarked: true) }
-        }
-        if isPlace {
-            // A known place's name beside words no list knows may be an employer's or a school's: "Roma Capitale",
-            // "ASL Napoli 1", "Sciences Po Paris" (#296). The entry checks it where it names no other.
-            var place = Segment(piece: piece, part: .location, isMarked: true)
-            place.mayHoldAMainPart = !isNamedByTheLists(text)
-            return place
-        }
-        if Places.isAddress(text) { return Segment(piece: piece, part: .address, isMarked: true) }
-        return Segment(piece: piece, part: .unknown, isMarked: false)
-    }
-
-    private static func hasLegalForm(_ text: String) -> Bool {
-        let words = Set(text.words.map { $0.folded })
-        return ["gmbh", "ag", "spa", "srl", "ltd", "inc", "llc", "sa", "sl", "sarl", "lda", "kg"].contains(where: words.contains)
-            || ["s.p.a", "s.r.l", "s.a.", "e.v"].contains { text.folded.contains($0) }
-    }
-
     /// The order in which the section's entries put their two main parts, learned from the entries that mark both.
     struct Order: Equatable {
         let secondaryFirst: Bool
     }
 
-    private static func sectionOrder(_ drafts: [Draft], kind: Kind, by lists: EntryVocabulary.StudyWords) -> Order {
+    private static func sectionOrder(_ drafts: [Draft], by parts: EntryParts) -> Order {
         var primaryFirst = 0
         var secondaryFirst = 0
         for draft in drafts {
-            let segments = segments(of: draft, kind: kind, by: lists)
+            let segments = parts.segments(of: draft.partLines)
             guard let primary = segments.firstIndex(where: { $0.part == .primary && $0.isMarked }),
                   let secondary = segments.firstIndex(where: { $0.part == .secondary && $0.isMarked }) else { continue }
             if primary < secondary { primaryFirst += 1 } else { secondaryFirst += 1 }
@@ -768,10 +424,22 @@ enum EntryReader {
         }
     }
 
+    /// Which short part that no word marks an entry takes for its place, once its role and employer (degree and school)
+    /// are filled.
+    enum ShortPlace: Equatable {
+        /// The first short capitalised one, wherever it stands, as before #312. The reading by its line keeps every
+        /// check this one gives.
+        case byItsShape
+        /// The same on a line of the entry's head: the line of its dates or of a main part. A line of its own is the
+        /// place only when it is shaped as a place's name, and then it is checked, since a short detail can be written
+        /// so ("Promoted"); one that reads as text ("Built the tools") is a detail (#312).
+        case byItsLine
+    }
+
     /// The parts of an entry's lines read by `lists`, with no other effect.
     private static func reading(of draft: Draft, kind: Kind, order: Order, by lists: EntryVocabulary.StudyWords,
-                                places: PlaceCut, shortPlace: ShortPlace) -> Reading {
-        let segments = segments(of: draft, kind: kind, by: lists, places: places)
+                                places: EntryParts.PlaceCut, shortPlace: ShortPlace) -> Reading {
+        let segments = EntryParts(kind: kind, by: lists).segments(of: draft.partLines, places: places)
         var reading = Reading(inTheirOrder: segments)
         for segment in segments where segment.isMarked {
             switch segment.part {
@@ -785,7 +453,7 @@ enum EntryReader {
             reading.secondary = Segment(piece: inherited, part: .secondary, isMarked: true)
         }
         // What no word marked fills the empty parts in the section's order; a short one after them is a place
-        let slots: [Part] = order.secondaryFirst ? [.secondary, .primary] : [.primary, .secondary]
+        let slots: [EntryParts.Part] = order.secondaryFirst ? [.secondary, .primary] : [.primary, .secondary]
         for segment in segments where !segment.isMarked {
             if let slot = slots.first(where: { ($0 == .primary ? reading.primary : reading.secondary) == nil }) {
                 var filled = segment
@@ -823,8 +491,7 @@ enum EntryReader {
     /// Whether a part stands on a line of the entry's head: the line of its dates, or a line that holds its role or its
     /// employer (degree or school).
     private static func standsInTheHead(_ segment: Segment, of draft: Draft, beside mainParts: [Segment?]) -> Bool {
-        let lines = draft.head + (draft.anchor.map { [$0] } ?? []) + draft.tail
-        return lines.contains { line in
+        draft.partLines.contains { line in
             line.block.span.contains(segment.piece.span)
                 && (line.block.index == draft.anchor?.block.index
                     || mainParts.contains { $0.map { line.block.span.contains($0.piece.span) } == true })
@@ -849,7 +516,7 @@ enum EntryReader {
 
     /// Whether one of an entry's lines may be a heading the vocabulary does not know, left in its section (#454).
     private static func holdsALineThatMayBeAHeading(_ draft: Draft, in section: Section) -> Bool {
-        (draft.head + [draft.anchor].compactMap { $0 } + draft.tail + draft.body)
+        (draft.partLines + draft.body)
             .contains { section.doubtfulHeadings.contains($0.block.index) }
     }
 
@@ -860,7 +527,7 @@ enum EntryReader {
     ])
 
     private static func append(_ draft: Draft, kind: Kind, order: Order, section: Section, into findings: inout Findings) {
-        let byEvidence = PlaceCut.byEvidence(namesPrimary: false, namesSecondary: false, codeFollows: false)
+        let byEvidence = EntryParts.PlaceCut.byEvidence(namesPrimary: false, namesSecondary: false, codeFollows: false)
         // An entry with a line that may be a heading is read as before #312: which of its lines is the heading decides
         // its other parts, and it is checked for that line anyway (#454)
         let shortPlace: ShortPlace = holdsALineThatMayBeAHeading(draft, in: section) ? .byItsShape : .byItsLine
@@ -882,7 +549,8 @@ enum EntryReader {
                             shortPlace: .byItsShape).isReadByOrder
         // An entry has one place: the first; any other place line stays visible. A region after its town joins it
         // (#771).
-        let (locations, extra) = placeWithItsRegion(of: reading, in: findings.document)
+        let (locations, extra) = placeWithItsRegion(
+            of: reading, by: EntryParts(kind: kind, by: .withSchoolLeaverTitles), in: findings.document)
         var places = locationGroups(locations, in: findings.document)
         let placeByTheLists = locationGroups(byTheLists.locations, in: findings.document).first
         // A place the reading by the shape alone takes and this one drops is a part no word marks, which that reading
@@ -986,7 +654,7 @@ enum EntryReader {
     /// OR" may be an operating room. Any other run stays where it is: "Ohio, Kentucky and Indiana" or "Texas, Ohio" may
     /// start the details. The place grows by exactly the run or nothing changes, and the entry keeps `reading`'s
     /// checks.
-    private static func placeWithItsRegion(of reading: Reading,
+    private static func placeWithItsRegion(of reading: Reading, by parts: EntryParts,
                                            in document: SourceDocument) -> (locations: [Segment], extra: [Segment]) {
         let unchanged = (reading.locations, reading.extra)
         guard let place = locationRuns(reading.locations, in: document).first, let town = place.last else {
@@ -1003,8 +671,7 @@ enum EntryReader {
         guard (1...2).contains(after.count),
               Places.isRegion(after[0].piece.text, of: town.piece.text, before: after.dropFirst().first?.piece.text),
               after.count == 1 || Places.isSovereignCountry(after[1].piece.text),
-              placeStart(in: (place + after).flatMap { $0.piece.split(by: [", "]) }, by: .withSchoolLeaverTitles)?
-                  .start == 0 else { return unchanged }
+              parts.areOnePlace((place + after).flatMap { $0.piece.split(by: [", "]) }) else { return unchanged }
         let joined = after.filter { $0.part != .location }.map { segment in
             var location = segment
             location.part = .location

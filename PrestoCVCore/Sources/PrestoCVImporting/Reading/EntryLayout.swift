@@ -79,8 +79,9 @@ private extension EntryLayout {
             self.anchors = anchors
             var primary = [0], secondary = [0], marked = [0], markedHeads = [0], headsOrMarked = [0]
             var parts: [(primary: Int, secondary: Int, isEmpty: Bool)] = []
+            let entryParts = EntryParts(kind: kind, by: lists)
             for line in lines {
-                let segments = EntryReader.segments(of: EntryReader.Draft(head: [line]), kind: kind, by: lists)
+                let segments = entryParts.segments(of: [line])
                 let lineParts = (primary: segments.filter { $0.isMarked && $0.part == .primary }.count,
                                  secondary: segments.filter { $0.isMarked && $0.part == .secondary }.count,
                                  isEmpty: segments.isEmpty)
