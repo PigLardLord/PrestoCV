@@ -38,9 +38,14 @@ struct SectionTables {
     }
 
     /// The section's lines.
-    let lines: [Line]
+    private let lines: [Line]
     /// The segments of a line read alone, each with the part of an entry its words name.
-    let segments: (Line) -> [EntryReader.Segment]
+    private let segments: (Line) -> [EntryReader.Segment]
+
+    init(lines: [Line], segments: @escaping (Line) -> [EntryReader.Segment]) {
+        self.lines = lines
+        self.segments = segments
+    }
 
     /// Cuts the section into its tables and the lines between them, and leaves the header rows out.
     func parts(headingsBy evidence: HeadingEvidence, findings: inout Findings) -> [Part] {
@@ -55,7 +60,7 @@ struct SectionTables {
                 open?.read(line, into: &parts)
             } else if let table = open, continues(table, at: place, after: parts.last, headings: headings) {
                 // A line with no date right under a row is that job's description, not an entry of its own
-                open?.lastBlock = line.block.index
+                open?.goOn(with: line)
                 parts[parts.count - 1] = parts[parts.count - 1].appending(line)
             } else {
                 open = nil
@@ -80,7 +85,7 @@ struct SectionTables {
     private struct Table {
         private let header: Header
         /// The block of the table's last line: its header, a row, or a line of description under a row.
-        var lastBlock: Int
+        private var lastBlock: Int
         /// Whether the part being read holds rows of this table, mapped by its header.
         private(set) var hasMappedRows = false
         private var lastRowWasMapped = true
@@ -106,6 +111,11 @@ struct SectionTables {
                 : cells > 1 || cells == columns
             let mayEndTheTable = line.block.followsGap || !lastRowWasMapped
             return hasARowsSize && !(mayEndTheTable && header.isContradicted(by: line))
+        }
+
+        /// Keeps the table open after a line of description under its last row.
+        mutating func goOn(with line: Line) {
+            lastBlock = line.block.index
         }
 
         /// Reads the table's next row: by the header where it explains the row, by its dates otherwise.
@@ -213,7 +223,7 @@ struct SectionTables {
             return !headsADatedEntry(from: place, headings: headings) && table.hasMappedRows
         case .ordinary(_, let isDoubtful)?:
             // Only a mapped row keeps a line under it as its detail: the rows the header does not explain are read by
-            // their dates, where a line under a row's date is a part of its heading, as it always was
+            // their dates, where a line under a row's date is a part of its heading
             return !headsADatedEntry(from: place, headings: [:]) && isDoubtful
         case nil:
             return false
@@ -223,8 +233,8 @@ struct SectionTables {
     /// Whether the line at `start`, with the undated lines after it, is the heading of the dated line that ends the run
     /// with no gap between: one of the lines right above the date that its heading takes (`headings`, by default what
     /// the lines above a date hold: see `usualHeading`). A line further up stays the row's when it reads as a
-    /// description; one that may name a part of a heading stays the next entry's, as such lines were always read, for
-    /// the person to check.
+    /// description; one that may name a part of a heading stays the next entry's, for the person
+    /// to check.
     private func headsADatedEntry(from start: Int, headings: [Int: Int]) -> Bool {
         guard let date = nextDate(from: start), let usual = usualHeading(of: lines[date]) else {
             return false
