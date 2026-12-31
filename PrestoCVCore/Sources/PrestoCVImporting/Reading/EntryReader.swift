@@ -128,7 +128,7 @@ enum EntryReader {
         if labelled >= 2 {
             readLabelled(lines, section: section, kind: kind, into: &findings)
         } else {
-            let drafts = try entries(of: lines, section: section, kind: kind, findings: &findings)
+            let drafts = try drafts(of: lines, section: section, kind: kind, findings: &findings)
             let order = sectionOrder(drafts, kind: kind, by: .withSchoolLeaverTitles)
             for draft in drafts {
                 append(draft, kind: kind, order: order, section: section, into: &findings)
@@ -216,6 +216,18 @@ enum EntryReader {
             }
         }
         return nil
+    }
+
+    /// The section's entries in their order: the jobs without dates of the app's own PDF by their titles (#986), and
+    /// every other line by its dates, as if those jobs were not there.
+    private static func drafts(of lines: [Line], section: Section, kind: Kind,
+                               findings: inout Findings) throws -> [Draft] {
+        let undated = kind == .experience ? OwnPDFJobs.withoutDates(in: lines) : []
+        guard !undated.isEmpty else { return try entries(of: lines, section: section, kind: kind, findings: &findings) }
+        let others = lines.indices.filter { place in !undated.contains { $0.contains(place) } }.map { lines[$0] }
+        let dated = others.isEmpty ? [] : try entries(of: others, section: section, kind: kind, findings: &findings)
+        let firstBlock = { (draft: Draft) in (draft.head.first ?? draft.anchor)?.block.index ?? 0 }
+        return (dated + undated.map { OwnPDFJobs.draft(of: lines[$0]) }).sorted { firstBlock($0) < firstBlock($1) }
     }
 
     // MARK: Entries by their dates

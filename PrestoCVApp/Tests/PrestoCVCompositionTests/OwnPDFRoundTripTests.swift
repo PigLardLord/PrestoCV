@@ -46,7 +46,7 @@ struct OwnPDFRoundTripTests {
              interests: ["Cyclisme", "Chant choral"])
     ]
 
-    private static func cv(_ given: Case) throws -> CV {
+    private static func cv(_ given: Case, isLastJobDated: Bool = true) throws -> CV {
         let since = try #require(PartialDate(year: 2019, month: 3)),
             from = try #require(PartialDate(year: 2015, month: 9))
         let until = try #require(PartialDate(year: 2019, month: 2))
@@ -63,7 +63,7 @@ struct OwnPDFRoundTripTests {
                     Experience(role: given.jobs[0], company: "Example Electrics", location: "Leeds",
                                period: Period(start: since, end: .current)),
                     Experience(role: given.jobs[1], company: "Acme Services", location: "Bradford",
-                               period: Period(start: from, end: .date(until)))
+                               period: isLastJobDated ? Period(start: from, end: .date(until)) : nil)
                 ],
                 education: [Education(degree: given.degree, school: "Example College", period: studied)],
                 skills: given.skills.map { Skill(name: $0) }, interests: given.interests
@@ -107,6 +107,24 @@ struct OwnPDFRoundTripTests {
         }
         let shown = (read.sections.skills.map(\.name) + read.sections.interests + [notImported]).joined(separator: " ")
         #expect((given.skills + given.interests).filter { !shown.contains($0) } == [])
+    }
+
+    @Test("A job without dates stays a job of its own (#986)",
+          .timeLimit(.minutes(1)), .printsForReal, arguments: cases)
+    func undatedJob(_ given: Case) async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let composition = try CompositionTests.ready(await Composition.make(
+            CompositionTests.inputs(paths, compileRules: CompositionTests.counting(CompositionTests.CompileCounter()))
+        ))
+        let cv = try Self.cv(given, isLastJobDated: false)
+        _ = try await composition.repository.create(cv)
+
+        let (read, _) = try await Self.imported(try await Self.exported(by: composition), by: composition, in: paths)
+
+        #expect(read.sections.experiences.map { [$0.role, $0.company, $0.location] }
+            == cv.sections.experiences.map { [$0.role, $0.company, $0.location] })
+        #expect(read.sections.experiences.map(\.period) == cv.sections.experiences.map(\.period))
     }
 
     /// The PDF the export sheet makes of the only CV of the store.

@@ -27,7 +27,9 @@ struct CorrectionsSurfaceTests {
         let editor = Editing().editor(.blank)
         await editor.load()
         editor.content.summary = "preparo pacchi"
-        let page = CorrectionsViewModel(editor: editor, correcting: CorrectingFake.surface)
+        let page = CorrectionsViewModel(
+            editor: editor, correcting: CorrectingFake.surface, languages: [],
+            languageDetector: LanguageDetectorStub())
         await page.load()
         page.startVisit()
         let item: CorrectionItem = try #require(page.items.first)
