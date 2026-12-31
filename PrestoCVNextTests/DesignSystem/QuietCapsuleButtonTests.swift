@@ -4,11 +4,11 @@ import Testing
 import UIKit
 @testable import PrestoCV
 
-@Suite("QuietCapsuleButton: its words are read whole at every text size")
+@Suite("QuietCapsuleButton: its words are read whole at every text size", .keyboardToItself)
 @MainActor
 struct QuietCapsuleButtonTests {
     /// The narrowest iPhone, and the same one with its display zoomed
-    private static let screens: [CGFloat] = [375, 320]
+    private nonisolated static let screens: [CGFloat] = [375, 320]
 
     /// The width the button has on the screen: the whole card at the accessibility sizes, where the two buttons stand
     /// one under the other, and half of it at the others
@@ -57,6 +57,40 @@ struct QuietCapsuleButtonTests {
 
             #expect(long <= letter, "\(word) at \(textSize), \(screen) points")
         }
+    }
+
+    /// The card of the CVs is a row of a list, and a list dresses some views in its own way: a `Label` there breaks the
+    /// words that it keeps whole anywhere else.
+    @Test(
+        "In a row of a list too, a long word stands on one line, no taller than a letter",
+        arguments: [DynamicTypeSize.xxLarge, .xxxLarge, .accessibility5], screens
+    )
+    func longWordStaysWholeInAList(textSize: DynamicTypeSize, screen: CGFloat) async throws {
+        let letter = "I"
+        let words = ["exportieren", "Bearbeiten", "Duplizieren", "Dupliquer", "Exporter", "Exportar", "Modifica"]
+        let heights = Heights()
+        let list = List {
+            ForEach([letter] + words, id: \.self) { word in
+                button(word)
+                    .frame(width: Self.width(at: textSize, on: screen))
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights.ofWord[word] = $0 }
+            }
+        }
+        .dynamicTypeSize(textSize)
+
+        try await ScreenInProcess.show(list, in: ScreenShape(width: screen)) { shown in
+            try await shown.wait("Every button is laid out") { heights.ofWord.count == words.count + 1 }
+            let oneLine = try #require(heights.ofWord[letter])
+            for word in words {
+                let height = try #require(heights.ofWord[word])
+                #expect(height <= oneLine, "\(word) at \(textSize), \(screen) points")
+            }
+        }
+    }
+
+    /// How tall each button of a list is, as the list lays it out
+    private final class Heights {
+        var ofWord: [String: CGFloat] = [:]
     }
 
     @Test("The symbol stands beside the words at the regular sizes, and leaves them the room at the accessibility ones")

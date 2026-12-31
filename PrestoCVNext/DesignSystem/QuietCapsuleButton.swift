@@ -26,10 +26,11 @@ struct QuietCapsuleButton: View {
         Button(action: action) {
             ViewThatFits(in: .horizontal) {
                 if !textSize.isAccessibilitySize {
-                    Label {
-                        TextWithRoomForItsWords(title)
-                    } icon: {
+                    // Not a `Label`: in a row of a list it takes the list's style, which breaks the words
+                    HStack(spacing: Spacing.small) {
                         Image(symbol: symbol)
+                        TextWithRoomForItsWords(title)
+                            .multilineTextAlignment(.center)
                     }
                 }
                 WholeWordsText(title, downTo: .large)
