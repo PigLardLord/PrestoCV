@@ -66,17 +66,12 @@ struct CoachNoTradesTests {
         let (chat, search) = try await italianSearch()
         search.pick(try #require(search.rows.first))
         chat.write("Marta Galli")
-        try pickTheFirstName(in: chat)
+        chat.sendTheOnlyName()
         chat.answer(yes: holdsTheDegree)
         chat.answer(yes: true)
-        if !holdsTheDegree { try pickTheFirstName(in: chat) }
+        if !holdsTheDegree { chat.sendTheOnlyName() }
         await chat.settled()
         return chat
-    }
-
-    private func pickTheFirstName(in chat: CoachChatViewModel) throws {
-        guard case .pick(let options)? = chat.question?.input else { Issue.record("no names to pick"); return }
-        chat.pick(try #require(options.first))
     }
 
     /// Changes the language up to the notice, or to the questions.
@@ -183,7 +178,7 @@ struct CoachNoTradesTests {
         let (first, search) = try await italianSearch()
         search.pick(try #require(search.rows.first))
         first.write("Marta Galli")
-        if answered { try pickTheFirstName(in: first) }
+        if answered { first.sendTheOnlyName() }
         await first.settled()
         let chat = newChat(italian: trades)
         await chat.load()
@@ -345,7 +340,7 @@ struct CoachNoTradesTests {
         await waitUntil("the trades") { search.state == .common }
         search.pick(try #require(search.rows.first))
         chat.write("Marta Galli")
-        try pickTheFirstName(in: chat)
+        chat.sendTheOnlyName()
         trades.give([])
         try await refresh(chat)
         chat.changeTrade()
