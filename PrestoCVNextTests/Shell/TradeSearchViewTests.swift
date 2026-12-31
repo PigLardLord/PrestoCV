@@ -84,9 +84,10 @@ struct TradeSearchViewTests {
             chat.sendText()
             let question = String(localized: "coach.question.roleForm")
             let send = String(localized: "coach.send")
-            #expect(chat.text == trade)
 
-            try await app.screen.wait("The field has the cursor") { app.screen.hasTheCursor(question) }
+            try await app.screen.wait("The field holds the name and has the cursor") {
+                chat.text == trade && app.screen.hasTheCursor(question)
+            }
             try await app.screen.wait("The question starts in sight, over the field") {
                 let asked = app.screen.frame(of: question)
                 return asked.height > 0 && asked.minY >= 0 && asked.minY < app.screen.frame(of: send).minY
