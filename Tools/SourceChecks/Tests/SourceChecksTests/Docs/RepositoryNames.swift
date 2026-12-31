@@ -3,9 +3,9 @@ import Foundation
 // MARK: - Claimed Names
 
 /// The names of targets and types a Markdown document claims exist: those of its code spans that are one Swift name,
-/// capitalised, with its generic arguments, members and call if it has them. A path, a command, a generic form such as
-/// `<name>.cv.json`, a plain word and a name all in capitals (a constant, an abbreviation, an environment variable)
-/// claim nothing.
+/// capitalised, with its generic arguments, members and call if it has them, or two with an arrow between. A path, a
+/// command, a generic form such as `<name>.cv.json`, a plain word and a name all in capitals (a constant, an
+/// abbreviation, an environment variable) claim nothing.
 enum ClaimedNames {
 
     /// A table row of a target that is decided and not built, which the architecture checker passes over too.
@@ -18,9 +18,11 @@ enum ClaimedNames {
 
     private static func names(in span: String) -> [String] {
         let name = /(?:any |some )?([A-Z]\w*)(?:<[A-Z\[(].*>)?\??((?:\.\w+)*)(?:\(.*\))?\??/
-        guard let match = span.wholeMatch(of: name) else { return [] }
-        let members = match.output.2.split(separator: ".").filter { $0.first?.isUppercase == true }
-        return ([match.output.1] + members).filter { $0.contains(where: \.isLowercase) }.map(String.init)
+        return span.split(separator: " → ").flatMap { part -> [String] in
+            guard let match = part.wholeMatch(of: name) else { return [] }
+            let members = match.output.2.split(separator: ".").filter { $0.first?.isUppercase == true }
+            return ([match.output.1] + members).filter { $0.contains(where: \.isLowercase) }.map(String.init)
+        }
     }
 }
 

@@ -69,7 +69,7 @@ What the app stores, and what a later version must still read:
 - **Version 1.0's files:** `Application Support/PrestoCV/CVs` is a released format ([ADR 0022](docs/architecture/adr/0022-ship-legacy-app-as-v1.md)): the app imports those CVs once (`ImportLegacyStore`). The unsaved edits 1.0 kept in `Application Support/PrestoCV/UnsavedEdits` stay where they are, unread. CVs saved by development builds before 1.0, in `Documents`, are not migrated.
 - **Saving:** the editor saves by itself, a second after the last change, and at once when it is left or the app leaves the foreground (`Autosave`).
 - **The look of a CV:** the design, palette and fonts of its PDF (`DesignChoice`, changed by `LookChange`).
-- **Samples:** the example CVs are the schema 1 files in `PrestoCV/Resources/Samples/` (`DirectorySampleCVSource`). The files `PrestoCV/Resources/<name>_cv.json` and `<name>_cv.<language>.json` are version 1.0's.
+- **Samples:** the example CVs are the schema 1 files in `PrestoCV/Resources/Samples/` (`DirectorySampleCVSource`).
 
 The doc comments of the types named here give the details, and their tests hold them.
 

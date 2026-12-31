@@ -68,7 +68,7 @@ struct ModulesNamesTests {
     @Test("A name that no source holds is missing", arguments: [
         "`GoneType`", "`Store.GoneMember`", "`GoneType.load(_:)`", "`GoneType<Store>`", "`any GoneType`", "`GoneType?`",
         "`GoneFromComments`", "`GoneFromText`", "`GoneFromObjC`", "`GoneFromData`", "`GoneFromTests`",
-        "`GoneFromExcluded`", "`Old`",
+        "`GoneFromExcluded`", "`Old`", "`Store → GoneType`", "`GoneType → Store`",
         "| `GoneType` | adapter |",
     ])
     func missingNameIsFound(guide: String) {
