@@ -5,15 +5,27 @@ import XCTest
 /// `ScreenshotLanguage`; every employer, school and address is made up. The CVs carry the person's phone number, which
 /// reaches nobody (see `ScreenshotLanguage`); the pasted texts give none.
 extension ScreenshotLanguage {
-    /// The language's code, as the screenshot tool names the attachments ("de-03")
+    /// The language's code, as the screenshot tool names the attachments ("de-03", "es-ES-03")
     var code: String {
         switch self {
         case .english: "en"
         case .german: "de"
         case .italian: "it"
         case .spanish: "es"
+        case .spanishOfSpain: "es-ES"
         case .french: "fr"
         case .portuguese: "pt"
+        case .portugueseOfPortugal: "pt-PT"
+        }
+    }
+
+    /// The language the app starts in, as a phone of the person's country names it: the app has one text for all of
+    /// Latin America, and one for Brazil
+    var phoneLanguage: String {
+        switch self {
+        case .spanish: "es-MX"
+        case .portuguese: "pt-BR"
+        case .english, .german, .italian, .spanishOfSpain, .french, .portugueseOfPortugal: code
         }
     }
 
@@ -23,9 +35,11 @@ extension ScreenshotLanguage {
         case .english: "en_US"
         case .german: "de_DE"
         case .italian: "it_IT"
-        case .spanish: "es_ES"
+        case .spanish: "es_MX"
+        case .spanishOfSpain: "es_ES"
         case .french: "fr_FR"
         case .portuguese: "pt_BR"
+        case .portugueseOfPortugal: "pt_PT"
         }
     }
 
@@ -66,6 +80,12 @@ extension ScreenshotLanguage {
                 ("Diseño editorial – Ediciones Barranca", "Diseñadora editorial"),
                 ("Identidad de marca – Casa Tequesquite", "Diseñadora de marca"),
             ]
+        case .spanishOfSpain:
+            [
+                ("Jefa de partida – Hotel Brisa de Levante", "Jefa de partida"),
+                ("Formadora – Aula Gastronómica Alcaparra", "Formadora de cocina"),
+                ("Catering – Grupo Mesa Serena", "Responsable de catering"),
+            ]
         case .french:
             [
                 ("Lead front-end – Studio Loire Pixel", "Lead développeuse front-end"),
@@ -77,6 +97,12 @@ extension ScreenshotLanguage {
                 ("Gerente de projetos – Construtora Ipê Roxo", "Gerente de projetos"),
                 ("Planejamento – Grupo Pinhão Verde", "Engenheira de planejamento"),
                 ("Coordenadora de obras – Residencial Gralha", "Coordenadora de obras"),
+            ]
+        case .portugueseOfPortugal:
+            [
+                ("Chefe de manutenção – Papeleira Rio Manso", "Chefe de manutenção"),
+                ("Automação – Grupo Lume Novo", "Técnico de automação"),
+                ("Assistência técnica – Elevadores Monte Alvo", "Técnico de assistência"),
             ]
         }
     }
@@ -166,7 +192,7 @@ extension ScreenshotLanguage {
         case .spanish:
             """
             Lucía Martínez
-            Diseñadora gráfica · Guadalajara
+            Diseñadora gráfica · Guadalajara, Jal.
             lucia.martinez@example.com
 
             Experiencia
@@ -176,10 +202,28 @@ extension ScreenshotLanguage {
             Maquetación de catálogos y carteles, y preparación de archivos para imprenta.
 
             Formación
-            Grado en Diseño, Escuela de Arte y Diseño Puerta Nueva, 2013 – 2017
+            Licenciatura en Diseño, Escuela de Arte y Diseño Puerta Nueva, 2013 – 2017
 
             Habilidades
             Identidad de marca, Diseño editorial, Maquetación, Tipografía
+            """
+        case .spanishOfSpain:
+            """
+            Marta Ruiz Ortega
+            Jefa de cocina · Valencia
+            marta.ruiz@example.com
+
+            Experiencia
+            Jefa de cocina, Restaurante Azahar Viejo, Valencia, desde 2021
+            Cocina mediterránea de mercado para 70 comensales por servicio.
+            Cocinera, Hotel Faro de Poniente, Alicante, 2016 – 2021
+            Partida de carnes y pescados, y banquetes de hasta 200 invitados.
+
+            Formación
+            Técnica Superior en Dirección de Cocina, Escuela de Hostelería Puerto Claro, 2014 – 2016
+
+            Competencias
+            Cocina mediterránea, Gestión de equipos, Control de costes, Seguridad alimentaria
             """
         case .french:
             """
@@ -216,6 +260,24 @@ extension ScreenshotLanguage {
 
             Competências
             Gestão de obras, Planejamento, Leitura de projetos, Orçamento
+            """
+        case .portugueseOfPortugal:
+            """
+            Tiago Moreira
+            Técnico de manutenção · Aveiro
+            tiago.moreira@example.com
+
+            Experiência
+            Técnico de manutenção industrial, Cerâmica Ria Clara, Aveiro, desde 2021
+            Manutenção preventiva e corretiva de três linhas de produção.
+            Eletromecânico, Metalomecânica Serra Parda, Águeda, 2017 – 2021
+            Montagem, afinação e reparação de máquinas, e gestão das peças em armazém.
+
+            Formação
+            Curso Profissional de Manutenção Industrial, Escola Profissional Farol da Barra, 2014 – 2017
+
+            Competências
+            Manutenção preventiva, Diagnóstico de avarias, Eletricidade industrial, Leitura de projetos
             """
         }
     }
