@@ -80,7 +80,7 @@ Characters are Unicode characters; keywords are counted in UTF-8 bytes, which is
 | pt-PT | 30 | 29 | 94 | 149 | 2314 | 24 / 59 (6 captions) | 600 |
 | pt-BR | 28 | 29 | 95 | 149 | 2235 | 24 / 56 (6 captions) | 551 |
 
-Notes for App Review: 3981 characters (4000).
+Notes for App Review: 3995 characters (4000).
 <!-- counts:end -->
 
 ## Notes for App Review
@@ -109,7 +109,7 @@ NEW IN 1.2
 - "Answer a few questions" is the first way to start. Pick the CV's language, then find a job under "Search for your job", or go on without one. Each question has a field or answers to tap, and "Skip"; tap an answer to change it.
 - Ready phrases: in a CV in English choose "iOS developer". The card under the name in the editor opens "Phrases for your CV": tick a phrase to add it. The phrases are inside the app.
 - "Proposed summary" under the summary joins the person's own answers by fixed rules, on the device.
-- Corrections: with Apple Intelligence on, type a line with a misspelt word in an experience and go back. The card in the editor opens the suggested corrections, made on the device; the person accepts or refuses each.
+- Corrections: with Apple Intelligence on, misspell a word in a job's description, in a CV made with the questions, then go back. The card in the editor opens the corrections, made on the device; the person accepts or refuses each.
 
 AFTER AN UPDATE FROM 1.0.x
 - The first launch after an update from 1.0.x finds the earlier CVs and opens them in the editor. If a CV lost a field (never on a fresh install), the sheet "Imported with changes" lists "What was left out" and "To check". "Not now" closes it and keeps the old copies.

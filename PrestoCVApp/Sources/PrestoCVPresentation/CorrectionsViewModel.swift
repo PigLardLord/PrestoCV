@@ -56,6 +56,8 @@ public final class CorrectionsViewModel {
     private var readLanguage: DocumentLanguage?
     /// The language whose last answer was that the device has no model.
     private var languageWithNoModel: DocumentLanguage?
+    /// Whether the texts are read because of a decision, and not of an occasion: the person is among the cards then.
+    private var readsAfterADecision = false
     /// The callers of `load` that still wait: with none, nothing is asked any more.
     @ObservationIgnored private var callers: Set<Int> = []
     @ObservationIgnored private var lastCaller = 0
@@ -82,10 +84,10 @@ public final class CorrectionsViewModel {
     /// Whether the texts were looked at, and in another language: the page cannot say yet that nothing is to decide.
     private var isUnread: Bool { editor.corrections != nil && language != nil && language != readLanguage }
 
-    /// Whether a correction may still come while the person looks: texts are being read, and the device has a model as
-    /// far as is known.
+    /// Whether a correction may still come since the page or the CV was opened: texts are being read, and the device
+    /// has a model as far as is known.
     var mayStillPropose: Bool {
-        guard asking != nil, languageWithNoModel != language, let cv else { return false }
+        guard asking != nil, !readsAfterADecision, languageWithNoModel != language, let cv else { return false }
         return editor.corrections?.next(in: cv) != nil
     }
 
@@ -94,6 +96,17 @@ public final class CorrectionsViewModel {
     /// Asks for the corrections the texts lack, one at a time, until every text has its answer or the task that calls
     /// is cancelled. The view calls it at each `occasion`. A model that is missing ends it.
     public func load() async {
+        readsAfterADecision = false
+        await read()
+    }
+
+    /// Reads the text a decision left, for the correction it may have now.
+    private func readAfterADecision() async {
+        if asking == nil { readsAfterADecision = true }
+        await read()
+    }
+
+    private func read() async {
         guard editor.shownCV != nil, !Task.isCancelled else { return }
         if editor.corrections == nil { editor.corrections = CorrectionsRead(correcting: correcting) }
         lastCaller += 1
@@ -202,7 +215,7 @@ public final class CorrectionsViewModel {
     /// The sentence that seems cut off ends there: it is never said again. A correction of it can come then.
     public func leaveAsItIs(_ item: CorrectionItem) async {
         guard item.standing == .cutOff, await decide(.leaveAsItIs, on: item) else { return }
-        await load()
+        await readAfterADecision()
     }
 
     /// Opens the field on a card: to complete a sentence, with the text as it is, or to change a correction, with the
@@ -234,7 +247,7 @@ public final class CorrectionsViewModel {
         switch editing.item.standing {
         case .cutOff:
             guard await decide(.complete(words: editing.words), on: editing.item) else { return }
-            await load()
+            await readAfterADecision()
         case .proposed(let correction):
             await decide(.edit(proposal: correction.text, words: editing.words), on: editing.item)
         case .decided: break

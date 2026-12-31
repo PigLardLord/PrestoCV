@@ -187,6 +187,20 @@ struct CorrectionsViewModelTests {
         #expect(!page.explainsCorrections, "nothing was found")
     }
 
+    @Test("the look that a decision starts does not bring back what the page explains over sentences cut off alone")
+    func explainsNothingAfterADecision() async throws {
+        let shown = try await CorrectionsPage(correcting: CorrectingFake())
+        let page = shown.page
+        #expect(!page.explainsCorrections)
+        await shown.correcting.gate.close()
+        let deciding = Task { await page.leaveAsItIs(try shown.item(profile)) }
+        await waitUntil("the text looked at") { await shown.correcting.gate.waiting == 1 }
+        #expect(!page.explainsCorrections)
+        await shown.correcting.gate.open()
+        try await deciding.value
+        #expect(!page.explainsCorrections, "nothing was found")
+    }
+
     @Test("with no model the page does not explain the corrections again at each look, until the model answers")
     func explainsNothingWithNoModel() async throws {
         let correcting = CorrectingFake([orders: .unavailable])
