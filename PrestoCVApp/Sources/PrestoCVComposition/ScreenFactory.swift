@@ -160,6 +160,7 @@ public final class ScreenFactory {
             browsing: browsing, editing: listEditing, lookOptions: lookOptions, untitled: untitled, barUntitled: barUntitled,
             barNewCV: barNewCV,
             numbered: numbered, now: { clock.now() },
+            openEditors: { [weak self] in self?.editors.compactMap { $0.editor } ?? [] },
             editorsStored: { [weak self] in await self?.storeEditors() }
         )
     }

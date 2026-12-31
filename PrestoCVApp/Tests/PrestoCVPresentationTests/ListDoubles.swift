@@ -101,6 +101,12 @@ final class Moment {
     var date = Date(timeIntervalSince1970: 1_800_000_000)
 }
 
+/// The editors open beside a list, as the app's composition knows them.
+@MainActor
+final class OpenEditors {
+    var all: [EditorViewModel] = []
+}
+
 /// The list, the first run and the look picker on the fakes. The editors have always stored, unless a test closes the gate.
 @MainActor
 struct Browsing {
@@ -108,6 +114,9 @@ struct Browsing {
     let browsing: BrowsingFake
     let moment = Moment()
     let storedGate = Gate()
+    /// The editors that take a rename of the list, and that it stores before it reads the store, once the gate lets it:
+    /// none, unless a test adds some.
+    let openEditors = OpenEditors()
 
     init() { self.init(editing: EditingFake()) }
 
@@ -131,7 +140,11 @@ struct Browsing {
             browsing: browsing, editing: editing, lookOptions: looks, untitled: Self.untitled, barUntitled: Self.barUntitled,
             barNewCV: Self.barNewCV, numbered: { "\($0) (\($1))" },
             now: { [moment] in moment.date },
-            editorsStored: { [storedGate] in await storedGate.pass() }
+            openEditors: { [openEditors] in openEditors.all },
+            editorsStored: { [storedGate, openEditors] in
+                await storedGate.pass()
+                for editor in openEditors.all { await editor.saveWhatItShows() }
+            }
         )
     }
 
