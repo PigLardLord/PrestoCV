@@ -82,6 +82,7 @@ struct ModulesDocsTests {
     struct Rules: Decodable {
         struct Target: Decodable {
             let name: String
+            let path: String?
             let kind: String?
             let allowedImports: [String]
         }
