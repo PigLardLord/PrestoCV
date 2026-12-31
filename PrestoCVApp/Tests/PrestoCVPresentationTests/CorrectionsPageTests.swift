@@ -15,7 +15,8 @@ struct CorrectionsPageTests {
         let editor = Editing().editor(.blank)
         await editor.load()
         editor.content.summary = summary
-        let corrections = CorrectionsViewModel(editor: editor, correcting: correcting)
+        let corrections = CorrectionsViewModel(
+            editor: editor, correcting: correcting, languages: [], languageDetector: LanguageDetectorStub())
         await corrections.load()
         return corrections
     }
@@ -99,7 +100,8 @@ struct CorrectionsPageTests {
         let editor = Editing().editor(.blank)
         await editor.load()
         editor.content.summary = pack
-        let page = CorrectionsViewModel(editor: editor, correcting: correcting)
+        let page = CorrectionsViewModel(
+            editor: editor, correcting: correcting, languages: [], languageDetector: LanguageDetectorStub())
         let loading = Task { await page.load() }
         await waitUntil("the first text") { await correcting.gate.waiting == 1 }
         #expect(page.content == .checking && page.status == .checking && page.card == nil && !page.isInTheMenu)

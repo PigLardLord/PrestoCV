@@ -205,6 +205,18 @@ struct ShellNavigationModelTests {
 
         #expect(shell.selectedRow(in: world.rows)?.reference == world.second.reference)
         #expect(shell.selectedRow(in: world.rows)?.label == world.second.label)
+        #expect(shell.openRow(in: world.rows)?.reference == world.second.reference)
+    }
+
+    @Test("A draft the store does not hold has no row, and takes no other CV's")
+    func unstoredDraftHasNoRow() async throws {
+        let world = try await Self.world()
+        let shell = Self.shell()
+        #expect(shell.openRow(in: world.rows) == nil, "nothing is open")
+
+        shell.open(.draft(world.draft))
+
+        #expect(shell.openRow(in: world.rows) == nil)
     }
 
     @Test("There is no selected row when nothing is selected or the list does not have the CV")
