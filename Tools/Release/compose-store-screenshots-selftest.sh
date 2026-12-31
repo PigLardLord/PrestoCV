@@ -17,7 +17,8 @@
 #     and change nothing else of the image, and refuse, before it writes anything, a capture whose bar is not the time,
 #     the date and the name on a plain background, and a language whose date it does not have; on the app's split view
 #     that background ends at the sidebar's edge, the detail's part of the bar stays as it is, and a date that would push
-#     the name past that edge is refused.
+#     the name past that edge is refused,
+#   - take the captures of es-ES and pt-PT for those locales, and never those of es and pt in their place.
 #
 #   Tools/Release/compose-store-screenshots-selftest.sh
 set -u
@@ -454,6 +455,40 @@ compose_all ipad
 expect "an iPad status bar with no room for the name before the sidebar's edge" "exit $RC, want a failure" [ "$RC" != 0 ]
 expect "  names the capture and the reason" "the message is: $OUT" \
     grep -q "ipad/de/04.png.*leaves no room for the app's name" <<< "$OUT"
+expect "  writes nothing" "$(find "$T/out" 2>&1)" nothing_written
+
+# 20. Spain and Portugal have captures of their own: es-ES and pt-PT are composed from them, es-MX and pt-BR from those of es
+#     and pt. The captures of es and pt have a mark, so that an image shows which it was made from
+variety_locales() {
+    rm -rf "$T/captures" "$T/out"
+    { for locale in "Spanish (Spain), es-ES" "Spanish (Mexico), es-MX" "Portuguese (Portugal), pt-PT" \
+        "Portuguese (Brazil), pt-BR"; do
+        printf '## %s\n\n### Screenshot captions\n\n```text\n' "$locale"; printf '%s\n' "${SIX[@]}"; printf '```\n\n'
+      done; } > "$T/listing.md"
+    for language in es-ES pt-PT; do captures_for "$T/captures" iphone "$language" 1320 2868 6; done
+    for language in es pt; do
+        captures_for "$T/captures" iphone "$language" 1320 2868 6
+        png 1320 2868 "$T/captures/iphone/$language/03.png" bar
+    done
+}
+same_image() { cmp -s "$T/out/$1/iphone/03.png" "$T/out/$2/iphone/03.png"; }
+other_image() { [ -s "$T/out/$1/iphone/03.png" ] && [ -s "$T/out/$2/iphone/03.png" ] && ! same_image "$1" "$2"; }
+variety_locales
+compose_all iphone
+expect "Spain and Portugal with captures of their own" "exit $RC" [ "$RC" = 0 ]
+expect "  es-ES is not made from those of es" "the images of es-ES and es-MX are the same" other_image es-ES es-MX
+expect "  pt-PT is not made from those of pt" "the images of pt-PT and pt-BR are the same" other_image pt-PT pt-BR
+expect "  es-MX and pt-BR are made from those of es and pt" "their images differ" same_image es-MX pt-BR
+expect "  es-ES and pt-PT are made from their own" "their images differ" same_image es-ES pt-PT
+rm -rf "$T/out"
+OUT="$("$T/compose" "$T/listing.md" "$T/captures" "$T/out" iphone es-ES,pt 2>&1)"; RC=$?
+expect "only es-ES and pt" "exit $RC" [ "$RC" = 0 ]
+expect "  composes the locales of those captures" "$(ls "$T/out")" \
+    [ "$(ls "$T/out" | tr '\n' ' ')" = "contact-sheet-iphone.png es-ES pt-BR " ]
+variety_locales; rm -r "$T/captures/iphone/es-ES"
+compose_all iphone
+expect "es-ES without captures of its own" "exit $RC, want a failure" [ "$RC" != 0 ]
+expect "  names the capture" "the message is: $OUT" grep -q "iphone/es-ES/01.png" <<< "$OUT"
 expect "  writes nothing" "$(find "$T/out" 2>&1)" nothing_written
 
 echo "compose-store-screenshots-selftest: $pass passed, $fail failed"

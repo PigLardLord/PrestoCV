@@ -4,13 +4,14 @@
 //   swiftc -O -o compose-store-screenshots Tools/Release/compose-store-screenshots.swift
 //   ./compose-store-screenshots <store-listing.md> <captures dir> <output dir> <device>[,<device>...] [<language>,...]
 //
-// A caption is written `Title | Line below`: the title is set large and bold, in at most two lines, and the line below it
-// smaller, in at most three. <captures dir>/<device>/<language>/NN.png are the screenshots StoreScreenshotsUITests
-// attached; a locale uses those of its language (en-GB those of en, pt-PT those of pt), and only the locales of the
-// languages given are composed (all by default). It writes <output dir>/<locale>/<device>/NN.png and
-// <output dir>/contact-sheet-<device>.png. In the iPad set the captions say "iPad" where they say "iPhone", as the
-// listing asks; apostrophes are typeset as ’, and "Apple Intelligence" is kept on one line. The images have no alpha
-// channel, which the App Store rejects. Tools/Release/store-screenshots.sh runs it.
+// A caption is written `Title | Line below`: the title is set large and bold, in at most two lines, and the line below
+// it smaller, in at most three. <captures dir>/<device>/<language>/NN.png are the screenshots StoreScreenshotsUITests
+// attached; es-ES and pt-PT have their own, any other locale uses those of its language (en-GB those of en, es-MX
+// those of es, pt-BR those of pt), and only the locales of the languages given are composed (all by default). It
+// writes <output dir>/<locale>/<device>/NN.png and <output dir>/contact-sheet-<device>.png. In the iPad set the
+// captions say "iPad" where they say "iPhone", as the listing asks; apostrophes are typeset as ’, and "Apple
+// Intelligence" is kept on one line. The images have no alpha channel, which the App Store rejects.
+// Tools/Release/store-screenshots.sh runs it.
 //
 // The iPad's status bar shows the date next to the time. store-screenshots.sh sets the simulator's clock to 9:41 on one
 // fixed day, which the simulator writes with English words in every language, so the composer writes that day again in
@@ -518,21 +519,38 @@ func contactSheet(_ rows: [(locale: String, images: [CGImage])], device: Device)
     return image
 }
 
+// MARK: - Languages
+
+/// The varieties of a language that have captures of their own, beside those of the language: the app has its own
+/// texts for Spain and Portugal. store-screenshots.sh captures them, and its self-test checks that the two agree.
+let varietiesWithCaptures: Set<String> = ["es-ES", "pt-PT"]
+
+/// The language whose captures a locale is composed from: its own where the tool captures them, also when they are
+/// missing (the run then fails, and never takes another variety's), and those of its language elsewhere.
+func captureLanguage(of locale: String) -> String {
+    varietiesWithCaptures.contains(locale) ? locale : String(locale.prefix(2))
+}
+
 // MARK: - Status bar
 
 /// The day the iPad's status bar shows in every screenshot: store-screenshots.sh sets the simulator's clock to 9:41 on it
 /// (`status_bar_time`), and its self-test checks that the two agree
 let statusBarDay = "2007-01-09"
 
-/// That day, a Tuesday, as the iPad's status bar writes it in each language of the listing, in the device's own format.
-/// A locale uses the date of its language, as it uses its captures.
+/// That day, a Tuesday, as the iPad's status bar writes it in each language of the captures, in the device's own
+/// format. "es" is the Spanish of Mexico and "pt" the Portuguese of Brazil. iOS keeps the form of the date for each
+/// language in the SpringBoard strings `STATUS_BAR_DATE_FORMAT_STRING` and
+/// `STATUS_BAR_DATE_FORMAT_SEPARATOR_TO_STRIP`; the Portuguese of Portugal strips no comma, and
+/// the device leaves its day in lower case (iOS 27.0).
 let statusBarDates: [String: String] = [
     "de": "Dienstag 9. Jan.",
     "en": "Tue Jan 9",
-    "es": "Martes 9 de enero",
+    "es": "Mar 9 de ene",
+    "es-ES": "Martes 9 de enero",
     "fr": "Mardi 9 janvier",
     "it": "Mar 9 gen",
     "pt": "Terça-feira 9 de janeiro",
+    "pt-PT": "terça-feira, 9 de janeiro",
 ]
 
 /// The date the status bar of `device` shows in `language`: none on a device whose bar shows no date, and a failure for a
@@ -836,7 +854,7 @@ func run(_ arguments: [String]) throws {
 
         var rows: [(locale: String, images: [CGImage])] = []
         for (locale, captions) in set {
-            let language = String(locale.prefix(2))
+            let language = captureLanguage(of: locale)
             if let languages, !languages.contains(language) { continue }
             let date = try statusBarDate(in: language, on: device)
             // All the images of the locale are composed before the first is written: a capture that is missing or
