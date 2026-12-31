@@ -212,6 +212,7 @@ struct ImportedDraftStoredTests {
         #expect(rows.map(\.reference) == [CVReference(id: world.cv.id)])
         #expect(world.shell.editor === world.editor, "its row coming changes nothing")
         #expect(world.shell.selection == nil, "nor does it select the row: the person may be typing in a page")
+        #expect(world.shell.openRow(in: rows)?.reference == CVReference(id: world.cv.id), "the page has its picture")
 
         try await world.deleteFromTheStore()
         world.shell.reconcile(with: await world.listed())
