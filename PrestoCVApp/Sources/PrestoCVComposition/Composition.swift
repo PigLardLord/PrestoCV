@@ -307,7 +307,7 @@ public final class Composition {
             // The lines of a trade are the ones of the bank its search reads
             readyLines: inputs.readyLines ?? ReadyLinesWorkflow(
                 bank: banks, records: coachSessions, kinds: .standard),
-            corrections: Self.corrections(inputs, logger: trace.logger),
+            corrections: RememberedCorrections(Self.corrections(inputs, logger: trace.logger)),
             profile: inputs.profile ?? ComposedProfileWorkflow(
                 records: coachSessions, texts: BundledProfileTexts(logger: trace.logger)),
             wrapListEditing: inputs.wrapListEditing, wrapImport: inputs.wrapImport, autosavePause: inputs.autosavePause,
