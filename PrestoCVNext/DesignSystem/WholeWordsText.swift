@@ -29,15 +29,8 @@ struct WholeWordsText: View {
         OpenWidthAsUnlimited {
             ViewThatFits(in: .horizontal) {
                 ForEach(WordFit.sizes(upTo: dynamicTypeSize), id: \.self) { size in
-                    ZStack(alignment: .topLeading) {
-                        // The widest word is the width this size needs; the text itself asks for none
-                        ForEach(words.indices, id: \.self) { index in
-                            Text(verbatim: words[index])
-                                .hidden()
-                                .accessibilityHidden(true)
-                        }
+                    RoomForWords(words: words) {
                         Text(verbatim: text, spokenIn: language)
-                            .frame(idealWidth: 0, alignment: .leading)
                     }
                     .dynamicTypeSize(size)
                 }
@@ -61,6 +54,45 @@ struct WholeWordsText: View {
     private enum Content {
         case resource(LocalizedStringResource)
         case verbatim(String)
+    }
+}
+
+/// A text of the app at the size the person chose, which asks for the width of its widest word and no more: in a
+/// `ViewThatFits`, such as the one that lets a symbol go where the words need its room, it fits wherever none of its
+/// words would break.
+struct TextWithRoomForItsWords: View {
+    private let resource: LocalizedStringResource
+    @Environment(\.locale) private var locale
+
+    init(_ resource: LocalizedStringResource) {
+        self.resource = resource
+    }
+
+    var body: some View {
+        var shown = resource
+        shown.locale = locale
+        return RoomForWords(words: WordFit.words(in: String(localized: shown))) {
+            Text(resource)
+        }
+    }
+}
+
+/// A text that asks for the width of the widest of its words.
+private struct RoomForWords<Words: View>: View {
+    let words: [String]
+    @ViewBuilder let text: Words
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            // The widest word is the width this size needs; the text itself asks for none
+            ForEach(words.indices, id: \.self) { index in
+                Text(verbatim: words[index])
+                    .hidden()
+                    .accessibilityHidden(true)
+            }
+            text
+                .frame(idealWidth: 0, alignment: .leading)
+        }
     }
 }
 

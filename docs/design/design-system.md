@@ -743,7 +743,7 @@ screen that uses it.
 | `QuickPickGround` | What a `QuickPick` stands on, which decides the ground of its capsule. | — | `PrestoCVNext/DesignSystem/QuickPick.swift` |
 | `QuickPickGround.page` | The grey of a chat: the ground of a card. | — | `PrestoCVNext/DesignSystem/QuickPick.swift` |
 | `QuickPickGround.row` | A row or a card: the grey of a chip. | — | `PrestoCVNext/Features/Editor/ReadyLinesPageView.swift` |
-| `QuietCapsuleButton` | A quiet button of the approved designs: a symbol and words on a grey capsule, as wide as its column, such as Export PDF on the card of the latest CV. It takes its own tap, so in a row of a list it never selects the row. | It is at least a tap target tall and grows with the text. VoiceOver reads the label the caller gives, which names what the button acts on; Voice Control takes the words on screen too. | `PrestoCVNext/Features/CVList/CVRowView.swift` |
+| `QuietCapsuleButton` | A quiet button of the approved designs: a symbol and words on a grey capsule, as wide as its column, such as Export PDF on the card of the latest CV. It takes its own tap, so in a row of a list it never selects the row. | It is at least a tap target tall and grows with the text. Its words are read whole: the symbol goes at the accessibility text sizes, and wherever the longest word has no room beside it. VoiceOver reads the label the caller gives, which names what the button acts on; Voice Control takes the words on screen too. | `PrestoCVNext/Features/CVList/CVRowView.swift` |
 | `ReadableMargins` | The leading and trailing margins that keep the rows of a scrolling form at the readable width. | — | `PrestoCVNext/DesignSystem/ReadableWidthModifier.swift` |
 | `readableScrollContent()` | Keeps the rows of a scrolling list or form at the readable width, centred, while its background fills the space. | Where the space is narrower, the rows keep the system's margins. | `PrestoCVNext/Features/Editor/EditorView.swift` |
 | `readableWidth()` | Limits a view to the readable width and centres it in the space it is given. | — | `PrestoCVNext/Features/Editor/EditorNotices.swift` |
@@ -804,6 +804,7 @@ screen that uses it.
 | `SymbolTile` | A symbol in white on a small square of colour with round corners, such as the one at the head of a notice card. The caller gives the symbol role, a case of `TileColour` and a case of `TileSize`. | VoiceOver skips it: the view that shows it gives the words its colour stands for when no word on screen says them. It grows with the text up to the largest of the regular text sizes. | `PrestoCVNext/DesignSystem/InlineNotice.swift` |
 | `TextBox` | A box for a long text, such as a CV to import, with words in it while it is empty. Its height grows with the text size up to a share of the screen, and a long text scrolls inside it. | VoiceOver reads the label as the field's name; the words in the empty box are for the eye only. | `PrestoCVNext/Features/Import/ImportView.swift` |
 | `textBoxRoom()` | Tells the text boxes of a page the height of its screen without the keyboard. | A box does not shrink while the person types. | `PrestoCVNext/Features/Import/ImportView.swift` |
+| `TextWithRoomForItsWords` | A text of the app that asks for the width of its widest word and no more, so that a `ViewThatFits` takes it wherever none of its words would break. | At the size the person chose. | `PrestoCVNext/DesignSystem/QuietCapsuleButton.swift` |
 | `TickRow` | A row that picks one thing among several, with a tick at the far side when it is the chosen one. | The whole row takes the tap. VoiceOver reads it as one element, and the chosen row has the selected trait. | `PrestoCVNext/Features/Settings/DiagnosticsView.swift` |
 | `TileColour` | The colour under the symbol of a tile: a colour role on which the white symbol reaches 3:1 in every appearance. | — | `PrestoCVNext/DesignSystem/SymbolTile.swift` |
 | `TileColour.accent` | The app's accent on a row, such as the coach's: `filledControl`. | — | `PrestoCVNext/Features/FirstRun/StartChoicesView.swift` |
@@ -1199,7 +1200,7 @@ The unit tests of the components run on a Mac, in `PrestoCVNextTests/DesignSyste
 | `ListRowColourTests` | the texts of a list row are drawn as text in a list of the sidebar style, in light and in dark |
 | `SelectionWashTests` | the selected row of a list stands on a light wash of the accent, and its lines are text, in light and in dark |
 | `ListRowTests` | VoiceOver reads a list row as one element, the title first, with its note in the language the screen shows; a detail that is empty takes no line |
-| `WholeWordsTextSizeTests`, `WordFitTests` | a text never breaks inside a word |
+| `QuietCapsuleButtonTests`, `WholeWordsTextSizeTests`, `WordFitTests` | a text never breaks inside a word |
 | `ReadableMarginsTests` | the margins that centre a readable column |
 | `ReadableScrollContentTests` | the rows of a form follow the width of its window, narrow and wide |
 | `FieldNoteInFormTests` | a note under a field keeps the height its lines need |

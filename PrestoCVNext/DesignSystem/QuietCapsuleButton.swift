@@ -4,11 +4,15 @@ import SwiftUI
 /// PDF" on the card of the latest CV (#694). It takes its own tap, so that in a row of a list it never selects the row.
 /// It is at least a tap target tall, it grows with the text, and VoiceOver reads the label the caller gives, which names
 /// what the button acts on ("Export PDF, Backend"); Voice Control takes the words on screen too.
+///
+/// The words are always read whole (#984). The symbol says nothing that they do not: it goes at the accessibility text
+/// sizes, and at a regular size where the longest word has no room beside it, as "exportieren" on a narrow iPhone.
 struct QuietCapsuleButton: View {
     private let title: LocalizedStringResource
     private let symbol: Symbol
     private let label: LocalizedStringResource
     private let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
 
     init(_ title: LocalizedStringResource, symbol: Symbol, label: LocalizedStringResource, action: @escaping () -> Void) {
         self.title = title
@@ -19,10 +23,16 @@ struct QuietCapsuleButton: View {
 
     var body: some View {
         Button(action: action) {
-            Label {
-                Text(title)
-            } icon: {
-                Image(symbol: symbol)
+            ViewThatFits(in: .horizontal) {
+                if !textSize.isAccessibilitySize {
+                    Label {
+                        TextWithRoomForItsWords(title)
+                    } icon: {
+                        Image(symbol: symbol)
+                    }
+                }
+                WholeWordsText(title)
+                    .multilineTextAlignment(.center)
             }
             .font(.groupLabel)
             .foregroundStyle(Color.primary)
