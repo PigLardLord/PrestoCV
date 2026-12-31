@@ -40,14 +40,6 @@ swift test --package-path CVPDFExporter
 
 On Linux this runs the tests of the portable targets. On macOS it also runs the tests of the Apple adapters (the macOS renderer, WebKit support, the PDFKit inspector) and of the legacy target. The iOS renderer's tests run on the simulator, in the app's `CI` test plan or through the package's `ExporterTests` scheme, which holds the new test targets only.
 
-## Demos
-
-The demos live in a separate package, [CVPDFExporterExamples](../CVPDFExporterExamples), so that this one holds no executables. They use the legacy target and build on macOS only. This one writes a preview image of each bundled template, `<id>_preview.png`, into the given folder:
-
-```bash
-swift run --package-path CVPDFExporterExamples CVPDFExporterDemo [output folder]
-```
-
 ---
 
 ## License
