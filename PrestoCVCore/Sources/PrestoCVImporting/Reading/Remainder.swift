@@ -116,8 +116,8 @@ enum Remainder {
     private struct LabelsWithoutAValue {
         private let document: SourceDocument
         /// The lines of the document, built at the first contact label.
-        private var lines: SpanIndex?
-        private var labels: [Int: SpanIndex] = [:]
+        private var lines: SpanIndex<Int>?
+        private var labels: [Int: SpanIndex<Int>] = [:]
 
         init(_ document: SourceDocument) {
             self.document = document

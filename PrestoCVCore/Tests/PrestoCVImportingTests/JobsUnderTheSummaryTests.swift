@@ -347,21 +347,23 @@ struct JobsUnderTheSummaryTests {
         let (document, _) = DocumentBuilder.build(lines: PlainTextReader.lines(of: text).map { RawLine(text: $0) }, format: .pastedText)
         let summary = try #require(SectionSegmenter.sections(of: document).first { $0.kind == .summary })
         let unsplit = Section(kind: .summary, heading: summary.heading, blocks: document.blocks.filter { $0.index > summary.heading?.index ?? 0 }, languages: [])
-        var enough = AnalysisWork(budget: unsplit.blocks.count * 4)
+        // Each line is read, and the dated one is looked at with the two lines before it
+        let steps = unsplit.blocks.count + 3
+        var enough = AnalysisWork(budget: steps)
         #expect(try JobsUnderTheSummary.split([unsplit], in: document, work: &enough).map(\.kind) == [.summary, .experience])
-        var tooFew = AnalysisWork(budget: unsplit.blocks.count * 4 - 1)
+        var tooFew = AnalysisWork(budget: steps - 1)
         #expect(throws: LimitReached.self) { try JobsUnderTheSummary.split([unsplit], in: document, work: &tooFew) }
     }
 
     @Test("A summary of many dated lines with no job beside them is looked at once, not once for each date")
-    func manyDatesAreLookedAtOnce() {
-        expectLinear("dated lines", whole: 4_000, cost: { count in
+    func manyDatesAreLookedAtOnce() throws {
+        try expectLinear("dated lines", whole: 1_000, steps: { count in
             let text = Self.cv(["PROFILE", Self.sentence] + Array(repeating: ["Plain words here", "2019 – 2021"], count: count).flatMap { $0 })
             let (document, _) = DocumentBuilder.build(lines: PlainTextReader.lines(of: text).map { RawLine(text: $0) }, format: .pastedText)
-            var sections: [Section] = []
-            let seconds = cpuSeconds { sections = SectionSegmenter.sections(of: document) }
+            var work = AnalysisWork.standard
+            let sections = try SectionSegmenter.sections(of: document, work: &work)
             #expect(sections.map(\.kind) == [.header, .summary], "\(count) dated lines: \(sections.map(\.kind))")
-            return seconds
+            return work.steps
         })
     }
 }

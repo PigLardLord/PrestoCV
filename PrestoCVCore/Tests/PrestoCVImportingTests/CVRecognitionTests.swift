@@ -70,7 +70,7 @@ struct CVRecognitionTests {
         let sentence = "I have worked in a shop in York since 2019 and I speak French. "
         let sentences = ImportLimits.standard.maximumCharacters / sentence.unicodeScalars.count
         #expect(!recognised(String(repeating: sentence, count: sentences + 1)), "a text over the limit is refused, so no CV")
-        expectLinear("free sentences", whole: sentences, cost: { size in
+        expectLinear("free sentences", whole: sentences, seconds: { size in
             let text = String(repeating: sentence, count: size)
             var found = true
             let seconds = cpuSeconds { found = recognised(text) }

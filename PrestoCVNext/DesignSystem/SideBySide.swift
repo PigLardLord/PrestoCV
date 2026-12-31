@@ -35,7 +35,7 @@ enum SideBySidePieces: CaseIterable {
 }
 
 /// Pieces side by side; one under the other, at the leading edge, at the accessibility text sizes, where a line has
-/// no room for two. With `sheetDetents()`, this is where the folder reads the text size to switch a layout.
+/// no room for two. The two buttons of a card stand in a `QuietCapsulePair`, which looks at the room they need.
 struct SideBySide<Content: View>: View {
     @Environment(\.dynamicTypeSize) private var textSize
     private let pieces: SideBySidePieces
