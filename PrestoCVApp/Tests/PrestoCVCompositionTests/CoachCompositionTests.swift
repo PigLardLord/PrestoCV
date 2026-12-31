@@ -43,13 +43,11 @@ struct CoachCompositionTests {
         }
     }
 
-    /// The gates of a launch, by how the app was installed: only a test build has the corrections (#993).
-    private nonisolated static let installs: [(name: String, hasCorrections: Bool)] = [
-        ("debug", true), ("sandbox", true), ("production", false), ("xcode", false), ("unverified", false),
-    ]
+    /// How the app may have been installed.
+    private nonisolated static let installs = ["debug", "sandbox", "production", "xcode", "unverified"]
 
-    @Test("Every install offers the coach at once; only a test build has the corrections", arguments: installs)
-    func offeredByInstall(name: String, hasCorrections: Bool) async throws {
+    @Test("Every install offers the coach at once, and has the corrections", arguments: installs)
+    func offeredByInstall(name: String) async throws {
         let paths = CompositionTests.paths()
         defer { try? FileManager.default.removeItem(at: paths.temporary) }
         let gate = DistributionAnswer(rawValue: name).map { TraceLaunchGate.asking(FixedDistribution($0)) } ?? .debug
@@ -73,9 +71,9 @@ struct CoachCompositionTests {
         let corrections = try #require(shell.corrections)
         await corrections.load()
 
-        #expect(corrections.card == (hasCorrections ? .corrections(1) : nil))
-        #expect(corrections.isInTheMenu == hasCorrections)
-        #expect(shell.exportNotice.isEmpty == !hasCorrections)
+        #expect(corrections.card == .corrections(1))
+        #expect(corrections.isInTheMenu)
+        #expect(!shell.exportNotice.isEmpty)
     }
 
     @Test("The launch removes the coach's record of a CV that is gone, and keeps the one of a CV in the store")

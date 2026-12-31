@@ -118,7 +118,7 @@ A draft ends with one of `draft.finished`, `draft.cancelled`, `draft.refused`, `
 
 ### The correction (category `correction`)
 
-A correction of a text the person wrote ([ADR 0047](architecture/adr/0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md)) ends with one of these lines, or with none when the person leaves first. The editor asks for them, with the page of the corrections (#993), only in a test build (a Debug build or a verified TestFlight install), until they are tried on a real iPhone.
+A correction of a text the person wrote ([ADR 0047](architecture/adr/0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md)) ends with one of these lines, or with none when the person leaves first. The editor asks for them, with the page of the corrections (#993), in every install.
 
 | Event | Level | Fields | When |
 |---|---|---|---|
