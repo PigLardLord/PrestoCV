@@ -9,12 +9,15 @@ One word, one meaning, in code, UI copy, tickets and translations. Today "templa
 | **Professional title** | The role printed under the person's name. | CV title | Authoring |
 | **Entry** | One item of a section: an experience, an education, a skill, a language, a certification, a profile link, a project. | — | Authoring |
 | **Period** | A structured start (month or year precision) and an end that is a date, "current", or "ended, date unknown". Never free text, never an invented date. | — | Authoring |
+| **Coach** | The questions that make a CV, asked one at a time, written in code and in the string catalog, never by a model. | — | Trade CVs |
+| **Phrase bank** | The ready lines of each trade and market that the coach and the ready lines page offer. | Trade form (the prepared CV of a trade) | Trade CVs |
+| **Correction** | A proposal for a text the person wrote, from the on-device model, kept only if code's check passes. | Text decision (what the person did with it) | Correction |
 | **Sample CV** | Example content a user can start from. | Design (formerly both were called "template") | Authoring |
-| **Draft** | A CV proposed by AI Drafting. The editor stores it as it is, and the person checks it before sending it. | Unsaved CV | Drafting → Authoring |
-| **Import** | Turning a CV someone already has (pasted text, a text PDF) into a draft by rules, every value quoted from the text. Not saved until the user saves it. | Draft (written by AI) | Import → Authoring |
+| **Draft** | A CV made by the app and not stored yet: a blank one, an example, the coach's result or an import (`CVDraft`). | Draft block (`DraftBlock`: what a stored CV keeps beside its content) | App |
+| **Import** | Turning a CV someone already has (pasted text, a PDF, a scan, LinkedIn's data archive) into a draft by rules, every value quoted from what was read. The editor stores it by itself. | — | Import → Authoring |
 | **Source document** | `SourceDocument`: the imported text in reading order, with its blocks and, from a PDF, their page, box and style. Every value of an import points to a span of it. | Document (`CVDocument`) | Import |
 | **Review list** | The values of an import that the rules are unsure of, each with its reason, for the user to check. | — | Import |
-| **Proposed line** | A line of a trade's CV that the coach suggests for a CV (`LineProposal`): a duty under a job, a skill or a sentence of the summary. It waits in the draft block beside the content, with a gap where an answer of the person is missing, and is never printed. The person confirms it into the content, or removes it. | Draft (a whole CV proposed by AI Drafting) | Authoring |
+| **Proposed line** | A line of a trade's CV that the coach suggests for a CV (`LineProposal`): a duty under a job, a skill or a sentence of the summary. It waits in the draft block beside the content, with a gap where an answer of the person is missing, and is never printed. The person confirms it into the content, or removes it. | Ready line (not yet touched) | Authoring |
 | **Ready line** | A line of the phrase bank as it stands for a CV (`ReadyLine`): offered, chosen and waiting for a value, taken into the CV, or removed. It becomes a proposed line only when the person touches it. | Suggestion | Authoring |
 | **Confirmed line** | The record of a proposed line the person confirmed (`ConfirmedLine`): its line id, source, form hash and the exact text written. It lasts while that line is in the content: an edit makes the line the person's own, and the coach never proposes it again by itself for that CV. | — | Authoring |
 | **Composed profile** | The CV's summary that code proposes (`ComposedProfile`), with no model: the profile lines the person ticked, their years, the qualities they chose and what they wrote, joined in that order, each sentence with where it comes from. It enters the CV only when the person uses it, and is then marked `composed` until they change it. | Proposed line (one line of the bank) | Authoring |
@@ -39,10 +42,10 @@ One word, one meaning, in code, UI copy, tickets and translations. Today "templa
 | **Default palette** / **Default fonts** | The palette (`NamedPalette`: ink, slate, ocean, plum) and font scheme a design's manifest names, which a CV with no choice gets. Every named palette passes the `Palette` contrast rule. | — | Design Catalog |
 | **Design choice** | The design, palette and font a CV uses, stored on the CV. The legacy CV file keeps it as the `look` key (`CVLook`). | — | Authoring (as opaque identifiers) |
 | **Document** | `CVDocument`: the input of rendering, the published language of `CVPDFExporter`. | CV | Rendering |
-| **Document language** | The language a CV is written and printed in. It can differ from the app language. | App language | Authoring, Rendering, Drafting |
+| **Document language** | The language a CV is written and printed in. It can differ from the app language. | App language | Authoring, Rendering, Correction |
 | **Preview** | HTML rendered on screen from the same pipeline and policy as the PDF. | — | Rendering |
 | **Render policy** | Required fields and page limits, the same for preview and export. | — | Rendering |
-| **Workflow** | An app-level use case that spans contexts (export a CV, draft with AI, browse designs). | Use case (single context) | App integration |
+| **Workflow** | An app-level use case that spans contexts (export a CV, import one, correct a text). | Use case (single context) | App integration |
 | **Design system** | The app's own look, kept in `PrestoCVNext/DesignSystem`: roles, tokens and shared components, with the checks that hold them ([ADR 0044](adr/0044-keep-the-look-in-one-folder-of-named-roles-and-shared-components.md)). | Design (the look of an exported CV) | App UI |
 | **Look value** | A font, a colour, a symbol name, a look number, an animation or a surface written in the app's code. Legal only in the design system's folder. | Design choice (the legacy `look` key, `CVLook`), and the `Look…` views of Export, which show a CV's design | App UI |
 | **Role** (of the design system) | A name for what a value marks: a font role, a colour role, a symbol role. | Professional title | App UI |
