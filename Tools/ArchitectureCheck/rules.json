@@ -1755,24 +1755,6 @@
    "rules": []
   },
   {
-   "name": "CVPDFExporterDemo",
-   "path": "CVPDFExporterExamples/Demo",
-   "kind": "legacy",
-   "allowedImports": [
-    "CVPDFExporter"
-   ],
-   "rules": []
-  },
-  {
-   "name": "CVExportDemoApp",
-   "path": "CVPDFExporterExamples/Example",
-   "kind": "legacy",
-   "allowedImports": [
-    "CVPDFExporter"
-   ],
-   "rules": []
-  },
-  {
    "name": "TradeCVs",
    "path": "TradeCVs/Sources/TradeCVs",
    "allowedImports": [
@@ -2436,18 +2418,6 @@
   {
    "name": "CVPDFExporterManifest",
    "path": "CVPDFExporter/Package.swift",
-   "kind": "manifest",
-   "allowedImports": [
-    "PackageDescription"
-   ],
-   "rules": [
-    "R9m",
-    "R15"
-   ]
-  },
-  {
-   "name": "CVPDFExporterExamplesManifest",
-   "path": "CVPDFExporterExamples/Package.swift",
    "kind": "manifest",
    "allowedImports": [
     "PackageDescription"

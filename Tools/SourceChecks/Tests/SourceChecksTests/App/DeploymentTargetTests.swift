@@ -631,7 +631,7 @@ struct DeploymentTargetTests {
     func manifestsHaveNoTargetBelowTheMinimum() throws {
         let manifests = try DeploymentTargets.manifests(under: Repository.root)
         let paths = Set(manifests.map(\.path))
-        for linked in ["PrestoCVCore", "CVPDFExporter", "CVGeneratorAI", "PrestoCVApp", "CVPDFExporterExamples"] {
+        for linked in ["PrestoCVCore", "CVPDFExporter", "CVGeneratorAI", "PrestoCVApp"] {
             try #require(paths.contains("\(linked)/Package.swift"), "The scan did not find \(linked)/Package.swift: found \(paths.sorted())")
         }
 

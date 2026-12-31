@@ -355,7 +355,7 @@ The store also records each design's origin, `bundled` (installed by the catalog
   - layouts (#558): each bundled design's `LayoutDocument`s are printed and compared, at 0.5 pt, with the references stored in `CVPDFExporter/Tests/LayoutReferences/<kind>-<major.minor>/` for the running kind of device (iPhone, iPad or Mac) and system version, or the closest lower one, read from each test target's bundle (R16); the page count, each page's box and each line are compared, and a difference fails and names the reference's kind and version. With `RECORD_LAYOUTS` set to a folder (`TEST_RUNNER_RECORD_LAYOUTS` for `xcodebuild`) the layouts are written there instead (`LayoutRecording`) and each layout test fails with `layoutRecorded`, so a run that keeps the variable never passes; a new recording is a reviewed change. The Linux tests in `CVRenderingTests` compare the three kinds' newest recordings of each print with each other (`LayoutParity`), and fail when the bundle holds no reference of a kind.
 - The completeness and geometry tests of every bundled design wait for the bundled designs of the new stack.
 
-**Separate package `CVPDFExporterExamples`** holds the demos. The library package contains no executables (R14).
+The library package contains no executables (R14).
 
 ---
 

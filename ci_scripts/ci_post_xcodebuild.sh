@@ -22,9 +22,8 @@
 #                      check, of the screenshot tools and of the screen walk's runner (with the Mac's own bash and tools),
 #                      the check of the store listing (against the target
 #                      branch's list of locales still written for 1.0), the tests of PrestoCVApp, and the
-#                      builds of the app for macOS and of CVPDFExporterExamples. It
-#                      also runs the source checks, which read the repository: the machines that then run the test plan
-#                      have only the built products.
+#                      build of the app for macOS. It also runs the source checks,
+#                      which read the repository: the machines that then run the test plan have only the built products.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -215,8 +214,6 @@ case "$ACTION" in
     # data is in the logs' folder, which is removed at the end, and no other job builds with xcodebuild.
     job xcodebuild build -project "$ROOT/PrestoCV.xcodeproj" -scheme PrestoCV -destination 'generic/platform=macOS' \
         -derivedDataPath "$LOGS/mac-build" CODE_SIGNING_ALLOWED=NO -quiet
-    # The exporter's demos, apart from the library (R14); they use the legacy exporter, Apple hosts only.
-    job swift build --package-path "$ROOT/CVPDFExporterExamples"
     # The exporter's tests run alone (see the top). The script waits for them in the background, as for the other steps,
     # so that a stop from outside ends them at once.
     wait_for_jobs
