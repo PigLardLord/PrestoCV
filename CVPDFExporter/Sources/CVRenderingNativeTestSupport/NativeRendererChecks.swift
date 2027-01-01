@@ -35,6 +35,8 @@ public enum NativeCheckFailure: Error, Equatable {
     case pageBreakDocumentTruncated(design: String, summaryLines: Int, requiredPages: Int)
     /// The faults of the PDFs in two columns, by the points the main column's text starts below the header (#469).
     case sideColumn(head: EntryHead, faults: [Int: [String]])
+    /// What a PDF in two columns of one case of `SideColumnChecks` got wrong (#469).
+    case sideColumnCase(String, faults: [String])
     /// The lines of a design's PDF whose glyph height the inspector gives otherwise than PDFKit's font attributes, each
     /// as its page, its text, the inspector's height and PDFKit's.
     case glyphHeightsDiffer(design: String, lines: [String])
@@ -92,8 +94,8 @@ public enum AnnotationDestinations {
 /// tests call them one line each, so a check cannot differ between the platforms.
 @MainActor
 public struct NativeRendererChecks<Renderer: PDFRendering> {
-    private let renderer: Renderer
-    private let inspector = PDFKitInspector()
+    let renderer: Renderer
+    let inspector = PDFKitInspector()
     /// How many documents of a page-break sweep print at once (#557).
     private let concurrentRenders: Int
 
@@ -444,7 +446,7 @@ public struct NativeRendererChecks<Renderer: PDFRendering> {
         return html.replacingOccurrences(of: marker, with: replacement)
     }
 
-    private static func complete(_ text: String, _ nodes: [String]) throws {
+    static func complete(_ text: String, _ nodes: [String]) throws {
         let missing = DocumentCompleteness.missing(in: text, expected: nodes)
         guard missing.isEmpty else { throw NativeCheckFailure.incomplete(missing: missing) }
     }

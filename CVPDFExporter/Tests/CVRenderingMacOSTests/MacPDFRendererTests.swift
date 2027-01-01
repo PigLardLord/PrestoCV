@@ -187,6 +187,9 @@ extension MacPDFRendererTests {
     struct SideColumn {
         @Test("each column prints whole and in order, and no job's head is left alone at a page's foot, wherever the pages break")
         func wholeColumns() async throws { try await MacPDFRendererTests.checks().sideColumns() }
+
+        @Test("under a header taller than a page nothing stands beside, and the PDF holds every text")
+        func tallHeader() async throws { try await MacPDFRendererTests.checks().sideColumnUnderATallHeader() }
     }
 
     @MainActor

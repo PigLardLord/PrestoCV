@@ -8,7 +8,7 @@ import CVDesignCatalog
 /// estimate of both heights in lines: a PDF is read page by page, so each column is read whole only when the first one
 /// does. What does not fit stays whole in the main column, in its place among the others: a section taller than the room
 /// on its own, then the last ones backwards. The estimate decides where a section goes, never whether it prints: a side
-/// column longer than a page goes on.
+/// column longer than a page goes on. Under a header that leaves it no room nothing stands beside.
 struct SectionPlacement: Equatable {
     let side: [Section], main: [Section]
 
@@ -27,12 +27,14 @@ struct SectionPlacement: Equatable {
 
     init(of document: CVDocument, beside kinds: Set<SideSection>) {
         let free = Self.pageLines - Self.headerLines(document.person)
-        var beside = document.sections.enumerated().compactMap { index, section in
+        var taken = 0
+        let places = document.sections.enumerated().compactMap { index, section in
             Self.kind(of: section).flatMap { kinds.contains($0) ? (index: index, lines: Self.titleLines + Self.lines(of: section)) : nil }
-        }.filter { $0.lines <= free }
-        while beside.reduce(0, { $0 + $1.lines }) > free { beside.removeLast() }
-        let places = Set(beside.map(\.index))
-        side = beside.map { document.sections[$0.index] }
+        }.filter { $0.lines <= free }.prefix { section in
+            taken += section.lines
+            return taken <= free
+        }.map(\.index)
+        side = places.map { document.sections[$0] }
         main = document.sections.indices.filter { !places.contains($0) }.map { document.sections[$0] }
     }
 

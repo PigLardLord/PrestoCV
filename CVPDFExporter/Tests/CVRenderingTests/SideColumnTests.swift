@@ -73,6 +73,14 @@ struct SectionPlacementTests {
         #expect(room(Person(name: "Ada", email: long, phone: "000", location: "Roma", website: long)) == 29)
     }
 
+    /// 1,900 characters of title are 38 lines: with the 8 of space, name and contacts the header is taller than the page.
+    @Test("under a header that fills the first page or passes it, nothing stands beside", arguments: [1_650, 1_700, 1_900, 20_000])
+    func tallHeader(characters: Int) {
+        let person = Person(name: "Ada", professionalTitle: String(repeating: "a", count: characters), email: "ada@example.com")
+        let placed = placement([skills(1), english], person: person)
+        #expect(placed.side == [] && placed.main == [skills(1), english])
+    }
+
     @Test("a text that wraps takes its lines, and a certification its parts")
     func measures() {
         let long = String(repeating: "a", count: 25)          // two lines of 24

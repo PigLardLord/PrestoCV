@@ -33,6 +33,28 @@ public enum SideColumnDocument {
             """, defaultFonts: .serif, entryHead: head, layout: .sideColumn(Set(SideSection.allCases)))
     }
 
+    /// A plain design in two columns with the rules of `css` after its own.
+    public static func design(adding css: String, head: EntryHead = .stacked) throws -> ValidatedDesign {
+        try DesignStoreContract.design(id: "fixture-aside-plain", css: """
+            .cv{font-family:var(--font-body);font-size:10pt;line-height:1.3}
+            .cv-side{padding:12pt 15pt 0 24pt}
+            .cv-main{padding:12pt 34pt 0 20pt}
+            .cv-header{padding:0 34pt 0 24pt}
+            .cv-name{font-size:20pt;margin:0}
+            .cv-title{font-size:11pt;margin:0}
+            .cv-contact,.cv-phone,.cv-location,.cv-entry-period,.cv-entry-subtitle,.cv-entry-location,.cv-entry-subtitle-line{margin:0}
+            .cv-section-title{font-size:11pt;margin:0 0 5pt}
+            .cv-entry-title{font-size:10.5pt;margin:0}
+            .cv-entry-description{margin:2pt 0 0}
+            .cv-skill{display:block;margin:0 0 3pt}
+            """ + css, entryHead: head, layout: .sideColumn(Set(SideSection.allCases)))
+    }
+
+    /// The document with the header of `person`.
+    public static func document(of person: Person) -> CVDocument {
+        CVDocument(language: document.language, person: person, sections: document.sections)
+    }
+
     public static let document = CVDocument(
         language: "en",
         person: Person(name: "Alex Example", professionalTitle: "Warehouse manager", email: "alex@example.org",
