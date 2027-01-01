@@ -90,16 +90,14 @@ struct CoachResultMapperTests {
             #expect(study.period?.start.year == fact.year)
             if fact.year != nil { answered.insert(.entry(.educationPeriod, id)) }
         }
-        let levelled = facts.languages.filter { $0.level != nil }
-        #expect(cv.sections.languages.map(\.language) == levelled.map(\.name))
-        #expect(cv.sections.languages.map(\.proficiency?.rawValue) == levelled.compactMap(\.level?.rawValue))
+        #expect(cv.sections.languages.map(\.language) == facts.languages.map(\.name))
+        #expect(cv.sections.languages.map(\.proficiency?.rawValue) == facts.languages.map(\.level?.rawValue))
         for language in cv.sections.languages {
             let id = try #require(language.id)
-            answered.formUnion([.entry(.languageName, id), .entry(.languageProficiency, id)])
-        }
-        for language in facts.languages where language.level == nil {
-            #expect(draft.notPlaced.contains { $0.text == language.name },
-                    "\(language.name) with no level is kept beside the CV")
+            answered.insert(.entry(.languageName, id))
+            if language.proficiency != nil { answered.insert(.entry(.languageProficiency, id)) }
+            #expect(!draft.notPlaced.contains { $0.text == language.language },
+                    "\(language.language) is in the CV, not beside it")
         }
         #expect(cv.sections.skills.map(\.name) == result.answers.qualities)
         for skill in cv.sections.skills { answered.insert(.entry(.skillName, try #require(skill.id))) }
@@ -225,6 +223,11 @@ struct CoachResultMapperTests {
         #expect(draft.notPlaced.map(\.text) == ["14", "pietra di Trani e travertino"],
                 "the years and the stones, which no field and no proposal holds")
         #expect(cv.saveCheck() == .ok)
+    }
+
+    @Test("Each level the coach offers is the CV's own level of that name: none is lost on the way")
+    func everyLevelIsKnown() {
+        #expect(LanguageLevel.allCases.map(\.rawValue) == LanguageProficiency.allCases.map(\.rawValue))
     }
 
     @Test("An answer whose only line the filler leaves out is kept beside the CV; one a proposal holds is not")

@@ -8,14 +8,14 @@ import TradeCoach
 ///
 /// - **The answers go word for word into their fields**, each marked `answered` in the draft: the name, the role as the
 ///   title, the contacts, the goal as the summary, the jobs (the latest first) with their periods and what the person
-///   said of the work as the description, one answer after the other, the studies, the languages with their levels, and
-///   the qualities as skills.
+///   said of the work as the description, one answer after the other, the studies, the languages with their levels (one
+///   whose level was skipped with its name alone, ADR 0052), and the qualities as skills.
 /// - **No answer is lost:** once the fields and the proposals are made, every answer of the session that none of them
 ///   holds word for word (as a field of one line reads it, `TextRules.singleLine`) is kept beside the CV, once, among
-///   the texts not placed: an answer a field cannot hold (an email or a phone its rule refuses, a language with no
-///   level, a year no period can hold, an answer on the work that a full description has no room for), and one only a
-///   line of the trade holds when no proposal holds that line (the years in the trade, an answer to a question of the
-///   trade, when the filler keeps none of their lines or the duties wait for a latest job the person did not give).
+///   the texts not placed: an answer a field cannot hold (an email or a phone its rule refuses, a year no period can
+///   hold, an answer on the work that a full description has no room for), and one only a line of
+///   the trade holds when no proposal holds that line (the years in the trade, an answer to a question of the trade,
+///   when the filler keeps none of their lines or the duties wait for a latest job the person did not give).
 /// - **The trade's lines are proposals, never content:** the form filled with the person's answers, its gaps kept
 ///   (`fill(_:answers:seed:gaps:)`), each line open under its place (the summary, the latest job, the skills) with its
 ///   line id, its source and the form's hash. A line that holds an answer is labelled as such and comes first; each
@@ -51,12 +51,9 @@ public struct CoachResultMapper: Sendable {
             Education(degree: study.degree ?? "", school: study.school ?? "",
                       period: kept.period(ofStudyIn: study.year))
         }
-        sections.languages = facts.languages.compactMap { language in
-            guard let level = language.level.flatMap({ LanguageProficiency(rawValue: $0.rawValue) }) else {
-                kept.beside(language.name)
-                return nil
-            }
-            return LanguageSkill(language: language.name, proficiency: level)
+        sections.languages = facts.languages.map { language in
+            LanguageSkill(language: language.name,
+                          proficiency: language.level.flatMap { LanguageProficiency(rawValue: $0.rawValue) })
         }
         sections.skills = (facts.qualifications + result.answers.qualities).map { Skill(name: $0) }
 
@@ -150,7 +147,8 @@ public struct CoachResultMapper: Sendable {
         }
         for language in cv.sections.languages {
             guard let id = language.id else { continue }
-            places += [.entry(.languageName, id), .entry(.languageProficiency, id)]
+            places += [(EntryField.languageName, true), (.languageProficiency, language.proficiency != nil)]
+                .filter(\.1).map { .entry($0.0, id) }
         }
         places += cv.sections.skills.compactMap { $0.id.map { .entry(.skillName, $0) } }
         return Dictionary(places.map { ($0, .answered) }, uniquingKeysWith: { first, _ in first })
