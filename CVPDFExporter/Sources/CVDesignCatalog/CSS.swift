@@ -157,6 +157,8 @@ enum CSSValue {
     }
 
     static let colorVars: Set<String> = ["--color-text", "--color-primary"]
+    /// A line may also take the palette's pale tone for lines, which text may not.
+    static let borderVars = colorVars.union(["--color-line"])
     static let fontSize = LengthBounds(pt: 7...48, em: 0.6...4, percent: nil, relativeUnits: false)
     static let spacing = LengthBounds(pt: 0...48, em: 0...4, percent: nil)
     static let borderWidth = LengthBounds(pt: 0...MarkupContract.borderWidth.pt, em: 0...MarkupContract.borderWidth.em, percent: nil)
@@ -178,7 +180,7 @@ enum CSSValue {
             var i = 0
             while i < t.count {
                 if case .ident(let k) = t[i], styles.contains(k.lowercased()), style == nil { style = k.lowercased(); i += 1; continue }
-                if t[i] == .function("var"), i + 2 < t.count { color = try variable(colorVars)(Array(t[i...(i + 2)])); i += 3; continue }
+                if t[i] == .function("var"), i + 2 < t.count { color = try variable(borderVars)(Array(t[i...(i + 2)])); i += 3; continue }
                 if width == nil { width = try length(t[i], borderWidth); i += 1; continue }
                 throw CSSRejection(reason: "border value not allowed")
             }
@@ -203,6 +205,7 @@ let propertyKeywords: [String: Set<String>] = {
     let borderStyles: Set<String> = ["solid", "dashed", "dotted", "none"]
     return [
         "background-color": ["transparent"],
+        "print-color-adjust": ["economy", "exact"],
         "font-weight": ["normal", "bold"],
         "font-style": ["normal", "italic"],
         "font-kerning": ["auto", "none"],
@@ -228,8 +231,9 @@ private func keywordsOf(_ property: String) -> Set<String> { propertyKeywords[pr
 /// mask, clip, overflow, visibility, opacity, content, list-style, quotes, counters, direction, order…).
 let allowedProperties: [String: CSSValue.Check] = [
     "color": CSSValue.variable(CSSValue.colorVars),
-    "background-color": CSSValue.variable(["--color-background"], orKeywords: keywordsOf("background-color")),
-    "border-color": CSSValue.variable(CSSValue.colorVars),
+    "background-color": CSSValue.variable(["--color-background", "--color-tint"], orKeywords: keywordsOf("background-color")),
+    "print-color-adjust": CSSValue.keyword(keywordsOf("print-color-adjust")),
+    "border-color": CSSValue.variable(CSSValue.borderVars),
     "font-family": CSSValue.variable(["--font-body", "--font-heading"]),
     "font-size": CSSValue.lengths(CSSValue.fontSize, count: 1...1),
     "font-weight": CSSValue.number(100...900, keywords: keywordsOf("font-weight")),

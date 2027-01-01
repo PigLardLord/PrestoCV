@@ -281,6 +281,8 @@ public protocol BundledDesignSource: Sendable {
 public struct ValidatedStylesheet: Sendable, Equatable {
     public let css: String
     public let forms: MarkupForms
+    /// Whether the design reads a tone of the palette, which the builder then defines.
+    public var readsTones: Bool { ["tint", "line"].contains { css.contains("var(--color-\($0))") } }
     init(css: String, forms: MarkupForms) { self.css = css; self.forms = forms }
 }
 
@@ -327,21 +329,31 @@ public struct HexColor: Sendable, Equatable {
 }
 
 /// Only readable palettes exist: text and primary each on background ≥ 4.5:1, the WCAG level for ordinary text.
-/// Designs can colour text of any size with either variable (a 9pt date or link in primary), so both need it.
+/// Designs can colour text of any size with either variable (a 9pt date or link in primary), so both need it, and on the
+/// tint too, which may lie under text. A line carries no text, so it has no such rule.
 public struct Palette: Sendable, Equatable {
     public let primary: HexColor, text: HexColor, background: HexColor
-    public init?(primary: HexColor, text: HexColor, background: HexColor) {
-        guard text.contrast(with: background) >= 4.5, primary.contrast(with: background) >= 4.5 else { return nil }
-        self.primary = primary; self.text = text; self.background = background
+    /// Two pale tones for a design that asks for them (#1052): a ground under text, such as a box, and a thin line.
+    public let tint: HexColor, line: HexColor
+    /// A palette that names no tones has its background for the tint and its primary colour for the line.
+    public init?(primary: HexColor, text: HexColor, background: HexColor, tint: HexColor? = nil, line: HexColor? = nil) {
+        let grounds = [background, tint ?? background]
+        guard grounds.allSatisfy({ text.contrast(with: $0) >= 4.5 && primary.contrast(with: $0) >= 4.5 }) else { return nil }
+        self.init(known: primary, text: text, background: background, tint: tint ?? background, line: line ?? primary)
     }
+
     /// A palette written in the source, known to pass the contrast rule. Only `NamedPalette` uses it, and its tests
     /// build every case again through the checked initialiser.
-    fileprivate init(known primary: HexColor, text: HexColor, background: HexColor) {
-        self.primary = primary; self.text = text; self.background = background
+    fileprivate init(known primary: HexColor, text: HexColor, background: HexColor, tint: HexColor, line: HexColor) {
+        self.primary = primary; self.text = text; self.background = background; self.tint = tint; self.line = line
     }
+
     public var customProperties: String {
         ":root{--color-primary:\(primary.value);--color-text:\(text.value);--color-background:\(background.value)}"
     }
+
+    /// The tones, which the builder defines only for a design that reads one (`ValidatedStylesheet.readsTones`).
+    public var toneProperties: String { ":root{--color-tint:\(tint.value);--color-line:\(line.value)}" }
 }
 
 /// The palettes a design choice can name: a closed set, named after colours and never after a design. The raw value is
@@ -350,14 +362,15 @@ public enum NamedPalette: String, Sendable, CaseIterable, Codable {
     case ink, slate, ocean, plum
     public var palette: Palette {
         switch self {
-        case .ink: Self.palette("#000000", text: "#000000", background: "#FFFFFF")
-        case .slate: Self.palette("#2C3E50", text: "#2C3E50", background: "#FFFFFF")
-        case .ocean: Self.palette("#1E40AF", text: "#1F2937", background: "#E0E7FF")
-        case .plum: Self.palette("#6B46C1", text: "#1F2937", background: "#FEF3C7")
+        case .ink: Self.palette("#000000", text: "#000000", background: "#FFFFFF", tint: "#F2F2F2", line: "#BFBFBF")
+        case .slate: Self.palette("#2C3E50", text: "#2C3E50", background: "#FFFFFF", tint: "#EDF0F3", line: "#BDC5CD")
+        case .ocean: Self.palette("#1E40AF", text: "#1F2937", background: "#E0E7FF", tint: "#E0E7FF", line: "#B4C0E4")
+        case .plum: Self.palette("#6B46C1", text: "#1F2937", background: "#FEF3C7", tint: "#FEF3C7", line: "#CDBFEA")
         }
     }
-    private static func palette(_ primary: String, text: String, background: String) -> Palette {
-        Palette(known: HexColor(known: primary), text: HexColor(known: text), background: HexColor(known: background))
+    private static func palette(_ primary: String, text: String, background: String, tint: String, line: String) -> Palette {
+        Palette(known: HexColor(known: primary), text: HexColor(known: text), background: HexColor(known: background),
+                tint: HexColor(known: tint), line: HexColor(known: line))
     }
 }
 

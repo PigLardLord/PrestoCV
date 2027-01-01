@@ -134,7 +134,7 @@ The builder's own base style decides these things whatever the design says, with
 | `[data-rating=…]` | `1` … `5` |
 | Pseudo-classes | `:first-child`, `:last-child`, `:only-child` |
 | Combinators | descendant, `>`, `+`, `~`; selector lists with `,` |
-| Custom properties (read only, through `var()`) | `--color-text`, `--color-primary`, `--color-background`, `--font-body`, `--font-heading` |
+| Custom properties (read only, through `var()`) | `--color-text`, `--color-primary`, `--color-background`, `--color-tint`, `--color-line`, `--font-body`, `--font-heading` |
 
 ### Design CSS grammar
 
@@ -161,8 +161,10 @@ Units and bounds:
 
 | Property | Allowed values |
 |---|---|
-| `color`, `border-color` | `var(--color-text)` or `var(--color-primary)` |
-| `background-color` | `var(--color-background)` or `transparent` |
+| `color` | `var(--color-text)` or `var(--color-primary)` |
+| `border-color` | `var(--color-text)`, `var(--color-primary)` or `var(--color-line)` |
+| `background-color` | `var(--color-background)`, `var(--color-tint)` or `transparent` |
+| `print-color-adjust` | `economy`, `exact` |
 | `font-family` | `var(--font-body)` or `var(--font-heading)` |
 | `font-size` | 7–48 pt (px converted). Relative units are refused: `em` and `%` compound through nesting, and `rem` follows the root's size, so only an absolute size keeps the floor. |
 | `font-weight` | a number 100–900, `normal`, `bold` |
@@ -175,7 +177,7 @@ Units and bounds:
 | `text-decoration` | `none`, `underline` |
 | `margin`, `padding` | 1–4 lengths, each 0–48 pt; 0–4 em/rem |
 | `margin-top`, `-bottom`, `-left`, `-right`; `padding-top`, `-bottom`, `-left`, `-right` | one length, 0–48 pt; 0–4 em/rem |
-| `border`, `border-top`, `-bottom`, `-left`, `-right` | in any order: a width of 0–4 pt (0–0.3 em/rem), a style (`solid`, `dashed`, `dotted`, `none`), a colour as for `color` |
+| `border`, `border-top`, `-bottom`, `-left`, `-right` | in any order: a width of 0–4 pt (0–0.3 em/rem), a style (`solid`, `dashed`, `dotted`, `none`), a colour as for `border-color` |
 | `border-radius` | 0–16 pt; 0–1 em/rem |
 | `display` | `block`, `inline`, `inline-block`, `flex`, `inline-flex`, `grid`; a rule that sets `flex`, `inline-flex` or `grid` must also set `gap` or `column-gap` |
 | `flex-direction` | `row`, `column` |
@@ -193,6 +195,8 @@ Units and bounds:
 
 Anything that could load a resource, or hide, move, reorder or inject content, is absent from this table by design. That includes `position`, `transform`, `zoom`, `filter`, `mask`, `clip`, `overflow`, `visibility`, `opacity`, `height`, `content`, `list-style`, `quotes`, counters, `direction`, `unicode-bidi`, `order` and grid placement. The palette itself only exists with readable contrast ([R8](../../docs/architecture/rules.md#r8-untrusted-input-enters-through-one-validating-boundary)).
 
+**Tones.** Each palette has two pale tones beside its three colours (#1052): `--color-tint`, a ground under text, on which the palette's text and primary colours keep 4.5:1, and `--color-line`, for a thin line, which carries no meaning and no text. The builder defines them only for a design that reads one. The print paths leave a `background-color` out unless the rule also sets `print-color-adjust: exact`, so a box with a ground needs both, and the meaning may not rest on the ground.
+
 ## Changelog
 
 | Version | Change | Compatible with |
@@ -205,5 +209,6 @@ Anything that could load a resource, or hide, move, reorder or inject content, i
 | 2 | Additive (2027-01-01, #1052): the manifest may name a form for a section's title (`sectionTitle`), whose second form holds the heading's words in `span.cv-section-title-text`. | 2 |
 | 2 | Additive (2027-01-01, #1052): the manifest may name a form for a description of several lines (`descriptions`), whose second form starts each line with a bullet. | 2 |
 | 2 | Additive (2027-01-01, #1052): the manifest may name what stands between two skills or two interests (`inlineLists`): a space, or a comma and a space. | 2 |
+| 2 | Additive (2027-01-01, #1052): a palette has two pale tones, `--color-tint` for a `background-color` and `--color-line` for a border, and a design may set `print-color-adjust`. | 2 |
 
 A change that could break an existing design bumps the version, for example removing a class, changing the nesting, or tightening a bound. Adding a class, a property or a wider bound does not, and neither does a form a design opts into in its manifest, whose classes only that form emits: they are additive, and the version stays.

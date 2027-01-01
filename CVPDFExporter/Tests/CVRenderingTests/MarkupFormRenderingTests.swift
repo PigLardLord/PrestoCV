@@ -127,4 +127,17 @@ struct MarkupFormRenderingTests {
         #expect(commas.html.contains(#"</span></a> <a class="cv-profile""#))
         #expect(spaces.html.contains(#"Poetry</span> <span class="cv-interest">"#) && commas.textNodes == spaces.textNodes)
     }
+
+    // MARK: Tones
+
+    @Test("the palette's tones are defined only for a design that reads one", arguments: [
+        (".cv-summary{background-color:var(--color-tint)}", true), (".cv-section-title{border-bottom:1pt solid var(--color-line)}", true),
+        (".cv-summary{background-color:var(--color-background)}", false)
+    ])
+    func tones(css: String, defined: Bool) throws {
+        let doc = CVDocument(language: "en", person: Person(name: "Ada"), sections: [])
+        let html = DocumentHTMLBuilder().build(doc, stylesheet: try stylesheet(css), palette: NamedPalette.slate.palette,
+                                               headings: try headingsCatalog.headings(for: "en"))
+        #expect(html.contains(":root{--color-tint:#EDF0F3;--color-line:#BDC5CD}") == defined)
+    }
 }

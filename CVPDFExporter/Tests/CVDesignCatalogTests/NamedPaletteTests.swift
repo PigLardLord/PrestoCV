@@ -10,25 +10,25 @@ struct NamedPaletteTests {
     }
 
     @Test("each named palette has its colours, and passes the public contrast rule", arguments: [
-        (NamedPalette.ink, "#000000", "#000000", "#FFFFFF"),
-        (NamedPalette.slate, "#2C3E50", "#2C3E50", "#FFFFFF"),
-        (NamedPalette.ocean, "#1E40AF", "#1F2937", "#E0E7FF"),
-        (NamedPalette.plum, "#6B46C1", "#1F2937", "#FEF3C7"),
+        (NamedPalette.ink, "#000000", "#000000", "#FFFFFF", "#F2F2F2", "#BFBFBF"),
+        (NamedPalette.slate, "#2C3E50", "#2C3E50", "#FFFFFF", "#EDF0F3", "#BDC5CD"),
+        (NamedPalette.ocean, "#1E40AF", "#1F2937", "#E0E7FF", "#E0E7FF", "#B4C0E4"),
+        (NamedPalette.plum, "#6B46C1", "#1F2937", "#FEF3C7", "#FEF3C7", "#CDBFEA"),
     ])
-    func colours(named: NamedPalette, primary: String, text: String, background: String) throws {
-        let primaryColour = try #require(HexColor(primary)), textColour = try #require(HexColor(text))
-        let backgroundColour = try #require(HexColor(background))
-        let built = try #require(Palette(primary: primaryColour, text: textColour, background: backgroundColour))
+    func colours(named: NamedPalette, primary: String, text: String, background: String, tint: String, line: String) throws {
+        let built = Palette(primary: try #require(HexColor(primary)), text: try #require(HexColor(text)),
+                            background: try #require(HexColor(background)), tint: try #require(HexColor(tint)),
+                            line: try #require(HexColor(line)))
         #expect(named.palette == built)
     }
 
     @Test("every named palette, whatever the table above lists, rebuilds through the public checked initialisers", arguments: NamedPalette.allCases)
     func rebuilt(named: NamedPalette) throws {
         let palette = named.palette
-        let primary = try #require(HexColor(palette.primary.value)), text = try #require(HexColor(palette.text.value))
-        let background = try #require(HexColor(palette.background.value))
-        let checked = try #require(Palette(primary: primary, text: text, background: background), "\(named.rawValue) is not readable")
-        #expect(checked == palette)
+        let values = [palette.primary, palette.text, palette.background, palette.tint, palette.line].compactMap { HexColor($0.value) }
+        try #require(values.count == 5)
+        #expect(Palette(primary: values[0], text: values[1], background: values[2], tint: values[3], line: values[4]) == palette,
+                "\(named.rawValue) is not readable")
     }
 
     @Test("the identifiers of palettes and font schemes are their raw values, and round-trip through JSON")

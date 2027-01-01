@@ -169,7 +169,7 @@ public struct DocumentHTMLBuilder: Sendable {
                 .element(.meta, attributes: [(.charset, "utf-8")]),
                 .element(.title, children: [.text(doc.person.name)]),
                 .trustedStyle(Self.baseStyle(for: stylesheet.forms)),
-                .trustedStyle(palette.customProperties + fonts.customProperties),
+                .trustedStyle(palette.customProperties + (stylesheet.readsTones ? palette.toneProperties : "") + fonts.customProperties),
                 .trustedStyle(stylesheet.css),
             ]),
             .element(.body, children: [body]),
