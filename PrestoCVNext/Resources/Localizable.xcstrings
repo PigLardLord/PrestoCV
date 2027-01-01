@@ -35655,7 +35655,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unter den Fähigkeiten im Lebenslauf steht noch „%@“: Prüfen Sie sie."
+            "value" : "„%@“ steht noch unter den Fähigkeiten im Lebenslauf: Prüfen Sie den Eintrag."
           }
         },
         "en" : {

@@ -313,6 +313,16 @@ struct CoachInterviewTests {
         }
     }
 
+    @Test("a contact being changed is refused as at its question, and the answer before it stays", arguments: [
+        (QuestionID.email, "marta@example.com", "marta@example", SessionRefusal.invalid(.notAnEmail)),
+        (.phone, "+39 340 7654321", "340 7654321 after six", .invalid(.notAPhone)),
+    ])
+    func contactChanged(question: QuestionID, right: String, wrong: String, refusal: SessionRefusal) throws {
+        let changing = try interview.applying(.edit(question), to: try keptBefore([question: right]))
+        #expect(throws: refusal) { try interview.applying(.answer(.text(wrong)), to: changing) }
+        #expect(changing.session.answer(for: question) == .text(right))
+    }
+
     @Test("a chat kept with contacts the CV refuses asks them again with their words, and nothing else")
     func refusedContactsKept() async throws {
         try await interview.keep(try keptBefore(
