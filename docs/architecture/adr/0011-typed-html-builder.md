@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-09-28
+- **Amended by:** [ADR 0051](0051-compare-a-pdf-with-what-can-be-read-back-from-it.md) (2027-01-01): how a text node is compared with the PDF text
 - **Related:** [ADR 0002](0002-cvpdfexporter-standalone-and-portable.md), [ADR 0007](0007-each-package-owns-its-model.md), R8, issues #2, #3, #9, #21
 
 ## Context

@@ -34,7 +34,16 @@ public struct PDFKitInspector: PDFLayoutInspecting {
 
     public func text(of data: Data) -> String? {
         guard let document = PDFDocument(data: data) else { return nil }
-        return (0..<document.pageCount).map { document.page(at: $0)?.string ?? "" }.joined(separator: "\n")
+        return (0..<document.pageCount).map { document.page(at: $0).map(Self.text) ?? "" }.joined(separator: "\n")
+    }
+
+    /// The text PDFKit reads on `page`, then one U+FFFC for each picture that lies inside the page, on a line of its own.
+    private static func text(of page: PDFPage) -> String {
+        let tolerance = GeometricCompleteness.pageTolerance
+        let shown = page.bounds(for: .cropBox).insetBy(dx: -tolerance, dy: -tolerance)
+        let pictures = page.pageRef.map(ShownTextScanner.reading(of:))?.pictures.filter(shown.contains) ?? []
+        let text = page.string ?? ""
+        return pictures.isEmpty ? text : text + "\n" + String(repeating: "\u{FFFC}", count: pictures.count)
     }
 
     public func layout(of data: Data) -> PDFLayout? { reading(of: data)?.layout }
