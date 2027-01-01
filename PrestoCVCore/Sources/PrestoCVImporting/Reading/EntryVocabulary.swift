@@ -592,7 +592,7 @@ enum EntryVocabulary {
 
     /// The lists a study's parts are read by: with the school-leaving titles and the school names of #299, or as the
     /// reader read them before. A study keeps every check the earlier reading gives it, so the new words never hide a
-    /// doubt that reading raised (`EntryReader`).
+    /// doubt that reading raised (`EntryBuilder`).
     enum StudyWords: Sendable {
         case withSchoolLeaverTitles
         case beforeSchoolLeaverTitles
