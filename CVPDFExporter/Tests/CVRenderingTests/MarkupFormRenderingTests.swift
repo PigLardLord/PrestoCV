@@ -100,26 +100,60 @@ struct MarkupFormRenderingTests {
         #expect(try printed("Invoices\nPayments", .paragraphs) == ["cv-entry-description|Invoices", "cv-entry-description|Payments"])
     }
 
-    @Test("a line that starts with its own mark or number prints as typed, with no bullet before it", arguments: [
-        "• One", "•One", "◦One", "▪ One", "‣One", "●One",
-        "- One", "-Filing", " – One", "–One", "* One", "*Nota", "— One",
-        "· One", "1. One", "12. One", "3.One"
+    /// Which lines of the description a bullet is drawn before.
+    private func drawn(_ lines: [String]) throws -> [Bool] {
+        let found = try printed(lines.joined(separator: "\n"), .bulleted)
+        let bullet = #"<span class="cv-entry-bullet">•</span>"#
+        let words = found.map { $0.replacing(/^[^|]*\|/, with: "").replacing(bullet, with: "") }
+        #expect(words == lines.map { HTML.text($0).rendered })
+        return found.map { $0.contains(bullet) }
+    }
+
+    @Test("a line that starts with its own mark prints as typed, with no bullet before it", arguments: [
+        "• One", "•One", "◦One", "▪ One", "‣One", "●One", "- One", "-Filing", " – One", "–One", "* One", "*Nota", "— One", "· One",
+        "- 5 beds", "✓ Done", "✓Done", "✔️ Done", "✅ Done",
+        "➢ One", "► One", "■ One",
+        "→ One", "> One", "+ One", "» One"
     ])
     func ownMarks(line: String) throws {
-        #expect(try printed("\(line)\nTwo", .bulleted).first == "cv-entry-description|\(line)")
+        #expect(try drawn([line, "Two"]) == [false, true])
     }
 
     @Test("a sign or a number that is part of the words is no mark", arguments: [
-        "-5% of waste", "–5 degrees", "*5 stars", "—One", "·One", "1.5 million", "2019. One", "24 beds", "-"
+        "-5% of waste", "–5 degrees", "*5 stars", "—One", "·One", "1.5 million", "2019. One", "24 beds", "-",
+        "+ 20 % sales", "> 50 guests", "+39 One", "§ 34 One",
+        "€ 5 million", "« One »", "& One", "(One) two", "\"One\" two"
     ])
     func noMarks(line: String) throws {
-        let bullet = #"<span class="cv-entry-bullet">•</span>"#
-        #expect(try printed("\(line)\nTwo", .bulleted).first == "cv-entry-description cv-entry-item|\(bullet)\(line)")
+        #expect(try drawn([line, "Two"]) == [true, true])
+    }
+
+    @Test("numbers that count the lines are marks", arguments: [
+        ["1. One", "2. Two", "3. Three"], ["1) One", "2) Two"], ["1.) One", "2.) Two"], ["(1) One", "(2) Two"],
+        ["1.One", "2.Two"], ["a) One", "b) Two"], (1...12).map { "\($0). One" }
+    ])
+    func numberedLines(lines: [String]) throws {
+        #expect(try drawn(lines) == lines.map { _ in false })
+    }
+
+    @Test("a number that does not count the lines is part of the words", arguments: [
+        ["24. Dezember im Dienst", "Planung"], ["1. Vorsitzender", "Kassenwart"],
+        ["Planung", "2. Vorsitzender", "3. Platz"],
+        ["1. Platz", "1. Platz"], ["1. Platz", "3. Platz"], ["a. One", "b. Two"], ["z) One", "Two"]
+    ])
+    func numbersInWords(lines: [String]) throws {
+        #expect(try drawn(lines) == lines.map { _ in true })
+    }
+
+    @Test("lines between the numbered ones, and a list that starts again, keep the numbers as marks")
+    func numbersAmongLines() throws {
+        #expect(try drawn(["Duties:", "1. One", "more", "2. Two", "24. Dezember", "1) Four", "2) Five"])
+            == [true, false, true, false, true, false, false])
     }
 
     @Test("a line with a mark of its own holds the same text in every form")
     func sameWords() throws {
-        let job = ExperienceItem(role: "Clerk", company: "Mill", description: "•Four\n-Filing\n1. Payments\nPost")
+        let job = ExperienceItem(role: "Clerk", company: "Mill", description: "•Four\n✓ Filing\n1. Payments\n2. Post")
         let doc = CVDocument(language: "en", person: Person(name: "Ada"), sections: [.experience([job])])
         #expect(try rendered(doc) { $0.descriptions = .bulleted }.textNodes == rendered(doc).textNodes)
     }
