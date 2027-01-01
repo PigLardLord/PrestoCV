@@ -1,0 +1,177 @@
+{
+  "certifications": [
+    {
+      "description": "Diplômes attestant la spécialisation en médecine générale et la compétence en médecine d’urgence.",
+      "issued": {
+        "year": 2018
+      },
+      "issuer": "Faculté de médecine de Montaubray",
+      "link": "https://example.org/boards/emergency-medicine",
+      "name": "DES de médecine générale et DESC de médecine d’urgence"
+    },
+    {
+      "description": "Certification avancée sur les soins aux traumatisés et les protocoles d’urgence.",
+      "issued": {
+        "year": 2017
+      },
+      "issuer": "Collège Belvaux de chirurgie traumatologique",
+      "link": "https://example.org/courses/trauma-care",
+      "name": "Prise en charge avancée du traumatisé grave"
+    },
+    {
+      "description": "Habilitation à former les professionnels de santé à la réanimation de base.",
+      "issued": {
+        "year": 2019
+      },
+      "issuer": "Centre d’enseignement des soins d’urgence de Montclar",
+      "link": "https://example.org/courses/life-support",
+      "name": "Formateur aux gestes et soins d’urgence"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Diplôme d’État de docteur en médecine",
+      "description": "Lauréat de la faculté. Thèse sur les protocoles de prise en charge des urgences cardiaques, mention très honorable.",
+      "school": "Faculté de médecine de Montaubray",
+      "start": {
+        "year": 2009
+      }
+    },
+    {
+      "current": false,
+      "degree": "Licence de biologie",
+      "description": "Biologie moléculaire. Mention très bien. Capitaine de l’équipe universitaire de natation.",
+      "school": "Université d’Estrebois",
+      "start": {
+        "year": 2006
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Centre hospitalier Saint-Aurèle",
+      "current": true,
+      "description": "Responsabilités dans un service d’urgences et trauma center de niveau 1 accueillant plus de 90 000 patients par an. • Responsable pédagogique des internes, avec plus de 20 internes accompagnés par an • Mise en place d’un protocole sepsis qui a réduit la mortalité de 25 % • Pilotage de démarches qualité et de commissions de sécurité des soins",
+      "location": "Lyon",
+      "role": "Médecin urgentiste (praticien contractuel, puis PH)",
+      "start": {
+        "month": 11,
+        "year": 2018
+      }
+    },
+    {
+      "company": "Centre hospitalier Valmorin",
+      "current": false,
+      "description": "Formation complète à la médecine d’urgence et aux soins critiques. • Stages en cardiologie, traumatologie, pédiatrie et toxicologie • Intervention en première ligne lors d’afflux massifs de victimes et d’exercices de crise • Publication de travaux sur les indicateurs d’efficience des services d’urgences",
+      "end": {
+        "month": 10,
+        "year": 2018
+      },
+      "location": "Saint-Étienne",
+      "role": "Interne en médecine générale (DESC de médecine d’urgence)",
+      "start": {
+        "month": 11,
+        "year": 2014
+      }
+    },
+    {
+      "company": "Faculté de médecine de Montaubray",
+      "current": false,
+      "description": "Externat validé avec d’excellentes évaluations de stage. • Stages cliniques en chirurgie, médecine interne et psychiatrie • Assistant de recherche au département de médecine d’urgence • Bénévole dans des centres de santé auprès de populations précaires",
+      "end": {
+        "month": 6,
+        "year": 2014
+      },
+      "location": "Grenoble",
+      "role": "Étudiant hospitalier (externe)",
+      "start": {
+        "month": 9,
+        "year": 2011
+      }
+    }
+  ],
+  "id": "E1850413-C1C0-58BD-96AE-6B0C9B303BE4",
+  "interests": [
+    "Pédagogie médicale",
+    "Santé mondiale",
+    "Marathon",
+    "Cuisine",
+    "Missions médicales humanitaires"
+  ],
+  "language": "fr",
+  "languages": [
+    {
+      "language": "Français",
+      "proficiency": "native"
+    },
+    {
+      "language": "Anglais",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "t.vasseleur@example.org",
+    "fullName": "Dr Thibault Vasseleur",
+    "location": "Lyon",
+    "professionalTitle": "Médecin urgentiste, praticien hospitalier",
+    "summary": "Médecin spécialiste en médecine d’urgence avec plus de 10 ans d’expérience, internat compris, dans des services d’urgences à forte activité. Maîtrise des gestes d’urgence, de la gestion de crise et de l’enseignement médical. Engagé pour la sécurité des patients, l’amélioration de la qualité et la formation de la prochaine génération d’urgentistes."
+  },
+  "profiles": [
+    {
+      "link": "https://example.org/in/thibault-vasseleur",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.org/society/thibault-vasseleur",
+      "platform": "Société savante"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Médecine d’urgence"
+    },
+    {
+      "level": 5,
+      "name": "Traumatologie"
+    },
+    {
+      "level": 5,
+      "name": "Réanimation cardiaque avancée"
+    },
+    {
+      "level": 5,
+      "name": "Urgences pédiatriques"
+    },
+    {
+      "level": 4,
+      "name": "Enseignement médical"
+    },
+    {
+      "level": 5,
+      "name": "Gestion de crise"
+    },
+    {
+      "level": 4,
+      "name": "Dossier patient informatisé"
+    },
+    {
+      "level": 4,
+      "name": "Amélioration de la qualité"
+    },
+    {
+      "level": 4,
+      "name": "Recherche"
+    },
+    {
+      "level": 4,
+      "name": "Leadership"
+    }
+  ],
+  "title": "Praticien hospitalier urgentiste – urgences et traumatologie",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

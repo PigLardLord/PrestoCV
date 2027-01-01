@@ -1,0 +1,182 @@
+{
+  "certifications": [
+    {
+      "description": "Weiterführendes Zertifikat zu den Grundsätzen von Usability und User Experience.",
+      "issued": {
+        "year": 2022
+      },
+      "issuer": "Usability-Gruppe Farnholt",
+      "link": "https://example.org/training/usability",
+      "name": "Certified Usability Practitioner"
+    },
+    {
+      "description": "Umfassende Weiterbildung zu Prozess und Methoden des UX Designs.",
+      "issued": {
+        "year": 2019
+      },
+      "issuer": "Schafgarbe Lernwerk",
+      "link": "https://example.org/certificates/ux-design",
+      "name": "Zertifikat UX Design"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "M.A. Grafikdesign",
+      "description": "Schwerpunkte: Interaction Design und Motion Graphics. Abschlussprojekt zu inklusivem, barrierefreiem Design.",
+      "school": "Hochschule für Gestaltung Marlowitz",
+      "start": {
+        "year": 2014
+      }
+    },
+    {
+      "current": false,
+      "degree": "B.A. Kommunikationsdesign",
+      "description": "Schwerpunkte: Typografie und User Experience. Abschluss mit Auszeichnung. Leitung des Designteams im Abschlussprojekt.",
+      "school": "Akademie für Kunst und Design Glutberg",
+      "start": {
+        "year": 2011
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Agentur Knickfein GmbH",
+      "current": true,
+      "description": "Design-Leitung für eine Fintech-Plattform mit über 2 Millionen Kunden. • Umfassendes Designsystem aufgebaut, das mehr als 15 Produktteams nutzen • Nutzerbindung durch UX-Optimierung und A/B-Tests um 35 % gesteigert • Team von 4 Designern geführt und einen Design-Review-Prozess etabliert",
+      "location": "Köln",
+      "role": "Senior UX/UI Designerin",
+      "start": {
+        "month": 4,
+        "year": 2021
+      }
+    },
+    {
+      "company": "Wellenholm Interactive GmbH",
+      "current": false,
+      "description": "Gestaltung einer nachhaltigen Technologieplattform für das Umweltmonitoring. • Gesamten Designprozess von der Nutzerforschung bis zur Umsetzung verantwortet • Interaktive Prototypen erstellt und die Abstimmung mit Stakeholdern um 50 % verbessert • Enge Zusammenarbeit mit der Entwicklung für machbare und hochwertige Lösungen",
+      "end": {
+        "month": 3,
+        "year": 2021
+      },
+      "location": "Düsseldorf",
+      "role": "Product Designerin",
+      "start": {
+        "month": 8,
+        "year": 2018
+      }
+    },
+    {
+      "company": "Studio Zunderkiesel",
+      "current": false,
+      "description": "Visuelle Materialien und Layouts für Marketingkampagnen. • Markenauftritte für mehr als 20 Kunden aus verschiedenen Branchen gestaltet • Wireframes und Prototypen für Mobil- und Webanwendungen erstellt • An Nutzertests teilgenommen und das Feedback in die Entwürfe eingearbeitet",
+      "end": {
+        "month": 7,
+        "year": 2018
+      },
+      "location": "Hamburg",
+      "role": "Junior-Designerin",
+      "start": {
+        "month": 6,
+        "year": 2016
+      }
+    }
+  ],
+  "id": "6E8F8D2D-CB88-5BCA-804E-CB0A11FBFE3E",
+  "interests": [
+    "Typografie",
+    "Digitale Kunst",
+    "Fotografie",
+    "Reisen",
+    "Nachhaltiges Design"
+  ],
+  "language": "de",
+  "languages": [
+    {
+      "language": "Deutsch",
+      "proficiency": "native"
+    },
+    {
+      "language": "Englisch",
+      "proficiency": "c1"
+    },
+    {
+      "language": "Französisch",
+      "proficiency": "a2"
+    }
+  ],
+  "personal": {
+    "email": "lea.morgenroth@example.com",
+    "fullName": "Lea Morgenroth",
+    "location": "Köln",
+    "phone": "+49 30 23125 365",
+    "professionalTitle": "Senior UX/UI Designerin",
+    "summary": "Designerin mit über 10 Jahren Erfahrung in der Gestaltung intuitiver digitaler Produkte für Start-ups und internationale Unternehmen. Schwerpunkte: nutzerzentrierte Gestaltung, Designsysteme und plattformübergreifende Erlebnisse. Mir sind Barrierefreiheit und schöne, funktionale Oberflächen wichtig, die echte Probleme lösen.",
+    "website": "https://lea-morgenroth.example.com"
+  },
+  "profiles": [
+    {
+      "link": "https://lea-morgenroth.example.com",
+      "platform": "Portfolio"
+    },
+    {
+      "link": "https://example.com/shots/lea-morgenroth",
+      "platform": "Design-Galerie"
+    },
+    {
+      "link": "https://example.com/in/lea-morgenroth",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.com/gallery/lea-morgenroth",
+      "platform": "Projektgalerie"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Interface-Design-Tools"
+    },
+    {
+      "level": 5,
+      "name": "Grafiksoftware"
+    },
+    {
+      "level": 4,
+      "name": "Vektorillustration"
+    },
+    {
+      "level": 5,
+      "name": "Prototyping"
+    },
+    {
+      "level": 4,
+      "name": "Nutzerforschung"
+    },
+    {
+      "level": 5,
+      "name": "Designsysteme"
+    },
+    {
+      "level": 4,
+      "name": "Barrierefreiheit"
+    },
+    {
+      "level": 3,
+      "name": "Illustration"
+    },
+    {
+      "level": 3,
+      "name": "Motion Design"
+    },
+    {
+      "level": 5,
+      "name": "Markenidentität"
+    }
+  ],
+  "title": "Senior UX/UI Designerin - digitale Produkte und Designsysteme",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

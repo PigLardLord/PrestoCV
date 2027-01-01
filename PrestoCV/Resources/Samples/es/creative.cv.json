@@ -1,0 +1,181 @@
+{
+  "certifications": [
+    {
+      "description": "Certificación avanzada en principios de usabilidad y experiencia de usuario.",
+      "issued": {
+        "year": 2022
+      },
+      "issuer": "Grupo de Usabilidad Cardaluz",
+      "link": "https://example.org/training/usability",
+      "name": "Certificación Profesional en Usabilidad"
+    },
+    {
+      "description": "Capacitación integral en el proceso y las metodologías del diseño UX.",
+      "issued": {
+        "year": 2019
+      },
+      "issuer": "Ombú Formación Digital",
+      "link": "https://example.org/certificates/ux-design",
+      "name": "Certificado Profesional en Diseño UX"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Maestría en Diseño Gráfico",
+      "description": "Orientación en diseño de interacción digital y animación gráfica. Tesis sobre diseño inclusivo y accesibilidad.",
+      "school": "Escuela Superior de Diseño Lumbral",
+      "start": {
+        "year": 2019
+      }
+    },
+    {
+      "current": false,
+      "degree": "Licenciatura en Comunicación Visual",
+      "description": "Énfasis en tipografía y diseño de experiencia de usuario. Egresada con distinción. Lideré el equipo de diseño del proyecto final.",
+      "school": "Instituto Universitario de Arte Vientosur",
+      "start": {
+        "year": 2012
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Agencia Plegamar",
+      "current": true,
+      "description": "Lidero el diseño de una plataforma fintech que usan más de 2 millones de clientes. • Creé un sistema de diseño completo adoptado por más de 15 equipos de producto • Aumenté un 35 % la interacción de los usuarios con mejoras de UX y pruebas A/B • Coordino un equipo de 4 diseñadores e instauré las revisiones de diseño",
+      "location": "Buenos Aires",
+      "role": "Diseñadora UX/UI Senior",
+      "start": {
+        "month": 4,
+        "year": 2021
+      }
+    },
+    {
+      "company": "Nodriva Interactive",
+      "current": false,
+      "description": "Diseñé una plataforma de tecnología sustentable para monitoreo ambiental. • Lideré el proceso completo, desde la investigación con usuarios hasta la implementación • Armé prototipos interactivos que redujeron un 50 % el tiempo de aprobación entre las áreas involucradas • Trabajé con el equipo de ingeniería para asegurar la viabilidad y la calidad del diseño",
+      "end": {
+        "month": 3,
+        "year": 2021
+      },
+      "location": "Córdoba",
+      "role": "Diseñadora de Producto",
+      "start": {
+        "month": 8,
+        "year": 2018
+      }
+    },
+    {
+      "company": "Estudio Brasaluz",
+      "current": false,
+      "description": "Creé piezas gráficas y maquetas para campañas de marketing. • Diseñé identidades de marca para más de 20 clientes de distintos rubros • Desarrollé wireframes y prototipos para aplicaciones móviles y web • Participé en pruebas con usuarios e incorporé sus devoluciones a los diseños",
+      "end": {
+        "month": 7,
+        "year": 2018
+      },
+      "location": "Rosario",
+      "role": "Diseñadora Junior",
+      "start": {
+        "month": 6,
+        "year": 2016
+      }
+    }
+  ],
+  "id": "82325225-2C5A-5FCD-97A9-D1A44249DBD9",
+  "interests": [
+    "Tipografía",
+    "Arte digital",
+    "Fotografía",
+    "Viajes",
+    "Diseño sustentable"
+  ],
+  "language": "es",
+  "languages": [
+    {
+      "language": "Español",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglés",
+      "proficiency": "c1"
+    },
+    {
+      "language": "Portugués",
+      "proficiency": "a2"
+    }
+  ],
+  "personal": {
+    "email": "julieta.ferrandi@example.com",
+    "fullName": "Julieta Ferrandi",
+    "location": "Ciudad Autónoma de Buenos Aires",
+    "professionalTitle": "Diseñadora UX/UI Senior",
+    "summary": "Diseñadora con 10 años de experiencia creando productos digitales intuitivos para startups y empresas multinacionales. Me especializo en diseño centrado en el usuario, sistemas de diseño y experiencias multiplataforma. Me apasiona la accesibilidad y crear interfaces atractivas y funcionales que resuelvan problemas reales.",
+    "website": "https://julieta-ferrandi.example.com"
+  },
+  "profiles": [
+    {
+      "link": "https://julieta-ferrandi.example.com",
+      "platform": "Portafolio"
+    },
+    {
+      "link": "https://example.com/shots/julieta-ferrandi",
+      "platform": "Galería de diseño"
+    },
+    {
+      "link": "https://example.com/in/julieta-ferrandi",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.com/gallery/julieta-ferrandi",
+      "platform": "Galería de proyectos"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Herramientas de diseño de interfaces"
+    },
+    {
+      "level": 5,
+      "name": "Software de diseño gráfico"
+    },
+    {
+      "level": 4,
+      "name": "Ilustración vectorial"
+    },
+    {
+      "level": 5,
+      "name": "Prototipado"
+    },
+    {
+      "level": 4,
+      "name": "Investigación con usuarios"
+    },
+    {
+      "level": 5,
+      "name": "Sistemas de diseño"
+    },
+    {
+      "level": 4,
+      "name": "Accesibilidad"
+    },
+    {
+      "level": 3,
+      "name": "Ilustración"
+    },
+    {
+      "level": 3,
+      "name": "Animación gráfica"
+    },
+    {
+      "level": 5,
+      "name": "Identidad de marca"
+    }
+  ],
+  "title": "Diseñadora UX/UI Senior | Sistemas de diseño y accesibilidad",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

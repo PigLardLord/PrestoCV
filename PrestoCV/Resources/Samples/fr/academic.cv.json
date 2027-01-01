@@ -1,0 +1,181 @@
+{
+  "certifications": [
+    {
+      "description": "Atteste la maîtrise de la conception, du développement et de la mise en production de modèles d’apprentissage automatique.",
+      "issued": {
+        "year": 2021
+      },
+      "issuer": "Académie cloud Quenelune",
+      "link": "https://example.org/certification/machine-learning-engineer",
+      "name": "Certification en ingénierie de l’apprentissage automatique"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Doctorat en informatique",
+      "description": "Thèse : « Algorithmes passant à l’échelle pour l’apprentissage automatique multimodal », dirigée par la professeure Hélène Vaudrémont. Prix de thèse.",
+      "school": "Institut polytechnique de Hautefrêne",
+      "start": {
+        "year": 2010
+      }
+    },
+    {
+      "current": false,
+      "degree": "Master en intelligence artificielle",
+      "description": "Spécialisation en apprentissage automatique et réseaux de neurones. Mémoire sur les applications de l’apprentissage par renforcement.",
+      "school": "Université de Rochevive",
+      "start": {
+        "year": 2008
+      }
+    },
+    {
+      "current": false,
+      "degree": "Licence d’informatique",
+      "description": "Mention très bien. Mineure en mathématiques. Mémoire sur la théorie de la complexité.",
+      "school": "Université de Pinval",
+      "start": {
+        "year": 2005
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Université de Brévallon, département d’informatique",
+      "current": true,
+      "description": "Direction d’une équipe de recherche sur l’apprentissage automatique appliqué à la santé. • Obtention de 1,5 M€ de financements publics auprès de deux agences nationales • Encadrement ou co-encadrement de 8 doctorants jusqu’à la soutenance et de 15 étudiants de master • Plus de 25 articles publiés dans les grandes conférences d’IA à comité de lecture",
+      "location": "Grenoble",
+      "role": "Maîtresse de conférences HDR",
+      "start": {
+        "month": 8,
+        "year": 2019
+      }
+    },
+    {
+      "company": "Université de Val-Amarande",
+      "current": false,
+      "description": "Création d’un axe de recherche en apprentissage profond et vision par ordinateur. • Lauréate d’un financement « jeune chercheuse » (250 000 €) pour un projet innovant • Enseignement de l’IA et de l’apprentissage automatique en licence et en master • Collaborations interdisciplinaires avec la faculté de médecine et les écoles d’ingénieurs",
+      "end": {
+        "month": 7,
+        "year": 2019
+      },
+      "location": "Rennes",
+      "role": "Maîtresse de conférences",
+      "start": {
+        "month": 9,
+        "year": 2015
+      }
+    },
+    {
+      "company": "Centre de recherche Plumelys",
+      "current": false,
+      "description": "Recherche en traitement automatique des langues et sur la modélisation statistique de la langue. • Cosignature de 12 articles pendant le post-doctorat • Conception d’algorithmes de résumé automatique intégrés aux produits Plumelys • Projets d’IA appliquée menés avec des chercheurs industriels",
+      "end": {
+        "month": 8,
+        "year": 2015
+      },
+      "location": "Sophia Antipolis",
+      "role": "Chercheuse postdoctorale",
+      "start": {
+        "month": 6,
+        "year": 2013
+      }
+    }
+  ],
+  "id": "4BA139CD-8264-5D54-9BDC-33BB9150BCBD",
+  "interests": [
+    "Éthique de l’IA",
+    "Science ouverte",
+    "Vulgarisation scientifique",
+    "Musique classique",
+    "Randonnée"
+  ],
+  "language": "fr",
+  "languages": [
+    {
+      "language": "Français",
+      "proficiency": "native"
+    },
+    {
+      "language": "Anglais",
+      "proficiency": "c1"
+    },
+    {
+      "language": "Allemand",
+      "proficiency": "a2"
+    }
+  ],
+  "personal": {
+    "email": "s.kervadec@example.org",
+    "fullName": "Solène Kervadec",
+    "location": "Grenoble",
+    "professionalTitle": "Maîtresse de conférences HDR en informatique",
+    "summary": "Maîtresse de conférences habilitée à diriger des recherches, avec plus de 10 ans d’expérience en intelligence artificielle. Autrice de plus de 50 publications évaluées par les pairs dans des conférences et revues de premier plan. Responsable scientifique de projets financés à hauteur de 2,5 M€. Attachée à l’accompagnement des doctorants et à une recherche innovante.",
+    "website": "https://example.org/solene-kervadec"
+  },
+  "profiles": [
+    {
+      "link": "https://example.org/scholar/solene-kervadec",
+      "platform": "Publications"
+    },
+    {
+      "link": "https://example.org/solene-kervadec",
+      "platform": "Site académique"
+    },
+    {
+      "link": "https://example.org/in/solene-kervadec",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.org/researcher/0000-0000-0000-0000",
+      "platform": "ORCID"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Apprentissage automatique"
+    },
+    {
+      "level": 5,
+      "name": "Python"
+    },
+    {
+      "level": 5,
+      "name": "Méthodologie de la recherche"
+    },
+    {
+      "level": 5,
+      "name": "Analyse statistique"
+    },
+    {
+      "level": 5,
+      "name": "Rédaction scientifique"
+    },
+    {
+      "level": 4,
+      "name": "Montage de projets financés"
+    },
+    {
+      "level": 5,
+      "name": "TensorFlow/PyTorch"
+    },
+    {
+      "level": 4,
+      "name": "Science des données"
+    },
+    {
+      "level": 4,
+      "name": "Prise de parole en public"
+    },
+    {
+      "level": 5,
+      "name": "Enseignement"
+    }
+  ],
+  "title": "Maîtresse de conférences HDR en informatique et IA",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}
