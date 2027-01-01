@@ -13113,7 +13113,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ – hoy"
+            "value" : "%@ – actualidad"
           }
         },
         "es-ES" : {
@@ -27086,7 +27086,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The start and end dates could not be read: check them."
+            "value" : "These dates do not make a period: check them."
           }
         },
         "de" : {
@@ -30120,49 +30120,49 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, nicht übernommen: %2$@"
+            "value" : "%1$@, Angaben nicht übernommen: %2$@"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, left out: %2$@"
+            "value" : "%1$@, details left out: %2$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, no importado: %2$@"
+            "value" : "%1$@, datos no importados: %2$@"
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, no importado: %2$@"
+            "value" : "%1$@, datos no importados: %2$@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, non repris : %2$@"
+            "value" : "%1$@, éléments non repris : %2$@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, non importato: %2$@"
+            "value" : "%1$@, dati non importati: %2$@"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, não importado: %2$@"
+            "value" : "%1$@, dados não importados: %2$@"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, não importado: %2$@"
+            "value" : "%1$@, dados não importados: %2$@"
           }
         }
       }
@@ -40587,7 +40587,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es schaltet nichts frei, und in der App ändert sich nichts. Es ist trotzdem eine große Hilfe."
+            "value" : "Es schaltet nichts frei, und in der App ändert sich nichts. Es freut uns trotzdem sehr."
           }
         },
         "en" : {

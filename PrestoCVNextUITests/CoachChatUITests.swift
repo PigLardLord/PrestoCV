@@ -161,7 +161,7 @@ final class CoachChatUITests: RuntimeIssueFailingTestCase {
     }
 
     /// Drags the messages in short steps until the middle of the element lies in their room, a finger's height from its
-    /// ends: the bar around the field takes the taps just above the field too.
+    /// ends: the bar around the field also holds the note above it, which covers the last messages.
     @MainActor
     private func bring(_ element: XCUIElement, named name: String, in app: XCUIApplication) {
         for _ in 0..<20 {

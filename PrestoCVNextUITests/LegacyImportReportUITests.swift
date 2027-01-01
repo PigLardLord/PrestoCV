@@ -171,7 +171,7 @@ final class LegacyImportReportUITests: RuntimeIssueFailingTestCase {
     private func assertTheReportAndItsQuestion(in app: XCUIApplication) throws {
         let row = element("legacyImport.row", in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 30), "The sheet shows over the list")
-        XCTAssertEqual(row.label, "Backend, left out: Design and Email")
+        XCTAssertEqual(row.label, "Backend, details left out: Design and Email")
         let title = "Imported with changes"
         XCTAssertTrue(app.navigationBars.staticTexts[title].waitForExistence(timeout: 5), "The title is in the sheet's bar")
         XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", title)).count, 1, "and only there")
