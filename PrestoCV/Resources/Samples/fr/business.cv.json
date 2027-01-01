@@ -1,0 +1,164 @@
+{
+  "certifications": [
+    {
+      "description": "Certification avancée en méthodes d’amélioration des processus et en analyse statistique.",
+      "issued": {
+        "year": 2018
+      },
+      "issuer": "Société Qualité des Trois Rivières",
+      "link": "https://example.org/certification/black-belt",
+      "name": "Lean Six Sigma Black Belt"
+    },
+    {
+      "description": "Atteste les connaissances et l’expérience en gestion de projet.",
+      "issued": {
+        "year": 2015
+      },
+      "issuer": "Institut Amarrage de management de projet",
+      "link": "https://example.org/certification/project-practitioner",
+      "name": "Certification en management de projet"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Mastère spécialisé en management des opérations",
+      "description": "Stratégie d’entreprise et pilotage de la performance. Pilotage d’une mission de conseil pour une grande entreprise internationale.",
+      "school": "École de management de Clairval",
+      "start": {
+        "year": 2012
+      }
+    },
+    {
+      "current": false,
+      "degree": "Diplôme d’ingénieur en génie industriel",
+      "description": "Optimisation des systèmes et management de la qualité. Mention bien. Président du bureau des élèves (BDE).",
+      "school": "École d’ingénieurs de Montbrisac",
+      "start": {
+        "year": 2009
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Ferrandière Industries",
+      "current": true,
+      "description": "Pilotage des opérations de 5 sites réalisant 1,8 Md€ de chiffre d’affaires annuel. • Déploiement du lean manufacturing, avec une réduction des coûts de 18 % • Conduite de la transformation numérique, qui a amélioré l’efficacité de la supply chain de 30 % • Responsabilité du compte de résultat de la direction des opérations, avec des objectifs régulièrement dépassés",
+      "location": "Lyon",
+      "role": "Directeur des opérations",
+      "start": {
+        "month": 1,
+        "year": 2020
+      }
+    },
+    {
+      "company": "Vaubrune Logistique",
+      "current": false,
+      "description": "Gestion d’un réseau logistique au service de plus de 500 clients en France. • Ouverture de 3 nouveaux marchés, avec un chiffre d’affaires en hausse de 45 % • Création d’un tableau de bord d’indicateurs qui a accéléré la prise de décision de 40 % • Renégociation des contrats fournisseurs, soit 2,2 M€ d’économies par an",
+      "end": {
+        "month": 12,
+        "year": 2019
+      },
+      "location": "Lille",
+      "role": "Responsable des opérations",
+      "start": {
+        "month": 3,
+        "year": 2016
+      }
+    },
+    {
+      "company": "Cabinet Orvane Conseil",
+      "current": false,
+      "description": "Missions de conseil opérationnel auprès d’entreprises de taille intermédiaire. • Cartographie des processus et analyse de la performance pour plus de 25 clients • Élaboration de modèles de retour sur investissement pour des plans d’amélioration • Animation d’ateliers de direction sur la conduite du changement et la stratégie",
+      "end": {
+        "month": 2,
+        "year": 2016
+      },
+      "location": "Paris",
+      "role": "Consultant en organisation",
+      "start": {
+        "month": 6,
+        "year": 2013
+      }
+    }
+  ],
+  "id": "E6CACDD9-4968-51E2-9C15-1B57124A7F37",
+  "interests": [
+    "Développement du leadership",
+    "Mentorat",
+    "Golf",
+    "Lecture (économie et histoire)",
+    "Bénévolat"
+  ],
+  "language": "fr",
+  "languages": [
+    {
+      "language": "Français",
+      "proficiency": "native"
+    },
+    {
+      "language": "Anglais",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "gaetan.morvillier@example.com",
+    "fullName": "Gaétan Morvillier",
+    "location": "Lyon",
+    "professionalTitle": "Directeur des opérations",
+    "summary": "Directeur des opérations avec plus de 12 ans d’expérience au service de la performance et de la croissance de groupes internationaux. Expert en optimisation des processus, en planification stratégique et en management transverse. Gains à deux chiffres régulièrement obtenus sur les indicateurs opérationnels, à la tête d’équipes de plus de 100 personnes."
+  },
+  "profiles": [
+    {
+      "link": "https://example.com/in/gaetan-morvillier",
+      "platform": "LinkedIn"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Planification stratégique"
+    },
+    {
+      "level": 5,
+      "name": "Optimisation des processus"
+    },
+    {
+      "level": 5,
+      "name": "Gestion de projet"
+    },
+    {
+      "level": 5,
+      "name": "Gestion budgétaire"
+    },
+    {
+      "level": 5,
+      "name": "Management d’équipe"
+    },
+    {
+      "level": 4,
+      "name": "Supply chain"
+    },
+    {
+      "level": 4,
+      "name": "Analyse de données"
+    },
+    {
+      "level": 4,
+      "name": "Conduite du changement"
+    },
+    {
+      "level": 4,
+      "name": "Lean Six Sigma"
+    },
+    {
+      "level": 3,
+      "name": "Modélisation financière"
+    }
+  ],
+  "title": "Directeur des opérations – industrie et supply chain",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

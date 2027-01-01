@@ -68,14 +68,20 @@ public struct CloseTrade: Sendable, Equatable {
 }
 
 extension Sequence<PhraseBankFile> {
+    /// The names of the qualifications, by token, as a CV prints them: one that two files name keeps the curated
+    /// one's words.
+    public var qualificationNames: [String: String] {
+        PhraseBankFile.Part.allCases.flatMap { part in filter { $0.part == part } }
+            .reduce(into: [:]) { names, file in names.merge(file.qualificationNames) { first, _ in first } }
+    }
+
     /// The trades of the files of one market, one entry for each trade the person can pick (#718). A trade that several
     /// files hold (`BankTrade.identities`) is one entry, with the id and the names of the curated file and the other
     /// names among its aliases, each once, so any of them finds it; it needs what any of them needs, and is
     /// asked about the qualifications any of them names.
-    /// `offer(to:seed:knowing:)` takes the entry's id. A qualification two files name keeps the curated one's words.
+    /// `offer(to:seed:knowing:)` takes the entry's id.
     public func entries() -> [TradeEntry] {
-        let printed = PhraseBankFile.Part.allCases.flatMap { part in filter { $0.part == part } }
-            .reduce(into: [:]) { names, file in names.merge(file.qualificationNames) { first, _ in first } }
+        let printed = qualificationNames
         let trades = PhraseBankFile.Part.allCases.flatMap { part in
             filter { $0.part == part }.flatMap(\.trades).map { (part: part, trade: $0) }
         }

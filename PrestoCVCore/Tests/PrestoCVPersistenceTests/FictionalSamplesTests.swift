@@ -8,9 +8,12 @@ struct FictionalSamplesTests {
     private static let reserved = ["example.com", "example.org", "example.net"]
 
     private static func texts() throws -> [(file: String, text: String)] {
-        let directory = bundledSamples()
-        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasSuffix(".cv.json") }.sorted()
-        return try names.map { ($0, try String(contentsOf: directory.appendingPathComponent($0), encoding: .utf8)) }
+        try ([""] + sampleLanguages).flatMap { language in
+            let directory = bundledSamples().appendingPathComponent(language)
+            return try sampleFiles(in: directory).map {
+                (language.isEmpty ? $0 : "\(language)/\($0)", try String(contentsOf: directory.appendingPathComponent($0), encoding: .utf8))
+            }
+        }
     }
 
     private static func isReserved(_ host: String) -> Bool {
@@ -29,7 +32,7 @@ struct FictionalSamplesTests {
     @Test("every sample is found, and every web address and e-mail in it uses a reserved example domain")
     func reservedDomains() throws {
         let files = try Self.texts()
-        #expect(files.count == 5)
+        #expect(files.count == 40)
         for (file, text) in files {
             for match in Self.matches(#"https?://([^/"\s:?#]+)"#, in: text) {
                 #expect(Self.isReserved(match[1]), "\(file): the web address \(match[0]) is not at a reserved example domain")
@@ -89,17 +92,22 @@ struct FictionalSamplesTests {
         }
     }
 
-    @Test("every phone-like number in any field is in the range kept for fiction: 555-0100 to 555-0199")
+    /// The numbers kept for fiction: 555-0100 to 555-0199 in North America, and the block of Berlin numbers that the
+    /// German regulator sets aside for films (030 23125 000 to 999). A country without such a range has no phone.
+    @Test("every phone is a number kept for fiction, and no other text holds a phone number")
     func fictionPhones() throws {
-        let pattern = #"(?:\+\d{1,3}\s?)?(?:\(\d{2,4}\)|\d{3})[\s.-]?\d{3}[\s.-]\d{4}"#
-        var found = 0
+        let fiction = #"^(\+1 \(\d{3}\) 555-01\d{2}|\+49 30 23125 \d{3})$"#
+        let number = #"\+\d{1,3}[\s.()/-]*\d|\b\d{3,}[\s.()/-]\d{3,}[\s.-]\d{3,}"#
+        var english = 0
         for (file, key, value) in try Self.allValues() {
-            for match in Self.matches(pattern, in: value) {
-                found += 1
-                #expect(match[0].range(of: #"^\+1 \(\d{3}\) 555-01\d{2}$"#, options: .regularExpression) != nil,
-                        "\(file): the \(key) holds the number \(match[0]), which can reach a real person")
+            if key == "phone" {
+                if !file.contains("/") { english += 1 }
+                #expect(value.range(of: fiction, options: .regularExpression) != nil,
+                        "\(file): the number \(value) can reach a real person")
+            } else if !value.hasPrefix("https://") {
+                #expect(value.range(of: number, options: .regularExpression) == nil, "\(file): the \(key) holds a phone number")
             }
         }
-        #expect(found == 5, "each sample has its own phone")
+        #expect(english == 5, "each English sample has its own phone")
     }
 }

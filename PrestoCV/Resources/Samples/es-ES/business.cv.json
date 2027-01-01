@@ -1,0 +1,164 @@
+{
+  "certifications": [
+    {
+      "description": "Certificación avanzada en metodologías de mejora de procesos y análisis estadístico.",
+      "issued": {
+        "year": 2018
+      },
+      "issuer": "Sociedad Cantábrica para la Calidad Brañosera",
+      "link": "https://example.org/certification/black-belt",
+      "name": "Black Belt en Seis Sigma"
+    },
+    {
+      "description": "Acredita conocimientos y experiencia en la dirección de proyectos.",
+      "issued": {
+        "year": 2015
+      },
+      "issuer": "Instituto Levantino de Dirección de Proyectos",
+      "link": "https://example.org/certification/project-practitioner",
+      "name": "Profesional Certificado en Dirección de Proyectos"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "MBA, especialidad en Operaciones y Estrategia",
+      "description": "Programa ejecutivo. Mención de honor por expediente. Lideré un proyecto de consultoría para una gran multinacional.",
+      "school": "Escuela de Negocios Puerta Cierva",
+      "start": {
+        "year": 2014
+      }
+    },
+    {
+      "current": false,
+      "degree": "Ingeniería en Organización Industrial",
+      "description": "Orientada a la optimización de sistemas y la gestión de la calidad. Premio fin de carrera. Presidente de la asociación de estudiantes de la escuela.",
+      "school": "Universidad Politécnica de Sotoalto",
+      "start": {
+        "year": 2008
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Industrias Valdorria S.A.",
+      "current": true,
+      "description": "Dirijo las operaciones de 5 plantas con una facturación anual de 600 millones de euros. • Implanté principios de producción ajustada que redujeron los costes un 18 % • Lideré la transformación digital, que mejoró un 30 % la eficiencia de la cadena de suministro • Gestiono la cuenta de resultados del área y supero de forma sostenida los objetivos",
+      "location": "Zaragoza",
+      "role": "Director de Operaciones",
+      "start": {
+        "month": 1,
+        "year": 2020
+      }
+    },
+    {
+      "company": "Arbequia Logística S.L.",
+      "current": false,
+      "description": "Gestioné una red logística con más de 500 clientes en toda España. • Abrí la actividad en 3 nuevos mercados y aumenté la facturación un 45 % • Creé un cuadro de mando que agilizó un 40 % la toma de decisiones • Negocié contratos con proveedores que generaron un ahorro anual de 1,8 millones de euros",
+      "end": {
+        "month": 12,
+        "year": 2019
+      },
+      "location": "Madrid",
+      "role": "Responsable de Operaciones",
+      "start": {
+        "month": 3,
+        "year": 2016
+      }
+    },
+    {
+      "company": "Trestolmos Consultoría S.L.",
+      "current": false,
+      "description": "Consultoría de operaciones para medianas empresas. • Realicé mapas de procesos y análisis de eficiencia para más de 25 clientes • Elaboré modelos de rentabilidad para iniciativas de mejora operativa • Dinamicé talleres con comités de dirección sobre gestión del cambio y estrategia",
+      "end": {
+        "month": 2,
+        "year": 2016
+      },
+      "location": "Barcelona",
+      "role": "Analista de Negocio",
+      "start": {
+        "month": 6,
+        "year": 2013
+      }
+    }
+  ],
+  "id": "E266DD31-8D49-5776-8860-9D1BA746F466",
+  "interests": [
+    "Desarrollo del liderazgo",
+    "Mentoría",
+    "Golf",
+    "Lectura de empresa e historia",
+    "Voluntariado"
+  ],
+  "language": "es",
+  "languages": [
+    {
+      "language": "Español",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglés",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "alvaro.quintanilla@example.com",
+    "fullName": "Álvaro Quintanilla Oset",
+    "location": "Zaragoza",
+    "professionalTitle": "Director de Operaciones",
+    "summary": "Directivo de operaciones con más de 13 años impulsando la eficiencia y el crecimiento en industria, logística y consultoría. Experto en optimización de procesos, planificación estratégica y liderazgo transversal. He logrado mejoras de dos dígitos en los indicadores operativos y dirigido equipos de más de 100 personas."
+  },
+  "profiles": [
+    {
+      "link": "https://example.com/in/alvaro-quintanilla",
+      "platform": "LinkedIn"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Planificación estratégica"
+    },
+    {
+      "level": 5,
+      "name": "Optimización de procesos"
+    },
+    {
+      "level": 5,
+      "name": "Dirección de proyectos"
+    },
+    {
+      "level": 5,
+      "name": "Gestión presupuestaria"
+    },
+    {
+      "level": 5,
+      "name": "Liderazgo de equipos"
+    },
+    {
+      "level": 4,
+      "name": "Cadena de suministro"
+    },
+    {
+      "level": 4,
+      "name": "Análisis de datos"
+    },
+    {
+      "level": 4,
+      "name": "Gestión del cambio"
+    },
+    {
+      "level": 4,
+      "name": "Lean Seis Sigma"
+    },
+    {
+      "level": 3,
+      "name": "Modelización financiera"
+    }
+  ],
+  "title": "Director de Operaciones | Industria y cadena de suministro",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

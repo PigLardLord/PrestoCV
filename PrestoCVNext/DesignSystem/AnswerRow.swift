@@ -1,22 +1,22 @@
 import SwiftUI
 
 /// What the person answered to a question, and the small button that asks it again (#720): the answer over its
-/// question, and under them a warning on what the answer leaves to check. A card of answers has one row for each. At
+/// question, and under them the warnings on what the answer leaves to check. A card of answers has one row for each. At
 /// the accessibility text sizes the button goes under the words. VoiceOver reads the words, then the button, which says
 /// its question too: a card of several answers has the same button in each row.
 struct AnswerRow: View {
     private let answer: LocalizedStringResource
     private let question: LocalizedStringResource
-    private let warning: LocalizedStringResource?
+    private let warnings: [LocalizedStringResource]
     private let action: NoticeAction
 
     init(
-        _ answer: LocalizedStringResource, question: LocalizedStringResource, warning: LocalizedStringResource? = nil,
+        _ answer: LocalizedStringResource, question: LocalizedStringResource, warnings: [LocalizedStringResource] = [],
         action: NoticeAction
     ) {
         self.answer = answer
         self.question = question
-        self.warning = warning
+        self.warnings = warnings
         self.action = action
     }
 
@@ -28,14 +28,14 @@ struct AnswerRow: View {
                 WholeWordsText(question)
                     .font(.detail)
                     .foregroundStyle(Color.secondary)
-                if let warning {
+                ForEach(Array(warnings.enumerated()), id: \.offset) { _, warning in
                     FieldNote(warning)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
-            // The note is for the eye alone: its words are read after the question
-            .accessibilityValue(warning.map { Text($0) } ?? Text(verbatim: ""))
+            // The notes are for the eye alone: their words are read after the question, one after the other
+            .accessibilityValue(Text(verbatim: warnings.map { String(localized: $0) }.joined(separator: " ")))
             button
         }
     }

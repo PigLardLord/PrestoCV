@@ -1,0 +1,164 @@
+{
+  "certifications": [
+    {
+      "description": "Certificazione avanzata sulle metodologie di miglioramento dei processi e sull'analisi statistica.",
+      "issued": {
+        "year": 2018
+      },
+      "issuer": "Istituto Qualità Tre Laghi",
+      "link": "https://example.org/certification/black-belt",
+      "name": "Six Sigma Black Belt"
+    },
+    {
+      "description": "Attesta conoscenze ed esperienza nella gestione dei progetti.",
+      "issued": {
+        "year": 2015
+      },
+      "issuer": "Istituto di Project Management Portovela",
+      "link": "https://example.org/certification/project-practitioner",
+      "name": "Certificazione Project Manager"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Laurea magistrale in Ingegneria gestionale",
+      "description": "Specializzazione in Operations Management e Strategia. Tra i migliori del corso. Ho guidato un progetto di consulenza per una grande multinazionale.",
+      "school": "Università di Altariva",
+      "start": {
+        "year": 2011
+      }
+    },
+    {
+      "current": false,
+      "degree": "Laurea triennale in Ingegneria gestionale",
+      "description": "Indirizzo in ottimizzazione dei sistemi e gestione della qualità. Voto: 110 e lode. Presidente dell'associazione degli studenti di Ingegneria gestionale.",
+      "school": "Politecnico di Valcerina",
+      "start": {
+        "year": 2008
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Manifatture Brenvaldi S.p.A.",
+      "current": true,
+      "description": "Responsabile delle operations di 5 stabilimenti con 1,8 miliardi di euro di fatturato annuo. • Ho introdotto i principi della lean production, riducendo i costi del 18% • Ho guidato la trasformazione digitale, migliorando del 30% l'efficienza della supply chain • Ho gestito il conto economico della divisione, superando con costanza gli obiettivi",
+      "location": "Bergamo",
+      "role": "Direttore Operations",
+      "start": {
+        "month": 1,
+        "year": 2020
+      }
+    },
+    {
+      "company": "Logistica Cortevento S.r.l.",
+      "current": false,
+      "description": "Gestione di una rete logistica al servizio di oltre 500 clienti in tutta Italia. • Ho esteso l'attività a 3 nuovi mercati, aumentando il fatturato del 45% • Ho creato un cruscotto di indicatori che ha reso le decisioni più rapide del 40% • Ho rinegoziato i contratti con i fornitori, risparmiando 2 milioni di euro l'anno",
+      "end": {
+        "month": 12,
+        "year": 2019
+      },
+      "location": "Verona",
+      "role": "Operations Manager",
+      "start": {
+        "month": 3,
+        "year": 2016
+      }
+    },
+    {
+      "company": "Pontelume Consulting S.r.l.",
+      "current": false,
+      "description": "Consulenza operativa a medie imprese. • Mappatura dei processi e analisi di efficienza per oltre 25 clienti • Modelli di ritorno dell'investimento per le iniziative di miglioramento • Workshop con la direzione su strategia e gestione del cambiamento",
+      "end": {
+        "month": 2,
+        "year": 2016
+      },
+      "location": "Milano",
+      "role": "Business Analyst",
+      "start": {
+        "month": 6,
+        "year": 2013
+      }
+    }
+  ],
+  "id": "B02C9A0C-4254-5581-95F5-0A1F0B61FA4D",
+  "interests": [
+    "Sviluppo della leadership",
+    "Mentoring",
+    "Golf",
+    "Letture di economia e storia",
+    "Volontariato"
+  ],
+  "language": "it",
+  "languages": [
+    {
+      "language": "Italiano",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglese",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "marco.velardini@example.com",
+    "fullName": "Marco Velardini",
+    "location": "Bergamo",
+    "professionalTitle": "Direttore Operations",
+    "summary": "Manager delle operations con oltre 13 anni di esperienza nella crescita e nell'efficienza di aziende internazionali. Mi occupo di ottimizzazione dei processi, pianificazione strategica e coordinamento di team interfunzionali. Ho ottenuto miglioramenti a due cifre degli indicatori operativi e guidato squadre di oltre 100 persone."
+  },
+  "profiles": [
+    {
+      "link": "https://example.com/in/marco-velardini",
+      "platform": "LinkedIn"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Pianificazione strategica"
+    },
+    {
+      "level": 5,
+      "name": "Ottimizzazione dei processi"
+    },
+    {
+      "level": 5,
+      "name": "Project management"
+    },
+    {
+      "level": 5,
+      "name": "Gestione del budget"
+    },
+    {
+      "level": 5,
+      "name": "Guida dei team"
+    },
+    {
+      "level": 4,
+      "name": "Supply chain"
+    },
+    {
+      "level": 4,
+      "name": "Analisi dei dati"
+    },
+    {
+      "level": 4,
+      "name": "Gestione del cambiamento"
+    },
+    {
+      "level": 4,
+      "name": "Lean Six Sigma"
+    },
+    {
+      "level": 3,
+      "name": "Modelli finanziari"
+    }
+  ],
+  "title": "Direttore Operations - industria manifatturiera e supply chain",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

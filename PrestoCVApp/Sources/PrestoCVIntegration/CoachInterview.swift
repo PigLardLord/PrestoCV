@@ -45,7 +45,8 @@ public struct CoachInterview: CoachInterviewing {
         if await isStored(kept.seed) {
             await finish(kept, words: words)
         } else {
-            guard await givesNothing(kept) else { return kept }
+            let pending = kept.askingRefusedContactsAgain(thisYear: thisYear)
+            guard await givesNothing(pending) else { return pending }
             await drop()
         }
         return nil
@@ -129,7 +130,7 @@ public struct CoachInterview: CoachInterviewing {
     @concurrent public func isLeftHalfway() async throws(CoachSessionFailure) -> Bool {
         guard let kept = try await sessions.load(thisYear: thisYear) else { return false }
         if await isStored(kept.seed) { return false }
-        return await !givesNothing(kept)
+        return await !givesNothing(kept.askingRefusedContactsAgain(thisYear: thisYear))
     }
 
     @concurrent public func discard() async throws(CoachSessionFailure) { try await sessions.remove() }

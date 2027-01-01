@@ -1,0 +1,177 @@
+{
+  "certifications": [
+    {
+      "description": "Programa universitario de especialización, con compromiso de educación médica continua.",
+      "issued": {
+        "year": 2018
+      },
+      "issuer": "Facultad de Medicina Aldunate Norte",
+      "link": "https://example.org/boards/emergency-medicine",
+      "name": "Título de Especialista en Medicina de Urgencia"
+    },
+    {
+      "description": "Certificación avanzada en atención del trauma y protocolos de urgencia.",
+      "issued": {
+        "year": 2017
+      },
+      "issuer": "Colegio Andino de Cirujanos de Trauma Lonquén",
+      "link": "https://example.org/courses/trauma-care",
+      "name": "Curso de Apoyo Vital Avanzado en Trauma"
+    },
+    {
+      "description": "Instructor certificado de cursos de soporte vital básico para personal de salud.",
+      "issued": {
+        "year": 2019
+      },
+      "issuer": "Sociedad Cardiológica Pehuenar",
+      "link": "https://example.org/courses/life-support",
+      "name": "Instructor de Soporte Vital Básico (BLS)"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Título de Médico Cirujano",
+      "description": "Titulado con distinción máxima. Tesis sobre protocolos de atención cardíaca de urgencia.",
+      "school": "Facultad de Medicina Aldunate Norte",
+      "start": {
+        "year": 2008
+      }
+    },
+    {
+      "current": false,
+      "degree": "Licenciatura en Biología",
+      "description": "Énfasis en biología molecular. Graduado con distinción. Capitán del equipo universitario de natación.",
+      "school": "Universidad de Piedrablanca",
+      "start": {
+        "year": 2004
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Centro Médico Vallehondo",
+      "current": true,
+      "description": "Lidero equipos en un centro de trauma de alta complejidad que atiende más de 90.000 pacientes al año. • Participo en el programa de especialidad y acompaño a más de 20 residentes cada año • Implementé un protocolo de sepsis que redujo la mortalidad en un 25 % • Encabezo iniciativas de mejora de la calidad y comités de seguridad hospitalaria",
+      "location": "Santiago",
+      "role": "Médico de Urgencia y jefe de turno",
+      "start": {
+        "month": 7,
+        "year": 2018
+      }
+    },
+    {
+      "company": "Hospital Clínico Quilmahue",
+      "current": false,
+      "description": "Completé la formación de especialidad en medicina de urgencia y cuidados críticos. • Roté por cardiología, trauma, pediatría y toxicología • Participé en la primera respuesta ante emergencias con múltiples víctimas y en simulacros de desastre • Publiqué investigaciones sobre indicadores de eficiencia en servicios de urgencia",
+      "end": {
+        "month": 6,
+        "year": 2018
+      },
+      "location": "Concepción",
+      "role": "Becado de Medicina de Urgencia",
+      "start": {
+        "month": 7,
+        "year": 2015
+      }
+    },
+    {
+      "company": "Facultad de Medicina Aldunate Norte",
+      "current": false,
+      "description": "Egresé con distinción máxima. • Completé internados en cirugía, medicina interna y psiquiatría • Fui ayudante de investigación en el área de medicina de urgencia • Hice voluntariado en centros de salud comunitarios que atienden a población vulnerable",
+      "end": {
+        "month": 5,
+        "year": 2015
+      },
+      "location": "Santiago",
+      "role": "Estudiante de Medicina",
+      "start": {
+        "month": 8,
+        "year": 2011
+      }
+    }
+  ],
+  "id": "BF026968-9353-5F8C-90C4-264CB222823C",
+  "interests": [
+    "Docencia médica",
+    "Salud global",
+    "Correr maratones",
+    "Cocina",
+    "Operativos médicos voluntarios"
+  ],
+  "language": "es",
+  "languages": [
+    {
+      "language": "Español",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglés",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "c.aravena@example.org",
+    "fullName": "Dr. Cristóbal Aravena Sepúlveda",
+    "location": "Santiago, Chile",
+    "professionalTitle": "Médico especialista en Medicina de Urgencia",
+    "summary": "Médico especialista en Medicina de Urgencia con más de 10 años atendiendo pacientes críticos en centros de alta demanda. Experto en procedimientos de urgencia, manejo de crisis y docencia médica. Comprometido con la seguridad del paciente, la mejora continua y la formación de las nuevas generaciones de urgenciólogos."
+  },
+  "profiles": [
+    {
+      "link": "https://example.org/in/cristobal-aravena",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.org/society/cristobal-aravena",
+      "platform": "Sociedad científica"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Medicina de urgencia"
+    },
+    {
+      "level": 5,
+      "name": "Atención del trauma"
+    },
+    {
+      "level": 5,
+      "name": "Soporte cardíaco avanzado"
+    },
+    {
+      "level": 5,
+      "name": "Urgencias pediátricas"
+    },
+    {
+      "level": 4,
+      "name": "Docencia médica"
+    },
+    {
+      "level": 5,
+      "name": "Manejo de crisis"
+    },
+    {
+      "level": 4,
+      "name": "Ficha clínica electrónica"
+    },
+    {
+      "level": 4,
+      "name": "Mejora de la calidad"
+    },
+    {
+      "level": 4,
+      "name": "Investigación"
+    },
+    {
+      "level": 4,
+      "name": "Liderazgo"
+    }
+  ],
+  "title": "Médico de urgencia | Docencia y seguridad del paciente",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

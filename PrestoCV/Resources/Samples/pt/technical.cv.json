@@ -1,0 +1,172 @@
+{
+  "certifications": [
+    {
+      "description": "Comprova a capacidade de projetar e implantar sistemas escaláveis, de alta disponibilidade e tolerantes a falhas em nuvem pública.",
+      "issued": {
+        "year": 2021
+      },
+      "issuer": "Academia Nuvem Jatobá",
+      "link": "https://example.org/certification/cloud-architect",
+      "name": "Certificação em Arquitetura de Soluções em Nuvem"
+    },
+    {
+      "description": "Demonstra domínio na configuração, implantação e gestão de clusters de containers.",
+      "issued": {
+        "year": 2020
+      },
+      "issuer": "Fundação Orquestra Aberta",
+      "link": "https://example.org/certification/container-admin",
+      "name": "Certificação em Administração de Plataformas de Containers"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Mestrado em Ciência da Computação",
+      "description": "Ênfase em sistemas distribuídos e aprendizado de máquina. Projeto sobre otimização da orquestração de containers em ambientes de nuvem.",
+      "school": "Universidade de Lagoa Serena",
+      "start": {
+        "year": 2017
+      }
+    },
+    {
+      "current": false,
+      "degree": "Bacharelado em Engenharia de Software",
+      "description": "Foco em arquitetura de software e padrões de projeto. Recebi o prêmio de mérito acadêmico do curso. Liderei o projeto final, um sistema de notificações do campus.",
+      "school": "Faculdade de Tecnologia Serra do Cambuci",
+      "start": {
+        "year": 2012
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Trançado Sistemas S.A.",
+      "current": true,
+      "description": "Liderei o desenvolvimento de uma plataforma de microsserviços usada por mais de 8 milhões de pessoas. • Projetei e implementei um sistema orientado a eventos que processa mais de 100 mil eventos por segundo • Reduzi a latência em 40% com estratégias de cache e otimização do banco de dados • Orientei 5 desenvolvedores juniores e estabeleci padrões de código entre os times",
+      "location": "Recife, PE",
+      "role": "Engenheira de Software Sênior",
+      "start": {
+        "month": 3,
+        "year": 2020
+      }
+    },
+    {
+      "company": "Curicaca Analytics Ltda.",
+      "current": false,
+      "description": "Desenvolvimento de pipelines de dados para uma plataforma de análise financeira. • Criei uma solução de streaming em tempo real com ferramentas open source de processamento em fluxo e em lote • Elevei para 99,9% a taxa de registros válidos com rotinas de validação • Trabalhei com o time de produto em metodologias ágeis e acelerei as entregas em 30%",
+      "end": {
+        "month": 2,
+        "year": 2020
+      },
+      "location": "São Paulo, SP",
+      "role": "Engenheira de Software",
+      "start": {
+        "month": 6,
+        "year": 2017
+      }
+    },
+    {
+      "company": "Broto Digital Labs",
+      "current": false,
+      "description": "Desenvolvimento full stack do MVP de um produto SaaS. • Implementei APIs REST com Node.js e Express • Desenvolvi interfaces responsivas com React e Redux • Participei de revisões de código e contribuí para a documentação técnica",
+      "end": {
+        "month": 5,
+        "year": 2017
+      },
+      "location": "Florianópolis, SC",
+      "role": "Desenvolvedora Júnior",
+      "start": {
+        "month": 1,
+        "year": 2016
+      }
+    }
+  ],
+  "id": "B435EB38-0453-50C6-A846-DBA00580F0CB",
+  "interests": [
+    "Contribuições open source",
+    "Blog de tecnologia",
+    "Mountain bike",
+    "Fotografia"
+  ],
+  "language": "pt",
+  "languages": [
+    {
+      "language": "Português",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglês",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "camila.figueiredo@example.com",
+    "fullName": "Camila Rocha Figueiredo",
+    "location": "Recife, PE",
+    "professionalTitle": "Engenheira de Software Sênior",
+    "summary": "Engenheira de software com mais de 10 anos de experiência em sistemas distribuídos escaláveis e aplicações cloud native. Especialista em arquitetura de microsserviços, práticas de DevOps e liderança de times de engenharia. Apaixonada por código limpo, design de sistemas e mentoria de quem está começando.",
+    "website": "https://example.com/camila-figueiredo"
+  },
+  "profiles": [
+    {
+      "link": "https://example.com/code/camila-figueiredo",
+      "platform": "GitHub"
+    },
+    {
+      "link": "https://example.com/in/camila-figueiredo",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.com/camila-figueiredo",
+      "platform": "Portfólio"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "JavaScript"
+    },
+    {
+      "level": 5,
+      "name": "Python"
+    },
+    {
+      "level": 4,
+      "name": "React"
+    },
+    {
+      "level": 5,
+      "name": "Node.js"
+    },
+    {
+      "level": 4,
+      "name": "Arquitetura em nuvem"
+    },
+    {
+      "level": 4,
+      "name": "Docker"
+    },
+    {
+      "level": 3,
+      "name": "Orquestração de containers"
+    },
+    {
+      "level": 5,
+      "name": "SQL"
+    },
+    {
+      "level": 4,
+      "name": "MongoDB"
+    },
+    {
+      "level": 5,
+      "name": "Design de sistemas"
+    }
+  ],
+  "title": "Engenheira de Software Sênior - cloud e sistemas distribuídos",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}
