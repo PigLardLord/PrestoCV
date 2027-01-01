@@ -78,7 +78,7 @@ struct CVListPagesTests {
         #expect(list.rows.first?.look?.palette == "ocean")
     }
 
-    @Test("each bundled design has a sketch of its own; any other design is drawn plain",
+    @Test("a design with a sketch of its own gets it; any other design is drawn plain",
           arguments: [("professional", CVPageSketch.professional), ("modern", .modern), ("minimal", .minimal),
                       ("compact", .compact), ("classic", .plain), ("", .plain)])
     func sketchOfEachDesign(design: String, sketch: CVPageSketch) {

@@ -5,10 +5,17 @@ import CVDesignCatalog
 /// default design first, then the others by identifier; every palette and font scheme the catalog knows; the own palette
 /// and fonts of each of those designs; the default design for a CV that keeps no look; and whether more designs can join
 /// (#566).
-/// Each option is named by a code, never by a sentence (R13): `design.<id>`, `palette.<id>` and `fonts.<id>`. The view
-/// words the codes. Each option also carries what the view draws it with (#407): a design its preview, a palette its
-/// primary and background colours, a font scheme its kind of typeface.
+/// Each option is named by a code, never by a sentence (R13): `design.<id>`, `palette.<id>` and `fonts.<id>`, and a
+/// design whose identifier is a UUID by its entry in `readableCodes`. The view words the codes. Each option also carries
+/// what the view draws it with (#407): a design its preview, a palette its primary and background colours, a font scheme
+/// its kind of typeface.
 public struct CatalogLookOptions: LookOptionsProviding {
+    /// The identifier of the design Line. A CV keeps the identifier of its design, so it never changes; the name can.
+    public static let lineDesign = "e1e7abef-7f76-418a-92db-c3da1de91f02"
+
+    /// The end of the name code of each design whose identifier is a UUID. The first four are their own code.
+    private static let readableCodes = [lineDesign: "line"]
+
     private let designs: CheckedDesigns
 
     public init(designs: CheckedDesigns) {
@@ -32,7 +39,8 @@ public struct CatalogLookOptions: LookOptionsProviding {
         LookOptions(
             designs: checked.designs.map { design in
                 let id = design.manifest.id
-                return LookOption(id: id, nameCode: "design.\(id)", sample: design.previewPNG.map { .page(png: $0) } ?? .none)
+                return LookOption(id: id, nameCode: "design.\(readableCodes[id] ?? id)",
+                                  sample: design.previewPNG.map { .page(png: $0) } ?? .none)
             },
             palettes: NamedPalette.allCases.map { palette in
                 LookOption(

@@ -16,6 +16,7 @@ struct BundledDesignsRenderingTests {
     /// new hash is pinned here last.
     static let pins: [String: String] = [
         "compact@1.0.0": "194bebcbbe7c429857139449f4859f1572f3b27bb2b42a22cdd7fbfe14dbcb13",
+        "e1e7abef-7f76-418a-92db-c3da1de91f02@1.0.0": "0bb6fccc1468866f918ed47a6a8440e28669289c75ad93288b13de36635e5516",
         "minimal@1.4.0": "df9fd572c5f921b3a9617d0bdd6677f623417e5e06106c273d75a056bf36cf48",
         "modern@1.5.0": "0bff3b369cb74f4416af37c520c526e59c3c327118911b8931b9cebc3319b994",
         "professional@1.4.0": "9bb2525178296c8a475930d22e5785a9f00d4bf37a3477b69c94d5811ee5a36a",
@@ -45,7 +46,7 @@ struct BundledDesignsRenderingTests {
         let gate = FixtureRenderingGate(renderer: FakePDFRenderer(), inspector: MinimalPDFInspector(), fixture: ContractFixture.document,
                                         headings: headings)
         let designs = try await Self.packages()
-        #expect(designs.count == 4)
+        #expect(designs.count == 5)
         for (name, _, design) in designs {
             do { try await gate.verify(design) } catch { Issue.record("\(name): \(error)") }
         }
@@ -66,10 +67,10 @@ struct BundledDesignsRenderingTests {
 
     /// The text check over the fake renderer's PDF, which prints the markup's text in its order; the real renderers print
     /// the same document in the macOS and iOS suites and check the lines too (`NativeRendererChecks.entryHeadsRead`).
-    @Test("#644 · each bundled design's text reads every entry head in its form's order; compact has the two-line head")
+    @Test("#644 · each bundled design's text reads every entry head in its form's order; compact and line have the two-line head")
     func entryHeads() async throws {
         let packages = try await Self.packages()
-        #expect(packages.filter { $0.design.stylesheet.forms.entryHead == .twoLines }.map(\.name) == ["compact"])
+        #expect(packages.filter { $0.design.stylesheet.forms.entryHead == .twoLines }.map(\.name) == ["compact", "line"])
         for (name, _, design) in packages {
             let rendered = try EntryHeadDocument.rendered(with: design)
             let pdf = try await FakePDFRenderer().render(html: rendered.html, page: .a4)
@@ -77,6 +78,33 @@ struct BundledDesignsRenderingTests {
             let faults = EntryHeadDocument.faults(in: text, form: design.stylesheet.forms.entryHead, lines: false)
             #expect(faults.isEmpty, "\(name): \(faults)")
             #expect(DocumentCompleteness.missing(in: text, expected: rendered.textNodes).isEmpty, "\(name)")
+        }
+    }
+
+    /// A design is only the form of a CV. The signs the builder writes between two texts (the comma and the dot, the
+    /// bullet, the spaces) are form, and no text nodes; a name in two weights is two nodes, so the texts are compared by
+    /// their words. The order of the sections is the CV's too; inside a head each design has its own.
+    @Test("every bundled design prints the same words of a CV, under the same headings in the same order (#1052)")
+    func sameTexts() async throws {
+        let headings = try HeadingsCatalog(source: BundleHeadingTableSource()).headings(for: "it")
+        let all = [headings.summary, headings.experience, headings.education, headings.skills, headings.languages,
+                   headings.certifications, headings.profiles, headings.interests]
+        var texts: [(name: String, words: [String], titles: [String])] = []
+        for (name, _, design) in try await Self.packages() {
+            let rendered = DocumentHTMLBuilder().render(ContractFixture.document, stylesheet: design.stylesheet,
+                                                        palette: NamedPalette.ink.palette, fonts: .system, headings: headings)
+            let pdf = try await FakePDFRenderer().render(html: rendered.html, page: .a4)
+            let text = try #require(MinimalPDFInspector().text(of: pdf.data), "\(name)")
+            #expect(DocumentCompleteness.missing(in: text, expected: rendered.textNodes).isEmpty, "\(name)")
+            let words = rendered.textNodes.flatMap { $0.split(whereSeparator: { $0.isWhitespace }).map(String.init) }
+            let titles = rendered.textNodes.filter(all.contains)
+            texts.append((name, words.sorted(), titles))
+        }
+        let professional = try #require(texts.first { $0.name == "professional" })
+        #expect(!professional.words.isEmpty && professional.titles.count > 1)
+        for other in texts {
+            #expect(other.words == professional.words, "\(other.name)")
+            #expect(other.titles == professional.titles, "\(other.name)")
         }
     }
 

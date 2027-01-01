@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import PrestoCVDomain
+import PrestoCVIntegration
 @testable import PrestoCVPresentation
 import Testing
 @testable import PrestoCVComposition
@@ -43,7 +44,12 @@ struct OwnPDFRoundTripTests {
              jobs: ["Électricienne de chantier", "Électricienne de maintenance"],
              degree: "Brevet professionnel d'électricien",
              skills: ["Câblage", "Recherche de pannes", "Lecture de plans", "Premiers secours"],
-             interests: ["Cyclisme", "Chant choral"])
+             interests: ["Cyclisme", "Chant choral"]),
+        Case(design: CatalogLookOptions.lineDesign, language: "it", title: "Impiegata amministrativa",
+             jobs: ["Impiegata amministrativa", "Addetta alla fatturazione"],
+             degree: "Diploma di ragioneria",
+             skills: ["Prima nota", "Riconciliazioni bancarie", "Scadenzario", "Centralino"],
+             interests: ["Coro", "Orto"])
     ]
 
     private static func cv(

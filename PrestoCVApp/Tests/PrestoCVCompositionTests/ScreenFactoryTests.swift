@@ -5,6 +5,7 @@ import Observation
 import PrestoCVApplication
 import PrestoCVCoreTestSupport
 import PrestoCVDomain
+import PrestoCVIntegration
 import PrestoCVPersistence
 @testable import PrestoCVPresentation
 import PrestoCVWorkflowPorts
@@ -835,9 +836,9 @@ struct ScreenFactoryTests {
         await look.load()
 
         #expect(look.status == .ready)
-        #expect(look.choices.designs.map(\.id) == ["professional", "compact", "minimal", "modern"])
+        #expect(look.choices.designs.map(\.id) == ["professional", "compact", CatalogLookOptions.lineDesign, "minimal", "modern"])
         #expect(look.choices.designs.map(\.nameCode)
-                == ["design.professional", "design.compact", "design.minimal", "design.modern"])
+                == ["design.professional", "design.compact", "design.line", "design.minimal", "design.modern"])
         #expect(look.shown.design == "professional")
     }
 

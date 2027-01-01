@@ -22,7 +22,7 @@ struct CatalogTests {
     @Test("bundled designs load from Bundle.module on every platform, Linux included")
     func bundledLoad() async throws {
         let names = try await BundleDesignSource().bundledPackages().map(\.name)
-        #expect(names == ["compact", "minimal", "modern", "professional"])
+        #expect(names == ["compact", "line", "minimal", "modern", "professional"])
     }
 
     @Test("a <style> breakout is rejected wherever it hides: bare, in a comment, in a string (security C1)", arguments: [

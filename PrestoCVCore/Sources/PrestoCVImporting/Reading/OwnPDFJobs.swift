@@ -1,8 +1,8 @@
 /// The jobs without dates in the app's own PDF (#986). The entries of a section are found by their dates, so a job
 /// without any left its lines to the job above it, or, first in its section, to the text not imported.
 ///
-/// The bundled designs write a job in three sizes, whatever the scale of the page: its title at 11 or 10.5 points, its
-/// employer and its description at 10, its place and its dates at 9. Where a whole section keeps to them, each title
+/// The bundled designs write a job in three sizes, whatever the scale of the page: its title at 11, 10.8 or 10.5 points,
+/// its employer and its description at 10, its place and its dates at 9, or at 10 in Line. Where a whole section keeps to them, each title
 /// starts a job. The bold of a title tells nothing: PDFKit gives its short words ("de", "in") as regular. A section
 /// with any other size, or with two titles in a row (an employer drawn as the role under it, or a title on two lines),
 /// is read by its dates alone, as any CV is, and so is a scan, whose sizes are the heights of its lines.
@@ -43,8 +43,8 @@ enum OwnPDFJobs {
         return draft
     }
 
-    /// Professional and Modern, then Minimal and Compact.
-    private static let titleSizes = [11.0, 10.5]
+    /// Professional and Modern, then Line, then Minimal and Compact.
+    private static let titleSizes = [11.0, 10.8, 10.5]
 
     /// Whether the sizes, as parts of the largest, are those of one design. Titles of 11 over a text of 10 are common,
     /// so there a line of 9 must be among them.
