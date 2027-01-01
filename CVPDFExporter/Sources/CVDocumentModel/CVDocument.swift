@@ -107,8 +107,8 @@ public struct SkillItem: Codable, Sendable, Equatable {
 
 public struct LanguageItem: Codable, Sendable, Equatable {
     public enum Level: String, Codable, Sendable, CaseIterable { case a1, a2, b1, b2, c1, c2, native }
-    public var language: String, level: Level
-    public init(language: String, level: Level) { self.language = language; self.level = level }
+    public var language: String, level: Level?   // nil = not stated
+    public init(language: String, level: Level? = nil) { self.language = language; self.level = level }
 }
 
 public struct ProfileLink: Codable, Sendable, Equatable {

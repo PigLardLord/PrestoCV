@@ -46,6 +46,16 @@ struct DocumentSchemaTests {
         #expect(try problems(document) == [])
     }
 
+    @Test("a language with no level is valid, and its level is absent, never null")
+    func languageWithoutLevelIsValid() throws {
+        let document = CVDocument(language: "en", person: Person(name: "Ada"),
+                                  sections: [.languages([LanguageItem(language: "English")])])
+        #expect(try problems(document) == [])
+        let json = String(decoding: try JSONEncoder().encode(document), as: UTF8.self)
+        #expect(json.contains(#"[{"language":"English"}]"#), "\(json)")
+        #expect(try JSONDecoder().decode(CVDocument.self, from: Data(json.utf8)) == document)
+    }
+
     @Test("every way a period can end is valid", arguments: [PeriodEnd.present, .unspecified, .date(DocumentDate(year: 2020)), .date(DocumentDate(year: 2020, month: 5))])
     func everyPeriodEndIsValid(end: PeriodEnd) throws {
         let period = DocumentPeriod(start: DocumentDate(year: 2019, month: 1), end: end)
@@ -66,6 +76,8 @@ struct DocumentSchemaTests {
         #"{"schemaVersion":1,"language":"en","person":{"name":"A"},"sections":[{"kind":"skills","items":[{"name":"x","rating":9}]}]}"#,
         #"{"schemaVersion":1,"language":"en","person":{"name":"A"},"sections":[{"kind":"skills","items":[{"name":"x","rating":0}]}]}"#,
         #"{"schemaVersion":1,"language":"en","person":{"name":"A"},"sections":[{"kind":"languages","items":[{"language":"x","level":"d1"}]}]}"#,
+        #"{"schemaVersion":1,"language":"en","person":{"name":"A"},"sections":[{"kind":"languages","items":[{"language":"x","level":null}]}]}"#,
+        #"{"schemaVersion":1,"language":"en","person":{"name":"A"},"sections":[{"kind":"languages","items":[{"level":"a1"}]}]}"#,
         #"{"schemaVersion":1,"language":"en","person":{"name":"A"},"sections":[{"kind":"education","items":[{"degree":"d","school":"s","period":{"start":{"year":2020,"month":13},"end":"present"}}]}]}"#,
         #"{"schemaVersion":1,"language":"en","person":{"name":"A"},"sections":[{"kind":"education","items":[{"degree":"d","school":"s","period":{"start":{"year":2020},"end":"date"}}]}]}"#,
         #"{"schemaVersion":1,"language":"en","person":{"name":"A"},"sections":[{"kind":"education","items":[{"degree":"d","school":"s","period":{"start":{"year":2020},"end":"present","endDate":{"year":2021}}}]}]}"#,

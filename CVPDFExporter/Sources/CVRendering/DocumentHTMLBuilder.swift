@@ -260,7 +260,10 @@ public struct DocumentHTMLBuilder: Sendable {
             })
         case .languages(let items):
             return blocks("languages", h.languages, items.map { i in
-                el(.p, "cv-language", [], [.text(i.language + " "), el(.span, "cv-language-level", [], [.text(h.levelName(i.level))])])
+                // With no level the name is all there is: no space after it, no empty element (ADR 0052).
+                guard let level = i.level else { return el(.p, "cv-language", [], [.text(i.language)]) }
+                return el(.p, "cv-language", [], [.text(i.language + " "),
+                                                  el(.span, "cv-language-level", [], [.text(h.levelName(level))])])
             })
         case .certifications(let items):
             return blocks("certifications", h.certifications, items.map { i in
