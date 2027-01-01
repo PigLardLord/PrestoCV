@@ -8,10 +8,6 @@
 enum OwnPDFHead {
     private static let nameSize = 27.5
     private static let titleSize = 12.5
-    private static let entryTitleSize = 10.8
-    private static let textSize = 10.0
-    /// How far a ratio of two sizes may be from the design's: two sizes that PDFKit gives to a hundredth of a point.
-    private static let tolerance = 0.005
 
     /// How many of `lines`, all the pages', are the head of such a PDF: those above its first heading. None when the
     /// pages are not drawn so, or no date stands under the head.
@@ -24,11 +20,16 @@ enum OwnPDFHead {
         guard let text = head.lazy.flatMap(\.right).first, text > 0, !dated.isEmpty else { return 0 }
 
         func isDrawn(_ sizes: [Double], at expected: Double...) -> Bool {
-            sizes.allSatisfy { size in expected.contains { abs(size / text - $0 / textSize) < tolerance } }
+            sizes.allSatisfy { size in
+                expected.contains { OwnPDFSizes.matches(size / text, $0 / OwnPDFSizes.text) }
+            }
         }
-        let isOwn = head.allSatisfy { isDrawn($0.left, at: nameSize, titleSize) && isDrawn($0.right, at: textSize) }
+        let isOwn = head.allSatisfy {
+            isDrawn($0.left, at: nameSize, titleSize) && isDrawn($0.right, at: OwnPDFSizes.text)
+        }
             && dated.allSatisfy {
-                !$0.left.isEmpty && isDrawn($0.left, at: entryTitleSize) && isDrawn($0.right, at: textSize)
+                !$0.left.isEmpty && isDrawn($0.left, at: OwnPDFSizes.lineEntryTitle)
+                    && isDrawn($0.right, at: OwnPDFSizes.text)
             }
         return isOwn ? end : 0
     }

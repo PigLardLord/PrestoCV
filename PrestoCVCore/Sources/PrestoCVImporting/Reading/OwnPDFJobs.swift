@@ -7,13 +7,9 @@
 /// regular. A section with any other size, or with two titles in a row (an employer drawn as the role under it, or a
 /// title on two lines), is read by its dates alone, as any CV is, and so is a scan, whose sizes are the heights of its lines.
 enum OwnPDFJobs {
-    private static let textSize = 10.0
     private static let smallSize = 9.0
-    /// How far a ratio of two sizes may be from the designs'.
-    private static let tolerance = 0.005
-    /// The title of Line, whose section holds no third size to tell it by. Titles of 13 over a text of 12, or of 14
-    /// over 13, are common and nearly as far apart, so its ratio must be exact: PDFKit gives a size to a hundredth.
-    private static let lineTitleSize = 10.8
+    /// For Line, whose section holds no third size to tell it by. Titles of 13 over a text of 12, or of 14 over 13, are
+    /// common and nearly as far apart as its own, so its ratio must be exact: PDFKit gives a size to a hundredth.
     private static let exactTolerance = 0.001
 
     /// The places in `lines`, a section's, of the jobs without dates, each from its title to its last line. None when
@@ -22,7 +18,7 @@ enum OwnPDFJobs {
         let sizes = lines.compactMap(\.block.fontSize)
         guard sizes.count == lines.count, !lines.contains(where: \.block.isRecognized), let largest = sizes.max(),
               isDrawnByTheApp(sizes.map { $0 / largest }) else { return [] }
-        let titles = lines.indices.filter { matches(sizes[$0] / largest, 1) }
+        let titles = lines.indices.filter { OwnPDFSizes.matches(sizes[$0] / largest, 1) }
         guard titles.first == 0, zip(titles, titles.dropFirst()).allSatisfy({ $1 - $0 > 1 }) else { return [] }
         let jobs = zip(titles, titles.dropFirst() + [lines.count]).map { $0..<$1 }
         return jobs.filter { job in lines[job].allSatisfy { $0.period == nil } }
@@ -34,7 +30,7 @@ enum OwnPDFJobs {
         let title = job[job.startIndex].block.fontSize ?? 0
         let isSmall = { (line: EntryReader.Line) in
             let ratio = (line.block.fontSize ?? 0) / title
-            return titleSizes.contains { matches(ratio, smallSize / $0) }
+            return titleSizes.contains { OwnPDFSizes.matches(ratio, smallSize / $0) }
         }
         // A line that is only a duration is left out of every entry
         let rest = job.dropFirst().filter { !$0.isDurationOnly }
@@ -54,12 +50,12 @@ enum OwnPDFJobs {
     /// so there a line of 9 must be among them.
     private static func isDrawnByTheApp(_ ratios: [Double]) -> Bool {
         titleSizes.contains { title in
-            ratios.allSatisfy { ratio in [title, textSize, smallSize].contains { matches(ratio, $0 / title) } }
-                && (title < 11 || ratios.contains { matches($0, smallSize / title) })
-        } || ratios.allSatisfy { ratio in
-            [1, textSize / lineTitleSize].contains { abs(ratio - $0) < exactTolerance }
+            let sizes = [title, OwnPDFSizes.text, smallSize]
+            return ratios.allSatisfy { ratio in sizes.contains { OwnPDFSizes.matches(ratio, $0 / title) } }
+                && (title < 11 || ratios.contains { OwnPDFSizes.matches($0, smallSize / title) })
+        } || ratios.allSatisfy {
+            OwnPDFSizes.matches($0, 1, within: exactTolerance)
+                || OwnPDFSizes.matches($0, OwnPDFSizes.text / OwnPDFSizes.lineEntryTitle, within: exactTolerance)
         }
     }
-
-    private static func matches(_ ratio: Double, _ expected: Double) -> Bool { abs(ratio - expected) < tolerance }
 }
