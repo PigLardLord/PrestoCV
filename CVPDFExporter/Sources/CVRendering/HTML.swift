@@ -43,15 +43,6 @@ indirect enum HTML: Sendable {
         }
     }
 
-    /// The same texts in two lists: those under an element of `tag`, and the others.
-    func texts(splitAt tag: Tag) -> (inside: [String], outside: [String]) {
-        guard case let .element(own, _, children) = self, own != tag else {
-            if case .element = self { return (textNodes, []) }
-            return ([], textNodes)
-        }
-        return children.map { $0.texts(splitAt: tag) }.reduce(into: ([], [])) { $0.0 += $1.inside; $0.1 += $1.outside }
-    }
-
     /// Escapes per Unicode scalar, never per Character: a quote followed by a combining mark is one
     /// grapheme cluster, and a Character-level switch would let it through unescaped.
     static func escape(_ s: String) -> String {

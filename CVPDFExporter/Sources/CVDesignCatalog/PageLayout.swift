@@ -1,11 +1,11 @@
-/// Where the builder puts the contacts and the sections, which a design's manifest chooses (`layout`, `sideSections`) and
+/// Where the builder puts the sections, which a design's manifest chooses (`layout`, `sideSections`) and
 /// its CSS is written for (#469, ADR 0050). The design never places a box itself: the builder's base style owns the
 /// columns.
 public enum PageLayout: Sendable, Equatable {
     /// One column: every section in the document's order. Every design that names no layout.
     case single
-    /// A side column on the left, with the contacts and the sections of these kinds, and a main one beside it, with the
-    /// name and the other sections. The markup is in that order, and each column keeps the document's.
+    /// The header across the page, then a side column on the left, with the sections of these kinds, and a main one beside
+    /// it, with the others. The markup is in that order, and each column keeps the document's.
     case sideColumn(Set<SideSection>)
 
     /// The layouts as a manifest names them.

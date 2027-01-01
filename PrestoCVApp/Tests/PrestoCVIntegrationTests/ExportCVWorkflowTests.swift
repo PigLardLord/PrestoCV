@@ -350,10 +350,12 @@ struct ExportCVWorkflowTests {
         func export(_ lines: [PDFTextLine]) async throws -> ExportOutcome {
             try await workflow(inspector: FixedLayoutInspector(fixed: layout(lines)), stylesheet: sheet).export(cv, language: italian)
         }
-        let side = lines(columns.side, x: 20), main = lines(columns.main, x: 220)
-        #expect(try await export(side + main).truncated == false)
-        await #expect(throws: ExportFailure.incomplete(missing: 1)) { try await export(lines(Array(columns.side.dropLast()), x: 20) + main) }
-        var cut = side + main
+        let header = lines(columns.header, x: 20), top = 790 - Double(columns.header.count) * 11
+        let side = lines(columns.side, x: 20, from: top), main = lines(columns.main, x: 220, from: top)
+        #expect(try await export(header + side + main).truncated == false)
+        await #expect(throws: ExportFailure.incomplete(missing: 1)) { try await export(header + side.dropLast() + main) }
+        await #expect(throws: ExportFailure.incomplete(missing: 1)) { try await export(header.dropLast() + side + main) }
+        var cut = header + side + main
         cut[0].box.y = 793          // the page's top margin starts at 799
         await #expect(throws: ExportFailure.textNotVisible(lines: 1)) { try await export(cut) }
     }

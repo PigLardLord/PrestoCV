@@ -5,19 +5,20 @@ import CVRendering
 /// #469: a CV in two columns whose long jobs start at the foot of a page as the main column moves down, in a dense design. The
 /// reserve that keeps a job's head with its first lines in one column left heads alone here. The names and contacts are made up.
 public enum SideColumnDocument {
-    /// How far the main column starts below the page's top, in points. These take the third job
+    /// How far the main column's text starts below the header, in points. These take the third job
     /// to the foot of the first page on the Mac and the iPad; the fault showed in a band of 15 pt.
-    public static let topPaddings = Array(stride(from: 24, through: 45, by: 3))
+    public static let topPaddings = Array(stride(from: 23, through: 44, by: 3))
 
     public static func design(head: EntryHead, topPadding: Int) throws -> ValidatedDesign {
         try DesignStoreContract.design(id: "fixture-aside", css: """
             .cv{font-family:var(--font-body);font-size:10pt;line-height:1.3}
             .cv-side{padding:0 15pt 0 24pt}
             .cv-main{padding:\(topPadding)pt 34pt 0 45pt}
+            .cv-header{display:flex;flex-wrap:wrap;column-gap:12pt;padding:0 34pt 0 24pt}
             .cv-name{font-family:var(--font-heading);font-size:20pt;line-height:1.15;margin:0}
             .cv-title{font-size:11pt;margin:1pt 0 3pt}
-            .cv-header{display:flex;flex-wrap:wrap;column-gap:12pt;margin-bottom:12pt}
             .cv-name,.cv-title{width:100%}
+            .cv-contact,.cv-phone,.cv-location{margin:0}
             .cv-section{margin-bottom:11pt}
             .cv-section-title{font-family:var(--font-heading);font-size:11pt;text-transform:uppercase;letter-spacing:0.5pt;border-bottom:0.75pt solid var(--color-primary);padding-bottom:1pt;margin:0 0 5pt}
             .cv-entry{break-inside:avoid;margin-bottom:7pt}

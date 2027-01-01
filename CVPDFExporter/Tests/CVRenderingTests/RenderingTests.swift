@@ -534,7 +534,7 @@ struct EntryHeadTests {
         }
         let stacked = try printed(.stacked), twoLines = try printed(.twoLines)
         let columns = try printed(.twoLines, .sideColumn(Set(SideSection.allCases)))
-        let columnClasses: Set<String> = ["cv-columns", "cv-side", "cv-contacts", "cv-main", "cv-entry-start"]
+        let columnClasses: Set<String> = ["cv-columns", "cv-side", "cv-main", "cv-entry-start"]
         let headClasses: Set<String> = ["cv-entry-head", "cv-entry-title-line", "cv-entry-subtitle-line"]
         let contract = MarkupContract.classes
         #expect(stacked.classes.isSubset(of: contract) && twoLines.classes.isSubset(of: contract))

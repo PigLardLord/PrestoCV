@@ -26,43 +26,61 @@ struct SectionPlacementTests {
         #expect(placed.main == sections.filter { !named.contains($0.kind) })
     }
 
-    /// The contacts take 6 of the 42 lines, a title 3: 33 are left for the entries of one section.
+    /// The header takes 9 of the 42 lines (5 of space, 2 for the name, 1 each for the title and the contacts) and a section's
+    /// title 3: 30 are left for the entries of one section.
     @Test("a section too tall for the first page on its own stays in the main column, in its place, and the others go beside")
     func tooTall() {
-        #expect(placement([skills(33)]).side == [skills(33)])
+        #expect(placement([skills(30)]).side == [skills(30)])
         let text = Section.summary("Text")
-        let placed = placement([skills(34), english, text])
-        #expect(placed.main == [skills(34), text] && placed.side == [english])
+        let placed = placement([skills(31), english, text])
+        #expect(placed.main == [skills(31), text] && placed.side == [english])
     }
 
     @Test("of two equal sections, the one that does not fit beside is kept in the main column")
     func equalSections() {
-        let placed = placement([skills(20), skills(20)])
-        #expect(placed.side == [skills(20)] && placed.main == [skills(20)])
+        let placed = placement([skills(15), skills(15)])
+        #expect(placed.side == [skills(15)] && placed.main == [skills(15)])
     }
 
     @Test("when together they pass the first page, the last ones stay in the main column, in the document's order")
     func togetherTooTall() {
         let interests = Section.interests(["Poetry"]), text = Section.summary("Text")
-        #expect(placement([skills(25), english, text, interests]).side == [skills(25), english, interests])
-        let one = placement([skills(26), english, text, interests])
-        #expect(one.side == [skills(26), english] && one.main == [text, interests])
-        let two = placement([skills(30), english, text, interests])
-        #expect(two.side == [skills(30)] && two.main == [english, text, interests])
-        let last = placement([interests, english, text, skills(30)])
-        #expect(last.side == [interests, english] && last.main == [text, skills(30)])
+        #expect(placement([skills(22), english, text, interests]).side == [skills(22), english, interests])
+        let one = placement([skills(23), english, text, interests])
+        #expect(one.side == [skills(23), english] && one.main == [text, interests])
+        let two = placement([skills(27), english, text, interests])
+        #expect(two.side == [skills(27)] && two.main == [english, text, interests])
+        let last = placement([interests, english, text, skills(27)])
+        #expect(last.side == [interests, english] && last.main == [text, skills(27)])
     }
 
-    @Test("a text that wraps takes its lines, a certification its parts, and more contacts leave fewer")
+    @Test("the side column starts under the header, so a taller header leaves it fewer lines")
+    func header() {
+        /// The most skills that stand beside under the header of this person.
+        func room(_ person: Person) -> Int { (1...42).last { !placement([skills($0)], person: person).side.isEmpty } ?? 0 }
+        #expect(room(Person(name: "Ada", email: "")) == 32)
+        #expect(room(Person(name: "Ada", professionalTitle: "Engineer", email: "")) == 31)
+        #expect(room(person) == 30)
+        // In the largest type of a CV a line of the name holds 16 characters, and a name breaks between its words.
+        func named(_ name: String) -> Int { room(Person(name: name, email: "")) }
+        #expect(named("Ada Example Long") == 32 && named("Ada Example Longs") == 30)
+        #expect(named("Maximiliana Example") == 30 && named("Ada Maximiliana Ada") == 30 && named("Maxima Maximiliana Maximiliana") == 28)
+        #expect(named(String(repeating: "a", count: 17)) == 30 && named(String(repeating: "a", count: 28) + " Ada") == 30)
+        // Contacts share their lines, four characters apart: 46 + 4 fill one, and a second contact starts another.
+        let long = String(repeating: "a", count: 46)
+        #expect(room(Person(name: "Ada", email: long)) == 31)
+        #expect(room(Person(name: "Ada", email: long, phone: "000")) == 30)
+        #expect(room(Person(name: "Ada", email: long, phone: "000", location: "Roma", website: long)) == 29)
+    }
+
+    @Test("a text that wraps takes its lines, and a certification its parts")
     func measures() {
         let long = String(repeating: "a", count: 25)          // two lines of 24
-        #expect(placement([skills(16, long)]).main.isEmpty && placement([skills(17, long)]).side.isEmpty)
+        #expect(placement([skills(15, long)]).main.isEmpty && placement([skills(16, long)]).side.isEmpty)
         // Name, issuer, year, two lines of description, link and the gap: 7 lines each.
         let certification = CertificationItem(name: "Safety", issuer: "Board", year: 2021, url: "https://a.example", description: "One\nTwo")
         #expect(placement([.certifications(Array(repeating: certification, count: 4))]).main.isEmpty)
         #expect(placement([.certifications(Array(repeating: certification, count: 5))]).side.isEmpty)
-        #expect(placement([skills(36)], person: Person(name: "Ada", email: "")).main.isEmpty)
-        #expect(placement([skills(37)], person: Person(name: "Ada", email: "")).side.isEmpty)
     }
 }
 
@@ -84,18 +102,23 @@ struct SideColumnTests {
         }
     }
 
-    @Test("the text reads the contacts, the side column, the name, then the main column")
+    @Test("the text reads the name, the title, the contacts, the side column, then the main column")
     func readingOrder() throws {
         let columns = try rendered()
-        let order = ["ada@example.com", "https://ada.example", "Swift", "Poetry", "Ada <Lovelace>", "Engineer", "Writes {{title}} literally & <script>alert(1)</script>", "Tutored"]
+        let order = ["Ada <Lovelace>", "Engineer", "ada@example.com", "https://ada.example", "Swift", "Poetry", "Writes {{title}} literally & <script>alert(1)</script>", "Tutored"]
         let places = order.compactMap { columns.textNodes.firstIndex(of: $0) }
         #expect(places.count == order.count && places == places.sorted())
         let printed = try #require(columns.columns)
-        #expect(printed.side + printed.main == columns.textNodes && printed.main.first == "Ada <Lovelace>")
+        #expect(printed.header + printed.side + printed.main == columns.textNodes)
+        #expect(printed.header == ["Ada <Lovelace>", "Engineer", "ada@example.com", "+39 06 1234567", "Roma", "https://ada.example"])
+        #expect(printed.side.first == "Competenze" && printed.main.first == "Profilo professionale")
         #expect(try rendered(layout: .single).columns == nil)
         let html = columns.html
-        let side = try #require(html.range(of: #"<main class="cv" data-schema="1"><div class="cv-columns"><aside class="cv-side"><div class="cv-contacts"><p"#))
-        let main = try #require(html.range(of: #"</section></aside><div class="cv-main"><header class="cv-header"><h1"#))
+        let single = try rendered(layout: .single).html
+        let start = try #require(single.range(of: #"<main class="cv" data-schema="1">"#)), end = try #require(single.range(of: "</header>"))
+        // The header is the one of a CV in one column, and the columns follow it.
+        let side = try #require(html.range(of: single[start.lowerBound..<end.upperBound] + #"<div class="cv-columns"><aside class="cv-side"><section"#))
+        let main = try #require(html.range(of: #"</section></aside><div class="cv-main"><section"#))
         #expect(side.upperBound < main.lowerBound && html.hasSuffix("</section></div></div></main></body></html>"))
     }
 
@@ -111,13 +134,18 @@ struct SideColumnTests {
     func emptySide() throws {
         let doc = CVDocument(language: "it", person: Person(name: "Ada"), sections: [.summary("Text")])
         let html = try rendered(doc).html
-        #expect(html.contains(#"<div class="cv-columns"><div class="cv-main"><header"#) && !html.contains("<aside"))
+        #expect(html.contains(#"</header><div class="cv-columns"><div class="cv-main"><section"#) && !html.contains("<aside"))
         #expect(html.contains(".cv-main:only-child{width:100%!important}"))
-        // Contacts alone are enough for a side column, and so is a section.
-        let phone = CVDocument(language: "it", person: Person(name: "Ada", phone: "000"), sections: [])
-        #expect(try rendered(phone).html.contains(#"<aside class="cv-side"><div class="cv-contacts"><p class="cv-phone">000</p></div></aside>"#))
+        #expect(try rendered(doc).columns == nil)
+        // A section beside is enough for a side column, and a section that prints nothing is not.
         let interest = CVDocument(language: "it", person: Person(name: "Ada"), sections: [.interests(["Poetry"])])
         #expect(try rendered(interest).html.contains(#"<aside class="cv-side"><section"#))
+        #expect(try rendered(interest).html.hasSuffix(#"</section></aside><div class="cv-main"></div></div></main></body></html>"#))
+        let unsafe = CVDocument(language: "it", person: Person(name: "Ada"), sections: [.profiles([ProfileLink(platform: "Web", url: "javascript:1")]), .summary("Text")])
+        #expect(try !rendered(unsafe).html.contains("<aside"))
+        // With no section at all the header stands alone.
+        let header = CVDocument(language: "it", person: Person(name: "Ada", phone: "000"), sections: [])
+        #expect(try rendered(header).html.hasSuffix(#"<p class="cv-phone">000</p></header></main></body></html>"#))
     }
 
     @Test("a year stands under its name in the side column, also when the design's heads have two lines")

@@ -4,12 +4,13 @@ public enum ColumnViolation: Sendable, Equatable {
     case cut(page: Int, text: String)
     /// Two lines lie one over the other.
     case overlap(page: Int, text: String, other: String)
-    /// Texts that a column does not hold where the document has them: read from top to bottom, page after page.
+    /// Texts that the header or a column does not hold where the document has them: read from top to bottom, page after
+    /// page.
     case misplaced([String])
 }
 
-/// Checks each column of a PDF on its own, by where its lines lie: every text in its own column, in the document's order, no
-/// line cut and none over another. A document with no side column has nothing to check here.
+/// Checks the header of a PDF and each column under it on their own, by where their lines lie: every text in its own part,
+/// in the document's order, no line cut and none over another. A document with no side column has nothing to check here.
 public enum ColumnCompleteness {
     /// How far a whole line's box may reach into a margin, in points: glyph boxes overhang their line slightly.
     static let marginTolerance = 2.0
@@ -20,9 +21,10 @@ public enum ColumnCompleteness {
         guard let columns = document.columns else { return [] }
         let lines = layout.lines.filter { layout.pages.indices.contains($0.pageIndex) && isShown($0, on: layout.pages[$0.pageIndex], page) }
         let cut = lines.filter { isCut($0, on: layout.pages[$0.pageIndex], page) }.map { ColumnViolation.cut(page: $0.pageIndex, text: $0.text) }
-        let side = lines.filter { isBeside($0, on: layout.pages[$0.pageIndex]) }
-        let main = lines.filter { !isBeside($0, on: layout.pages[$0.pageIndex]) }
-        let misplaced = misplaced(columns.side, in: side) + misplaced(columns.main, in: main)
+        let (lost, under) = split(rows(of: lines), after: columns.header)
+        let side = under.filter { isBeside($0, on: layout.pages[$0.pageIndex]) }
+        let main = under.filter { !isBeside($0, on: layout.pages[$0.pageIndex]) }
+        let misplaced = lost + misplaced(columns.side, in: rows(of: side)) + misplaced(columns.main, in: rows(of: main))
         return cut + overlaps(in: lines) + (misplaced.isEmpty ? [] : [.misplaced(misplaced)])
     }
 
@@ -35,6 +37,18 @@ public enum ColumnCompleteness {
     private static func isCut(_ line: PDFTextLine, on box: PDFBox, _ page: PageSetup) -> Bool {
         line.box.y < box.y + page.verticalMarginPoints - marginTolerance
             || line.box.maxY > box.maxY - page.verticalMarginPoints + marginTolerance
+    }
+
+    /// The header ends with the first row of the first page that completes its texts: a line of a column above that row, or
+    /// in it, is not in its column. Where the page does not hold them all, `lost` names those, and every line counts as
+    /// under the header.
+    private static func split(_ rows: [[PDFTextLine]],
+                              after header: [String]) -> (lost: [String], under: [PDFTextLine]) {
+        let first = rows.prefix { $0[0].pageIndex == 0 }
+        guard let end = first.indices.first(where: { misplaced(header, in: Array(first[...$0])).isEmpty }) else {
+            return (misplaced(header, in: Array(first)), rows.flatMap(\.self))
+        }
+        return ([], rows[(end + 1)...].flatMap(\.self))
     }
 
     private static func isBeside(_ line: PDFTextLine, on box: PDFBox) -> Bool {
@@ -68,9 +82,9 @@ public enum ColumnCompleteness {
         }
     }
 
-    /// The texts not found after the one before them in the column's lines, with a name that its date interrupts whole.
-    private static func misplaced(_ texts: [String], in lines: [PDFTextLine]) -> [String] {
-        let read = rows(of: lines).flatMap { $0.sorted { $0.box.x < $1.box.x } }.map(\.text).joined(separator: "\n")
+    /// The texts not found after the one before them in the rows of their part, with a name that its date interrupts whole.
+    private static func misplaced(_ texts: [String], in rows: [[PDFTextLine]]) -> [String] {
+        let read = rows.flatMap { $0.sorted { $0.box.x < $1.box.x } }.map(\.text).joined(separator: "\n")
         var rest = DocumentCompleteness.normalize(InterruptedNames(in: read, of: texts).rejoined(texts))[...]
         return texts.filter { text in
             let needle = DocumentCompleteness.normalize(text)

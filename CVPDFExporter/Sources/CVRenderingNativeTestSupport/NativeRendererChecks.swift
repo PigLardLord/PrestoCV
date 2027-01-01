@@ -33,7 +33,7 @@ public enum NativeCheckFailure: Error, Equatable {
     case pageBreaks(design: String, body: PageBreakDocument.Body, faults: [Int: [PageBreakFault]])
     /// A design's page-break document of `summaryLines` profile lines needed more pages than `PageBreakDocument.page` keeps.
     case pageBreakDocumentTruncated(design: String, summaryLines: Int, requiredPages: Int)
-    /// The faults of the PDFs in two columns, by the points the main column starts below the page's top (#469).
+    /// The faults of the PDFs in two columns, by the points the main column's text starts below the header (#469).
     case sideColumn(head: EntryHead, faults: [Int: [String]])
     /// The lines of a design's PDF whose glyph height the inspector gives otherwise than PDFKit's font attributes, each
     /// as its page, its text, the inspector's height and PDFKit's.

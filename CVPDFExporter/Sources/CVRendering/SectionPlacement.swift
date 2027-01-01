@@ -4,10 +4,11 @@ import CVDesignCatalog
 /// Which sections of a document go in the side column of a design that has one (#469, ADR 0050). The design names the
 /// kinds, and each column keeps the document's order.
 ///
-/// The side column holds the named sections, under the contacts, as long as it ends on the first page by an estimate of its
-/// lines: a PDF is read page by page, so each column is read whole only when the first one does. What does not fit stays
-/// whole in the main column, in its place among the others: a section taller than the room on its own, then the last ones
-/// backwards. The estimate decides where a section goes, never whether it prints: a side column longer than a page goes on.
+/// The side column starts under the header and holds the named sections as long as it ends on the first page, by an
+/// estimate of both heights in lines: a PDF is read page by page, so each column is read whole only when the first one
+/// does. What does not fit stays whole in the main column, in its place among the others: a section taller than the room
+/// on its own, then the last ones backwards. The estimate decides where a section goes, never whether it prints: a side
+/// column longer than a page goes on.
 struct SectionPlacement: Equatable {
     let side: [Section], main: [Section]
 
@@ -17,9 +18,15 @@ struct SectionPlacement: Equatable {
     static let lineCharacters = 24
     /// A section's title with the space around it, and the space after an entry, in lines.
     static let titleLines = 3, entryGap = 1
+    /// The header's lines besides its text, which are the space above, inside and below it, and those of a line of the name,
+    /// in the largest type of a CV.
+    static let headerSpace = 5, nameLines = 2
+    /// The characters on a line of the name, and on one of the title and the contacts, where the header starts at the main
+    /// column's edge. The contacts follow each other with the space of a few characters between them.
+    static let nameCharacters = 16, headerCharacters = 50, contactGap = 4
 
     init(of document: CVDocument, beside kinds: Set<SideSection>) {
-        let free = Self.pageLines - Self.contactLines(document.person)
+        let free = Self.pageLines - Self.headerLines(document.person)
         var beside = document.sections.enumerated().compactMap { index, section in
             Self.kind(of: section).flatMap { kinds.contains($0) ? (index: index, lines: Self.titleLines + Self.lines(of: section)) : nil }
         }.filter { $0.lines <= free }
@@ -29,8 +36,23 @@ struct SectionPlacement: Equatable {
         main = document.sections.indices.filter { !places.contains($0) }.map { document.sections[$0] }
     }
 
-    private static func contactLines(_ person: Person) -> Int {
-        titleLines + [person.email, person.phone, person.location, person.website].reduce(0) { $0 + lines($1) }
+    private static func headerLines(_ person: Person) -> Int {
+        let contacts = [person.email, person.phone, person.location, person.website].compactMap(\.self).filter { !$0.isEmpty }
+        return headerSpace + nameLines * nameRows(person.name)
+            + lines(person.professionalTitle, of: headerCharacters)
+            + lines(contacts.reduce(0) { $0 + $1.count + contactGap }, of: headerCharacters)
+    }
+
+    /// The lines of the name. In so large a type few words fit on one, so it is measured word by word.
+    private static func nameRows(_ name: String) -> Int {
+        name.split(whereSeparator: \.isWhitespace).reduce(into: (rows: 0, room: 0)) { line, word in
+            if word.count < line.room {
+                line.room -= word.count + 1
+            } else {
+                let rows = lines(word.count, of: nameCharacters)
+                line = (line.rows + rows, rows * nameCharacters - word.count)
+            }
+        }.rows
     }
 
     /// The kind of a section as a design may name it, or nil for one that never stands beside.
@@ -61,8 +83,10 @@ struct SectionPlacement: Equatable {
         }
     }
 
-    /// The lines of the side column a text takes, its own line breaks included.
-    private static func lines(_ text: String?) -> Int {
-        (text ?? "").split(separator: "\n").reduce(0) { $0 + ($1.count + lineCharacters - 1) / lineCharacters }
+    /// The lines a text takes, its own line breaks included.
+    private static func lines(_ text: String?, of characters: Int = lineCharacters) -> Int {
+        (text ?? "").split(separator: "\n").reduce(0) { $0 + lines($1.count, of: characters) }
     }
+
+    private static func lines(_ count: Int, of characters: Int) -> Int { (count + characters - 1) / characters }
 }

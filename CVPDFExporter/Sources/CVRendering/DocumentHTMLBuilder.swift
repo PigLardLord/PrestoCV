@@ -13,11 +13,12 @@ public struct Headings: Sendable, Equatable {
 public struct RenderedDocument: Sendable, Equatable {
     public let html: String
     public let textNodes: [String]
-    /// The same texts column by column, each from top to bottom: nil where the document has no side column.
+    /// The same texts part by part, each from top to bottom: the header, then the two columns under it. Nil where the
+    /// document has no side column.
     public let columns: Columns?
 
     public struct Columns: Sendable, Equatable {
-        public let side: [String], main: [String]
+        public let header: [String], side: [String], main: [String]
     }
 
     init(html: String, textNodes: [String], columns: Columns? = nil) {
@@ -186,8 +187,8 @@ public struct DocumentHTMLBuilder: Sendable {
 
     public func render(_ doc: CVDocument, stylesheet: ValidatedStylesheet, palette: Palette,
                        fonts: FontScheme = .system, headings: Headings) -> RenderedDocument {
-        let body = el(.main, "cv", [(.dataSchema, "\(doc.schemaVersion)")],
-                      content(doc, stylesheet: stylesheet, headings: headings))
+        let (content, columns) = content(doc, stylesheet: stylesheet, headings: headings)
+        let body = el(.main, "cv", [(.dataSchema, "\(doc.schemaVersion)")], content)
         let tree = HTML.element(.html, attributes: [(.lang, Self.languageTag(doc.language))], children: [
             .element(.head, children: [
                 .element(.meta, attributes: [(.charset, "utf-8")]),
@@ -198,39 +199,36 @@ public struct DocumentHTMLBuilder: Sendable {
             ]),
             .element(.body, children: [body]),
         ])
-        return RenderedDocument(html: "<!DOCTYPE html>" + tree.rendered, textNodes: body.textNodes, columns: Self.columns(of: body))
+        return RenderedDocument(html: "<!DOCTYPE html>" + tree.rendered, textNodes: body.textNodes, columns: columns)
     }
 
-    private static func columns(of body: HTML) -> RenderedDocument.Columns? {
-        let (side, main) = body.texts(splitAt: .aside)
-        return side.isEmpty ? nil : RenderedDocument.Columns(side: side, main: main)
-    }
-
-    /// The header and the sections in the design's layout. Beside the main column stand the contacts, then the sections
-    /// that `SectionPlacement` puts there; with neither, the side column is left out. An entry in the side column has a
-    /// stacked head whatever form the design has: with a name and its year on one line, a name that wraps is read back with
-    /// the year in its middle (#469).
-    private func content(_ doc: CVDocument, stylesheet: ValidatedStylesheet, headings: Headings) -> [HTML] {
+    /// The header, then the sections in the design's layout, with the texts of each part where there is a side column. That
+    /// column holds the sections `SectionPlacement` puts there; with none it is left out. An entry there has a stacked head
+    /// whatever form the design has: with a name and its year on one line, a name that wraps is read back with the year in
+    /// its middle (#469).
+    private func content(_ doc: CVDocument, stylesheet: ValidatedStylesheet,
+                         headings: Headings) -> (elements: [HTML], columns: RenderedDocument.Columns?) {
+        let header = header(doc.person)
         switch stylesheet.layout {
         case .single:
-            return [el(.header, "cv-header", [], identity(doc.person) + contacts(doc.person))] + doc.sections.compactMap { section($0, headings, head: stylesheet.entryHead, keepsStarts: false) }
+            let sections = doc.sections.compactMap { section($0, headings, head: stylesheet.entryHead, keepsStarts: false) }
+            return ([header] + sections, nil)
         case .sideColumn(let kinds):
-            let placement = SectionPlacement(of: doc, beside: kinds), contacts = contacts(doc.person)
-            let side = (contacts.isEmpty ? [] : [el(.div, "cv-contacts", [], contacts)])
-                + placement.side.compactMap { section($0, headings, head: .stacked, keepsStarts: true) }
-            let main = [el(.header, "cv-header", [], identity(doc.person))]
-                + placement.main.compactMap { section($0, headings, head: stylesheet.entryHead, keepsStarts: true) }
-            return [el(.div, "cv-columns", [], (side.isEmpty ? [] : [el(.aside, "cv-side", [], side)]) + [el(.div, "cv-main", [], main)])]
+            let placement = SectionPlacement(of: doc, beside: kinds)
+            let side = placement.side.compactMap { section($0, headings, head: .stacked, keepsStarts: true) }
+            let main = placement.main.compactMap { section($0, headings, head: stylesheet.entryHead, keepsStarts: true) }
+            if side.isEmpty && main.isEmpty { return ([header], nil) }
+            let cells = (side.isEmpty ? [] : [el(.aside, "cv-side", [], side)]) + [el(.div, "cv-main", [], main)]
+            let columns = RenderedDocument.Columns(header: header.textNodes, side: side.flatMap(\.textNodes),
+                                                   main: main.flatMap(\.textNodes))
+            return ([header, el(.div, "cv-columns", [], cells)], side.isEmpty ? nil : columns)
         }
     }
 
-    private func identity(_ p: Person) -> [HTML] {
-        [el(.h1, "cv-name", [], [.text(p.name)])] + line(p.professionalTitle, "cv-title")
-    }
-
-    private func contacts(_ p: Person) -> [HTML] {
+    private func header(_ p: Person) -> HTML {
         let website = p.website.flatMap(WebLink.init).map { [el(.a, "cv-website", [(.href, $0.url)], [.text($0.url)])] } ?? []
-        return line(p.email, "cv-contact") + line(p.phone, "cv-phone") + line(p.location, "cv-location") + website
+        return el(.header, "cv-header", [], [el(.h1, "cv-name", [], [.text(p.name)])] + line(p.professionalTitle, "cv-title")
+            + line(p.email, "cv-contact") + line(p.phone, "cv-phone") + line(p.location, "cv-location") + website)
     }
 
     private func line(_ value: String?, _ cls: String) -> [HTML] {

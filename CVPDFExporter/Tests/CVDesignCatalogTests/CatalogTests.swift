@@ -275,6 +275,8 @@ struct SectionStartLimitTests {
         // What a design sets on the columns (#469).
         ".cv-side{padding:0 16pt 0 24pt;background-color:var(--color-background)}", "aside .cv-skill{display:block}",
         ".cv-main{padding-left:20pt;border-left:1pt solid var(--color-primary)}",
+        // A header that starts at the main column's text, 224pt from the page's edge: an em is the header's own.
+        ".cv-header{font-size:28pt;margin-left:4em;padding-left:4em}.cv-name{font-size:33pt}.cv-title,.cv-contact{font-size:10pt}",
     ] + PageBreakDocument.LimitDesign.allCases.map(\.css)) // and the native page-break checks' designs at the limits
     func accepted(css: String) { #expect(reason(css) == nil, "\(css): \(reason(css) ?? "")") }
 }

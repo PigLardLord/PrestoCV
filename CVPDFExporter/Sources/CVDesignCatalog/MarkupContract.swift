@@ -12,8 +12,8 @@
 /// `div.cv-entry-head`, whose classes only a design that chooses that form meets (#644). They are additive, so the
 /// version stays.
 ///
-/// The layout is the manifest's too (`PageLayout`): with a side column the contacts and the short sections are in
-/// `aside.cv-side` and the rest in `div.cv-main`, both in `div.cv-columns`, whose classes only such a design meets (#469).
+/// The layout is the manifest's too (`PageLayout`): with a side column the short sections are in `aside.cv-side` and
+/// the others in `div.cv-main`, both in `div.cv-columns` under the header, whose classes only such a design meets (#469).
 public enum MarkupContract {
     /// Bumped on any change a design could depend on; designs declare the version they target. Version 2 added
     /// `div.cv-section-start`, which changed the nesting (#467).
@@ -24,7 +24,7 @@ public enum MarkupContract {
         "cv-section", "cv-section-start", "cv-section-title", "cv-summary",
         "cv-entry", "cv-entry-title", "cv-entry-subtitle", "cv-entry-location", "cv-entry-period", "cv-entry-description", "cv-entry-link",
         "cv-entry-head", "cv-entry-title-line", "cv-entry-subtitle-line",
-        "cv-columns", "cv-side", "cv-contacts", "cv-main", "cv-entry-start",
+        "cv-columns", "cv-side", "cv-main", "cv-entry-start",
         "cv-skill", "cv-skill-level", "cv-language", "cv-language-level", "cv-profile", "cv-profile-platform", "cv-profile-url", "cv-interest",
     ]
     public static let sectionKinds: Set<String> = ["summary", "experience", "education", "skills", "languages", "certifications", "profiles", "interests"]

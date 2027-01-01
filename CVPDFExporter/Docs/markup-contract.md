@@ -26,13 +26,9 @@ html[lang]
         │   ├── p.cv-phone            (if present)
         │   ├── p.cv-location         (if present)
         │   └── a.cv-website[href]    (if present and a valid WebLink; its text is the href)
-        ├── div.cv-columns                "layout": "sideColumn" only: main.cv holds nothing else
-        │   ├── aside.cv-side             (if it has a child)
-        │   │   ├── div.cv-contacts       (if the person has one) the e-mail, the phone, the place and the website, as above
-        │   │   └── the sections beside, each as below
-        │   └── div.cv-main
-        │       ├── header.cv-header      h1.cv-name and p.cv-title, as above
-        │       └── the other sections, each as below, in document order
+        ├── div.cv-columns                "layout": "sideColumn" only, and only with a section: it holds every section
+        │   ├── aside.cv-side             (if it has a section) the sections beside, each as below, in document order
+        │   └── div.cv-main               the other sections, each as below, in document order
         └── section.cv-section[data-section=<kind>]      one per non-empty section, in document order
             ├── div.cv-section-start                    the title and the first entry, kept on one page where it fits
             │   ├── h2.cv-section-title                 localised heading
@@ -92,16 +88,17 @@ The three classes of the two-line head appear only in a design that chooses that
 
 ### Side column
 
-With `"layout": "sideColumn"` the CV stands in two columns (#469, [ADR 0050](../../docs/architecture/adr/0050-print-a-cv-in-two-columns-when-its-design-asks-for-a-side-column.md)): the contacts and the sections the design names in `aside.cv-side`, the name and the other sections in `div.cv-main`. The markup is in that order, which is the order of the PDF's text.
+With `"layout": "sideColumn"` the CV stands in two columns (#469, [ADR 0050](../../docs/architecture/adr/0050-print-a-cv-in-two-columns-when-its-design-asks-for-a-side-column.md)): the header, with the name, the title and the contacts, stands across the page as in one column, and under it the sections the design names are in `aside.cv-side` and the others in `div.cv-main`. The markup is in that order, which is the order of the PDF's text.
 - **The side column is on the left** and takes 33% of the page, the main one the rest. The builder's base style lays them out as the cells of a table, with `!important`, and wraps a word too long for its column. Nothing stands beside the columns: the side margins and paddings of the page are zero, and a design pads the columns instead. It sets their padding, borders and background and no width, and a `display` other than `block` on them is rejected.
-- **The manifest names the sections beside** in `sideSections`, which this layout needs and no other takes: kinds from the list above, each at most once, in any order, or none for a column of contacts alone. The summary, the experience and the education are refused: a third of the page is too narrow for running text. The contacts always stand first in the side column.
-- **Each column keeps the document's order** of its sections. The builder (`SectionPlacement`) puts a named section beside only as long as the column ends on the first page, by an estimate of its lines. What does not fit stays whole in the main column, in its place among the others: a section too tall on its own, then the last ones backwards. With no contact and no section beside, `aside.cv-side` is left out and the main column takes the page.
+- **The header starts where its padding and margin say:** at the page's edge, or at the main column's text. One length stops at 48pt, but an `em` is the header's own, whose text sets its own sizes: `font-size: 28pt; margin-left: 4em; padding-left: 4em` starts it 224pt from the edge, where the main column of an A4 page (196pt) has its text under 28pt of padding.
+- **The manifest names the sections beside** in `sideSections`, which this layout needs and no other takes: kinds from the list above, each at most once, in any order. The summary, the experience and the education are refused: a third of the page is too narrow for running text.
+- **Each column keeps the document's order** of its sections. The builder (`SectionPlacement`) puts a named section beside only as long as the column ends on the first page, by an estimate of its lines and of the header's above it. What does not fit stays whole in the main column, in its place among the others: a section too tall on its own, then the last ones backwards. With no section beside, `aside.cv-side` is left out and the main column takes the page.
 - **The design changes the form alone:** the same CV in another layout has the same texts, in another order.
 - **An entry in the side column has a stacked head**, whatever `entryHead` names: a year beside a name that wraps is read back in the middle of the name.
 - **A long entry holds its head and first two descriptions in `div.cv-entry-start`,** which the base style keeps whole: in narrow text the reserve described under [Pages](#pages) left heads alone at a page's foot. A rule for descriptions uses `.cv-entry-description` and not `.cv-entry > .cv-entry-description`.
 - Both columns go on from page to page, each at its own pace.
 
-The five classes and the element `aside` appear only in a design that chooses this layout. They are additive, as the classes of the two-line head are.
+The four classes and the element `aside` appear only in a design that chooses this layout. They are additive, as the classes of the two-line head are.
 
 ### Pages
 
@@ -118,7 +115,7 @@ The builder's own base style decides these things whatever the design says, with
 | Kind | Values |
 |---|---|
 | Elements | `main`, `header`, `aside`, `section`, `div`, `article`, `h1`, `h2`, `h3`, `p`, `span`, `a` |
-| Classes | `cv`, `cv-header`, `cv-name`, `cv-title`, `cv-contact`, `cv-phone`, `cv-location`, `cv-website`, `cv-section`, `cv-section-start`, `cv-section-title`, `cv-summary`, `cv-entry`, `cv-entry-title`, `cv-entry-subtitle`, `cv-entry-location`, `cv-entry-period`, `cv-entry-description`, `cv-entry-link`, `cv-entry-head`, `cv-entry-title-line`, `cv-entry-subtitle-line`, `cv-columns`, `cv-side`, `cv-contacts`, `cv-main`, `cv-entry-start`, `cv-skill`, `cv-skill-level`, `cv-language`, `cv-language-level`, `cv-profile`, `cv-profile-platform`, `cv-profile-url`, `cv-interest` |
+| Classes | `cv`, `cv-header`, `cv-name`, `cv-title`, `cv-contact`, `cv-phone`, `cv-location`, `cv-website`, `cv-section`, `cv-section-start`, `cv-section-title`, `cv-summary`, `cv-entry`, `cv-entry-title`, `cv-entry-subtitle`, `cv-entry-location`, `cv-entry-period`, `cv-entry-description`, `cv-entry-link`, `cv-entry-head`, `cv-entry-title-line`, `cv-entry-subtitle-line`, `cv-columns`, `cv-side`, `cv-main`, `cv-entry-start`, `cv-skill`, `cv-skill-level`, `cv-language`, `cv-language-level`, `cv-profile`, `cv-profile-platform`, `cv-profile-url`, `cv-interest` |
 | `[data-section=…]` | `summary`, `experience`, `education`, `skills`, `languages`, `certifications`, `profiles`, `interests` |
 | `[data-rating=…]` | `1` … `5` |
 | Pseudo-classes | `:first-child`, `:last-child`, `:only-child` |
@@ -190,6 +187,6 @@ Anything that could load a resource, or hide, move, reorder or inject content, i
 | 2 | A section's title and its first entry are wrapped in `div.cv-section-start`, which does not break across pages where it fits on one (the title alone for skills, profiles and interests, whose entries follow it); the title keeps room for what follows it at a page's foot, so a title's bottom padding and margin are at most 1em or 12pt, and the title, a section's start, the sections and the document stay `display: block`; the base style ends the document at its last line (2026-11-21, #467). | not 1: the nesting changed, so `.cv-section > .cv-entry`, `.cv-entry + .cv-entry`, `:first-child` and `:last-child` no longer select what they did in block sections |
 | 2 | Additive (2026-12-07, #644): the manifest may name an entry head form (`entryHead`), and the two-line form adds `div.cv-entry-head`, `div.cv-entry-title-line` and `p.cv-entry-subtitle-line`, with the organisation and the place as spans. A design that names no form gets the markup it had. | 2 |
 | 2 | Additive (2027-01-01, #989): a design may set `font-kerning`. In large type a kerned pair such as "To" can come back from the PDF's text layer with a space inside the word. | 2 |
-| 2 | Additive (2027-01-01, #469): the manifest may name a layout (`layout`), and the one with a side column puts the contacts (`div.cv-contacts`) and the sections the manifest names (`sideSections`) in `aside.cv-side` and the rest in `div.cv-main`, both in `div.cv-columns`. A design that names none gets the markup it had. | 2 |
+| 2 | Additive (2027-01-01, #469): the manifest may name a layout (`layout`), and the one with a side column puts the sections the manifest names (`sideSections`) in `aside.cv-side` and the others in `div.cv-main`, both in `div.cv-columns` under the header. A design that names none gets the markup it had. | 2 |
 
 A change that could break an existing design bumps the version, for example removing a class, changing the nesting, or tightening a bound. Adding a class, a property or a wider bound does not, and neither does a form a design opts into in its manifest, whose classes only that form emits: they are additive, and the version stays.
