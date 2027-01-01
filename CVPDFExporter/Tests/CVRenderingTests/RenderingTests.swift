@@ -342,8 +342,8 @@ struct BuilderTests {
     func baseStyleSplitsLongEntries() throws {
         let html = DocumentHTMLBuilder().build(fixture, stylesheet: try stylesheet(), palette: palette, headings: try headingsCatalog.headings(for: "it"))
         let base = try #require(html.firstMatch(of: #/<style>([^<]*)</style>/#)?.1)
-        let constants: [Int] = [DocumentHTMLBuilder.longEntryDescriptions, DocumentHTMLBuilder.entryHeadReservePoints,
-                                DocumentHTMLBuilder.entryTailReservePoints]
+        let constants: [Int] = [PageBreakStyle.longEntryDescriptions, PageBreakStyle.entryHeadReservePoints,
+                                PageBreakStyle.entryTailReservePoints]
         #expect(constants == [6, 170, 60])
         let d = ".cv-entry-description"
         let long = ".cv-entry:has(>\(d)+\(d)+\(d)+\(d)+\(d)+\(d))", later = ".cv-section-start~\(long)"

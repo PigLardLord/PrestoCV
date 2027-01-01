@@ -68,8 +68,8 @@ public struct DocumentHTMLBuilder: Sendable {
     ///   A later entry of six descriptions or more breaks between two lines instead of moving whole, which left up to
     ///   most of a page empty: its head, kept whole, holds a reserve for the rest of the head and two lines, and its
     ///   third description from the end holds a reserve for the last two lines, so two lines of the entry sit on each
-    ///   side of the break (`splitStyle`). A design cannot change that. The first entry of a section keeps the rules
-    ///   above, and the tail reserve.
+    ///   side of the break (`PageBreakStyle.splitStyle`). A design cannot change that. The first entry of a section keeps
+    ///   the rules above, and the tail reserve.
     /// - A two-line entry head (#644) is kept whole: its title and dates never sit on another page than its
     ///   organisation and place. A stacked head has no such rule, so the designs that keep it print as before.
     /// - A side column's containers are laid out here alone (`ColumnStyle`, #469). One column has no such rule.
@@ -78,13 +78,13 @@ public struct DocumentHTMLBuilder: Sendable {
         + ".cv-section-start{break-inside:avoid!important}.cv-section-start>*{break-inside:auto!important}"
         + ".cv-section-start:has(>.cv-entry>.cv-entry-description){break-inside:auto!important}"
         + ".cv-section-start>.cv-section-title{display:flow-root!important;break-inside:avoid!important}"
-        + ".cv-section-title::after{content:\"\";display:block;height:\(reserve);margin-bottom:calc(1px - \(reserve));break-inside:avoid}"
+        + ".cv-section-title::after{content:\"\";display:block;height:\(PageBreakStyle.reserve);margin-bottom:calc(1px - \(PageBreakStyle.reserve));break-inside:avoid}"
         + ".cv-section-start:has(>.cv-entry>.cv-entry-description)>.cv-section-title::after"
-        + "{height:\(descriptionReserve);margin-bottom:calc(1px - \(descriptionReserve))}"
+        + "{height:\(PageBreakStyle.descriptionReserve);margin-bottom:calc(1px - \(PageBreakStyle.descriptionReserve))}"
         + ".cv-section-title{break-after:auto!important}.cv-section-title~*,.cv-section-title~* *{break-before:auto!important}"
         + ".cv-section-start:has(>.cv-section-title:only-child){break-after:auto!important}"
         + ".cv-section-start:has(>.cv-section-title:only-child)+*{break-before:auto!important}"
-        + entryStyle + splitStyle(layout) + headStyle(head) + columnStyle(layout)
+        + PageBreakStyle.entryStyle + PageBreakStyle.splitStyle(layout) + headStyle(head) + columnStyle(layout)
         + "body,.cv{margin-bottom:0!important}.cv{padding-bottom:0!important}"
         + (1...maxDepth(head, layout: layout)).map { ".cv" + String(repeating: ">:last-child", count: $0) }.joined(separator: ",")
         + "{margin-bottom:0!important}"
@@ -106,53 +106,6 @@ public struct DocumentHTMLBuilder: Sendable {
         }
     }
 
-    /// The rules for every entry (see `baseStyle`): a block, and kept whole after its section's first entry (#638). The
-    /// split rules of a long later entry are more specific, and come after them.
-    static let entryStyle = ".cv-entry{display:block!important}"
-        + ".cv-section-start~.cv-entry{break-inside:avoid!important}"
-
-    /// An entry of this many descriptions or more may break between two of them (#467).
-    static let longEntryDescriptions = 6
-    /// The descriptions a long entry of a design with a side column keeps with its head.
-    static let startDescriptions = 2
-    /// The points that must follow the last line of a later long entry's first block: the rest of its head and two
-    /// description lines. The bundled designs need 129 to 134 pt; the head and first line need 143 pt at the contract's
-    /// limits. `PageBreaks.largestEmptyFoot` is checked against it.
-    static let entryHeadReservePoints = 170
-    /// The points the two last descriptions of a long entry need: two lines of 1.6 x 10 pt and the space between them.
-    static let entryTailReservePoints = 60
-
-    /// The rules for a long entry (see `baseStyle`). The entries after a section's first one are the siblings of
-    /// `div.cv-section-start`; the first is inside it and keeps the rules of its start. A count of children is not CSS,
-    /// so a long entry is one with six descriptions in a row. A block that holds an empty `::after` which overhangs the
-    /// page's end by 1px moves whole with the lines the reserve covers, as a title does. `.cv-section-start~` also
-    /// matches the first entry of an inline section (skills, profiles, interests), whose start holds only the title;
-    /// those entries have no description lines, so the rules never apply to them. A certification whose last child is
-    /// its link gets the tail reserve on the description before the link's two lines, so the next page can hold one
-    /// description and the link.
-    ///
-    /// In narrow text such a reserve leaves a head alone at a page's foot, whatever its size, so the builder gives a long
-    /// entry of a design with a side column a start that is kept whole by itself (`div.cv-entry-start`, #469).
-    static func splitStyle(_ layout: PageLayout) -> String {
-        let description = ".cv-entry-description"
-        let long = ".cv-entry:has(>" + Array(repeating: description, count: longEntryDescriptions).joined(separator: "+") + ")"
-        let later = ".cv-section-start~" + long, tail = ">\(description):nth-last-child(3)"
-        func reserve(_ block: String, _ points: Int) -> String {
-            block + "{display:flow-root!important;break-inside:avoid!important}"
-                + block + "::after{content:\"\";display:block;height:\(points)pt;margin-bottom:calc(1px - \(points)pt);break-inside:avoid}"
-        }
-        switch layout {
-        case .single:
-            return later + "{break-inside:auto!important}" + reserve(later + ">:first-child", entryHeadReservePoints)
-                + reserve(long + tail, entryTailReservePoints)
-        case .sideColumn:
-            let started = ".cv-entry:has(>.cv-entry-start)", later = ".cv-section-start~" + started
-            return later + "{break-inside:auto!important}"
-                + ".cv-entry-start{display:flow-root!important}" + later + ">.cv-entry-start{break-inside:avoid!important}"
-                + reserve(started + tail, entryTailReservePoints)
-        }
-    }
-
     /// How deep the builder nests elements below `main.cv`: a section, its start, an entry, then a line of the entry
     /// (`p.cv-language > span` is as deep); a two-line head adds the head and its line around the title, the dates, the
     /// organisation and the place, and a side column its containers. The builder tests measure it on a document with every
@@ -163,26 +116,6 @@ public struct DocumentHTMLBuilder: Sendable {
         case .twoLines: 6
         }
         return section + (layout == .single ? 0 : ColumnStyle.depth)
-    }
-
-    /// Room for the title's bottom padding and bottom margin and its bottom border, at what the markup contract lets a
-    /// design set there, then for what must follow the title's last line: the next line, or the head and first line of
-    /// a first entry with a description. Each part is in the title's em or in pt, whichever is larger (#467).
-    static let reserve = room(following: "max(2.5em,\(lineReservePoints)pt)")
-    static let descriptionReserve = room(following: "max(2.5em,\(descriptionReservePoints)pt)")
-
-    /// The points that must follow a title's last line in pt, where the em is smaller: the next line, or the head and
-    /// first line of a first entry with a description. `PageBreaks.largestEmptyFoot` is checked against these.
-    static let lineReservePoints = 30
-    static let descriptionReservePoints = 150
-
-    private static func room(following next: String) -> String {
-        "calc(2*\(atLeast(MarkupContract.titleBottomSpacing)) + \(atLeast(MarkupContract.borderWidth)) + \(next))"
-    }
-
-    private static func atLeast(_ limit: MarkupContract.Limit) -> String {
-        func css(_ d: Double) -> String { d == d.rounded() ? String(Int(d)) : String(d) }
-        return "max(\(css(limit.em))em,\(css(limit.pt))pt)"
     }
 
     public func render(_ doc: CVDocument, stylesheet: ValidatedStylesheet, palette: Palette,
@@ -276,11 +209,11 @@ public struct DocumentHTMLBuilder: Sendable {
         func entry(title: String, subtitle: String, location: String? = nil, period: [HTML], descriptions: [HTML],
                    link: [HTML] = []) -> HTML {
             let head = head(title, subtitle, location, period)
-            guard keepsStarts, descriptions.count >= Self.longEntryDescriptions else {
+            guard keepsStarts, descriptions.count >= PageBreakStyle.longEntryDescriptions else {
                 return el(.article, "cv-entry", [], head + descriptions + link)
             }
-            let start = el(.div, "cv-entry-start", [], head + descriptions.prefix(Self.startDescriptions))
-            return el(.article, "cv-entry", [], [start] + descriptions.dropFirst(Self.startDescriptions) + link)
+            let start = el(.div, "cv-entry-start", [], head + descriptions.prefix(PageBreakStyle.startDescriptions))
+            return el(.article, "cv-entry", [], [start] + descriptions.dropFirst(PageBreakStyle.startDescriptions) + link)
         }
         /// An entry's head in the design's form. Stacked: the title, the organisation, the place and the dates, a block
         /// each. Two lines (#644), in `div.cv-entry-head`: the title and the dates in `div.cv-entry-title-line`, then the
