@@ -45,7 +45,7 @@ public final class CoachChatViewModel {
     /// The languages the CV can be made in, as the question offers them.
     public let languages: [CoachLanguage]
     /// The language of the CV the chat makes: that of the session once there is one.
-    public private(set) var language: ExportLanguage
+    public var language: ExportLanguage { lookup.language }
     /// Whether the language of the CV is a question of the chat: with one language there is nothing to choose.
     public var asksLanguage: Bool { languages.count > 1 }
     /// Whether the language of the CV stands answered above the chat.
@@ -93,7 +93,7 @@ public final class CoachChatViewModel {
     /// the way there, or once the person picked or refused one in a search. Elsewhere nobody searched anything. It is
     /// decided at each question, and once more when a chat taken up again has read its trades, so that nothing moves
     /// over the question the person is at.
-    public private(set) var showsTrade = false
+    public var showsTrade: Bool { trade != nil && lookup.showsTrade }
     /// The questions answered or skipped, in order.
     public private(set) var turns: [CoachTurn] = []
     /// The question asked, nil while none is.
@@ -153,11 +153,12 @@ public final class CoachChatViewModel {
     @ObservationIgnored private(set) var result: CVDraft?
 
     @ObservationIgnored private let coach: any CoachInterviewing
-    @ObservationIgnored private let makeTrades: @MainActor (ExportLanguage) -> any TradeFinding
     @ObservationIgnored private let words: @Sendable (String, ExportLanguage) -> String
     @ObservationIgnored private let ready: @MainActor () async -> Void
-    /// The search over the trades of the CV's language, made when it is first needed.
-    @ObservationIgnored private var finder: (any TradeFinding)?
+    /// The trades of the CV's language. They are read for a new chat while a language is asked, so that where there are
+    /// none the search never shows, not even for a moment; and for a chat with no trade taken up again, for
+    /// `showsTrade`.
+    @ObservationIgnored private let lookup: CoachTradeLookup
     private var pending: PendingCoachSession?
     /// The trade a change of language left, since the new language does not have it: a change to one that does finds it
     /// again.
@@ -182,17 +183,10 @@ public final class CoachChatViewModel {
     @ObservationIgnored private var leftUnsent: [String: DocumentLanguage] = [:]
     /// The session with the change that waits for the person's word (`notice`).
     @ObservationIgnored private var proposed: PendingCoachSession?
-    /// Looks for the trade in the bank of the language just picked, until the person does something else.
-    @ObservationIgnored private(set) var translating: Task<Void, Never>?
-    /// Reads the trades of a new chat while a language is asked, so that where there are none the search never shows,
-    /// not even for a moment; and those of a chat with no trade taken up again, for `showsTrade`.
-    @ObservationIgnored private(set) var reading: Task<Void, Never>?
-    /// Whether each language has trades to search, once its bank was read. One that cannot be read may have some.
-    @ObservationIgnored private var hasTrades: [ExportLanguage: Bool] = [:]
-    /// Whether the person picked a trade in a search, or went on from it without one.
-    @ObservationIgnored private var hasSearched = false
-    /// Looks whether there are trades to change to, until the person does something else.
-    @ObservationIgnored private(set) var looking: Task<Void, Never>?
+    /// What the chat waits for from the trades, for the tests.
+    var translating: Task<Void, Never>? { lookup.translating }
+    var reading: Task<Void, Never>? { lookup.reading }
+    var looking: Task<Void, Never>? { lookup.looking }
 
     /// A trade of the list, or the words the person went on with in place of one, with no id.
     private struct LeftJob {
@@ -220,11 +214,10 @@ public final class CoachChatViewModel {
         self.coach = coach
         lines = CoachLinesRefresh(coach: coach)
         keeper = CoachSessionKeeper(coach: coach, clock: clock, pause: pause)
-        self.language = language
+        lookup = CoachTradeLookup(language: language, makeFinder: makeTrades)
         appLanguage = language
         questionsLanguage = language
         self.languages = languages
-        self.makeTrades = makeTrades
         self.words = words
         self.ready = ready
     }
@@ -263,7 +256,7 @@ public final class CoachChatViewModel {
             change(changed)
             takeUpUnsent()
         }
-        if kept.session.script.trade == nil { readTrades() }
+        if kept.session.script.trade == nil { lookup.read() }
         refreshLines(market: kept.market)
     }
 
@@ -275,7 +268,7 @@ public final class CoachChatViewModel {
     private func start() {
         guard asksLanguage else { return chooseTrade() }
         status = .choosingLanguage
-        readTrades()
+        lookup.read()
     }
 
     /// Sends the words of the field; in a multiple pick it adds them to the items, chosen. With nothing written it does
@@ -355,14 +348,9 @@ public final class CoachChatViewModel {
     public func changeTrade() {
         leaveTheLanguage()
         guard status == .asking, let pending else { return }
-        if pending.session.script.trade != nil, hasTrades[language] == true { return searchAnotherTrade() }
-        let finder = finderInUse()
-        looking?.cancel()
-        looking = Task { [weak self] in
-            let found = await finder.find(nil)
-            guard let self, !Task.isCancelled else { return }
-            learn(found)
-            if found == .nothingToSearch { changeTheJob() } else { searchAnotherTrade() }
+        if pending.session.script.trade != nil, lookup.hasTrades == true { return searchAnotherTrade() }
+        lookup.look { [weak self] hasTrades in
+            if hasTrades { self?.searchAnotherTrade() } else { self?.changeTheJob() }
         }
     }
 
@@ -470,21 +458,17 @@ public final class CoachChatViewModel {
         guard status == .choosingLanguage else { return }
         guard let pending else {
             hasPickedLanguage = true
-            use(picked.language)
+            lookup.use(picked.language)
             questionsLanguage = appLanguage
             guard asksQuestionsLanguage else { return chooseTrade() }
             status = .choosingQuestionsLanguage
-            return readTrades()
+            return lookup.read()
         }
         if picked == languageInUse { return cancelChange() }
         answerEdited()
         let trade = pending.session.script.trade?.trade ?? leftJob?.trade
-        let finder = makeTrades(picked.language)
-        translating = Task { [weak self] in
-            let start = await Self.start(of: trade, in: finder)
-            let found = await finder.find(nil)
-            guard let self, !Task.isCancelled else { return }
-            hasTrades[picked.language] = found != .nothingToSearch
+        lookup.look(for: trade, in: picked.language) { [weak self] start in
+            guard let self else { return }
             let next = coach.changing(
                 pending, to: start, language: picked.language.language,
                 questions: questions(over: picked.language).language)
@@ -510,14 +494,6 @@ public final class CoachChatViewModel {
         next.primary != appLanguage.primary && questionsLanguage.primary == next.primary ? next : appLanguage
     }
 
-    /// The trade of the questions in the bank of another language. One that bank does not have goes on in the person's
-    /// own words: neither its name nor what the search had typed is offered to them, since both are in the language
-    /// they leave.
-    private static func start(of trade: String?, in finder: any TradeFinding) async -> CoachStart {
-        guard let trade, let found = await finder.trade(trade) else { return .noTrade(searchedFor: "") }
-        return .trade(found)
-    }
-
     /// The language of the CV among those offered. A chat taken up again can hold a variety the app no longer runs in,
     /// "pt-PT" where "pt" is offered: it is the same language.
     public var languageInUse: CoachLanguage? { offered(language) }
@@ -526,56 +502,28 @@ public final class CoachChatViewModel {
         languages.first { $0.language == language } ?? languages.first { $0.language.primary == language.primary }
     }
 
-    /// The trades searched are those of the CV's language.
-    private func use(_ next: ExportLanguage) {
-        if next != language {
-            finder = nil
-            reading?.cancel()
-        }
-        language = next
-    }
-
     // MARK: The trade
 
     private func chooseTrade() {
         // Where there is no trade too: a refresh brings a language its first ones
         refreshLines(market: nil)
-        if pending == nil, hasTrades[language] == false { return begin(from: .noTrade(searchedFor: "")) }
+        if pending == nil, lookup.hasTrades == false { return begin(from: .noTrade(searchedFor: "")) }
         let searched = language
         trades = TradeSearchViewModel(
-            trades: finderInUse(), takesOwnWords: footnote == .asWritten,
+            trades: lookup.finderInUse(), takesOwnWords: footnote == .asWritten,
             start: { [weak self] start in self?.choose(start) }, edited: { [weak self] in self?.answerEdited() },
             foundNoTrades: { [weak self] typed in self?.leaveTheSearch(of: searched, typed: typed) })
         status = .choosingTrade
-    }
-
-    private func finderInUse() -> any TradeFinding {
-        let finder = finder ?? makeTrades(language)
-        self.finder = finder
-        return finder
     }
 
     /// The search open found that its language has no trade. A new chat starts its questions, as with "Il mio mestiere
     /// non c'è"; one whose trade is changed opens the person's job.
     private func leaveTheSearch(of searched: ExportLanguage, typed: String) {
         guard status == .choosingTrade, searched == language else { return }
-        learn(.nothingToSearch)
+        lookup.learn(hasTrades: false)
         guard pending != nil else { return begin(from: .noTrade(searchedFor: typed)) }
         cancelChange()
         changeTheJob()
-    }
-
-    private func learn(_ found: TradesFound) { hasTrades[language] = found != .nothingToSearch }
-
-    private func readTrades() {
-        let finder = finderInUse()
-        reading?.cancel()
-        reading = Task { [weak self] in
-            let found = await finder.find(nil)
-            guard let self, !Task.isCancelled else { return }
-            learn(found)
-            decideOnTheTrade()
-        }
     }
 
     private func refreshLines(market: Market?) {
@@ -586,19 +534,7 @@ public final class CoachChatViewModel {
     /// finger: the next search finds the new ones, and the next question says whether there is a search to go to. A
     /// chat with a trade that never read the bank does not read it now: `changeTrade()` looks.
     private func readTheTradesAgain() async {
-        let refreshed = language
-        guard let finder = pending?.session.script.trade == nil ? finderInUse() : finder else {
-            hasTrades[refreshed] = nil
-            return
-        }
-        await finder.readAgain()
-        guard pending != nil else { return }
-        let found = await finder.find(nil)
-        if refreshed == language { learn(found) }
-    }
-
-    private func decideOnTheTrade() {
-        showsTrade = trade != nil && (hasSearched || hasTrades[language] == true)
+        await lookup.readAgain(evenIfNotRead: pending?.session.script.trade == nil, learnsIf: { pending != nil })
     }
 
     private func begin(from start: CoachStart) {
@@ -609,13 +545,13 @@ public final class CoachChatViewModel {
     /// their trade, once the person was told how many answers the change leaves out; the same trade changes nothing.
     private func choose(_ start: CoachStart) {
         guard status == .choosingTrade else { return }
-        if case .trade = start { hasTrades[language] = true }
+        if case .trade = start { lookup.learn(hasTrades: true) }
         guard let pending else {
-            hasSearched = true
+            lookup.searched()
             return begin(from: start)
         }
         if Self.isTheTrade(start, of: pending.session.script) {
-            hasSearched = true
+            lookup.searched()
             return cancelChange()
         }
         let next = coach.changing(
@@ -670,7 +606,7 @@ public final class CoachChatViewModel {
             unsent.drop(.roleForm)
             unsent.drop(.roleWithout)
         }
-        if !changesLanguage { hasSearched = true }
+        if !changesLanguage { lookup.searched() }
         // A trade changed by the person is the one they want: only a change of language can leave one
         leftJob = changesLanguage && next.session.script.trade == nil
             ? before.flatMap { Self.job(of: $0.session.script) } ?? leftJob : nil
@@ -752,19 +688,18 @@ public final class CoachChatViewModel {
         problem = nil
         notice = nil
         proposed = nil
-        translating?.cancel()
-        looking?.cancel()
+        lookup.stopLooking()
     }
 
     private func show(_ next: PendingCoachSession) {
         pending = next
-        use(ExportLanguage(language: next.language))
+        lookup.use(ExportLanguage(language: next.language))
         questionsLanguage = Self.questions(of: next, app: appLanguage)
         trades = nil
         let script = next.session.script
         trade = script.trade.map { .words($0.names.shown) } ?? .key("coach.trades.notListed")
-        if script.trade != nil { hasSearched = true }
-        decideOnTheTrade()
+        if script.trade != nil { lookup.searched() }
+        lookup.decideOnTheTrade()
         let left = next.answersLeft
         turns = next.session.history.map {
             let names = script.names(for: $0.question.id)
