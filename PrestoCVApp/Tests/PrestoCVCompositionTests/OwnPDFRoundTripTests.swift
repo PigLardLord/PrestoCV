@@ -46,7 +46,9 @@ struct OwnPDFRoundTripTests {
              interests: ["Cyclisme", "Chant choral"])
     ]
 
-    private static func cv(_ given: Case, isLastJobDated: Bool = true) throws -> CV {
+    private static func cv(
+        _ given: Case, name: String = "Harriet Lowell", isLastJobDated: Bool = true
+    ) throws -> CV {
         let since = try #require(PartialDate(year: 2019, month: 3)),
             from = try #require(PartialDate(year: 2015, month: 9))
         let until = try #require(PartialDate(year: 2019, month: 2))
@@ -55,7 +57,7 @@ struct OwnPDFRoundTripTests {
         return CV(
             id: CVID(UUID()), title: "Round trip",
             personal: PersonalDetails(
-                fullName: "Harriet Lowell", professionalTitle: given.title, email: EmailAddress("harriet@example.org"),
+                fullName: name, professionalTitle: given.title, email: EmailAddress("harriet@example.org"),
                 phone: PhoneNumber("+44 7700 900123"), location: "12 Mill Lane, Leeds"
             ),
             sections: CVSections(
@@ -107,6 +109,25 @@ struct OwnPDFRoundTripTests {
         }
         let shown = (read.sections.skills.map(\.name) + read.sections.interests + [notImported]).joined(separator: " ")
         #expect((given.skills + given.interests).filter { !shown.contains($0) } == [])
+    }
+
+    @Test("A name whose first letters the engine would draw closer comes back whole from Modern's large type (#989)",
+          .timeLimit(.minutes(1)), .printsForReal,
+          arguments: ["Tommaso Valli", "Teresa Rossi", "Tania Moretti", "Taylor Brooks"])
+    func tightPairs(name: String) async throws {
+        let paths = CompositionTests.paths()
+        defer { try? FileManager.default.removeItem(at: paths.temporary) }
+        let composition = try CompositionTests.ready(await Composition.make(
+            CompositionTests.inputs(paths, compileRules: CompositionTests.counting(CompositionTests.CompileCounter()))
+        ))
+        let modern = try #require(Self.cases.first { $0.design == "modern" })
+        _ = try await composition.repository.create(try Self.cv(modern, name: name))
+
+        let (read, notImported) = try await Self.imported(try await Self.exported(by: composition), by: composition, in: paths)
+
+        #expect(read.personal.fullName == name)
+        #expect(read.personal.professionalTitle == modern.title.uppercased())
+        #expect(notImported == "")
     }
 
     @Test("A job without dates stays a job of its own (#986)",
