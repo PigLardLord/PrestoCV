@@ -4,7 +4,7 @@ import Testing
 @testable import PrestoCV
 
 /// The alert of an import that gave no draft names its problem in its title, one title for each problem the import
-/// gives (#640): "Nothing to Import" said the same for a PDF with a password as for a text too long. A scan's problems
+/// gives (#640): "Nothing to import" said the same for a PDF with a password as for a text too long. A scan's problems
 /// have words of their own (#167).
 @MainActor
 @Suite("Titles of the import's problems")
@@ -20,18 +20,18 @@ struct ImportProblemWordsTests {
     }
 
     @Test("A PDF with a password says so in the title", arguments: [
-        ("en", "Password-Protected PDF"), ("it", "PDF protetto da password"),
+        ("en", "Password-protected PDF"), ("it", "PDF protetto da password"),
     ])
     func aPasswordIsInTheTitle(language: String, title: String) {
         #expect(Self.text(of: ImportProblemAlert.title(of: .encrypted), in: language) == title)
     }
 
     @Test("A PDF that gives no text says what to do instead", arguments: [
-        ("en", "No Text in This PDF",
+        ("en", "No text in this PDF",
          "No text could be read in this PDF. Choose a sharper copy, or paste your CV’s text.",
          "This PDF is protected by a password. Save it again without a password and choose it here."),
         ("it", "Nessun testo in questo PDF",
-         "In questo PDF non si legge testo. Scegli una copia più nitida o incolla il testo del CV.",
+         "In questo PDF non si legge nessun testo. Scegli una copia più nitida o incolla il testo del CV.",
          "Questo PDF è protetto da password. Salvalo di nuovo senza password e sceglilo qui."),
     ])
     func aPDFThatCannotBeReadSaysWhatToDo(language: String, noText: String, noTextMessage: String, locked: String) {
@@ -41,9 +41,9 @@ struct ImportProblemWordsTests {
     }
 
     @Test("A scan that gives no CV says how to scan again", arguments: [
-        ("en", ImportProblem.scanEmpty, "No Text Found", "Scan your CV again, flat, in good light."),
-        ("en", .scanFailed, "Scan Not Saved", "The camera stopped. Try again."),
-        ("en", .scanTooManyPages, "Too Many Pages Scanned", "Scan only your CV, at most 10 pages."),
+        ("en", ImportProblem.scanEmpty, "No text found", "Scan your CV again, flat, in good light."),
+        ("en", .scanFailed, "Scan not saved", "The camera stopped. Try again."),
+        ("en", .scanTooManyPages, "Too many pages scanned", "Scan only your CV, at most 10 pages."),
         ("it", .scanEmpty, "Nessun testo trovato", "Scansiona di nuovo il CV, disteso e con buona luce."),
         ("it", .scanFailed, "Scansione non salvata", "La fotocamera si è fermata. Riprova."),
         ("it", .scanTooManyPages, "Troppe pagine scansionate", "Scansiona solo il CV, al massimo 10 pagine."),
@@ -54,8 +54,8 @@ struct ImportProblemWordsTests {
     }
 
     @Test("LinkedIn's archive says in the title whether the ZIP is not LinkedIn's, cannot be read or is too large", arguments: [
-        ("en", "No LinkedIn Profile", "This ZIP has no LinkedIn profile files. Choose the ZIP that LinkedIn emailed you.", "Archive Cannot Be Read",
-         "Download it again from LinkedIn’s email.", "Archive Too Large", "This ZIP is too large to read. Choose the smaller ZIP from LinkedIn’s first email, which holds your profile."),
+        ("en", "No LinkedIn profile", "This ZIP has no LinkedIn profile files. Choose the ZIP that LinkedIn emailed you.", "Archive cannot be read",
+         "Download it again from LinkedIn’s email.", "Archive too large", "This ZIP is too large to read. Choose the smaller ZIP from LinkedIn’s first email, which holds your profile."),
         ("it", "Nessun profilo LinkedIn", "Questo ZIP non contiene file del profilo LinkedIn. Scegli lo ZIP che LinkedIn ti ha inviato via email.", "Archivio illeggibile",
          "Scaricalo di nuovo dall’email di LinkedIn.", "Archivio troppo grande",
          "Questo ZIP è troppo grande per essere letto. Scegli lo ZIP più piccolo della prima email di LinkedIn, quello con il tuo profilo."),
@@ -73,7 +73,7 @@ struct ImportProblemWordsTests {
     }
 
     @Test("A camera the person did not allow says so in the title, and where to allow it in the message", arguments: [
-        ("en", "Camera Not Allowed", "Allow PrestoCV to use the camera in Settings."),
+        ("en", "Camera not allowed", "Allow PrestoCV to use the camera in Settings."),
         ("it", "Fotocamera non consentita", "Consenti a PrestoCV di usare la fotocamera in Impostazioni."),
     ])
     func aCameraNotAllowedIsInTheTitle(language: String, title: String, message: String) {
@@ -82,7 +82,7 @@ struct ImportProblemWordsTests {
     }
 
     @Test("A camera the device turns off says it is not available, and names no Settings", arguments: [
-        ("en", "Camera Not Available", "The camera is turned off on this device."),
+        ("en", "Camera not available", "The camera is turned off on this device."),
         ("it", "Fotocamera non disponibile", "La fotocamera è disattivata su questo dispositivo."),
     ])
     func aCameraTurnedOffIsNotAvailable(language: String, title: String, message: String) {
@@ -91,7 +91,7 @@ struct ImportProblemWordsTests {
     }
 
     @Test("A scan too large and a scan not read have the scan's words, and no camera's", arguments: [
-        ("en", "Scan Too Large", "Scan fewer pages, only those of your CV.", "Scan Not Read",
+        ("en", "Scan too large", "Scan fewer pages, only those of your CV.", "Scan not read",
          "The scan could not be read. Scan again."),
         ("it", "Scansione troppo grande", "Scansiona meno pagine, solo quelle del CV.", "Scansione non letta",
          "Non è stato possibile leggere la scansione. Scansiona di nuovo."),

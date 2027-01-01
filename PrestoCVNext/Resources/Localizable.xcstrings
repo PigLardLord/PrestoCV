@@ -13,7 +13,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Write here"
+            "value" : "Type here"
           }
         },
         "es" : {
@@ -290,7 +290,7 @@
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dejar la respuesta"
+            "value" : "Conservar la respuesta"
           }
         },
         "fr" : {
@@ -346,13 +346,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "With this change, %lld answer you already gave stays out of the CV."
+                  "value" : "With this change, %lld answer you already gave will be left out of the CV."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "With this change, %lld answers you already gave stay out of the CV."
+                  "value" : "With this change, %lld answers you already gave will be left out of the CV."
                 }
               }
             }
@@ -533,7 +533,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After the change it is marked in the chat: tap it to rewrite it in %@."
+            "value" : "After the change, it will be marked in the chat: tap it to rewrite it in %@."
           }
         },
         "es" : {
@@ -551,13 +551,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Après le changement, elle est signalée dans le chat : touchez-la pour la réécrire en %@."
+            "value" : "Après le changement, elle est signalée dans la conversation : touchez-la pour la réécrire en %@."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dopo il cambio la trovi segnata nella chat: toccala per riscriverla in %@."
+            "value" : "Dopo la modifica la trovi segnata nella chat: toccala per riscriverla in %@."
           }
         },
         "pt" : {
@@ -569,7 +569,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Depois da mudança, fica assinalada na conversa: toque nela para a reescrever em %@."
+            "value" : "Depois da alteração, fica assinalada na conversa: toque nela para a reescrever em %@."
           }
         }
       }
@@ -586,7 +586,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "After the change they are marked in the chat: tap them to rewrite them in %@."
+            "value" : "After the change, they will be marked in the chat: tap them to rewrite them in %@."
           }
         },
         "es" : {
@@ -604,13 +604,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Après le changement, elles sont signalées dans le chat : touchez-les pour les réécrire en %@."
+            "value" : "Après le changement, elles sont signalées dans la conversation : touchez-les pour les réécrire en %@."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dopo il cambio le trovi segnate nella chat: toccale per riscriverle in %@."
+            "value" : "Dopo la modifica le trovi segnate nella chat: toccale per riscriverle in %@."
           }
         },
         "pt" : {
@@ -622,7 +622,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Depois da mudança, ficam assinaladas na conversa: toque nelas para as reescrever em %@."
+            "value" : "Depois da alteração, ficam assinaladas na conversa: toque nelas para as reescrever em %@."
           }
         }
       }
@@ -888,7 +888,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ihr Lebenslauf wird erstellt…"
+            "value" : "Ihr Lebenslauf wird erstellt …"
           }
         },
         "en" : {
@@ -1106,7 +1106,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Do you have a category C driving licence and the CQC for goods transport?"
+            "value" : "Do you have a category C driving licence and the Driver CPC for goods vehicles (CQC)?"
           }
         },
         "es" : {
@@ -1142,7 +1142,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tem carta de condução da categoria C e a CQC para transporte de mercadorias?"
+            "value" : "Tem carta de condução da categoria C e a carta de qualificação de motorista (CQC) para mercadorias?"
           }
         }
       }
@@ -1159,7 +1159,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Are you certified to operate a lorry-mounted crane?"
+            "value" : "Are you certified to operate a truck-mounted crane?"
           }
         },
         "es" : {
@@ -1212,7 +1212,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Do you meet the Italian requirements for a technical manager of installations (D.M. 37/2008)?"
+            "value" : "Do you meet the Italian requirements for a technical manager of building systems (D.M. 37/2008)?"
           }
         },
         "es" : {
@@ -1230,7 +1230,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remplissez-vous les conditions italiennes de responsable technique des installations (D.M. 37/2008) ?"
+            "value" : "Remplissez-vous les conditions exigées en Italie pour être responsable technique des installations (D.M. 37/2008) ?"
           }
         },
         "it" : {
@@ -1371,7 +1371,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Do you have the certificate for fluorinated gases (FGAS) in air conditioners and heat pumps?"
+            "value" : "Do you have the certificate for fluorinated gases (F-gas) in air conditioners and heat pumps?"
           }
         },
         "es" : {
@@ -1424,7 +1424,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Do you have the FGAS certificate for vehicle air conditioning?"
+            "value" : "Do you have the F-gas certificate for vehicle air conditioning?"
           }
         },
         "es" : {
@@ -1613,7 +1613,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Você tem o certificado HACCP de higiene alimentar?"
+            "value" : "Você tem o certificado HACCP (APPCC) de higiene dos alimentos?"
           }
         },
         "pt-PT" : {
@@ -1719,7 +1719,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Você tem o certificado italiano de inspetor de vistoria de veículos?"
+            "value" : "Você tem o certificado italiano de inspetor veicular?"
           }
         },
         "pt-PT" : {
@@ -1742,7 +1742,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Do you have a welder certificate for steel (ISO 9606-1)?"
+            "value" : "Do you have a welding certificate for steel (ISO 9606-1)?"
           }
         },
         "es" : {
@@ -1795,7 +1795,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Do you have a welder certificate for aluminium (ISO 9606-2)?"
+            "value" : "Do you have a welding certificate for aluminium (ISO 9606-2)?"
           }
         },
         "es" : {
@@ -1895,7 +1895,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Haben Sie ein Pflegestudium abgeschlossen oder einen in Italien als gleichwertig anerkannten Abschluss?"
+            "value" : "Haben Sie ein abgeschlossenes Pflegestudium oder einen in Italien als gleichwertig anerkannten Abschluss?"
           }
         },
         "en" : {
@@ -1937,7 +1937,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tem licenciatura em enfermagem ou um título reconhecido como equivalente?"
+            "value" : "Tem licenciatura em enfermagem ou uma habilitação reconhecida como equivalente?"
           }
         }
       }
@@ -2172,7 +2172,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Hiciste la formación italiana de seguridad para trabajadores (nivel de riesgo alto)?"
+            "value" : "¿Tomaste la capacitación italiana de seguridad para trabajadores (nivel de riesgo alto)?"
           }
         },
         "es-ES" : {
@@ -2396,7 +2396,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remplissez-vous les conditions italiennes de responsable technique d’un atelier automobile (meccatronica) ?"
+            "value" : "Remplissez-vous les conditions exigées en Italie pour être responsable technique d’un atelier automobile (meccatronica) ?"
           }
         },
         "it" : {
@@ -2484,19 +2484,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your answers go into the CV as you write them."
+            "value" : "Your answers go into the CV exactly as you write them."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus respuestas entran en el CV tal como las escribes."
+            "value" : "Tus respuestas pasan al CV tal como las escribes."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus respuestas entran en el CV tal como las escribes."
+            "value" : "Tus respuestas pasan al CV tal como las escribes."
           }
         },
         "fr" : {
@@ -2537,19 +2537,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Answer in %@: your answers go into the CV as you write them."
+            "value" : "Answer in %@: your answers go into the CV exactly as you write them."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Responde en %@: tus respuestas entran en el CV tal como las escribes."
+            "value" : "Responde en %@: tus respuestas pasan al CV tal como las escribes."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Responde en %@: tus respuestas entran en el CV tal como las escribes."
+            "value" : "Responde en %@: tus respuestas pasan al CV tal como las escribes."
           }
         },
         "fr" : {
@@ -2590,7 +2590,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You had chosen “%1$@”. Write your job in %2$@."
+            "value" : "You chose “%1$@”. Enter your job title in %2$@."
           }
         },
         "es" : {
@@ -2997,7 +2997,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A1 – Iniciação"
+            "value" : "A1 – Principiante"
           }
         }
       }
@@ -3232,13 +3232,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "C2 – Dominio"
+            "value" : "C2 – Maestría"
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "C2 – Dominio"
+            "value" : "C2 – Maestría"
           }
         },
         "fr" : {
@@ -3326,7 +3326,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fragen werden geladen…"
+            "value" : "Fragen werden geladen …"
           }
         },
         "en" : {
@@ -3415,7 +3415,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tentar de novo"
+            "value" : "Tentar novamente"
           }
         },
         "pt-PT" : {
@@ -3491,7 +3491,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The answers could not be saved. Answer to the end without closing this screen."
+            "value" : "The answers could not be saved. Answer all the questions without closing this screen."
           }
         },
         "es" : {
@@ -3703,7 +3703,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Write a number, such as 5."
+            "value" : "Enter a number, such as 5."
           }
         },
         "es" : {
@@ -3715,7 +3715,7 @@
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escribe un número, por ejemplo 5."
+            "value" : "Escribe un número, como 5."
           }
         },
         "fr" : {
@@ -3756,7 +3756,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Write the year with four digits, such as 2018."
+            "value" : "Enter the year with four digits, such as 2018."
           }
         },
         "es" : {
@@ -3768,7 +3768,7 @@
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escribe el año con cuatro cifras, por ejemplo 2018."
+            "value" : "Escribe el año con cuatro cifras, como 2018."
           }
         },
         "fr" : {
@@ -3792,7 +3792,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escreva o ano com quatro algarismos, por exemplo 2018."
+            "value" : "Escreva o ano com quatro dígitos, por exemplo 2018."
           }
         }
       }
@@ -3862,7 +3862,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Write a number from %1$lld to %2$lld."
+            "value" : "Enter a number from %1$lld to %2$lld."
           }
         },
         "es" : {
@@ -3939,7 +3939,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questa risposta è già nella lista."
+            "value" : "Questa risposta è già nell’elenco."
           }
         },
         "pt" : {
@@ -4074,7 +4074,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Write a year from %1$@ to %2$@."
+            "value" : "Enter a year from %1$@ to %2$@."
           }
         },
         "es" : {
@@ -4180,7 +4180,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Working on my own"
+            "value" : "Working independently"
           }
         },
         "es" : {
@@ -4251,7 +4251,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Calme dans les urgences"
+            "value" : "Calme en cas d’urgence"
           }
         },
         "it" : {
@@ -4286,7 +4286,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Precision"
+            "value" : "Attention to detail"
           }
         },
         "es" : {
@@ -4375,7 +4375,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fiabilidade"
+            "value" : "Sentido de responsabilidade"
           }
         }
       }
@@ -4557,7 +4557,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Qué estudiaste o qué formación hiciste?"
+            "value" : "¿Qué estudiaste o en qué te capacitaste?"
           }
         },
         "es-ES" : {
@@ -4604,7 +4604,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What town was it in?"
+            "value" : "What town or city was it in?"
           }
         },
         "es" : {
@@ -4728,7 +4728,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En quelle année avez-vous commencé là-bas ?"
+            "value" : "En quelle année y avez-vous commencé ?"
           }
         },
         "it" : {
@@ -4887,7 +4887,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Que faisiez-vous là-bas dans une journée normale ?"
+            "value" : "Que faisiez-vous lors d’une journée type ?"
           }
         },
         "it" : {
@@ -5240,7 +5240,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What town do you live in?"
+            "value" : "What town or city do you live in?"
           }
         },
         "es" : {
@@ -5293,7 +5293,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What town is or was the job in?"
+            "value" : "What town or city is, or was, the job in?"
           }
         },
         "es" : {
@@ -5417,7 +5417,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Que faites-vous dans une journée de travail normale ?"
+            "value" : "Que faites-vous lors d’une journée de travail type ?"
           }
         },
         "it" : {
@@ -5876,7 +5876,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How should your job read on the CV?"
+            "value" : "How should your job title appear on the CV?"
           }
         },
         "es" : {
@@ -5923,13 +5923,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Welchen Beruf soll der Lebenslauf ohne die nötige Qualifikation nennen?"
+            "value" : "Welcher Beruf soll im Lebenslauf stehen, wenn Ihnen die nötige Qualifikation fehlt?"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Without the required qualification, which job should the CV name?"
+            "value" : "Without the required qualification, which job title should go on the CV?"
           }
         },
         "es" : {
@@ -5982,7 +5982,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "At which school or institute?"
+            "value" : "At which school or college?"
           }
         },
         "es" : {
@@ -6194,13 +6194,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "How many years have you done this job?"
+            "value" : "How many years have you been doing this job?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Cuántos años llevas en este trabajo?"
+            "value" : "¿Cuántos años llevas haciendo este trabajo?"
           }
         },
         "es-ES" : {
@@ -6247,19 +6247,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Always answer in %@: your answers go into the CV as you write them. The app does not translate them."
+            "value" : "Always answer in %@: your answers go into the CV exactly as you write them. The app does not translate them."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Responde siempre en %@: tus respuestas entran en el CV tal como las escribes. La app no las traduce."
+            "value" : "Responde siempre en %@: tus respuestas pasan al CV tal como las escribes. La app no las traduce."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Responde siempre en %@: tus respuestas entran en el CV tal como las escribes. La app no las traduce."
+            "value" : "Responde siempre en %@: tus respuestas pasan al CV tal como las escribes. La app no las traduce."
           }
         },
         "fr" : {
@@ -6930,7 +6930,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Berufe werden geladen…"
+            "value" : "Berufe werden geladen …"
           }
         },
         "en" : {
@@ -7231,7 +7231,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As respostas que você deu se perdem e não podem ser recuperadas."
+            "value" : "As respostas que você deu serão perdidas e não poderão ser recuperadas."
           }
         },
         "pt-PT" : {
@@ -7466,7 +7466,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You left the questions halfway"
+            "value" : "You left the questions unfinished"
           }
         },
         "es" : {
@@ -7555,7 +7555,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pode responder às perguntas desde o início. As respostas antigas podem perder-se."
+            "value" : "Pode responder às perguntas desde o início. Se o fizer, as respostas antigas podem perder-se."
           }
         }
       }
@@ -7725,49 +7725,49 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Korrekturen schlägt die KI (künstliche Intelligenz) dieses Geräts vor: Der Text verlässt es nicht. Sie kann sich irren, lesen Sie die Vorschläge, bevor Sie sie verwenden."
+            "value" : "Die Korrekturen schlägt die KI (künstliche Intelligenz) dieses Geräts vor: Der Text verlässt es nicht. Die KI kann sich irren: Lesen Sie die Vorschläge, bevor Sie sie verwenden."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The corrections are suggested by the AI (artificial intelligence) of this device: the text does not leave it. It can make mistakes, so read them before you use them."
+            "value" : "The AI (artificial intelligence) on this device suggests the corrections: your text does not leave the device. It can make mistakes, so read them before you use them."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las correcciones las propone la IA (inteligencia artificial) de este dispositivo: el texto no sale de aquí. Puede equivocarse, léelas antes de usarlas."
+            "value" : "Las correcciones las propone la IA (inteligencia artificial) de este dispositivo: el texto no sale de aquí. Puede equivocarse: léelas antes de usarlas."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las correcciones las propone la IA (inteligencia artificial) de este dispositivo: el texto no sale de aquí. Puede equivocarse, léelas antes de usarlas."
+            "value" : "Las correcciones las propone la IA (inteligencia artificial) de este dispositivo: el texto no sale de aquí. Puede equivocarse: léelas antes de usarlas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les corrections sont proposées par l’IA (intelligence artificielle) de cet appareil : le texte n’en sort pas. Elle peut se tromper, relisez avant de les utiliser."
+            "value" : "Les corrections sont proposées par l’IA (intelligence artificielle) de cet appareil : le texte n’en sort pas. Elle peut se tromper : relisez-les avant de les utiliser."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le correzioni le propone l’IA (intelligenza artificiale) di questo dispositivo: il testo non esce da qui. Può sbagliare, rileggi prima di usarle."
+            "value" : "Le correzioni le propone l’IA (intelligenza artificiale) di questo dispositivo: il testo non esce da qui. Può sbagliare: rileggile prima di usarle."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As correções são propostas pela IA (inteligência artificial) deste dispositivo: o texto não sai daqui. Ela pode errar, releia antes de usá-las."
+            "value" : "As correções são sugeridas pela IA (inteligência artificial) deste dispositivo: o texto não sai daqui. Ela pode errar: releia as correções antes de usá-las."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As correções são propostas pela IA (inteligência artificial) deste dispositivo: o texto não sai daqui. A IA pode enganar-se: releia antes de as usar."
+            "value" : "As correções são propostas pela IA (inteligência artificial) deste dispositivo: o texto não sai daqui. A IA pode enganar-se: releia-as antes de as usar."
           }
         }
       }
@@ -7784,7 +7784,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All decided"
+            "value" : "All reviewed"
           }
         },
         "es" : {
@@ -7837,25 +7837,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You find this page again in the CV’s menu."
+            "value" : "You can find this page again in the CV’s menu."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encuentras esta página en el menú del CV."
+            "value" : "Puedes volver a esta página desde el menú del CV."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encuentras esta página en el menú del CV."
+            "value" : "Puedes volver a esta página desde el menú del CV."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous retrouvez cette page dans le menu du CV."
+            "value" : "Vous retrouverez cette page dans le menu du CV."
           }
         },
         "it" : {
@@ -7867,7 +7867,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Você encontra esta página no menu do currículo."
+            "value" : "Você encontra esta página de novo no menu do currículo."
           }
         },
         "pt-PT" : {
@@ -7890,7 +7890,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You have decided everything"
+            "value" : "You have reviewed everything"
           }
         },
         "es" : {
@@ -7949,13 +7949,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Y una frase que parece a medias"
+            "value" : "Y una frase que parece incompleta"
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Y una frase que parece a medias"
+            "value" : "Y una frase que parece incompleta"
           }
         },
         "fr" : {
@@ -8029,13 +8029,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Y %lld frase que parece a medias"
+                  "value" : "Y %lld frase que parece incompleta"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Y %lld frases que parecen a medias"
+                  "value" : "Y %lld frases que parecen incompletas"
                 }
               }
             }
@@ -8047,13 +8047,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Y %lld frase que parece a medias"
+                  "value" : "Y %lld frase que parece incompleta"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Y %lld frases que parecen a medias"
+                  "value" : "Y %lld frases que parecen incompletas"
                 }
               }
             }
@@ -8178,13 +8178,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frase parece a medias"
+                  "value" : "%lld frase parece incompleta"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frases parecen a medias"
+                  "value" : "%lld frases parecen incompletas"
                 }
               }
             }
@@ -8196,13 +8196,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frase parece a medias"
+                  "value" : "%lld frase parece incompleta"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frases parecen a medias"
+                  "value" : "%lld frases parecen incompletas"
                 }
               }
             }
@@ -8324,7 +8324,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar as correções propostas"
+            "value" : "Ocultar as correções sugeridas"
           }
         },
         "pt-PT" : {
@@ -8452,13 +8452,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld correção proposta"
+                  "value" : "%lld correção sugerida"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld correções propostas"
+                  "value" : "%lld correções sugeridas"
                 }
               }
             }
@@ -9026,7 +9026,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Checking the texts…"
+            "value" : "Checking your text…"
           }
         },
         "es" : {
@@ -9079,7 +9079,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Complete"
+            "value" : "Finish it"
           }
         },
         "es" : {
@@ -9132,7 +9132,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only you know the ending: the app does not write it."
+            "value" : "Only you know how it ends: the app does not write it for you."
           }
         },
         "es" : {
@@ -9191,13 +9191,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta frase parece a medias"
+            "value" : "Esta frase parece incompleta"
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta frase parece a medias"
+            "value" : "Esta frase parece incompleta"
           }
         },
         "fr" : {
@@ -9238,7 +9238,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Completed by you"
+            "value" : "Finished by you"
           }
         },
         "es" : {
@@ -9344,7 +9344,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Already decided"
+            "value" : "Already reviewed"
           }
         },
         "es" : {
@@ -9556,7 +9556,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It goes in the PDF as it is."
+            "value" : "It will go into the PDF as it is."
           }
         },
         "es" : {
@@ -9609,7 +9609,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The PDF has your text."
+            "value" : "The PDF uses your own text."
           }
         },
         "es" : {
@@ -9639,7 +9639,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O PDF leva o seu texto."
+            "value" : "O PDF sai com o seu texto."
           }
         },
         "pt-PT" : {
@@ -9692,7 +9692,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisar as correções propostas"
+            "value" : "Revisar as correções sugeridas"
           }
         },
         "pt-PT" : {
@@ -9980,7 +9980,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Still, read your texts again before you send the CV."
+            "value" : "Read your CV again anyway before you send it."
           }
         },
         "es" : {
@@ -10245,7 +10245,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld to decide"
+            "value" : "%lld to review"
           }
         },
         "es" : {
@@ -10746,7 +10746,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Su questo dispositivo non è registrata nessuna bozza con IA né importazione."
+            "value" : "Su questo dispositivo non è registrata nessuna bozza con IA né alcuna importazione."
           }
         },
         "pt" : {
@@ -10875,7 +10875,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Durchläufe werden gelesen…"
+            "value" : "Durchläufe werden gelesen …"
           }
         },
         "en" : {
@@ -12159,7 +12159,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agregar competencia"
+            "value" : "Agregar habilidad"
           }
         },
         "es-ES" : {
@@ -12901,7 +12901,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eliminar titulación"
+            "value" : "Eliminar título de estudios"
           }
         },
         "es-ES" : {
@@ -13107,7 +13107,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ – today"
+            "value" : "%@ – present"
           }
         },
         "es" : {
@@ -13119,7 +13119,7 @@
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ – hoy"
+            "value" : "%@ – actualidad"
           }
         },
         "fr" : {
@@ -13219,7 +13219,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titulación"
+            "value" : "Título de estudios"
           }
         },
         "es-ES" : {
@@ -13749,7 +13749,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titulación"
+            "value" : "Título de estudios"
           }
         },
         "es-ES" : {
@@ -13873,7 +13873,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "E-mail"
+            "value" : "Email"
           }
         },
         "pt" : {
@@ -14491,13 +14491,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Título profesional"
+            "value" : "Profesión u oficio"
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titular profesional"
+            "value" : "Profesión"
           }
         },
         "fr" : {
@@ -14521,7 +14521,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Título do perfil"
+            "value" : "Título profissional"
           }
         }
       }
@@ -14650,7 +14650,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Centro de estudios"
+            "value" : "Escuela o institución"
           }
         },
         "es-ES" : {
@@ -14703,7 +14703,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Competencia"
+            "value" : "Habilidad"
           }
         },
         "es-ES" : {
@@ -15280,7 +15280,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not saved: write the whole email address, such as name@example.com."
+            "value" : "Not saved: enter the full email address, such as name@example.com."
           }
         },
         "es" : {
@@ -15304,7 +15304,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non salvato: scrivi l’indirizzo e-mail completo, per esempio nome@example.com."
+            "value" : "Non salvato: scrivi l’indirizzo email completo, per esempio nome@example.com."
           }
         },
         "pt" : {
@@ -15386,7 +15386,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not saved: write the year with four digits, such as 2019."
+            "value" : "Not saved: enter the year with four digits, such as 2019."
           }
         },
         "es" : {
@@ -15439,13 +15439,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not saved: write the whole address, starting with https://."
+            "value" : "Not saved: enter the full address, starting with https://."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se guardó: escribe la dirección completa, empezando por https://."
+            "value" : "No se guardó: escribe la dirección completa, que empieza con https://."
           }
         },
         "es-ES" : {
@@ -15492,7 +15492,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not saved: give a start, and each date its year with four digits, such as 2019."
+            "value" : "Not saved: enter a start date, and use a four-digit year in every date, such as 2019."
           }
         },
         "es" : {
@@ -15545,7 +15545,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not saved: write only the number, with at least three digits, such as +1 555 0100."
+            "value" : "Not saved: enter only the number, with at least three digits, such as +1 555 0100."
           }
         },
         "es" : {
@@ -15598,13 +15598,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not saved: write the whole address, starting with https://."
+            "value" : "Not saved: enter the full address, starting with https://."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se guardó: escribe la dirección completa, empezando por https://."
+            "value" : "No se guardó: escribe la dirección completa, que empieza con https://."
           }
         },
         "es-ES" : {
@@ -15651,7 +15651,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Reload” shows the stored version and drops your changes here. “Save as a copy” keeps them in a new CV."
+            "value" : "“Reload” shows the saved version and discards your changes here. “Save as a copy” keeps them in a new CV."
           }
         },
         "es" : {
@@ -15663,7 +15663,7 @@
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "«Volver a cargar» muestra la versión guardada y descarta tus cambios aquí. «Guardar como copia» los conserva en un CV nuevo."
+            "value" : "«Volver a cargar» muestra la versión guardada y descarta los cambios que has hecho aquí. «Guardar como copia» los conserva en un CV nuevo."
           }
         },
         "fr" : {
@@ -15675,7 +15675,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Ricarica” mostra la versione salvata e scarta le tue modifiche qui. “Salva come copia” le tiene in un nuovo CV."
+            "value" : "«Ricarica» mostra la versione salvata e scarta le modifiche fatte qui. «Salva come copia» le conserva in un nuovo CV."
           }
         },
         "pt" : {
@@ -15728,7 +15728,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Scarta” lo chiude senza salvare. “Salva come copia” tiene il testo in un nuovo CV."
+            "value" : "«Scarta» lo chiude senza salvare. «Salva come copia» conserva il testo in un nuovo CV."
           }
         },
         "pt" : {
@@ -15810,7 +15810,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One of your texts is too long. Shorten it to save the CV."
+            "value" : "The text in one field is too long. Shorten it to save the CV."
           }
         },
         "es" : {
@@ -15887,7 +15887,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il testo di “%@” è troppo lungo. Accorcialo per salvare il CV."
+            "value" : "Il testo di «%@» è troppo lungo. Accorcialo per salvare il CV."
           }
         },
         "pt" : {
@@ -15916,7 +15916,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shorten the longest texts to save the CV."
+            "value" : "Shorten the longest parts to save the CV."
           }
         },
         "es" : {
@@ -15999,7 +15999,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remova algumas entradas da seção mais longa para salvar o CV."
+            "value" : "Remova alguns itens da seção mais longa para salvar o CV."
           }
         },
         "pt-PT" : {
@@ -16099,7 +16099,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lavoro qui attualmente"
+            "value" : "Lavoro ancora qui"
           }
         },
         "pt" : {
@@ -16122,7 +16122,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ich lerne derzeit hier"
+            "value" : "Diese Ausbildung läuft noch"
           }
         },
         "en" : {
@@ -16152,7 +16152,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Studio qui attualmente"
+            "value" : "Studio ancora qui"
           }
         },
         "pt" : {
@@ -16264,7 +16264,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mês de fim"
+            "value" : "Mês de término"
           }
         },
         "pt-PT" : {
@@ -16317,7 +16317,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ano de fim"
+            "value" : "Ano de término"
           }
         },
         "pt-PT" : {
@@ -16770,13 +16770,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "C2 – Dominio"
+            "value" : "C2 – Maestría"
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "C2 – Dominio"
+            "value" : "C2 – Maestría"
           }
         },
         "fr" : {
@@ -17053,7 +17053,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eliminare “%@”?"
+            "value" : "Eliminare «%@»?"
           }
         },
         "pt" : {
@@ -17082,7 +17082,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Move %@ Down"
+            "value" : "Move %@ down"
           }
         },
         "es" : {
@@ -17135,7 +17135,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Move %@ Up"
+            "value" : "Move %@ up"
           }
         },
         "es" : {
@@ -17188,7 +17188,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To move or delete an entry, tap More actions, then Reorder."
+            "value" : "To move or delete an entry, tap “More actions”, then “Reorder”."
           }
         },
         "es" : {
@@ -17212,13 +17212,13 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per spostare o eliminare una voce, tocca “Altre azioni” e poi “Riordina”."
+            "value" : "Per spostare o eliminare una voce, tocca «Altre azioni» e poi «Riordina»."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para mover ou excluir uma entrada, toque em “Mais ações” e depois em “Reordenar”."
+            "value" : "Para mover ou excluir um item, toque em “Mais ações” e depois em “Reordenar”."
           }
         },
         "pt-PT" : {
@@ -17714,7 +17714,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Competencias"
+            "value" : "Habilidades"
           }
         },
         "es-ES" : {
@@ -18185,7 +18185,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not saved: a text is too long. Shorten it."
+            "value" : "Not saved: the text in one field is too long. Shorten it."
           }
         },
         "es" : {
@@ -18238,7 +18238,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not saved: this CV is too large. Shorten some texts."
+            "value" : "Not saved: this CV is too large. Shorten some parts."
           }
         },
         "es" : {
@@ -18309,7 +18309,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non enregistré : une section contient trop d’éléments. Supprimez-en quelques-uns."
+            "value" : "Non enregistré : une section contient trop d’entrées. Supprimez-en quelques-unes."
           }
         },
         "it" : {
@@ -18321,7 +18321,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não salvo: uma seção tem entradas demais. Remova algumas."
+            "value" : "Não salvo: uma seção tem itens demais. Remova alguns."
           }
         },
         "pt-PT" : {
@@ -18362,7 +18362,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un champ n’est pas enregistré : voyez la note en dessous. Le reste est enregistré."
+            "value" : "Un champ n’est pas enregistré : voyez la remarque en dessous. Le reste est enregistré."
           }
         },
         "it" : {
@@ -18456,7 +18456,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titulación sin nombre"
+            "value" : "Título de estudios sin nombre"
           }
         },
         "es-ES" : {
@@ -18721,7 +18721,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Competencia sin nombre"
+            "value" : "Habilidad sin nombre"
           }
         },
         "es-ES" : {
@@ -18768,7 +18768,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The names and details in the examples are invented. Replace them with your own."
+            "value" : "The names and details in the examples are made up. Replace them with your own."
           }
         },
         "es" : {
@@ -19104,7 +19104,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les modèles n’ont pas passé la vérification, ce PDF ne peut donc pas être créé."
+            "value" : "La vérification des modèles a échoué, ce PDF ne peut donc pas être créé."
           }
         },
         "it" : {
@@ -19251,37 +19251,37 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu CV necesita %1$lld páginas y el límite es %2$lld. Acórtalo e inténtalo de nuevo."
+            "value" : "Tu CV ocupa %1$lld páginas y el límite es %2$lld. Acórtalo e inténtalo de nuevo."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu CV necesita %1$lld páginas y el límite es %2$lld. Acórtalo e inténtalo de nuevo."
+            "value" : "Tu CV ocupa %1$lld páginas y el límite es %2$lld. Acórtalo e inténtalo de nuevo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre CV a besoin de %1$lld pages, mais la limite est de %2$lld. Raccourcissez-le et réessayez."
+            "value" : "Votre CV occupe %1$lld pages, mais la limite est de %2$lld. Raccourcissez-le et réessayez."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il tuo CV richiede %1$lld pagine, ma il limite è %2$lld. Accorcialo e riprova."
+            "value" : "Il tuo CV occupa %1$lld pagine, ma il limite è %2$lld. Accorcialo e riprova."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seu currículo precisa de %1$lld páginas, mas o limite é %2$lld. Reduza-o e tente novamente."
+            "value" : "Seu currículo ocupa %1$lld páginas, mas o limite é %2$lld. Reduza-o e tente novamente."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O seu currículo precisa de %1$lld páginas, mas o limite é %2$lld. Reduza-o e tente novamente."
+            "value" : "O seu currículo ocupa %1$lld páginas, mas o limite é %2$lld. Reduza-o e tente novamente."
           }
         }
       }
@@ -19563,7 +19563,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Change headings language"
+            "value" : "Change heading language"
           }
         },
         "es" : {
@@ -19616,7 +19616,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Headings language"
+            "value" : "Heading language"
           }
         },
         "es" : {
@@ -20150,7 +20150,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aggiungi un indirizzo e-mail perché i selezionatori possano risponderti."
+            "value" : "Aggiungi un indirizzo email perché i selezionatori possano risponderti."
           }
         },
         "pt" : {
@@ -20459,13 +20459,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld text of your CV is missing from the PDF."
+                  "value" : "%lld part of your CV is missing from the PDF."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld texts of your CV are missing from the PDF."
+                  "value" : "%lld parts of your CV are missing from the PDF."
                 }
               }
             }
@@ -20593,7 +20593,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Some text in this CV cannot go into a PDF. Shorten very long texts and remove unusual characters."
+            "value" : "Some text in this CV cannot go into a PDF. Shorten very long parts and remove unusual characters."
           }
         },
         "es" : {
@@ -20611,7 +20611,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une partie du texte de ce CV ne peut pas aller dans un PDF. Raccourcissez les textes très longs et retirez les caractères inhabituels."
+            "value" : "Une partie du texte de ce CV ne peut pas figurer dans un PDF. Raccourcissez les textes très longs et retirez les caractères inhabituels."
           }
         },
         "it" : {
@@ -20733,13 +20733,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld riga del PDF è fuori dalla sua pagina o troppo piccola per essere letta."
+                  "value" : "%lld riga del PDF è fuori dalla pagina o troppo piccola per essere letta."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld righe del PDF sono fuori dalla loro pagina o troppo piccole per essere lette."
+                  "value" : "%lld righe del PDF sono fuori dalla pagina o troppo piccole per essere lette."
                 }
               }
             }
@@ -21786,7 +21786,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieses ZIP ist zu groß zum Lesen. Wählen Sie das kleinere ZIP aus der ersten E-Mail von LinkedIn, das Ihr Profil enthält."
+            "value" : "Diese ZIP-Datei ist zu groß zum Lesen. Wählen Sie die kleinere ZIP-Datei aus der ersten E-Mail von LinkedIn, die Ihr Profil enthält."
           }
         },
         "en" : {
@@ -21810,7 +21810,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce ZIP est trop volumineux pour être lu. Choisissez le plus petit ZIP du premier e-mail de LinkedIn, celui qui contient votre profil."
+            "value" : "Ce ZIP est trop volumineux pour être lu. Choisissez le ZIP plus petit reçu dans le premier e-mail de LinkedIn, celui qui contient votre profil."
           }
         },
         "it" : {
@@ -21845,7 +21845,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Archive Too Large"
+            "value" : "Archive too large"
           }
         },
         "es" : {
@@ -21951,7 +21951,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Archive Cannot Be Read"
+            "value" : "Archive cannot be read"
           }
         },
         "es" : {
@@ -22057,7 +22057,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Camera Not Allowed"
+            "value" : "Camera not allowed"
           }
         },
         "es" : {
@@ -22163,7 +22163,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Camera Not Available"
+            "value" : "Camera not available"
           }
         },
         "es" : {
@@ -22216,13 +22216,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contact Support"
+            "value" : "Contact support"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contactar con soporte"
+            "value" : "Contactar a soporte"
           }
         },
         "es-ES" : {
@@ -22322,7 +22322,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nothing to Import"
+            "value" : "Nothing to import"
           }
         },
         "es" : {
@@ -22428,7 +22428,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Password-Protected PDF"
+            "value" : "Password-protected PDF"
           }
         },
         "es" : {
@@ -22534,7 +22534,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "File Not Read"
+            "value" : "File not read"
           }
         },
         "es" : {
@@ -22611,7 +22611,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In questo PDF non si legge testo. Scegli una copia più nitida o incolla il testo del CV."
+            "value" : "In questo PDF non si legge nessun testo. Scegli una copia più nitida o incolla il testo del CV."
           }
         },
         "pt" : {
@@ -22640,7 +22640,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No Text in This PDF"
+            "value" : "No text in this PDF"
           }
         },
         "es" : {
@@ -22687,7 +22687,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieses ZIP enthält keine LinkedIn-Profildateien. Wählen Sie das ZIP aus, das LinkedIn Ihnen per E-Mail geschickt hat."
+            "value" : "Diese ZIP-Datei enthält keine LinkedIn-Profildateien. Wählen Sie die ZIP-Datei aus, die LinkedIn Ihnen per E-Mail geschickt hat."
           }
         },
         "en" : {
@@ -22746,7 +22746,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No LinkedIn Profile"
+            "value" : "No LinkedIn profile"
           }
         },
         "es" : {
@@ -22905,7 +22905,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scan Again"
+            "value" : "Scan again"
           }
         },
         "es" : {
@@ -23011,7 +23011,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No Text Found"
+            "value" : "No text found"
           }
         },
         "es" : {
@@ -23058,7 +23058,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Kamera ist ausgefallen. Versuchen Sie es noch einmal."
+            "value" : "Die Kamera wurde unterbrochen. Versuchen Sie es noch einmal."
           }
         },
         "en" : {
@@ -23117,7 +23117,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scan Not Saved"
+            "value" : "Scan not saved"
           }
         },
         "es" : {
@@ -23223,7 +23223,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Too Many Pages Scanned"
+            "value" : "Too many pages scanned"
           }
         },
         "es" : {
@@ -23253,7 +23253,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muitas páginas digitalizadas"
+            "value" : "Páginas demais na digitalização"
           }
         },
         "pt-PT" : {
@@ -23329,7 +23329,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scan Too Large"
+            "value" : "Scan too large"
           }
         },
         "es" : {
@@ -23435,7 +23435,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scan Not Read"
+            "value" : "Scan not read"
           }
         },
         "es" : {
@@ -23518,7 +23518,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isto é mais longo que um CV. Cole apenas o CV ou escolha um PDF menor."
+            "value" : "O conteúdo é longo demais para um CV. Cole apenas o CV ou escolha um PDF menor."
           }
         },
         "pt-PT" : {
@@ -23541,7 +23541,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Too Long for a CV"
+            "value" : "Too long for a CV"
           }
         },
         "es" : {
@@ -23594,7 +23594,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This PDF has more pages than a CV. Choose the PDF of your CV alone."
+            "value" : "This PDF has more pages than a CV. Choose a PDF with only your CV."
           }
         },
         "es" : {
@@ -23647,7 +23647,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Too Many Pages"
+            "value" : "Too many pages"
           }
         },
         "es" : {
@@ -23730,7 +23730,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isto não pode ser lido. Cole o texto do seu CV novamente ou escolha outro PDF."
+            "value" : "Não foi possível ler o conteúdo. Cole o texto do seu CV novamente ou escolha outro PDF."
           }
         },
         "pt-PT" : {
@@ -23753,7 +23753,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cannot Be Read"
+            "value" : "Cannot be read"
           }
         },
         "es" : {
@@ -23806,7 +23806,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose LinkedIn’s archive"
+            "value" : "Choose your LinkedIn archive"
           }
         },
         "es" : {
@@ -23853,7 +23853,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zeigt, wie Sie es herunterladen, und öffnet dann Dateien, um sein ZIP auszuwählen"
+            "value" : "Zeigt, wie Sie es herunterladen, und öffnet dann die App „Dateien“, um die ZIP-Datei auszuwählen"
           }
         },
         "en" : {
@@ -23883,7 +23883,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra come scaricarlo, poi apre File per sceglierne lo ZIP"
+            "value" : "Mostra come scaricarlo, poi apre File per scegliere lo ZIP"
           }
         },
         "pt" : {
@@ -23906,7 +23906,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ZIP auswählen"
+            "value" : "ZIP-Datei auswählen"
           }
         },
         "en" : {
@@ -24012,7 +24012,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gehen Sie an einem Computer zu Sie › Einstellungen & Datenschutz › Datenschutz › Ihre Daten herunterladen."
+            "value" : "Gehen Sie am Computer zu „Sie › Einstellungen & Datenschutz › Datenschutz › Ihre Daten herunterladen“."
           }
         },
         "en" : {
@@ -24065,7 +24065,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wählen Sie den größeren Download, dann Archiv anfordern."
+            "value" : "Wählen Sie den größeren Download, dann „Archiv anfordern“."
           }
         },
         "en" : {
@@ -24089,7 +24089,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choisissez le téléchargement le plus important, puis cliquez sur Demander les archives."
+            "value" : "Choisissez le téléchargement le plus volumineux, puis cliquez sur Demander les archives."
           }
         },
         "it" : {
@@ -24130,7 +24130,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No esperes al archivo completo: el primer correo de LinkedIn, en pocos minutos, ya incluye tu perfil."
+            "value" : "No esperes el archivo completo: el primer correo de LinkedIn, en pocos minutos, ya incluye tu perfil."
           }
         },
         "es-ES" : {
@@ -24142,7 +24142,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "N’attendez pas l’archive complète : le premier e-mail de LinkedIn, en quelques minutes, contient déjà votre profil."
+            "value" : "N’attendez pas l’archive complète : le premier e-mail de LinkedIn, reçu en quelques minutes, contient déjà votre profil."
           }
         },
         "it" : {
@@ -24171,7 +24171,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Laden Sie das ZIP innerhalb von 72 Stunden herunter und wählen Sie es hier aus."
+            "value" : "Laden Sie die ZIP-Datei innerhalb von 72 Stunden herunter und wählen Sie sie hier aus."
           }
         },
         "en" : {
@@ -24254,7 +24254,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ottieni i tuoi dati LinkedIn"
+            "value" : "Scarica i tuoi dati da LinkedIn"
           }
         },
         "pt" : {
@@ -24277,49 +24277,49 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Check every field before you send it. Text that fits no field was not added; you can copy it."
+            "value" : "Check every field before you send your CV. Text that does not match any field was not added; you can copy it."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prüfen Sie jedes Feld, bevor Sie den Lebenslauf versenden. Text, der in kein Feld passt, wurde nicht übernommen; Sie können ihn kopieren."
+            "value" : "Prüfen Sie jedes Feld, bevor Sie den Lebenslauf versenden. Text, der zu keinem Feld passt, wurde nicht übernommen; Sie können ihn kopieren."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisa cada campo antes de enviarlo. El texto que no encaja en ningún campo no se añadió; puedes copiarlo."
+            "value" : "Revisa cada campo antes de enviar tu CV. El texto que no corresponde a ningún campo no se agregó; puedes copiarlo."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisa cada campo antes de enviarlo. El texto que no encaja en ningún campo no se ha añadido; puedes copiarlo."
+            "value" : "Revisa cada campo antes de enviar tu CV. El texto que no corresponde a ningún campo no se ha añadido; puedes copiarlo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérifiez chaque champ avant de l’envoyer. Le texte qui ne correspond à aucun champ n’a pas été ajouté ; vous pouvez le copier."
+            "value" : "Vérifiez chaque champ avant d’envoyer votre CV. Le texte qui ne correspond à aucun champ n’a pas été ajouté ; vous pouvez le copier."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Controlla ogni campo prima di inviarlo. Il testo che non entra in nessun campo non è stato aggiunto; puoi copiarlo."
+            "value" : "Controlla ogni campo prima di inviare il CV. Il testo che non corrisponde a nessun campo non è stato aggiunto; puoi copiarlo."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verifique cada campo antes de enviá-lo. O texto que não cabe em nenhum campo não foi adicionado; você pode copiá-lo."
+            "value" : "Verifique cada campo antes de enviar seu CV. O texto que não corresponde a nenhum campo não foi adicionado; você pode copiá-lo."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verifique cada campo antes de o enviar. O texto que não cabe em nenhum campo não foi adicionado; pode copiá-lo."
+            "value" : "Verifique cada campo antes de enviar o seu CV. O texto que não corresponde a nenhum campo não foi adicionado; pode copiá-lo."
           }
         }
       }
@@ -24330,7 +24330,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Check every field before you send it."
+            "value" : "Check every field before you send your CV."
           }
         },
         "de" : {
@@ -24342,37 +24342,37 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisa cada campo antes de enviarlo."
+            "value" : "Revisa cada campo antes de enviar tu CV."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisa cada campo antes de enviarlo."
+            "value" : "Revisa cada campo antes de enviar tu CV."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérifiez chaque champ avant de l’envoyer."
+            "value" : "Vérifiez chaque champ avant d’envoyer votre CV."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Controlla ogni campo prima di inviarlo."
+            "value" : "Controlla ogni campo prima di inviare il CV."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verifique cada campo antes de enviá-lo."
+            "value" : "Verifique cada campo antes de enviar seu CV."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verifique cada campo antes de o enviar."
+            "value" : "Verifique cada campo antes de enviar o seu CV."
           }
         }
       }
@@ -24436,25 +24436,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Some text fits no field and was not added; you can copy it."
+            "value" : "Some text does not match any field and was not added; you can copy it."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Teil des Textes passt in kein Feld und wurde nicht übernommen; Sie können ihn kopieren."
+            "value" : "Ein Teil des Textes passt zu keinem Feld und wurde nicht übernommen; Sie können ihn kopieren."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parte del texto no encaja en ningún campo y no se añadió; puedes copiarlo."
+            "value" : "Parte del texto no corresponde a ningún campo y no se agregó; puedes copiarla."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parte del texto no encaja en ningún campo y no se ha añadido; puedes copiarla."
+            "value" : "Parte del texto no corresponde a ningún campo y no se ha añadido; puedes copiarla."
           }
         },
         "fr" : {
@@ -24466,19 +24466,19 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una parte del testo non entra in nessun campo e non è stata aggiunta; puoi copiarla."
+            "value" : "Una parte del testo non corrisponde a nessun campo e non è stata aggiunta; puoi copiarla."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parte do texto não cabe em nenhum campo e não foi adicionada; você pode copiá-la."
+            "value" : "Parte do texto não corresponde a nenhum campo e não foi adicionada; você pode copiá-la."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parte do texto não cabe em nenhum campo e não foi adicionada; pode copiá-la."
+            "value" : "Parte do texto não corresponde a nenhum campo e não foi adicionada; pode copiá-la."
           }
         }
       }
@@ -24566,7 +24566,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Masquer l’avis d’import"
+            "value" : "Masquer le message sur l’import"
           }
         },
         "it" : {
@@ -24701,25 +24701,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prüfen Sie jedes Feld, bevor Sie Ihren Lebenslauf versenden. Er wurde aus einem Scan importiert, daher sind einige Wörter möglicherweise falsch gelesen oder fehlen. Text, der in kein Feld passt, wurde nicht übernommen; Sie können ihn kopieren."
+            "value" : "Prüfen Sie jedes Feld, bevor Sie Ihren Lebenslauf versenden. Er wurde aus einem Scan importiert, daher können einige Wörter falsch gelesen sein oder fehlen. Text, der zu keinem Feld passt, wurde nicht übernommen; Sie können ihn kopieren."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Check every field before you send your CV. It was imported from a scan, so some words may be misread or missing. Text that fits no field was not added; you can copy it."
+            "value" : "Check every field before you send your CV. It was imported from a scan, so some words may be misread or missing. Text that does not match any field was not added; you can copy it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisa cada campo antes de enviar tu CV. Se importó de un escaneo, así que algunas palabras pueden estar mal leídas o faltar. El texto que no encaja en ningún campo no se añadió; puedes copiarlo."
+            "value" : "Revisa cada campo antes de enviar tu CV. Se importó de un escaneo, así que algunas palabras pueden estar mal leídas o faltar. El texto que no corresponde a ningún campo no se agregó; puedes copiarlo."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisa cada campo antes de enviar tu CV. Se ha importado de un escaneo, así que algunas palabras pueden estar mal leídas o faltar. El texto que no encaja en ningún campo no se ha añadido; puedes copiarlo."
+            "value" : "Revisa cada campo antes de enviar tu CV. Se ha importado de un escaneo, así que algunas palabras pueden estar mal leídas o faltar. El texto que no corresponde a ningún campo no se ha añadido; puedes copiarlo."
           }
         },
         "fr" : {
@@ -24731,19 +24731,19 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Controlla ogni campo prima di inviare il CV. È stato importato da una scansione, quindi alcune parole potrebbero essere lette male o mancare. Il testo che non entra in nessun campo non è stato aggiunto; puoi copiarlo."
+            "value" : "Controlla ogni campo prima di inviare il CV. È stato importato da una scansione, quindi alcune parole potrebbero essere lette male o mancare. Il testo che non corrisponde a nessun campo non è stato aggiunto; puoi copiarlo."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verifique cada campo antes de enviar seu CV. Ele foi importado de uma digitalização, então algumas palavras podem ter sido lidas incorretamente ou estar faltando. O texto que não cabe em nenhum campo não foi adicionado; você pode copiá-lo."
+            "value" : "Verifique cada campo antes de enviar seu CV. Ele foi importado de uma digitalização, então algumas palavras podem ter sido lidas incorretamente ou estar faltando. O texto que não corresponde a nenhum campo não foi adicionado; você pode copiá-lo."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verifique cada campo antes de enviar o seu CV. Foi importado de uma digitalização, por isso algumas palavras podem estar mal lidas ou em falta. O texto que não cabe em nenhum campo não foi adicionado; pode copiá-lo."
+            "value" : "Verifique cada campo antes de enviar o seu CV. Foi importado de uma digitalização, por isso algumas palavras podem estar mal lidas ou em falta. O texto que não corresponde a nenhum campo não foi adicionado; pode copiá-lo."
           }
         }
       }
@@ -24754,7 +24754,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prüfen Sie jedes Feld, bevor Sie Ihren Lebenslauf versenden. Er wurde aus einem Scan importiert, daher sind einige Wörter möglicherweise falsch gelesen oder fehlen."
+            "value" : "Prüfen Sie jedes Feld, bevor Sie Ihren Lebenslauf versenden. Er wurde aus einem Scan importiert, daher können einige Wörter falsch gelesen sein oder fehlen."
           }
         },
         "en" : {
@@ -24937,7 +24937,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\nL’importer abandonne vos modifications non enregistrées."
+            "value" : "%@\nSi vous l’importez, vos modifications non enregistrées seront perdues."
           }
         },
         "it" : {
@@ -24949,7 +24949,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\nSe você importá-lo, suas alterações não salvas serão descartadas."
+            "value" : "%@\nSe você o importar, suas alterações não salvas serão descartadas."
           }
         },
         "pt-PT" : {
@@ -24972,7 +24972,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Import LinkedIn’s archive?"
+            "value" : "Import your LinkedIn archive?"
           }
         },
         "es" : {
@@ -25072,7 +25072,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Öffnet Dateien, um ein PDF Ihres Lebenslaufs auszuwählen"
+            "value" : "Öffnet die App „Dateien“, um ein PDF Ihres Lebenslaufs auszuwählen"
           }
         },
         "en" : {
@@ -25131,7 +25131,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A PDF of your CV, with text or scanned, or LinkedIn’s data archive."
+            "value" : "A PDF of your CV, with text or scanned, or your LinkedIn data archive."
           }
         },
         "es" : {
@@ -25149,7 +25149,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un PDF de votre CV, avec du texte ou scanné, ou l’archive de données LinkedIn."
+            "value" : "Un PDF de votre CV, avec du texte ou numérisé, ou l’archive de données LinkedIn."
           }
         },
         "it" : {
@@ -25308,7 +25308,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@\nImporter le PDF abandonne vos modifications non enregistrées."
+            "value" : "%@\nSi vous importez le PDF, vos modifications non enregistrées seront perdues."
           }
         },
         "it" : {
@@ -25526,7 +25526,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valori da controllare"
+            "value" : "Dati da controllare"
           }
         },
         "pt" : {
@@ -26274,7 +26274,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Localidade"
+            "value" : "Localização"
           }
         },
         "pt-PT" : {
@@ -26409,13 +26409,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Título profesional"
+            "value" : "Profesión u oficio"
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titular profesional"
+            "value" : "Profesión"
           }
         },
         "fr" : {
@@ -26439,7 +26439,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Título do perfil"
+            "value" : "Título profissional"
           }
         }
       }
@@ -26486,7 +26486,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toque em uma linha para ir ao campo a corrigir."
+            "value" : "Toque em uma linha para ir ao campo que deve ser corrigido."
           }
         },
         "pt-PT" : {
@@ -26503,49 +26503,49 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This text fits no field of the CV. Copy what you need into the editor."
+            "value" : "This text does not match any field of the CV. Copy what you need into your CV."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieser Text passt in kein Feld des Lebenslaufs. Kopieren Sie, was Sie brauchen, in den Editor."
+            "value" : "Dieser Text passt zu keinem Feld des Lebenslaufs. Kopieren Sie, was Sie brauchen, in den Lebenslauf."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este texto no encaja en ningún campo del CV. Copia en el editor lo que necesites."
+            "value" : "Este texto no corresponde a ningún campo del CV. Copia en el CV lo que necesites."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este texto no encaja en ningún campo del CV. Copia en el editor lo que necesites."
+            "value" : "Este texto no corresponde a ningún campo del CV. Copia en el CV lo que necesites."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ce texte ne correspond à aucun champ du CV. Copiez dans l’éditeur ce dont vous avez besoin."
+            "value" : "Ce texte ne correspond à aucun champ du CV. Copiez dans le CV ce dont vous avez besoin."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questo testo non entra in nessun campo del CV. Copia nell’editor ciò che ti serve."
+            "value" : "Questo testo non corrisponde a nessun campo del CV. Copia nel CV ciò che ti serve."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este texto não cabe em nenhum campo do CV. Copie para o editor o que você precisar."
+            "value" : "Este texto não corresponde a nenhum campo do CV. Copie para o CV o que você precisar."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este texto não cabe em nenhum campo do CV. Copie o que precisar para o editor."
+            "value" : "Este texto não corresponde a nenhum campo do CV. Copie o que precisar para o CV."
           }
         }
       }
@@ -26645,7 +26645,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As linhas junto a estas datas podem pertencer à entrada anterior ou seguinte: verifique-as."
+            "value" : "As linhas junto a estas datas podem pertencer ao item anterior ou ao seguinte: verifique-as."
           }
         },
         "pt-PT" : {
@@ -26727,13 +26727,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ningún título marca esta experiencia. Se leyó de las líneas después del perfil profesional: revísala."
+            "value" : "Ningún encabezado indica esta experiencia. Se leyó de las líneas después del perfil profesional: revísala."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ningún título marca esta experiencia. Se ha leído en las líneas que siguen al perfil profesional: revísala."
+            "value" : "Ningún encabezado marca esta experiencia. Se ha leído en las líneas que siguen al perfil profesional: revísala."
           }
         },
         "fr" : {
@@ -26751,7 +26751,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhum título marca esta experiência. Ela foi lida das linhas depois do perfil profissional: verifique-a."
+            "value" : "Nenhum título indica esta experiência. Ela foi lida nas linhas após o perfil profissional: verifique-a."
           }
         },
         "pt-PT" : {
@@ -26780,13 +26780,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una línea en mayúsculas aquí puede ser el título de una sección: comprueba que pertenece a esta entrada."
+            "value" : "Una línea en mayúsculas aquí puede ser el encabezado de una sección: revisa que pertenezca a esta entrada."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una línea en mayúsculas aquí puede ser el título de una sección: comprueba que pertenece a esta entrada."
+            "value" : "Una línea en mayúsculas aquí puede ser el encabezado de una sección: comprueba que pertenece a esta entrada."
           }
         },
         "fr" : {
@@ -26804,7 +26804,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uma linha em maiúsculas aqui pode ser o título de uma seção: verifique se ela pertence a esta entrada."
+            "value" : "Uma linha em maiúsculas aqui pode ser o título de uma seção: verifique se ela pertence a este item."
           }
         },
         "pt-PT" : {
@@ -26839,7 +26839,7 @@
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las palabras que siguen al nombre pueden ser el emisor o parte del nombre: revísalas."
+            "value" : "Las palabras que siguen al nombre pueden ser la entidad emisora o parte del nombre: revísalas."
           }
         },
         "fr" : {
@@ -26874,49 +26874,49 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No CEFR level is stated, so the language was not added. Add it with its level."
+            "value" : "No level from A1 to C2 is stated, so the language was not added. Add it with its level."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es ist kein GER-Niveau angegeben, daher wurde die Sprache nicht übernommen. Fügen Sie sie mit ihrem Niveau hinzu."
+            "value" : "Es ist kein Sprachniveau von A1 bis C2 angegeben, daher wurde die Sprache nicht übernommen. Fügen Sie sie mit ihrem Niveau hinzu."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se indica un nivel del MCER, así que el idioma no se añadió. Añádelo con su nivel."
+            "value" : "No se indica un nivel de A1 a C2, así que el idioma no se agregó. Agrégalo con su nivel."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se indica un nivel del MCER, así que el idioma no se ha añadido. Añádelo con su nivel."
+            "value" : "No se indica un nivel de A1 a C2, así que el idioma no se ha añadido. Añádelo con su nivel."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun niveau CECRL n’est indiqué, la langue n’a donc pas été ajoutée. Ajoutez-la avec son niveau."
+            "value" : "Aucun niveau de A1 à C2 n’est indiqué, la langue n’a donc pas été ajoutée. Ajoutez-la avec son niveau."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non è indicato un livello QCER, quindi la lingua non è stata aggiunta. Aggiungila con il suo livello."
+            "value" : "Non è indicato un livello da A1 a C2, quindi la lingua non è stata aggiunta. Aggiungila con il suo livello."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não há nível QECR indicado, por isso o idioma não foi adicionado. Adicione-o com seu nível."
+            "value" : "Não há nível de A1 a C2 indicado, por isso o idioma não foi adicionado. Adicione-o com seu nível."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não há nível QECR indicado, por isso o idioma não foi adicionado. Adicione-o com o respetivo nível."
+            "value" : "Não há nível de A1 a C2 indicado, por isso o idioma não foi adicionado. Adicione-o com o respetivo nível."
           }
         }
       }
@@ -26927,49 +26927,49 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The level is not a CEFR level, so the language was not added. Add it with a CEFR level."
+            "value" : "The level is not one from A1 to C2, so the language was not added. Add it with a level from A1 to C2."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Niveau ist kein GER-Niveau, daher wurde die Sprache nicht übernommen. Fügen Sie sie mit einem GER-Niveau hinzu."
+            "value" : "Das Niveau ist nicht von A1 bis C2 angegeben, daher wurde die Sprache nicht übernommen. Fügen Sie sie mit einem Niveau von A1 bis C2 hinzu."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El nivel no es un nivel del MCER, así que el idioma no se añadió. Añádelo con un nivel del MCER."
+            "value" : "El nivel no es uno de A1 a C2, así que el idioma no se agregó. Agrégalo con un nivel de A1 a C2."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El nivel no es un nivel del MCER, así que el idioma no se ha añadido. Añádelo con un nivel del MCER."
+            "value" : "El nivel no está entre A1 y C2, así que el idioma no se ha añadido. Añádelo con un nivel de A1 a C2."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le niveau n’est pas un niveau CECRL, la langue n’a donc pas été ajoutée. Ajoutez-la avec un niveau CECRL."
+            "value" : "Le niveau indiqué n’est pas compris entre A1 et C2, la langue n’a donc pas été ajoutée. Ajoutez-la avec un niveau de A1 à C2."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il livello non è un livello QCER, quindi la lingua non è stata aggiunta. Aggiungila con un livello QCER."
+            "value" : "Il livello indicato non è tra quelli da A1 a C2, quindi la lingua non è stata aggiunta. Aggiungila con un livello da A1 a C2."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O nível não é um nível QECR, por isso o idioma não foi adicionado. Adicione-o com um nível QECR."
+            "value" : "O nível indicado não está entre A1 e C2, por isso o idioma não foi adicionado. Adicione-o com um nível de A1 a C2."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O nível não é um nível QECR, por isso o idioma não foi adicionado. Adicione-o com um nível QECR."
+            "value" : "O nível indicado não está entre A1 e C2, por isso o idioma não foi adicionado. Adicione-o com um nível de A1 a C2."
           }
         }
       }
@@ -26992,7 +26992,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se indican varios niveles, así que el idioma no se añadió. Añádelo con el nivel que elijas."
+            "value" : "Se indican varios niveles, así que el idioma no se agregó. Agrégalo con el nivel que elijas."
           }
         },
         "es-ES" : {
@@ -27063,7 +27063,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ruolo e datore di lavoro sono stati distinti dal loro ordine: scambiali se serve."
+            "value" : "Ruolo e datore di lavoro sono stati distinti in base all’ordine: scambiali se serve."
           }
         },
         "pt" : {
@@ -27086,7 +27086,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The dates could not be read as a period: check them."
+            "value" : "The start and end dates could not be read: check them."
           }
         },
         "de" : {
@@ -27116,7 +27116,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le date non sono state lette come periodo: controllale."
+            "value" : "Non è stato possibile ricavare un periodo dalle date: controllale."
           }
         },
         "pt" : {
@@ -27139,7 +27139,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Only one date was found, so no period was added. Add the period if you need it."
+            "value" : "Only one date was found, so no dates were added. Add them if you need them."
           }
         },
         "de" : {
@@ -27151,7 +27151,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Solo se encontró una fecha, así que no se añadió ningún periodo. Añade el periodo si lo necesitas."
+            "value" : "Solo se encontró una fecha, así que no se agregó ningún periodo. Agrega el periodo si lo necesitas."
           }
         },
         "es-ES" : {
@@ -27198,7 +27198,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Die Daten haben kein Ende. Der Eintrag ist nicht als aktuell markiert: Prüfen Sie ihn."
+            "value" : "Es ist kein Enddatum angegeben. Der Eintrag ist nicht als aktuell markiert: Prüfen Sie ihn."
           }
         },
         "es" : {
@@ -27222,13 +27222,13 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le date non hanno una fine. La voce non è segnata come attuale: controllala."
+            "value" : "Manca la data di fine. La voce non è segnata come attuale: controllala."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As datas não têm fim. A entrada não está marcada como atual: verifique-a."
+            "value" : "As datas não têm fim. O item não está marcado como atual: verifique-o."
           }
         },
         "pt-PT" : {
@@ -27251,13 +27251,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Lebenslauf hat kein Feld für den Ort der Ausbildung, daher wurde er nicht übernommen. Ergänzen Sie ihn bei Bedarf bei der Bildungseinrichtung."
+            "value" : "Der Lebenslauf hat kein Feld für den Ort der Ausbildung, daher wurde der Ort nicht übernommen. Ergänzen Sie ihn bei Bedarf bei der Bildungseinrichtung."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El CV no tiene un campo para el lugar de la formación, así que el lugar no se añadió. Añádelo al centro de estudios si lo necesitas."
+            "value" : "El CV no tiene un campo para el lugar de la formación, así que el lugar no se agregó. Agrégalo a la escuela o institución si lo necesitas."
           }
         },
         "es-ES" : {
@@ -27298,49 +27298,49 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taken from where it stands in your CV: check that it is right."
+            "value" : "Taken from its position in your CV: check that it is right."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aus seiner Stelle in Ihrem Lebenslauf übernommen: Prüfen Sie, ob es stimmt."
+            "value" : "Nur am Platz in Ihrem Lebenslauf erkannt: Prüfen Sie, ob die Angabe stimmt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tomado de su posición en tu CV: comprueba que sea correcto."
+            "value" : "Reconocido por su posición en tu CV: revisa que sea correcto."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tomado de su posición en tu CV: comprueba que sea correcto."
+            "value" : "Reconocido por su posición en tu CV: comprueba que sea correcto."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Repris d’après sa place dans votre CV : vérifiez qu’il est juste."
+            "value" : "Reconnu d’après sa place dans votre CV : vérifiez que c’est juste."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preso dalla sua posizione nel tuo CV: controlla che sia giusto."
+            "value" : "Ricavato dalla posizione nel tuo CV: controlla che sia giusto."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tirado da posição em que está no seu CV: verifique se está certo."
+            "value" : "Identificado pela posição no seu CV: verifique se está certo."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Obtido pela posição em que está no seu CV: verifique se está certo."
+            "value" : "Identificado pela posição no seu CV: verifique se está certo."
           }
         }
       }
@@ -27351,49 +27351,49 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No heading marks the summary. It was taken from where it stands: check it."
+            "value" : "No heading marks the summary. It was taken from its position: check it."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine Überschrift kennzeichnet das Kurzprofil. Es wurde nach seiner Stelle übernommen: Prüfen Sie es."
+            "value" : "Keine Überschrift kennzeichnet das Kurzprofil. Es wurde nur an seinem Platz im Text erkannt: Prüfen Sie es."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ningún título marca el perfil profesional. Se tomó de su posición: revísalo."
+            "value" : "Ningún encabezado indica el perfil profesional. Se reconoció por su posición: revísalo."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ningún título marca el perfil profesional. Se ha tomado de su posición: revísalo."
+            "value" : "Ningún encabezado marca el perfil profesional. Se ha reconocido por su posición: revísalo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun titre ne signale le profil professionnel. Il a été repris d’après sa place : vérifiez-le."
+            "value" : "Aucun titre ne signale le profil professionnel. Il a été reconnu d’après sa place : vérifiez-le."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nessun titolo indica il profilo professionale. È stato preso dalla sua posizione: controllalo."
+            "value" : "Nessun titolo indica il profilo professionale. È stato ricavato dalla posizione: controllalo."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhum título marca o perfil profissional. Ele foi tirado da posição em que está: verifique-o."
+            "value" : "Nenhum título indica o perfil profissional. Ele foi identificado pela posição no CV: verifique-o."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhum título assinala o perfil profissional. Foi obtido pela posição em que está: verifique-o."
+            "value" : "Nenhum título assinala o perfil profissional. Foi identificado pela posição no CV: verifique-o."
           }
         }
       }
@@ -27416,7 +27416,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No se pudo leer el año, así que no se añadió ninguno. Añádelo si lo necesitas."
+            "value" : "No se pudo leer el año, así que no se agregó ninguno. Agrégalo si lo necesitas."
           }
         },
         "es-ES" : {
@@ -27552,7 +27552,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desativado, a menos que o ative. O seu CV contém o seu nome e os seus contactos: só sai deste dispositivo no e-mail que envia, e o suporte usa-o apenas para corrigir a importação."
+            "value" : "Só é anexado se ativar esta opção. O seu CV contém o seu nome e os seus contactos: só sai deste dispositivo no e-mail que envia, e o suporte usa-o apenas para corrigir a importação."
           }
         }
       }
@@ -27787,7 +27787,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contactar con soporte"
+            "value" : "Contactar a soporte"
           }
         },
         "es-ES" : {
@@ -27834,7 +27834,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Write to Support"
+            "value" : "Write to support"
           }
         },
         "es" : {
@@ -28388,7 +28388,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "E-mail"
+            "value" : "Email"
           }
         },
         "pt" : {
@@ -28635,7 +28635,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nivel de una competencia"
+            "value" : "Nivel de una habilidad"
           }
         },
         "es-ES" : {
@@ -28827,7 +28827,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "No se pudieron importar %lld CVs."
+                  "value" : "No se pudieron importar %lld CV."
                 }
               }
             }
@@ -29101,13 +29101,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld CV could not be saved. Free some storage and open the app again."
+                  "value" : "%lld CV could not be saved. Free up some storage and open the app again."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld CVs could not be saved. Free some storage and open the app again."
+                  "value" : "%lld CVs could not be saved. Free up some storage and open the app again."
                 }
               }
             }
@@ -29125,7 +29125,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "No se pudieron guardar %lld CVs. Libera espacio y vuelve a abrir la app."
+                  "value" : "No se pudieron guardar %lld CV. Libera espacio y vuelve a abrir la app."
                 }
               }
             }
@@ -29235,7 +29235,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The CVs of the earlier version could not be imported."
+            "value" : "The CVs from the earlier version could not be imported."
           }
         },
         "es" : {
@@ -29347,13 +29347,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin importar"
+            "value" : "No importados"
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin importar"
+            "value" : "No importados"
           }
         },
         "fr" : {
@@ -29553,7 +29553,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The old files stay on this device. The app reads them again at each launch."
+            "value" : "The old files stay on this device. The app reads them again each time it opens."
           }
         },
         "es" : {
@@ -29583,7 +29583,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os arquivos antigos ficam neste dispositivo. O app os lê novamente a cada inicialização."
+            "value" : "Os arquivos antigos ficam neste dispositivo. O app os lê novamente sempre que é aberto."
           }
         },
         "pt-PT" : {
@@ -29636,7 +29636,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não voltar a lembrar"
+            "value" : "Não me lembrar novamente"
           }
         },
         "pt-PT" : {
@@ -30120,49 +30120,49 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, ohne %2$@"
+            "value" : "%1$@, nicht übernommen: %2$@"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, left out %2$@"
+            "value" : "%1$@, left out: %2$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, sin %2$@"
+            "value" : "%1$@, no importado: %2$@"
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, sin %2$@"
+            "value" : "%1$@, no importado: %2$@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, sans %2$@"
+            "value" : "%1$@, non repris : %2$@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, senza %2$@"
+            "value" : "%1$@, non importato: %2$@"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, sem %2$@"
+            "value" : "%1$@, não importado: %2$@"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, sem %2$@"
+            "value" : "%1$@, não importado: %2$@"
           }
         }
       }
@@ -30173,49 +30173,49 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, zu prüfen %2$@"
+            "value" : "%1$@, zu prüfen: %2$@"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, to check %2$@"
+            "value" : "%1$@, to check: %2$@"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, para revisar %2$@"
+            "value" : "%1$@, para revisar: %2$@"
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, para revisar %2$@"
+            "value" : "%1$@, para revisar: %2$@"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, à vérifier %2$@"
+            "value" : "%1$@, à vérifier : %2$@"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, da controllare %2$@"
+            "value" : "%1$@, da controllare: %2$@"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, para verificar %2$@"
+            "value" : "%1$@, para verificar: %2$@"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, para verificar %2$@"
+            "value" : "%1$@, para verificar: %2$@"
           }
         }
       }
@@ -30271,7 +30271,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Se importaron %lld CVs y algunos datos no tienen cabida en la nueva app."
+                  "value" : "Se importaron %lld CV y algunos datos no tienen cabida en la nueva app."
                 }
               }
             }
@@ -30301,13 +30301,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld CV a été importé et certaines informations n’ont pas leur place dans la nouvelle app."
+                  "value" : "%lld CV a été importé et certaines informations n’ont pas été reprises dans la nouvelle app."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld CV ont été importés et certaines informations n’ont pas leur place dans la nouvelle app."
+                  "value" : "%lld CV ont été importés et certaines informations n’ont pas été reprises dans la nouvelle app."
                 }
               }
             }
@@ -30319,13 +30319,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld CV è stato importato e alcuni dati non hanno posto nella nuova app."
+                  "value" : "%lld CV è stato importato e alcuni dati non sono previsti nella nuova app."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld CV sono stati importati e alcuni dati non hanno posto nella nuova app."
+                  "value" : "%lld CV sono stati importati e alcuni dati non sono previsti nella nuova app."
                 }
               }
             }
@@ -31088,7 +31088,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copie de %@"
+            "value" : "%@ (copie)"
           }
         },
         "it" : {
@@ -31253,7 +31253,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eliminare “%@”?"
+            "value" : "Eliminare «%@»?"
           }
         },
         "pt" : {
@@ -31624,7 +31624,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apri “%@”"
+            "value" : "Apri «%@»"
           }
         },
         "pt" : {
@@ -31730,7 +31730,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Riprova a salvare “%@”"
+            "value" : "Riprova a salvare «%@»"
           }
         },
         "pt" : {
@@ -31759,7 +31759,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your latest changes are not saved: a text is too long. Open the CV to shorten it."
+            "value" : "Your latest changes are not saved: the text in one field is too long. Open the CV to shorten it."
           }
         },
         "es" : {
@@ -31812,7 +31812,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your latest changes are not saved: this CV is too large. Open it to shorten some texts."
+            "value" : "Your latest changes are not saved: this CV is too large. Open it to shorten some parts."
           }
         },
         "es" : {
@@ -31883,7 +31883,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vos dernières modifications ne sont pas enregistrées : une section contient trop d’éléments. Ouvrez le CV pour en supprimer quelques-uns."
+            "value" : "Vos dernières modifications ne sont pas enregistrées : une section contient trop d’entrées. Ouvrez le CV pour en supprimer quelques-unes."
           }
         },
         "it" : {
@@ -31895,7 +31895,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suas últimas alterações não estão salvas: uma seção tem entradas demais. Abra o CV para remover algumas."
+            "value" : "Suas últimas alterações não estão salvas: uma seção tem itens demais. Abra o CV para remover alguns."
           }
         },
         "pt-PT" : {
@@ -31995,7 +31995,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’indirizzo e-mail non è salvato. Apri il CV per correggerlo."
+            "value" : "L’indirizzo email non è salvato. Apri il CV per correggerlo."
           }
         },
         "pt" : {
@@ -32136,7 +32136,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Último editado"
+            "value" : "Último CV editado"
           }
         },
         "es-ES" : {
@@ -32148,7 +32148,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dernier modifié"
+            "value" : "Dernier CV modifié"
           }
         },
         "it" : {
@@ -32160,7 +32160,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Último editado"
+            "value" : "Editado por último"
           }
         },
         "pt-PT" : {
@@ -32222,7 +32222,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "No se pudieron abrir %lld CVs."
+                  "value" : "No se pudieron abrir %lld CV."
                 }
               }
             }
@@ -32362,7 +32362,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arquivo danificado, separado"
+            "value" : "Arquivo danificado, guardado à parte"
           }
         },
         "pt-PT" : {
@@ -32462,7 +32462,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "File troppo grande da aprire"
+            "value" : "File troppo grande per essere aperto"
           }
         },
         "pt" : {
@@ -32644,49 +32644,49 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titel"
+            "value" : "Name des Lebenslaufs"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Title"
+            "value" : "CV name"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Título"
+            "value" : "Nombre del CV"
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Título"
+            "value" : "Nombre del CV"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titre"
+            "value" : "Nom du CV"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Titolo"
+            "value" : "Nome del CV"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Título"
+            "value" : "Nome do CV"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Título"
+            "value" : "Nome do CV"
           }
         }
       }
@@ -32815,19 +32815,19 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faltan algunos datos"
+            "value" : "Algunos datos no importados"
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faltan algunos datos"
+            "value" : "Algunos datos no importados"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Certains détails manquent"
+            "value" : "Certaines informations non reprises"
           }
         },
         "it" : {
@@ -32839,13 +32839,13 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faltam alguns dados"
+            "value" : "Alguns dados não importados"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faltam alguns dados"
+            "value" : "Alguns dados não importados"
           }
         }
       }
@@ -32986,13 +32986,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Masquer l’avis sur « %@ »"
+            "value" : "Masquer le message sur « %@ »"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nascondi l’avviso su “%@”"
+            "value" : "Nascondi l’avviso su «%@»"
           }
         },
         "pt" : {
@@ -33339,7 +33339,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All templates are checked"
+            "value" : "All templates have been checked"
           }
         },
         "es" : {
@@ -33498,7 +33498,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "More templates are available. All templates are checked."
+            "value" : "More templates are available. All templates have been checked."
           }
         },
         "es" : {
@@ -33545,19 +33545,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wie die Vorlage"
+            "value" : "Wie in der Vorlage"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Template’s own"
+            "value" : "Template default"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La de la plantilla"
+            "value" : "De la plantilla"
           }
         },
         "es-ES" : {
@@ -33569,7 +33569,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Celle du modèle"
+            "value" : "Celles du modèle"
           }
         },
         "it" : {
@@ -33581,7 +33581,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A do modelo"
+            "value" : "Do modelo"
           }
         },
         "pt-PT" : {
@@ -33628,7 +33628,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il tuo CV mantiene una scelta che questa versione non offre. Sceglierne un’altra la sostituisce."
+            "value" : "Il tuo CV mantiene una scelta che questa versione non offre. Se ne scegli un’altra, la sostituisce."
           }
         },
         "pt" : {
@@ -34317,7 +34317,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nel CV adesso"
+            "value" : "Ora nel CV"
           }
         },
         "pt" : {
@@ -34399,7 +34399,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You used the proposed summary"
+            "value" : "You used the suggested summary"
           }
         },
         "es" : {
@@ -34476,7 +34476,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’app ha messo in fila quello che hai scelto e scritto. Non ha aggiunto altro."
+            "value" : "L’app ha messo insieme quello che hai scelto e scritto. Non ha aggiunto altro."
           }
         },
         "pt" : {
@@ -34505,19 +34505,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "One sentence seems unfinished: it is not in the proposal."
+            "value" : "One sentence seems unfinished: it is not in the suggestion."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una frase parece a medias: no está en la propuesta."
+            "value" : "Una frase parece incompleta: no está en la propuesta."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una frase parece a medias: no está en la propuesta."
+            "value" : "Una frase parece incompleta: no está en la propuesta."
           }
         },
         "fr" : {
@@ -34573,13 +34573,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld sentence seems unfinished: it is not in the proposal."
+                  "value" : "%lld sentence seems unfinished: it is not in the suggestion."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld sentences seem unfinished: they are not in the proposal."
+                  "value" : "%lld sentences seem unfinished: they are not in the suggestion."
                 }
               }
             }
@@ -34591,13 +34591,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frase parece a medias: no está en la propuesta."
+                  "value" : "%lld frase parece incompleta: no está en la propuesta."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frases parecen a medias: no están en la propuesta."
+                  "value" : "%lld frases parecen incompletas: no están en la propuesta."
                 }
               }
             }
@@ -34609,13 +34609,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frase parece a medias: no está en la propuesta."
+                  "value" : "%lld frase parece incompleta: no está en la propuesta."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frases parecen a medias: no están en la propuesta."
+                  "value" : "%lld frases parecen incompletas: no están en la propuesta."
                 }
               }
             }
@@ -34813,7 +34813,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Proposal"
+            "value" : "Suggestion"
           }
         },
         "es" : {
@@ -34919,7 +34919,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A quality you chose"
+            "value" : "A strength you chose"
           }
         },
         "es" : {
@@ -34990,7 +34990,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De votre texte dans le CV"
+            "value" : "Votre texte dans le CV"
           }
         },
         "it" : {
@@ -35025,7 +35025,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A phrase you ticked"
+            "value" : "A phrase you selected"
           }
         },
         "es" : {
@@ -35096,7 +35096,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "D’où ça vient"
+            "value" : "D’où vient ce texte"
           }
         },
         "it" : {
@@ -35131,7 +35131,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Proposed summary"
+            "value" : "Suggested summary"
           }
         },
         "es" : {
@@ -35184,7 +35184,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To decide"
+            "value" : "To review"
           }
         },
         "es" : {
@@ -35214,7 +35214,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Por decidir"
+            "value" : "Para decidir"
           }
         },
         "pt-PT" : {
@@ -35231,7 +35231,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieses verwenden"
+            "value" : "Kurzprofil verwenden"
           }
         },
         "en" : {
@@ -35570,13 +35570,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld phrase in the CV asks for that qualification: check it."
+                  "value" : "%lld phrase in the CV requires that qualification: check it."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld phrases in the CV ask for that qualification: check them."
+                  "value" : "%lld phrases in the CV require that qualification: check them."
                 }
               }
             }
@@ -35642,13 +35642,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frase nel CV chiede quel titolo: controllala."
+                  "value" : "%lld frase nel CV richiede quel titolo: controllala."
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frasi nel CV chiedono quel titolo: controllale."
+                  "value" : "%lld frasi nel CV richiedono quel titolo: controllale."
                 }
               }
             }
@@ -35969,25 +35969,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tick the ones that are true for you"
+            "value" : "Select the ones that are true for you"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Marca las que son verdad para ti"
+            "value" : "Marca las que sean ciertas en tu caso"
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Marca las que son verdad para ti"
+            "value" : "Marca las que sean ciertas en tu caso"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cochez celles qui sont vraies pour vous"
+            "value" : "Cochez celles qui vous correspondent"
           }
         },
         "it" : {
@@ -36248,7 +36248,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senza quel titolo, qui trovi le frasi di un mestiere vicino: %@."
+            "value" : "Senza quel titolo, qui trovi le frasi di un mestiere simile: %@."
           }
         },
         "pt" : {
@@ -36866,37 +36866,37 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisar las frases que esperan un dato"
+            "value" : "Revisar las frases por completar"
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisar las frases que esperan un dato"
+            "value" : "Revisar las frases por completar"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérifier les phrases qui attendent une précision"
+            "value" : "Vérifier les phrases à compléter"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rivedi le frasi che aspettano un dato"
+            "value" : "Rivedi le frasi da completare"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Revisar as frases que esperam um dado"
+            "value" : "Revisar as frases que precisam de um dado"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rever as frases que esperam um dado"
+            "value" : "Rever as frases por completar"
           }
         }
       }
@@ -36946,13 +36946,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frase espera un dato"
+                  "value" : "%lld frase por completar"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frases esperan un dato"
+                  "value" : "%lld frases por completar"
                 }
               }
             }
@@ -36964,13 +36964,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frase espera un dato"
+                  "value" : "%lld frase por completar"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frases esperan un dato"
+                  "value" : "%lld frases por completar"
                 }
               }
             }
@@ -36982,13 +36982,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld phrase attend une précision"
+                  "value" : "%lld phrase à compléter"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld phrases attendent une précision"
+                  "value" : "%lld phrases à compléter"
                 }
               }
             }
@@ -37000,13 +37000,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frase aspetta un dato"
+                  "value" : "%lld frase da completare"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frasi aspettano un dato"
+                  "value" : "%lld frasi da completare"
                 }
               }
             }
@@ -37018,13 +37018,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frase espera um dado"
+                  "value" : "%lld frase precisa de um dado"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frases esperam um dado"
+                  "value" : "%lld frases precisam de um dado"
                 }
               }
             }
@@ -37036,13 +37036,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frase espera um dado"
+                  "value" : "%lld frase por completar"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld frases esperam um dado"
+                  "value" : "%lld frases por completar"
                 }
               }
             }
@@ -37068,13 +37068,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿cuántos?"
+            "value" : "¿qué número?"
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿cuántos?"
+            "value" : "¿qué número?"
           }
         },
         "fr" : {
@@ -37086,19 +37086,19 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "quanti?"
+            "value" : "numero?"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "quantos?"
+            "value" : "que número?"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "quantos?"
+            "value" : "que número?"
           }
         }
       }
@@ -37133,7 +37133,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lequel ?"
+            "value" : "quoi ?"
           }
         },
         "it" : {
@@ -37274,25 +37274,25 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tick the ones that are true for you. They go straight into your CV, where you can change them."
+            "value" : "Select the ones that are true for you. They go straight into your CV, where you can change them."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Marca las que son verdad para ti: pasan enseguida a tu CV, y ahí puedes cambiarlas."
+            "value" : "Marca las que sean ciertas en tu caso: pasan enseguida a tu CV, y ahí puedes cambiarlas."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Marca las que son verdad para ti: pasan enseguida a tu CV, y ahí puedes cambiarlas."
+            "value" : "Marca las que sean ciertas en tu caso: pasan enseguida a tu CV, y ahí puedes cambiarlas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cochez celles qui sont vraies pour vous. Elles vont tout de suite dans le CV, où vous pouvez les modifier."
+            "value" : "Cochez celles qui vous correspondent. Elles s’ajoutent tout de suite au CV, où vous pouvez les modifier."
           }
         },
         "it" : {
@@ -37327,7 +37327,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For this job the phrases come from public sources. Read them before you tick them."
+            "value" : "For this job the phrases come from public sources. Read them before you select them."
           }
         },
         "es" : {
@@ -37351,7 +37351,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per questo mestiere le frasi vengono da fonti pubbliche. Rileggile prima di spuntarle."
+            "value" : "Per questo mestiere le frasi vengono da fonti pubbliche. Leggile prima di spuntarle."
           }
         },
         "pt" : {
@@ -37380,7 +37380,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For this job the phrases come from public sources. Read them before you tick them: some are translated automatically."
+            "value" : "For this job the phrases come from public sources. Read them before you select them: some are translated automatically."
           }
         },
         "es" : {
@@ -37404,7 +37404,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per questo mestiere le frasi vengono da fonti pubbliche. Rileggile prima di spuntarle: alcune sono tradotte in automatico."
+            "value" : "Per questo mestiere le frasi vengono da fonti pubbliche. Leggile prima di spuntarle: alcune sono tradotte in automatico."
           }
         },
         "pt" : {
@@ -37433,7 +37433,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "They go in"
+            "value" : "Add them to"
           }
         },
         "es" : {
@@ -37451,7 +37451,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elles vont dans"
+            "value" : "Poste concerné"
           }
         },
         "it" : {
@@ -37486,7 +37486,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reading the phrases…"
+            "value" : "Loading the phrases…"
           }
         },
         "es" : {
@@ -37688,7 +37688,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The duties go in a job. Add one first."
+            "value" : "Duties belong to a job. Add a job first."
           }
         },
         "es" : {
@@ -37706,13 +37706,13 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les tâches vont dans un poste. Ajoutez-en un d’abord."
+            "value" : "Les tâches se rattachent à un poste. Ajoutez-en un d’abord."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le mansioni vanno in un lavoro. Aggiungine prima uno."
+            "value" : "Le mansioni vanno inserite in un lavoro. Aggiungine prima uno."
           }
         },
         "pt" : {
@@ -37724,7 +37724,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As tarefas ficam num emprego. Adicione um primeiro."
+            "value" : "As tarefas pertencem a um emprego. Comece por adicionar um."
           }
         }
       }
@@ -37759,7 +37759,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "De sources publiques"
+            "value" : "Issues de sources publiques"
           }
         },
         "it" : {
@@ -37900,7 +37900,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Put in CV"
+            "value" : "Add to CV"
           }
         },
         "es" : {
@@ -37930,7 +37930,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pôr no CV"
+            "value" : "Colocar no CV"
           }
         },
         "pt-PT" : {
@@ -37953,31 +37953,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The law asks for it in this job. Once you answer, you find the phrases for your CV here."
+            "value" : "The law requires it for this job. Once you answer, you will find the phrases for your CV here."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La ley lo pide para este trabajo. Después de tu respuesta encuentras aquí las frases para tu CV."
+            "value" : "La ley lo pide para este trabajo. Cuando respondas, aquí verás las frases para tu CV."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La ley lo pide para este trabajo. Después de tu respuesta encuentras aquí las frases para tu CV."
+            "value" : "La ley lo exige para este trabajo. Cuando respondas, verás aquí las frases para tu CV."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La loi l’exige pour ce métier. Après votre réponse, vous trouvez ici les phrases pour votre CV."
+            "value" : "La loi l’exige pour ce métier. Après votre réponse, vous trouverez ici les phrases pour votre CV."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La legge lo chiede per questo lavoro. Dopo la risposta trovi qui le frasi per il tuo CV."
+            "value" : "La legge lo richiede per questo lavoro. Dopo la risposta trovi qui le frasi per il tuo CV."
           }
         },
         "pt" : {
@@ -37989,7 +37989,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A lei exige-o para este trabalho. Depois da resposta, encontra aqui as frases para o CV."
+            "value" : "É uma exigência legal neste trabalho. Depois de responder, encontra aqui as frases para o CV."
           }
         }
       }
@@ -38595,37 +38595,37 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "espera un dato"
+            "value" : "por completar"
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "espera un dato"
+            "value" : "por completar"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "attend une précision"
+            "value" : "à compléter"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "aspetta un dato"
+            "value" : "da completare"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "espera um dado"
+            "value" : "precisa de um dado"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "espera um dado"
+            "value" : "por completar"
           }
         }
       }
@@ -38689,7 +38689,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Letzte Änderung zurücknehmen"
+            "value" : "Letzte Änderung rückgängig machen"
           }
         },
         "en" : {
@@ -38725,7 +38725,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desfazer a última mudança"
+            "value" : "Desfazer a última alteração"
           }
         },
         "pt-PT" : {
@@ -38781,13 +38781,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld espera un dato"
+                  "value" : "%lld por completar"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld esperan un dato"
+                  "value" : "%lld por completar"
                 }
               }
             }
@@ -38799,13 +38799,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld espera un dato"
+                  "value" : "%lld por completar"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld esperan un dato"
+                  "value" : "%lld por completar"
                 }
               }
             }
@@ -38817,13 +38817,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld attend une précision"
+                  "value" : "%lld à compléter"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld attendent une précision"
+                  "value" : "%lld à compléter"
                 }
               }
             }
@@ -38835,13 +38835,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld aspetta un dato"
+                  "value" : "%lld da completare"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld aspettano un dato"
+                  "value" : "%lld da completare"
                 }
               }
             }
@@ -38853,13 +38853,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld espera um dado"
+                  "value" : "%lld precisa de um dado"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld esperam um dado"
+                  "value" : "%lld precisam de um dado"
                 }
               }
             }
@@ -38871,13 +38871,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld espera um dado"
+                  "value" : "%lld por completar"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld esperam um dado"
+                  "value" : "%lld por completar"
                 }
               }
             }
@@ -39109,7 +39109,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reading the licences…"
+            "value" : "Loading the licences…"
           }
         },
         "es" : {
@@ -39186,19 +39186,19 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PrestoCV non include codice, font o testi di altri."
+            "value" : "PrestoCV non include codice, caratteri o testi di altri."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O PrestoCV não inclui código, fontes nem textos de outros."
+            "value" : "O PrestoCV não inclui código, fontes nem textos de terceiros."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O PrestoCV não inclui código, tipos de letra nem textos de outros."
+            "value" : "O PrestoCV não inclui código, tipos de letra nem textos de terceiros."
           }
         }
       }
@@ -39433,7 +39433,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustes"
+            "value" : "Configuración"
           }
         },
         "es-ES" : {
@@ -39804,7 +39804,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contactar con soporte"
+            "value" : "Contactar a soporte"
           }
         },
         "es-ES" : {
@@ -39957,7 +39957,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PrestoCV is free. A tip is a thank you and unlocks nothing."
+            "value" : "PrestoCV is free. A tip is a thank-you and unlocks nothing."
           }
         },
         "es" : {
@@ -40057,7 +40057,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der App Store wird kontaktiert…"
+            "value" : "Verbindung zum App Store wird hergestellt …"
           }
         },
         "en" : {
@@ -40269,49 +40269,49 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ihr Trinkgeld wartet auf eine Freigabe. Wenn es freigegeben wird, vielen Dank."
+            "value" : "Ihr Trinkgeld muss erst genehmigt werden. Vielen Dank für die nette Geste."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your tip is waiting for approval. If it is approved, thank you."
+            "value" : "Your tip is waiting for approval. Thank you for the thought."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu propina está esperando aprobación. Si se aprueba, gracias."
+            "value" : "Tu propina está pendiente de aprobación. Gracias por el gesto."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu propina está pendiente de aprobación. Si se aprueba, gracias."
+            "value" : "Tu propina está pendiente de aprobación. Gracias por el gesto."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre pourboire attend une approbation. S’il est approuvé, merci."
+            "value" : "Votre pourboire est en attente d’approbation. Merci pour votre geste."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La tua mancia è in attesa di approvazione. Se viene approvata, grazie."
+            "value" : "La tua mancia è in attesa di approvazione. Grazie del pensiero."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sua gorjeta está aguardando aprovação. Se for aprovada, obrigado."
+            "value" : "Sua gorjeta está aguardando aprovação. Obrigado pelo gesto."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A sua gorjeta aguarda aprovação. Se for aprovada, obrigado."
+            "value" : "A sua gorjeta aguarda aprovação. Obrigado pelo gesto."
           }
         }
       }
@@ -40322,7 +40322,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Trinkgeld konnte nicht abgeschlossen werden. Sie können es erneut versuchen."
+            "value" : "Die Zahlung konnte nicht abgeschlossen werden. Sie können es erneut versuchen."
           }
         },
         "en" : {
@@ -40587,7 +40587,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Es schaltet nichts frei, und in der App ändert sich nichts. Es bedeutet trotzdem sehr viel."
+            "value" : "Es schaltet nichts frei, und in der App ändert sich nichts. Es ist trotzdem eine große Hilfe."
           }
         },
         "en" : {
@@ -40599,13 +40599,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No desbloquea nada y nada cambia en la app. Aun así, significa mucho."
+            "value" : "No desbloquea nada y nada cambia en la app. Aun así, se agradece mucho."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No desbloquea nada y nada cambia en la app. Aun así, significa mucho."
+            "value" : "No desbloquea nada y nada cambia en la app. Aun así, se agradece mucho."
           }
         },
         "fr" : {
@@ -40617,19 +40617,19 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Non sblocca nulla e nell’app non cambia niente. Significa comunque molto."
+            "value" : "Non sblocca nulla e nell’app non cambia niente, ma fa davvero piacere."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ela não libera nada, e nada muda no app. Mesmo assim, significa muito."
+            "value" : "Ela não libera nada, e nada muda no app. Mesmo assim, faz muita diferença."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não desbloqueia nada e nada muda na app. Mesmo assim, significa muito."
+            "value" : "Não desbloqueia nada e nada muda na app. Mesmo assim, o gesto conta muito."
           }
         }
       }
@@ -40699,7 +40699,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thank you. Your tip arrived."
+            "value" : "Thank you. Your tip has arrived."
           }
         },
         "es" : {
@@ -40864,7 +40864,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajustes"
+            "value" : "Configuración"
           }
         },
         "es-ES" : {
@@ -41176,7 +41176,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose a CV in the list to open it."
+            "value" : "Choose a CV from the list to open it."
           }
         },
         "es" : {
@@ -41200,7 +41200,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scegli un CV nell’elenco per aprirlo."
+            "value" : "Scegli un CV dall’elenco per aprirlo."
           }
         },
         "pt" : {
@@ -41659,7 +41659,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Responde unas preguntas"
+            "value" : "Responder unas preguntas"
           }
         },
         "es-ES" : {
@@ -41671,7 +41671,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Répondez à quelques questions"
+            "value" : "Répondre à quelques questions"
           }
         },
         "it" : {
@@ -41683,7 +41683,7 @@
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Responda a algumas perguntas"
+            "value" : "Responder a algumas perguntas"
           }
         },
         "pt-PT" : {
@@ -41706,7 +41706,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The CV grows from your answers"
+            "value" : "Your CV is built from your answers"
           }
         },
         "es" : {
@@ -41812,7 +41812,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A CV already written, to adapt"
+            "value" : "A ready-written CV to adapt"
           }
         },
         "es" : {
@@ -42030,7 +42030,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pega o importa un CV"
+            "value" : "Pegar o importar un CV"
           }
         },
         "es-ES" : {
@@ -42071,13 +42071,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aus einer PDF oder einem kopierten Text"
+            "value" : "Aus einem PDF oder einem kopierten Text"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "From a PDF or a copied text"
+            "value" : "From a PDF or copied text"
           }
         },
         "es" : {
@@ -42395,7 +42395,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear the record"
+            "value" : "Clear the log"
           }
         },
         "es" : {
@@ -42413,7 +42413,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vider le registre"
+            "value" : "Effacer l’historique"
           }
         },
         "it" : {
@@ -42448,7 +42448,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The record could not be cleared."
+            "value" : "The log could not be cleared."
           }
         },
         "es" : {
@@ -42466,7 +42466,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Impossible de vider le registre."
+            "value" : "Impossible d’effacer l’historique."
           }
         },
         "it" : {
@@ -42607,7 +42607,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The record is empty."
+            "value" : "The log is empty."
           }
         },
         "es" : {
@@ -42625,7 +42625,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le registre est vide."
+            "value" : "L’historique est vide."
           }
         },
         "it" : {
@@ -42678,7 +42678,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vous pouvez joindre un petit fichier : version de l’app, type d’appareil, version du système, codes des erreurs récentes. Jamais le texte de vos CV, les noms, les contacts ni les noms de fichiers."
+            "value" : "Vous pouvez joindre un petit fichier : version de l’app, type d’appareil, version du système, codes des erreurs récentes. Jamais le texte de vos CV, ni les noms, ni vos coordonnées, ni les noms de fichiers."
           }
         },
         "it" : {
@@ -42731,7 +42731,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reste sur cet appareil, 14 jours au plus, et n’en sort que si vous l’envoyez."
+            "value" : "Il reste sur cet appareil, 14 jours au plus, et n’en sort que si vous l’envoyez."
           }
         },
         "it" : {
@@ -42760,13 +42760,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Protokoll wird gelesen…"
+            "value" : "Protokoll wird gelesen …"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reading the record…"
+            "value" : "Loading the log…"
           }
         },
         "es" : {
@@ -42784,7 +42784,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lecture du registre…"
+            "value" : "Lecture de l’historique…"
           }
         },
         "it" : {
@@ -42896,7 +42896,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La tua email è in uscita in Mail."
+            "value" : "La tua email è nella casella «In uscita» di Mail."
           }
         },
         "pt" : {
@@ -43031,7 +43031,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "See what the file holds"
+            "value" : "See what is in the file"
           }
         },
         "es" : {
@@ -43249,7 +43249,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre un mensaje nuevo al soporte con el archivo adjunto, que puedes quitar antes de enviar"
+            "value" : "Abre un mensaje nuevo a soporte con el archivo adjunto, que puedes quitar antes de enviar"
           }
         },
         "es-ES" : {

@@ -3,7 +3,7 @@ import Testing
 @testable import PrestoCVPresentation
 import PrestoCVWorkflowPorts
 
-/// "Contact Support" from a failed import (#680): which problems offer it, which keep the CV for the person to attach, how
+/// "Contact support" from a failed import (#680): which problems offer it, which keep the CV for the person to attach, how
 /// long it is kept, and what the mail carries.
 @MainActor
 @Suite("Import: contact support")
@@ -11,7 +11,7 @@ struct ImportSupportTests {
 
     // MARK: Which problems offer it
 
-    @Test("each problem offers Contact Support or not, named one by one", arguments: [
+    @Test("each problem offers Contact support or not, named one by one", arguments: [
         (ImportProblem.noText, true), (.unreadable, true), (.scanEmpty, true), (.scanUnreadable, true),
         (.scanFailed, true), (.fileNotRead, true),
         (.empty, false), (.tooLarge, false), (.tooManyPages, false), (.encrypted, false), (.scanTooManyPages, false),
@@ -102,7 +102,7 @@ struct ImportSupportTests {
 
     // MARK: Contact support, then the problem goes
 
-    @Test("Contact Support takes the problem off and opens the request; the alert's closing then clears nothing")
+    @Test("Contact support takes the problem off and opens the request; the alert's closing then clears nothing")
     func contactSupportThenClearProblem() async {
         let world = ImportWorld(answers: [.failure(ImportFailure.noText)])
         let model = world.model()

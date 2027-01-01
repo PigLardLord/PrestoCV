@@ -760,7 +760,7 @@ screen that uses it.
 | `RowSign` | The sign in front of the words of an `ActionRow` as wide as its words: its symbol and its colour, the role of the row, and where its words stand. | The words say what the sign says. The row that removes takes the system's role that removes. | `PrestoCVNext/DesignSystem/ActionRow.swift` |
 | `RowSign.add` | The row adds an entry to a section: a plus in a circle, in `addMark`. | — | `PrestoCVNext/Features/Editor/RowsSection.swift` |
 | `RowSign.remove` | The row removes an entry: the words (`borderedRemovalLabel`) and the bin (`removalMark`) in one red, in the middle of the row. | — | `PrestoCVNext/Features/Editor/EntryPage.swift` |
-| `RowText` | A sentence in a row of its own where a control would be, such as "The record is empty." on the support page. | It is as tall as the row it stands for, so the form keeps its rhythm. | `PrestoCVNext/Features/Settings/SupportView.swift` |
+| `RowText` | A sentence in a row of its own where a control would be, such as "The log is empty." on the support page. | It is as tall as the row it stands for, so the form keeps its rhythm. | `PrestoCVNext/Features/Settings/SupportView.swift` |
 | `SampleColour` | A colour of a palette, as its red, green and blue from 0 to 1: content of the CV, drawn as the PDF prints it. | — | `PrestoCVNext/Features/Export/LookPicker.swift` |
 | `SampleTypeface` | The face of a font scheme's sample. | — | `PrestoCVNext/Features/Export/LookPicker.swift` |
 | `SampleTypeface.rounded` | A rounded face. | — | `PrestoCVNext/Features/Export/LookPicker.swift` |

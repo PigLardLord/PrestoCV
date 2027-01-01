@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import PrestoCVWorkflowPorts
 
-/// What the alert of a failed import offers beside OK (#680): Contact Support, and what the sheet it opens may attach.
+/// What the alert of a failed import offers beside OK (#680): Contact support, and what the sheet it opens may attach.
 public struct SupportOffer: Hashable, Sendable {
     /// What the CV that failed is, when the app kept it for the person to attach: the scan, or the PDF.
     public let cvKind: AttachableCV?
@@ -23,7 +23,7 @@ public enum AttachableCV: Hashable, Sendable {
 
 /// The CV of a failed import, kept in memory only, on purpose, for as long as the person may still attach it: from the
 /// failure until OK, a new import, Cancel, the end of the mail or the share, or the end of the screen. Nothing of it is
-/// written to disk until the person taps Write to Support with the switch on.
+/// written to disk until the person taps Write to support with the switch on.
 enum RetainedCV: Sendable {
     case pdf(Data)
     case pages(any ScannedPages)
@@ -44,7 +44,7 @@ enum RetainedCV: Sendable {
     }
 }
 
-/// The sheet Contact Support opens from a failed import (#680): the support file that goes with the mail, one switch that
+/// The sheet Contact support opens from a failed import (#680): the support file that goes with the mail, one switch that
 /// attaches the CV, off, offered only when the app kept a CV to attach, and the ways to write. It holds the CV until the
 /// mail or the share ends, the sheet is cancelled, or the screen is let go.
 @MainActor

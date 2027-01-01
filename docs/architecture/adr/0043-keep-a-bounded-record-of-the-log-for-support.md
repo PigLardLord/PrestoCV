@@ -49,7 +49,7 @@
 
 ### 6. The person decides
 
-- **Contact support shows the file before anything leaves,** as selectable text, and **Clear the record** removes it. "Write without the file" opens a mail with no subject and no body.
+- **Contact support shows the file before anything leaves,** as selectable text, and **Clear the log** removes it. "Write without the file" opens a mail with no subject and no body.
 - **With an account in Mail, "Write with the file attached"** opens the system's composer to the support address, with the subject `PrestoCV support (<version>, <build>)` in the app's language and the file attached as `PrestoCV-support.txt`, which the person can remove before they send: MessageUI's composer on iPhone and iPad, and on a Mac a new message of the mail app through the Compose Email service, which attaches a copy of the file. The screen asks the device each time it opens (`MailAvailability`, a port the app's platform layer implements).
 - **Without one,** the screen says so and offers to copy the address and to share the file through the share sheet.
 - **What leaves is the file as the screen shows it,** not a later read. Each mail or share writes a copy of it in a folder of its own under the temporary folder, which goes when the composer or the share sheet ends, and the next launch removes what is left. A copy that cannot be written opens nothing and the screen says so.

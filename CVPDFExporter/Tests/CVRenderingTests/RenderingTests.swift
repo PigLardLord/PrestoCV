@@ -171,7 +171,7 @@ struct BuilderTests {
     }
 
     @Test("a document in each new language prints its own headings, period end and native level (#81)",
-          arguments: [("de", "Berufserfahrung", "Heute", "Muttersprache"), ("es", "Experiencia laboral", "Actualidad", "Lengua materna"),
+          arguments: [("de", "Berufserfahrung", "heute", "Muttersprache"), ("es", "Experiencia laboral", "Actualidad", "Lengua materna"),
                       ("fr", "Expérience professionnelle", "Aujourd’hui", "Langue maternelle"), ("pt", "Experiência profissional", "Presente", "Língua materna")])
     func newLanguages(tag: String, experience: String, present: String, native: String) throws {
         let doc = CVDocument(language: tag, person: fixture.person, sections: fixture.sections)

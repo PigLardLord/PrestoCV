@@ -41,6 +41,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             sameInSomeLanguages: [
                 "coach.no": ["es", "es-ES", "it"],
                 "editor.chip.name": ["de"],
+                "editor.field.email": ["it"], "legacyImport.detail.email": ["it"],
                 "editor.field.website": ["de"], "editor.field.link": ["de", "it", "pt", "pt-PT"],
                 "editor.field.description": ["fr"],
                 "editor.field.certification": ["fr"], "editor.section.certifications": ["fr"],
@@ -69,7 +70,9 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             properNamesOfKey: [
                 // The licence categories and the country whose rules a qualification follows keep their capital
                 "coach.flag.cqc": ["C"],
+                "coach.flag.dm37-requirements": ["Italie"],
                 "coach.flag.nido-qualification": ["Italia", "Italie", "Itália"],
+                "coach.flag.technical-manager": ["Italie"],
                 // The answer given, as its button writes it
                 "readyLines.answer.no": ["No", "Non", "Não"],
                 "readyLines.answer.yes": ["Sí", "Oui", "Sì", "Sim"],
