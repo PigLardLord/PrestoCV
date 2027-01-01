@@ -2,7 +2,7 @@ import Testing
 @testable import PrestoCVImporting
 
 /// `EntryParts` alone: where the lines of one entry are split, and what each part is by its words. Which part the entry
-/// takes for its role, its employer and its place is in `EntryReaderTests` and `PlaceCutTests`.
+/// takes for its role, its employer and its place is in `EntryReadingTests`, `EntryReaderTests` and `PlaceCutTests`.
 @Suite("Splitting the lines of an entry into its parts")
 struct EntryPartsTests {
 

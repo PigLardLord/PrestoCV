@@ -9,7 +9,7 @@
     {"x": 0.00, "y": 0.00, "width": 595.00, "height": 842.00}
   ],
   "lines": [
-    {"page": 0, "text": "Alex Example", "x": 70.20, "y": 707.75, "width": 190.72, "height": 37.73, "glyphHeight": 32.03},
+    {"page": 0, "text": "Alex Example", "x": 70.20, "y": 707.75, "width": 185.28, "height": 37.73, "glyphHeight": 32.03},
     {"page": 0, "text": "SOFTWARE DEVELOPER", "x": 70.20, "y": 669.14, "width": 190.16, "height": 16.35, "glyphHeight": 13.88},
     {"page": 0, "text": "alex@example.org", "x": 70.20, "y": 643.61, "width": 82.40, "height": 11.32, "glyphHeight": 9.61},
     {"page": 0, "text": "+49 30 0000000", "x": 70.20, "y": 619.19, "width": 78.21, "height": 11.32, "glyphHeight": 9.61},
