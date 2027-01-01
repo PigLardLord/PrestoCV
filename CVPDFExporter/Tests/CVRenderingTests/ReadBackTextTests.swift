@@ -71,68 +71,6 @@ struct ReadBackTextTests {
                 "株式会社\u{2F47}\u{2F74}製作所で経理を担当（2015年〜2018年）。Excel・簿記２級、TOEIC 800点。"),
         Reading("korean mixed, system, iOS 27.0", "Lingua 한국어 base",
                 "Lingua 한국어 base"),
-        Reading("arabic, system, iOS 27.0", "مهندس برمجيات",
-                "\u{FEE3}\u{FEEC}\u{066E},\u{FEAA}س \u{066E}%\u{FEAE}\u{FEE3}\u{FEA4}% \u{066E}#\u{FE8E}ت"),
-        Reading("ar cv, system, iOS 27.0", """
-                مهندس برمجيات (iOS) في شركة Apple منذ 2019، أعمل مع فريق من 5 أشخاص. الأهداف: الجودة، السلامة وا\
-                لالتزام.
-                """,
-                """
-                \u{FEE3}\u{066E},\u{FEAC} 2019، أ\u{FECB}\u{FEE4}\u{FEDE} \u{FEE3}\u{FECA} \u{06A1}, ري\u{FED6} \u{FEE3}\
-                \u{FEE6} 5 أ\u{FEB7}\u{FEA4}, \u{FE8E}ص. ا\u{FEF7}\u{FEEB}\u{FEAA}اف: ا\u{FEDF}\u{FEA4}% \u{FEEE}\
-                دة، ا\u{FEDF}\u{FEB4}\u{FEFC}\u{FEE3}\u{FE94} Apple \u{06A1},ى1 \u{FEB7}\u{FEAE}\u{FEDB}\u{FE94}\
-                 )iOS( \u{FEE3}\u{FEEC}\u{066E},\u{FEAA}س \u{066E}%\u{FEAE}\u{FEE3}\u{FEA4}% \u{066E}#\u{FE8E}ت\
-                \n.وا\u{FEFB}\u{FEDF}\u{066E}Mزام
-                """),
-        Reading("ar cv, serif, iOS 27.0", """
-                مهندس برمجيات (iOS) في شركة Apple منذ 2019، أعمل مع فريق من 5 أشخاص. الأهداف: الجودة، السلامة وا\
-                لالتزام.
-                """,
-                """
-                .منذ 2019، أعمل مع فريق من 5 أشخاص. ا@هداف: الجودة، الس8مة وا6لتزام Apple في شركة )iOS( مهندس بر\
-                مجيات
-                """),
-        Reading("lam alef, serif, iOS 27.0", "السلام لا",
-                "الس#م !"),
-        Reading("ar hamza, serif, iOS 27.0", "مسؤول شؤون الموظفين، قراءة، رئيس، آلة، لأن، لإدارة، لآخر",
-                "مسؤول شؤون ا8وظف4، قراءة، رئيس، آلة، +ن، )دارة، #خر"),
-        Reading("ar words, system, iOS 27.0", """
-                طبيب ممرض سائق طباخ معلم مهندس كهربائي نجار حداد بائع محاسب موظف استقبال مترجم صحفي ظابط ضابط غو\
-                اص
-                """,
-                """
-                \u{FEC3}\u{066E}\"\u{066E}J\u{FE90} \u{FEE3}\u{FEE4}\u{FEAE}ض \u{FEB3}\u{FE8E}\u{FE8B}\u{FED6} \u{FEC3}\
-                \u{066E}\"\u{FE8E}خ \u{FEE3}\u{FECC}\u{FEE0}\u{FEE2} \u{FEE3}\u{FEEC}\u{066E}&\u{FEAA}س \u{FEDB}\
-                \u{FEEC}ر\u{066E}\"\u{FE8E}\u{FE8B}ى( \u{066E}&\u{FEA4}\" \u{FE8E}ر \u{FEA3}\u{FEAA}اد \u{066E}\
-                \"\u{FE8E}\u{FE8B}\u{FECA} \u{FEE3}\u{FEA4}\u{FE8E}\u{FEB3}\u{FE90} \u{FEE3}\u{FEEE}\u{FEC3}& \u{FED2}\
-                 ا\u{FEB3}\u{066E}0\u{06A1}0\u{066E}\"\u{FE8E}ل \u{FEE3}\u{066E}0\u{FEAE}\u{FEA3}\" \u{FEE2} \u{FEBB}\
-                \u{FEA4}\u{06A1}& ى( \u{FEC3}& \u{FE8E}\u{066E}\"\u{FEC2} \u{FEBF}\u{FE8E}\u{066E}\"\u{FEC2}\n\
-                \u{FECB}& واص
-                """),
-        Reading("ar latin inside, system, iOS 27.0", "Ho lavorato in مصر e in المغرب (2015 – 2018) con clienti عرب.",
-                """
-                .\u{FECB}\u{FEAE}ب con clienti ا\u{FEDF}\u{FEE4}\u{FECC}% \u{FEAE}ب )2015 – 2018( e in \u{FEE3}\
-                \u{FEBC}\u{FEAE} Ho lavorato in
-                """),
-        Reading("fa cv, system, iOS 27.0", "کارشناس پشتیبانی، چاپ و گرافیک ژورنال",
-                """
-                ک\u{FE8E}ر\u{FEB7}\u{066E}#\u{FE8E}س \u{066E}1\u{FEB8}\u{066E}6\u{066E})\u{066E}5\u{FE8E}\
-                \u{066E}#\u{FBFD}، \u{FEA3}1 \u{FE8E}پ و \u{FB94}را\u{06A1}# \u{066E})\u{FB8F} ژور\u{066E}#\
-                \u{FE8E}ل
-                """),
-        Reading("urdu, system, iOS 27.0", "سافٹ ویئر انجینئر",
-                """
-                \u{FEB3}\u{FE8E}\u{06A1}# \u{FB67} وي\u{FE8C}\u{FEAE} ا\u{066E}#\u{FEA4}& \u{066E}%\u{066E}#\
-                \u{FE8C}\u{FEAE}
-                """),
-        Reading("arabic vowels, system, iOS 27.0", "مُهَنْدِس",
-                "\u{FEE3}ُ\u{FEEC}َ\u{066E}%ْ\u{FEAA}ِس"),
-        Reading("he cv, system, iOS 27.0", "מהנדסת תוכנה (iOS) בחברת Apple משנת 2019, ניהול צוות של 5 אנשים.",
-                ".משנת 2019, ניהול צוות של 5 אנשים Apple בחברת )iOS( מהנדסת תוכנה"),
-        Reading("hebrew points, system, iOS 27.0", "שָׁלוֹם",
-                "\u{FB2A}ָ ל\u{FB4B}ם"),
-        Reading("hebrew mixed, system, iOS 27.0", "Lingua עברית base",
-                "Lingua עברית base"),
         Reading("decomposed, system, iOS 27.0", "perche\u{0301} Mu\u{0308}ller",
                 "perché Müller"),
         Reading("ligature fi, system, iOS 27.0", "\u{FB01}ne o\u{FB03}ce",
@@ -143,32 +81,6 @@ struct ReadBackTextTests {
                 "zerowidth"),
         Reading("rare latin, system, iOS 27.0", "Łódź ðə ŋ Ǆ ŉ",
                 "Łódź ðǝ ŋ Ǆ ŉ\nS"),
-        Reading("arabic, system, iOS 26.5", "مهندس برمجيات",
-                "\u{FEE3}\u{FEEC}\u{066E},\u{FEAA}س \u{066E}%\u{FEAE}\u{FEE3}\u{FEA4} % \u{066E}#\u{FE8E}ت"),
-        Reading("ar cv, system, iOS 26.5", """
-                مهندس برمجيات (iOS) في شركة Apple منذ 2019، أعمل مع فريق من 5 أشخاص. الأهداف: الجودة، السلامة وا\
-                لالتزام.
-                """,
-                """
-                \u{FEE3}\u{066E},\u{FEAC} 2019، أ\u{FECB}\u{FEE4}\u{FEDE} \u{FEE3}\u{FECA} \u{06A1} , ري\u{FED6}\
-                 \u{FEE3}\u{FEE6} 5 أ\u{FEB7}\u{FEA4} , \u{FE8E}ص. ا\u{FEF7}\u{FEEB}\u{FEAA}اف: ا\u{FEDF}\
-                \u{FEA4} % \u{FEEE}دة، ا\u{FEDF}\u{FEB4}\u{FEFC}\u{FEE3}\u{FE94} Apple \u{06A1},ى 1 \u{FEB7}\
-                \u{FEAE}\u{FEDB}\u{FE94} )iOS( \u{FEE3}\u{FEEC}\u{066E},\u{FEAA}س \u{066E}%\u{FEAE}\u{FEE3}\
-                \u{FEA4} % \u{066E}#\u{FE8E}ت\n.وا\u{FEFB}\u{FEDF}\u{066E}Mزام
-                """),
-        Reading("ar words, system, iOS 26.5", """
-                طبيب ممرض سائق طباخ معلم مهندس كهربائي نجار حداد بائع محاسب موظف استقبال مترجم صحفي ظابط ضابط غو\
-                اص
-                """,
-                """
-                \u{FEC3}\u{066E}\"\u{066E}J\u{FE90} \u{FEE3}\u{FEE4}\u{FEAE}ض \u{FEB3}\u{FE8E}\u{FE8B}\u{FED6} \u{FEC3}\
-                \u{066E}\"\u{FE8E}خ \u{FEE3}\u{FECC}\u{FEE0}\u{FEE2} \u{FEE3}\u{FEEC}\u{066E}&\u{FEAA}س \u{FEDB}\
-                \u{FEEC}ر\u{066E}\"\u{FE8E}\u{FE8B}ى ( \u{066E}&\u{FEA4} \" \u{FE8E}ر \u{FEA3}\u{FEAA}اد \u{066E}\
-                \"\u{FE8E}\u{FE8B}\u{FECA} \u{FEE3}\u{FEA4}\u{FE8E}\u{FEB3}\u{FE90} \u{FEE3}\u{FEEE}\u{FEC3} & \u{FED2}\
-                 ا\u{FEB3}\u{066E}0\u{06A1} 0 \u{066E}\"\u{FE8E}ل \u{FEE3}\u{066E}0\u{FEAE}\u{FEA3} \" \u{FEE2} \u{FEBB}\
-                \u{FEA4}\u{06A1} & ى ( \u{FEC3} & \u{FE8E}\u{066E}\"\u{FEC2} \u{FEBF}\u{FE8E}\u{066E}\"\u{FEC2}\
-                \n\u{FECB} & واص
-                """),
     ]
 
     private func missing(_ page: String, _ nodes: [String]) -> [String] {
@@ -211,132 +123,213 @@ struct ReadBackTextTests {
 
     @Test("a letter less, or another letter, is not the same text", arguments: [
         ("perché", "perche"), ("casa", "cassa"), ("Straße", "Strase"), ("Łódź", "Lodz"), ("иней", "инеи"),
-        ("工程师", "工师"), ("日本語", "目本語"), ("한국어", "한국"), ("עברית", "עברת"),
-        ("مهندس", "مهدس"), ("مهندس", "مهندم"), ("مهندس", "\u{FEE3}#$%"), ("السلام", "السم"), ("محاسب", "#$"),
-        ("شركة Apple", "شركة Aple"), ("منذ 2019", "منذ 201"), ("مصر (2015)", "مصر"), ("\u{F0B7} uno", "\u{0} uno"),
+        ("工程师", "工师"), ("日本語", "目本語"), ("한국어", "한국"), ("\u{F0B7} uno", "\u{0} uno"),
     ])
     func anotherText(printed: String, read: String) {
         #expect(missing(read, [printed]) == [printed])
     }
 
-    @Test("a word of a text written from right to left is looked for anywhere, and needs a place of its own")
-    func wordsInAnyOrder() {
-        #expect(missing(".שלום Apple עולם", ["עולם Apple שלום."]) == [])
-        #expect(missing("Apple עולם", ["עולם Apple שלום."]) == ["עולם Apple שלום."])
-        #expect(missing("שלום עולם", ["שלום עולם", "שלום"]) == ["שלום עולם", "שלום"])
-        #expect(missing("Apple ב", ["בApple"]) == [])
-        // A text written from left to right keeps its order.
-        #expect(missing("due uno", ["uno due"]) == ["uno due"])
-    }
-
-    @Test("an Arabic word takes the place where most of its letters are read, and all of it")
-    func theBestReadPlace() {
-        #expect(missing("\u{FEE3}\"\u{FEE6}", ["من", "ن"]) == ["ن"])
-        #expect(missing("c\nمن\nAnna", ["c", "من", "Anna", "Ann"]) == ["Ann"])
-    }
-
-    /// Printed by the Compact design in the system fonts (iOS 27.0): PDFKit reads the words after a picture on a line of
-    /// their own, and the dates beside a title written from right to left in the other order.
-    @Test("the words after a picture, and the dates beside a word written from right to left, may come back elsewhere")
-    func movedWords() {
+    /// Printed by the Compact design in the system fonts (iOS 27.0): the words after a picture, on a line of their own.
+    @Test("the words after a picture may come back further down, and all of them are needed")
+    func wordsAfterAPicture() {
         let list = "Saldo telai\n‣ Controllo i giunti ● Leggo i disegni\n▶ © 2019 ™\nogni giorno\n\u{FFFC}"
         let check = "▸ Controllo i giunti ✅ ogni giorno"
         #expect(missing(list, ["Saldo telai", check, "● Leggo i disegni"]) == [])
         #expect(missing(list.replacing("ogni giorno", with: "ogni"), ["Saldo telai", check, "● Leggo i disegni"]) == [check])
-
-        let head = "Present – 03/2019 کارشناس پشتیبانی\nتهران · تهران ACME"
-        let nodes = ["کارشناس پشتیبانی", "03/2019 – Present", "ACME تهران", "تهران"]
-        #expect(missing(head, nodes) == [])
-        #expect(missing(head.replacing("Present", with: ""), nodes) == ["03/2019 – Present"])
-        #expect(missing(head.replacing("2019", with: "2018"), nodes) == ["03/2019 – Present"])
     }
 
-    /// Printed by the Compact design in the system fonts, iOS 27.0 and 26.5: PDFKit cuts a line of a title and its dates.
-    @Test("a line cut inside a word, its rest on a line further down, is one line", arguments: [
-        ("מהנדסת תוכנה (iOS)", "תל אביב", "iOS) 03/2019 – Presתל אביב ACME", "ent( מהנדסת תוכנה"),
-        ("مهندس برمجيات (iOS)", "القاهرة", "iOS) 03/2019 – Present( ﻣاﻟڡ%ﺎﻫﺮة ACME", "ﻬٮ,ﺪس ٮ%ﺮﻣﺤ% ٮ#ﺎت"),
-        ("مهندس برمجيات", "القاهرة", "Present – 03/2019 ﻣﻬٮاﻟڡ % ﺎﻫﺮة ACME", ", ﺪس ٮ%ﺮﻣﺤ % ٮ#ﺎت"),
-    ])
-    func aLineCutInTwo(title: String, place: String, head: String, rest: String) {
-        let nodes = [title, "03/2019 – Present", "ACME", place]
-        #expect(missing("\(head)\nSKILLS\nGit\n\(rest)", nodes + ["Git"]) == [])
-        // Two entries: two heads and two rests.
-        #expect(missing("\(head)\n\(head)\nGit\n\(rest)\n\(rest)", nodes + nodes) == [])
-        #expect(missing("\(head)\n\(head)\nGit\n\(rest)", nodes + nodes) != [])
-        #expect(missing("\(head)\nSKILLS\nGit", nodes).contains(title))
-        #expect(missing("\(head)\nSKILLS\n\(rest)", nodes + ["Git"]) == ["Git"])
+    @Test("the words of a text keep their order, with a sign between them too")
+    func theOrderOfTheWords() {
+        #expect(missing("due uno", ["uno due"]) == ["uno due"])
+        #expect(missing("due\nuno\n\u{FFFC}", ["uno 🚀 due"]) == ["uno 🚀 due"])
+        #expect(missing("costs fell sales grew\n\u{FFFC}", ["sales grew 🚀 costs fell"]) == ["sales grew 🚀 costs fell"])
+        // No two texts share a letter.
+        #expect(missing("abcd", ["bcd", "ab"]) == ["ab"])
+        #expect(missing("uno\ndue\nuno\nuno\ndue\nuno\n\(String(repeating: "\u{FFFC}", count: 4))",
+                        ["uno 🚀 due 🚀 uno", "uno 🚀 due 🚀 uno"]) == [])
+        // Two equal texts, and two that share their words in another order.
+        #expect(missing("uno\nuno\ndue\ndue\n\u{FFFC}\u{FFFC}", ["uno 🚀 due", "uno 🚀 due"]) == [])
+        #expect(missing("a\nx\nx\na\n\u{FFFC}\u{FFFC}", ["x 🚀 a", "a 🚀 x"]) == [])
+        #expect(missing("a\nx\na\nx\n\u{FFFC}\u{FFFC}", ["x 🚀 a", "x 🚀 a"]) == ["x 🚀 a"])
     }
 
-    /// Printed by the Modern design, whose title is letter-spaced, on iOS 26.5.
-    @Test("a letter-spaced word is put together too")
-    func aSpacedLineCutInTwo() {
-        let page = ")IOS( מ ה נ דס ת ת ו marco@example.com\nכ נ ה\nP R O F I L E"
-        let nodes = ["מהנדסת תוכנה (iOS)", "marco@example.com", "Profile"]
-        #expect(missing(page, nodes) == [])
-        #expect(missing(page.replacing("כ נ ה", with: "כ נ"), nodes) == ["מהנדסת תוכנה (iOS)"])
+    @Test("a sign that is always text needs its character, whatever pictures the page has",
+          arguments: ["©", "®", "™", "↔", "♀", "♂", "♠", "♣", "♥", "♦", "⚕", "➡"])
+    func aSignThatIsText(_ sign: String) {
+        #expect(missing("abc\n\u{FFFC}", ["abc", sign]) == [sign])
+        #expect(missing("abc\n\(sign)", ["abc", sign]) == [])
     }
 
-    @Test("a line cut in two is put together where no other word is cut for it")
-    func theRightCut() {
-        let page = """
-            أﺣﻤﺪ اﻟﺴﻼمى!
-            )iOS( ﻣﻬٮ,ﺪس ٮ%ﺮﻣﺤ% ٮ#ﺎت
-            marco@example.com
-            PROFILE
-            .ﻣٮ,ﺬ 2019، ﻣﻊ ڡ, ريﻖ ﻣﻦ 5 أﺷﺤ, ﺎص. اﻷﻫﺪاف: اﻟﺤ% ﻮدة، اﻟﺴﻼﻣﺔ واﻻﻟٮ;زام Apple أﻋﻤﻞ ڡ,ى1 ﺷﺮﻛﺔ
-            ﺣ, ﺪﻣﺔ اﻟﻌﻤﻼء •
-            ﻣﺴؤول ﺷؤون اﻟﻤﻮﻃ, ڡ, ٮ#ﻦ
-            WORK EXPERIENCE
-            iOS) 03/2019 – Present( ﻣاﻟڡ%ﺎﻫﺮة · اﻟڡ;ﺎﻫﺮة ACME
-            .ﻣٮ,ﺬ 2019، ﻣﻊ ڡ, ريﻖ ﻣﻦ 5 أﺷﺤ, ﺎص. اﻷﻫﺪاف: اﻟﺤ% ﻮدة، اﻟﺴﻼﻣﺔ واﻻﻟٮ;زام Apple أﻋﻤﻞ ڡ,ى1 ﺷﺮﻛﺔ
-            ﺣ, ﺪﻣﺔ اﻟﻌﻤﻼء •
-            ﻣﺴؤول ﺷؤون اﻟﻤﻮﻃ, ڡ, ٮ#ﻦ
-            EDUCATION
-            iOS) 03/2019 – Present( ﻣاﻟڡ%ﺎﻫﺮة
-            SKILLS
-            Git اﻟﻤٮ;ڡ;ﺪم 4/5 Excel ﻻ 4/5 إدارة اﻟﻮڡ;ﺖ 4/5
-            LANGUAGES
-            C1 ﻻ
-            ﻬٮ,ﺪس ٮ%ﺮﻣﺤ% ٮ#ﺎت
-            ﻬٮ,ﺪس ٮ%ﺮﻣﺤ% ٮ#ﺎت
-            """
-        let title = "مهندس برمجيات (iOS)", dates = "03/2019 – Present"
-        let text = [
-            "أعمل في شركة Apple منذ 2019، مع فريق من 5 أشخاص. الأهداف: الجودة، السلامة والالتزام.", "• خدمة العملاء",
-            "▪ مسؤول شؤون الموظفين",
-        ]
-        let entry = [title, dates, "ACME القاهرة", "القاهرة"] + text
-        let rest = [title, dates, "القاهرة", "إدارة الوقت", "لا", "Excel المتقدم", "Git", "لا", "C1"]
-        let nodes = ["أحمد السلامي", title] + text + entry + rest
-        #expect(missing(page + "\n\u{FFFC}\u{FFFC}", nodes) == [])
+    @Test("a sign read as its character needs no picture, and leaves none to another sign")
+    func aSignReadAsText() {
+        #expect(missing("▪ uno\ndue\n\u{FFFC}", ["▪ uno", "due 🚀"]) == [])
+        #expect(missing("▪ uno\ndue", ["▪ uno", "due 🚀"]) == ["due 🚀"])
+        #expect(missing("▪ uno\n▪ tre\ndue", ["▪ uno", "tre", "due 🚀"]) == ["due 🚀"])
+        #expect(missing("▪ uno", ["▪\u{FE0E} uno"]) == [])
+        #expect(missing("▪ uno\ntre\n", ["▪ uno", "▪ tre"]) == ["▪ uno", "▪ tre"])
     }
 
-    @Test("a mark is a whole Arabic word only when it stands alone")
-    func aMarkAlone() {
-        #expect(missing("الس#م !", ["السلام", "لا"]) == [])
-        #expect(missing("أﺣﻤﺪ اﻟﺴﻼمى!\n4/5", ["أحمد", "السلامي", "لا", "4/5"]) == ["لا"])
-        #expect(missing("أﺣﻤﺪ اﻟﺴﻼمى !", ["أحمد", "السلامي", "لا"]) == ["لا"])
-        #expect(missing("+ن", ["ن", "لا"]) == ["لا"])
-        for other in [".", "•", "·"] { #expect(missing("شركة\n\(other)", ["شركة", "لا"]) == ["لا"]) }
-        // Nor does a word begin with the end of the text before it.
-        #expect(missing("Git\nﻬٮ,ﺪس", ["Git", "مهندس"]) == ["مهندس"])
+    @Test("an object character in the document is a picture, as it was read before")
+    func anObjectCharacter() {
+        #expect(missing("uno \u{FFFC} due", ["uno \u{FFFC} due"]) == [])
+        #expect(missing("uno due", ["uno \u{FFFC} due"]) == ["uno \u{FFFC} due"])
     }
 
     @Test("the characters of one glyph are one character, whichever of them is read",
           arguments: [("ț", "ţ"), ("Đ", "Ð"), ("ə", "ǝ"), ("Σ", "Ʃ"), ("к", "ĸ"), ("▸", "‣"), ("‑", "-"), ("黄", "\u{2EE9}"),
-                      ("〜", "～"), ("ه", "\u{FBAA}")])
+                      ("〜", "～")])
     func oneGlyph(printed: String, read: String) {
         #expect(missing(read, [printed]) == [])
         #expect(missing(printed, [read]) == [])
     }
+}
 
-    @Test("a long text in Arabic is searched in few steps")
-    func longArabicText() throws {
-        let reading = try #require(Self.readings.first { $0.what.hasPrefix("ar words, system") })
-        let nodes = Array(repeating: reading.printed, count: 20)
-        let page = Array(repeating: reading.read, count: 20).joined(separator: "\n")
-        let report = DocumentCompleteness.report(in: page, expected: nodes)
-        #expect(report.missing == [] && report.steps == 360)
-        #expect(missing(Array(repeating: reading.read, count: 19).joined(separator: "\n"), nodes) == [reading.printed])
+/// A document with words written from right to left is compared as it was before signs and scripts were (ADR 0051): case
+/// and whitespace apart, character by character.
+@Suite("#1041 · a document written from right to left is compared as it is")
+struct RightToLeftTextTests {
+    /// What PDFKit read for a CV's summary, and whether the plain comparison finds it.
+    static let readings: [(reading: ReadBackTextTests.Reading, isFound: Bool)] = [
+        (ReadBackTextTests.Reading("arabic, system, iOS 27.0", "مهندس برمجيات",
+                "\u{FEE3}\u{FEEC}\u{066E},\u{FEAA}س \u{066E}%\u{FEAE}\u{FEE3}\u{FEA4}% \u{066E}#\u{FE8E}ت"), isFound: false),
+        (ReadBackTextTests.Reading("ar cv, system, iOS 27.0", """
+                مهندس برمجيات (iOS) في شركة Apple منذ 2019، أعمل مع فريق من 5 أشخاص. الأهداف: الجودة، السلامة وا\
+                لالتزام.
+                """,
+                """
+                \u{FEE3}\u{066E},\u{FEAC} 2019، أ\u{FECB}\u{FEE4}\u{FEDE} \u{FEE3}\u{FECA} \u{06A1}, ري\u{FED6} \u{FEE3}\
+                \u{FEE6} 5 أ\u{FEB7}\u{FEA4}, \u{FE8E}ص. ا\u{FEF7}\u{FEEB}\u{FEAA}اف: ا\u{FEDF}\u{FEA4}% \u{FEEE}\
+                دة، ا\u{FEDF}\u{FEB4}\u{FEFC}\u{FEE3}\u{FE94} Apple \u{06A1},ى1 \u{FEB7}\u{FEAE}\u{FEDB}\u{FE94}\
+                 )iOS( \u{FEE3}\u{FEEC}\u{066E},\u{FEAA}س \u{066E}%\u{FEAE}\u{FEE3}\u{FEA4}% \u{066E}#\u{FE8E}ت\
+                \n.وا\u{FEFB}\u{FEDF}\u{066E}Mزام
+                """), isFound: false),
+        (ReadBackTextTests.Reading("ar cv, serif, iOS 27.0", """
+                مهندس برمجيات (iOS) في شركة Apple منذ 2019، أعمل مع فريق من 5 أشخاص. الأهداف: الجودة، السلامة وا\
+                لالتزام.
+                """,
+                """
+                .منذ 2019، أعمل مع فريق من 5 أشخاص. ا@هداف: الجودة، الس8مة وا6لتزام Apple في شركة )iOS( مهندس بر\
+                مجيات
+                """), isFound: false),
+        (ReadBackTextTests.Reading("lam alef, serif, iOS 27.0", "السلام لا",
+                "الس#م !"), isFound: false),
+        (ReadBackTextTests.Reading("ar hamza, serif, iOS 27.0", "مسؤول شؤون الموظفين، قراءة، رئيس، آلة، لأن، لإدارة، لآخر",
+                "مسؤول شؤون ا8وظف4، قراءة، رئيس، آلة، +ن، )دارة، #خر"), isFound: false),
+        (ReadBackTextTests.Reading("ar words, system, iOS 27.0", """
+                طبيب ممرض سائق طباخ معلم مهندس كهربائي نجار حداد بائع محاسب موظف استقبال مترجم صحفي ظابط ضابط غو\
+                اص
+                """,
+                """
+                \u{FEC3}\u{066E}\"\u{066E}J\u{FE90} \u{FEE3}\u{FEE4}\u{FEAE}ض \u{FEB3}\u{FE8E}\u{FE8B}\u{FED6} \u{FEC3}\
+                \u{066E}\"\u{FE8E}خ \u{FEE3}\u{FECC}\u{FEE0}\u{FEE2} \u{FEE3}\u{FEEC}\u{066E}&\u{FEAA}س \u{FEDB}\
+                \u{FEEC}ر\u{066E}\"\u{FE8E}\u{FE8B}ى( \u{066E}&\u{FEA4}\" \u{FE8E}ر \u{FEA3}\u{FEAA}اد \u{066E}\
+                \"\u{FE8E}\u{FE8B}\u{FECA} \u{FEE3}\u{FEA4}\u{FE8E}\u{FEB3}\u{FE90} \u{FEE3}\u{FEEE}\u{FEC3}& \u{FED2}\
+                 ا\u{FEB3}\u{066E}0\u{06A1}0\u{066E}\"\u{FE8E}ل \u{FEE3}\u{066E}0\u{FEAE}\u{FEA3}\" \u{FEE2} \u{FEBB}\
+                \u{FEA4}\u{06A1}& ى( \u{FEC3}& \u{FE8E}\u{066E}\"\u{FEC2} \u{FEBF}\u{FE8E}\u{066E}\"\u{FEC2}\n\
+                \u{FECB}& واص
+                """), isFound: false),
+        (ReadBackTextTests.Reading("ar latin inside, system, iOS 27.0", "Ho lavorato in مصر e in المغرب (2015 – 2018) con clienti عرب.",
+                """
+                .\u{FECB}\u{FEAE}ب con clienti ا\u{FEDF}\u{FEE4}\u{FECC}% \u{FEAE}ب )2015 – 2018( e in \u{FEE3}\
+                \u{FEBC}\u{FEAE} Ho lavorato in
+                """), isFound: false),
+        (ReadBackTextTests.Reading("fa cv, system, iOS 27.0", "کارشناس پشتیبانی، چاپ و گرافیک ژورنال",
+                """
+                ک\u{FE8E}ر\u{FEB7}\u{066E}#\u{FE8E}س \u{066E}1\u{FEB8}\u{066E}6\u{066E})\u{066E}5\u{FE8E}\
+                \u{066E}#\u{FBFD}، \u{FEA3}1 \u{FE8E}پ و \u{FB94}را\u{06A1}# \u{066E})\u{FB8F} ژور\u{066E}#\
+                \u{FE8E}ل
+                """), isFound: false),
+        (ReadBackTextTests.Reading("urdu, system, iOS 27.0", "سافٹ ویئر انجینئر",
+                """
+                \u{FEB3}\u{FE8E}\u{06A1}# \u{FB67} وي\u{FE8C}\u{FEAE} ا\u{066E}#\u{FEA4}& \u{066E}%\u{066E}#\
+                \u{FE8C}\u{FEAE}
+                """), isFound: false),
+        (ReadBackTextTests.Reading("arabic vowels, system, iOS 27.0", "مُهَنْدِس",
+                "\u{FEE3}ُ\u{FEEC}َ\u{066E}%ْ\u{FEAA}ِس"), isFound: false),
+        (ReadBackTextTests.Reading("he cv, system, iOS 27.0", "מהנדסת תוכנה (iOS) בחברת Apple משנת 2019, ניהול צוות של 5 אנשים.",
+                ".משנת 2019, ניהול צוות של 5 אנשים Apple בחברת )iOS( מהנדסת תוכנה"), isFound: false),
+        (ReadBackTextTests.Reading("hebrew points, system, iOS 27.0", "שָׁלוֹם",
+                "\u{FB2A}ָ ל\u{FB4B}ם"), isFound: false),
+        (ReadBackTextTests.Reading("hebrew mixed, system, iOS 27.0", "Lingua עברית base",
+                "Lingua עברית base"), isFound: true),
+        (ReadBackTextTests.Reading("arabic, system, iOS 26.5", "مهندس برمجيات",
+                "\u{FEE3}\u{FEEC}\u{066E},\u{FEAA}س \u{066E}%\u{FEAE}\u{FEE3}\u{FEA4} % \u{066E}#\u{FE8E}ت"), isFound: false),
+        (ReadBackTextTests.Reading("ar cv, system, iOS 26.5", """
+                مهندس برمجيات (iOS) في شركة Apple منذ 2019، أعمل مع فريق من 5 أشخاص. الأهداف: الجودة، السلامة وا\
+                لالتزام.
+                """,
+                """
+                \u{FEE3}\u{066E},\u{FEAC} 2019، أ\u{FECB}\u{FEE4}\u{FEDE} \u{FEE3}\u{FECA} \u{06A1} , ري\u{FED6}\
+                 \u{FEE3}\u{FEE6} 5 أ\u{FEB7}\u{FEA4} , \u{FE8E}ص. ا\u{FEF7}\u{FEEB}\u{FEAA}اف: ا\u{FEDF}\
+                \u{FEA4} % \u{FEEE}دة، ا\u{FEDF}\u{FEB4}\u{FEFC}\u{FEE3}\u{FE94} Apple \u{06A1},ى 1 \u{FEB7}\
+                \u{FEAE}\u{FEDB}\u{FE94} )iOS( \u{FEE3}\u{FEEC}\u{066E},\u{FEAA}س \u{066E}%\u{FEAE}\u{FEE3}\
+                \u{FEA4} % \u{066E}#\u{FE8E}ت\n.وا\u{FEFB}\u{FEDF}\u{066E}Mزام
+                """), isFound: false),
+        (ReadBackTextTests.Reading("ar words, system, iOS 26.5", """
+                طبيب ممرض سائق طباخ معلم مهندس كهربائي نجار حداد بائع محاسب موظف استقبال مترجم صحفي ظابط ضابط غو\
+                اص
+                """,
+                """
+                \u{FEC3}\u{066E}\"\u{066E}J\u{FE90} \u{FEE3}\u{FEE4}\u{FEAE}ض \u{FEB3}\u{FE8E}\u{FE8B}\u{FED6} \u{FEC3}\
+                \u{066E}\"\u{FE8E}خ \u{FEE3}\u{FECC}\u{FEE0}\u{FEE2} \u{FEE3}\u{FEEC}\u{066E}&\u{FEAA}س \u{FEDB}\
+                \u{FEEC}ر\u{066E}\"\u{FE8E}\u{FE8B}ى ( \u{066E}&\u{FEA4} \" \u{FE8E}ر \u{FEA3}\u{FEAA}اد \u{066E}\
+                \"\u{FE8E}\u{FE8B}\u{FECA} \u{FEE3}\u{FEA4}\u{FE8E}\u{FEB3}\u{FE90} \u{FEE3}\u{FEEE}\u{FEC3} & \u{FED2}\
+                 ا\u{FEB3}\u{066E}0\u{06A1} 0 \u{066E}\"\u{FE8E}ل \u{FEE3}\u{066E}0\u{FEAE}\u{FEA3} \" \u{FEE2} \u{FEBB}\
+                \u{FEA4}\u{06A1} & ى ( \u{FEC3} & \u{FE8E}\u{066E}\"\u{FEC2} \u{FEBF}\u{FE8E}\u{066E}\"\u{FEC2}\
+                \n\u{FECB} & واص
+                """), isFound: false),
+    ]
+
+    @Test("a reading is found or missing as before", arguments: readings)
+    func asBefore(_ reading: ReadBackTextTests.Reading, isFound: Bool) {
+        #expect(DocumentCompleteness.missing(in: reading.page(), expected: reading.nodes) == (isFound ? [] : [reading.printed]))
+    }
+
+    @Test("no sign or script of the document is compared another way beside a word written from right to left")
+    func theWholeDocument() {
+        func missing(_ page: String, _ nodes: [String]) -> [String] { DocumentCompleteness.missing(in: page, expected: nodes) }
+        #expect(missing("שלום\nuno\n\u{FFFC}", ["שלום", "uno 🚀"]) == ["uno 🚀"])
+        #expect(missing("שלום\n‣ uno", ["שלום", "▸ uno"]) == ["▸ uno"])
+        #expect(missing("Present – 03/2019 שלום", ["שלום", "03/2019 – Present"]) == ["03/2019 – Present"])
+        #expect(missing("שלום\ncosts fell and sales grew", ["שלום", "sales grew and costs fell"]) == ["sales grew and costs fell"])
+        #expect(missing("- قيادة الفريق\n- خدمة العملاء", ["- قيادة الفريق\n- خدمة العملاء", "طبخ"]) == ["طبخ"])
+        #expect(missing("שלום\nuno", ["שלום", "UNO"]) == [])
+    }
+}
+
+@Suite("#1041 · the work of the completeness check has a bound")
+struct CompletenessWorkTests {
+    /// About what the check looked at, for a document the page shows in full.
+    @Test("a CV of 1,000 words takes few steps, complete or with a line lost")
+    func aLongCV() {
+        let lines = (0..<100).map { line in (0..<10).map { "word\(line * 10 + $0)" }.joined(separator: " ") }
+        let whole = DocumentCompleteness.report(in: lines.joined(separator: "\n"), expected: lines)
+        #expect(whole.missing == [] && whole.steps == 100 && !whole.budgetExhausted)
+        let lost = DocumentCompleteness.report(in: lines.dropLast().joined(separator: "\n"), expected: lines)
+        #expect(lost.missing == [lines[99]] && !lost.budgetExhausted)
+    }
+
+    @Test("20,000 characters with a sign after each are searched or given up within the budget, and never found when short",
+          .timeLimit(.minutes(1)), arguments: [true, false])
+    func manySigns(_ isWhole: Bool) {
+        let texts = (0..<10).map { _ in String(repeating: "a🚀", count: 1_000) }
+        let page = String(repeating: "a\n", count: isWhole ? 10_000 : 9_999) + String(repeating: "\u{FFFC}", count: 10_000)
+        let report = DocumentCompleteness.report(in: page, expected: texts)
+        #expect(isWhole ? report.missing == [] || report.budgetExhausted : report.missing == [texts[0]])
+    }
+
+    @Test("a search beyond its work budget names a text")
+    func theWorkBudget() {
+        let report = DocumentCompleteness.report(in: "uno\ndue", expected: ["", "uno", "due"], stepBudget: 100, workBudget: 1)
+        #expect(report.budgetExhausted && report.missing == ["uno"])
+    }
+
+    @Test("a cancelled check ends, and finds nothing complete")
+    func cancelled() async {
+        let report = await Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return DocumentCompleteness.report(in: "uno", expected: ["uno"])
+        }.value
+        #expect(report.budgetExhausted && report.missing == ["uno"])
     }
 }

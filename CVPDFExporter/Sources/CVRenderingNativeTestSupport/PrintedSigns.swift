@@ -35,6 +35,9 @@ public enum PrintedSigns: String, Sendable, CaseIterable {
         }
     }
 
+    /// Whether the CV has words written from right to left, which are compared as they are (ADR 0051).
+    var isRightToLeft: Bool { [.arabic, .persian, .hebrew].contains(self) }
+
     public var document: CVDocument {
         let period = DocumentPeriod(start: DocumentDate(year: 2019, month: 3), end: .present)
         let person = Person(name: words.name, professionalTitle: words.role, email: "marco@example.com")
@@ -64,7 +67,8 @@ public struct PrintedSignsChecks<Renderer: PDFRendering> {
 
     public init(renderer: Renderer) { self.renderer = renderer }
 
-    /// Every print is complete and passes the geometry, and those of the first design are incomplete once their page lacks
+    /// Every print is complete and passes the geometry (one with words from right to left misses what a plain comparison
+    /// misses), and those of the first design are incomplete once their page lacks
     /// one of its texts.
     public func faults(of signs: PrintedSigns) async throws -> [Fault] {
         let headings = try HeadingsCatalog(source: BundleHeadingTableSource()).headings(for: "en")
@@ -83,11 +87,17 @@ public struct PrintedSignsChecks<Renderer: PDFRendering> {
                     throw NativeCheckFailure.unreadablePDF
                 }
                 let missing = DocumentCompleteness.missing(in: text, expected: document.textNodes)
-                if !missing.isEmpty { faults.append(Fault(print: print, found: "missing \(missing) in \(text.debugDescription)")) }
+                let expected = signs.isRightToLeft ? Self.missingAsTheyAre(in: text, expected: document.textNodes) : []
+                if missing != expected {
+                    faults.append(Fault(print: print, found: "missing \(missing), not \(expected), in \(text.debugDescription)"))
+                }
+                if ![.signs, .arabic].contains(signs), text.contains("\u{FFFC}") {
+                    faults.append(Fault(print: print, found: "a picture on the page of a CV without signs"))
+                }
                 let violations = GeometricCompleteness.violations(
                     in: layout, minimumGlyphHeight: GeometricCompleteness.minimumGlyphHeight)
                 if !violations.isEmpty { faults.append(Fault(print: print, found: "\(violations)")) }
-                for (what, shorter) in number == 0 ? Self.shortened(signs.document) : [] {
+                for (what, shorter) in number == 0 && !signs.isRightToLeft ? Self.shortened(signs.document) : [] {
                     let lacking = try await renderer.render(html: rendered(shorter).html, page: .a4)
                     guard let read = inspector.text(of: lacking.data) else { throw NativeCheckFailure.unreadablePDF }
                     if DocumentCompleteness.missing(in: read, expected: document.textNodes).isEmpty {
@@ -98,6 +108,29 @@ public struct PrintedSignsChecks<Renderer: PDFRendering> {
             }
         }
         return faults
+    }
+
+    /// The texts that `text` holds less often than the document does, case and whitespace apart: how every document was
+    /// compared before signs and scripts were, each name given once.
+    private static func missingAsTheyAre(in text: String, expected nodes: [String]) -> [String] {
+        func plain(_ text: String) -> String {
+            String(String.UnicodeScalarView(text.lowercased().unicodeScalars.filter { !$0.properties.isWhitespace }))
+        }
+        let read = plain(text).unicodeScalars.map(\.value)
+        func count(_ needle: [UInt32]) -> Int {
+            var count = 0, start = 0
+            while start + needle.count <= read.count {
+                let isHere = read[start..<start + needle.count].elementsEqual(needle)
+                count += isHere ? 1 : 0; start += isHere ? needle.count : 1
+            }
+            return count
+        }
+        var seen = Set<String>()
+        return nodes.filter { node in
+            let needle = plain(node).unicodeScalars.map(\.value)
+            guard !needle.isEmpty, seen.insert(node).inserted else { return false }
+            return count(needle) < nodes.filter { plain($0) == plain(node) }.count
+        }
     }
 
     /// `document` without one of its texts: each of its skills in turn, then the description of its experience.

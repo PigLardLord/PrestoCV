@@ -36,17 +36,20 @@ public protocol PDFInspecting: Sendable {
     func text(of data: Data) -> String?
 }
 
-/// Completeness (R8, ADR 0011): every text node the builder produced must appear in the PDF, counted
-/// occurrence by occurrence. A value that also occurs elsewhere (a skill named in the summary, two
+/// Completeness (R8, ADR 0011, measured as ADR 0051 says): every text node the builder produced must appear in the PDF,
+/// counted occurrence by occurrence. A value that also occurs elsewhere (a skill named in the summary, two
 /// identical entries, a date) is required as many times as the document contains it, so removing one
 /// occurrence is detected. Case and whitespace are ignored: designs may use text-transform, and PDF text
-/// extraction does not preserve spacing. So is the difference between characters a font draws alike (`ReadBackText`).
+/// extraction does not preserve spacing. So is the difference between characters a font draws alike (`ReadBackText`),
+/// except in a document with words written from right to left.
 ///
-/// A sign the system may draw as a picture (an emoji, "▪") has no text to find, so the signs are counted: the PDF needs
-/// as many, read as text or drawn as pictures, as the document holds.
+/// A sign the system may draw as a picture (an emoji, "▪") is counted: each needs its character in the PDF's text, or
+/// else a picture of its own.
 public enum DocumentCompleteness {
     /// The steps the search may take before it gives up. Real documents use far fewer (`modules.md` records them).
     public static let stepBudget = 100_000
+    /// The characters and places the search may look at before it gives up, whatever the texts are.
+    static let workBudget = 50_000_000
 
     /// The text nodes the PDF text does not contain: `report(in:expected:).missing`.
     public static func missing(in pdfText: String, expected textNodes: [String]) -> [String] {
@@ -55,116 +58,39 @@ public enum DocumentCompleteness {
 
     /// Which text nodes the PDF text does not contain, and how much work the search took. Every node, each occurrence
     /// counted, needs its own span of the PDF text that no other node uses, so a value made of the end of one field
-    /// and the start of the next ("Greg" + "Officer" contains "go") cannot stand in for a missing field.
+    /// and the start of the next ("Greg" + "Officer" contains "go") cannot stand in for a missing field. A node with a
+    /// sign between its words may have a span for the words before it and one further down for those after it, never the
+    /// other way round.
     ///
     /// Spans that start and end where the PDF text breaks (whitespace or a line end) are tried first, and the search
-    /// backtracks when a choice leaves another node without a span ("Ann" + "Anna"). A search that exceeds its step
-    /// budget counts as incomplete: the check fails closed.
+    /// backtracks when a choice leaves another node without a span ("Ann" + "Anna"). A search that exceeds its step or
+    /// work budget, or whose task is cancelled, counts as incomplete: the check fails closed.
     public static func report(in pdfText: String, expected textNodes: [String]) -> CompletenessReport {
         report(in: pdfText, expected: textNodes, stepBudget: stepBudget)
     }
 
-    static func report(in pdfText: String, expected textNodes: [String], stepBudget: Int) -> CompletenessReport {
-        /// `spans` are the places the needle may take, the best first; `byEnd` the same ones by where they end.
-        struct Node {
-            let index: Int, needle: ReadBackText.Needle, spans: [ReadBackPage.Span], byEnd: [ReadBackPage.Span]
-            var length: Int { needle.scalars.count }
-            var text: String { String(String.UnicodeScalarView(needle.scalars)) }
-        }
-        let read = ReadBackText(pdf: pdfText), expected = textNodes.map(ReadBackText.init(document:))
-        let inAnyOrder = expected.contains(where: \.isRightToLeft)
-        let needles = expected.enumerated().flatMap { index, text in
-            text.needles(inAnyOrder: inAnyOrder).map { (index: index, needle: $0) }
-        }
-        let page = inAnyOrder ? ReadBackPage(read).mended(for: needles.map(\.needle)) : ReadBackPage(read)
-        let nodes: [Node] = needles.map { index, needle in
-            let found = page.places(of: needle)
-            return Node(index: index, needle: needle,
-                        spans: found.sorted { $0.rank != $1.rank ? $0.rank < $1.rank : $0.span.start < $1.span.start }.map(\.span),
-                        byEnd: found.map(\.span).sorted { $0.end != $1.end ? $0.end < $1.end : $0.start < $1.start })
-        }.sorted {   // longest first; identical values next to each other, for symmetry breaking
-            if $0.length != $1.length { return $0.length > $1.length }
-            if $0.needle != $1.needle { return $0.text < $1.text }
-            return $0.index < $1.index
-        }
-
-        var claimed = [Bool](repeating: false, count: page.scalars.count)
-        func free(_ span: ReadBackPage.Span) -> Bool { !claimed[span.start..<span.end].contains(true) }
-        func mark(_ span: ReadBackPage.Span, _ value: Bool) { for i in span.start..<span.end { claimed[i] = value } }
-
-        // Depth-first search for a complete assignment, within a step budget. Identical values take increasing
-        // positions, so their permutations are never explored twice; a choice that leaves a later node without
-        // any free candidate is undone at once.
-        var steps = 0, exhausted = false
-        var chosen = [Int](repeating: -1, count: nodes.count)
-        /// A necessary condition: every group of identical later values still has at least as many disjoint free spans
-        /// as it has members left to place. Taking them by where they end gives the maximum number of disjoint ones.
-        func everyLaterNodeCanStillBePlaced(after k: Int) -> Bool {
-            var j = k + 1
-            while j < nodes.count {
-                var end = j
-                while end + 1 < nodes.count && nodes[end + 1].needle == nodes[j].needle { end += 1 }
-                let floor = j > 0 && nodes[j - 1].needle == nodes[j].needle ? chosen[j - 1] : -1
-                var disjoint = 0, lastEnd = 0
-                for span in nodes[j].byEnd where span.start > floor && span.start >= lastEnd && free(span) {
-                    disjoint += 1; lastEnd = span.end
-                }
-                if disjoint < end - j + 1 { return false }
-                j = end + 1
-            }
-            return true
-        }
-        func place(_ k: Int) -> Bool {
-            if k == nodes.count { return true }
-            steps += 1
-            if steps > stepBudget { exhausted = true; return false }
-            let floor = k > 0 && nodes[k].needle == nodes[k - 1].needle ? chosen[k - 1] : -1
-            for span in nodes[k].spans where span.start > floor && free(span) {
-                mark(span, true)
-                chosen[k] = span.start
-                if everyLaterNodeCanStillBePlaced(after: k), place(k + 1) { return true }
-                mark(span, false)
-                if exhausted { return false }
-            }
-            return false
-        }
-        // The signs, which have no place in the text: when some are missing nothing says which, so every text with one is
-        // named.
-        let signsAreThere = expected.reduce(0) { $0 + $1.signs } <= read.signs
-        let textIsThere = everyLaterNodeCanStillBePlaced(after: -1) && place(0)
-        var missingIndices = Set(signsAreThere ? [] : expected.indices.filter { expected[$0].signs > 0 })
-        if textIsThere {
-            return CompletenessReport(missing: named(missingIndices, of: textNodes), steps: steps, budgetExhausted: false)
-        }
-
-        // No complete assignment. First name the values that are short on their own: fewer disjoint occurrences in
-        // the PDF text than in the document, whatever the other fields do. Only when every value has enough on its own
-        // does the conflict lie between fields, and a greedy pass names what it cannot place.
-        var unplaced = Set<Int>()
-        var g = 0
-        while g < nodes.count {
-            var end = g
-            while end + 1 < nodes.count && nodes[end + 1].needle == nodes[g].needle { end += 1 }
-            var disjoint = 0, lastEnd = 0
-            for span in nodes[g].byEnd where span.start >= lastEnd { disjoint += 1; lastEnd = span.end }
-            if disjoint < end - g + 1 { for m in g...end { unplaced.insert(nodes[m].index) } }
-            g = end + 1
-        }
-        if unplaced.isEmpty {
-            claimed = [Bool](repeating: false, count: page.scalars.count)
-            for node in nodes {
-                if let span = node.spans.first(where: free) { mark(span, true) } else { unplaced.insert(node.index) }
-            }
-        }
-        if unplaced.isEmpty, let last = nodes.last { unplaced.insert(last.index) }   // budget exceeded: fail closed
-        missingIndices.formUnion(unplaced)
-        return CompletenessReport(missing: named(missingIndices, of: textNodes), steps: steps, budgetExhausted: exhausted)
+    static func report(
+        in pdfText: String, expected textNodes: [String], stepBudget: Int, workBudget: Int = workBudget
+    ) -> CompletenessReport {
+        let form = textNodes.contains(where: ReadBackText.isRightToLeft) ? ReadBackText.init(asItIs:) : ReadBackText.init(_:)
+        let read = form(pdfText), expected = textNodes.map(form)
+        var search = CompletenessSearch(in: read, for: expected, stepBudget: stepBudget, workBudget: workBudget)
+        let unplaced = search.unplacedTexts()
+        let missing = Set(unplaced).union(textsWithALostSign(in: expected, read: read))
+        var seen = Set<String>()
+        return CompletenessReport(missing: missing.sorted().map { textNodes[$0] }.filter { seen.insert($0).inserted },
+                                  steps: search.steps, budgetExhausted: search.isExhausted)
     }
 
-    /// The texts at `indices`, in the document's order, each named once.
-    private static func named(_ indices: Set<Int>, of textNodes: [String]) -> [String] {
-        var seen = Set<String>()
-        return indices.sorted().map { textNodes[$0] }.filter { seen.insert($0).inserted }
+    /// The texts with a sign the PDF lacks. A sign read as its character needs no picture; the others need one each, and
+    /// when there are fewer, nothing says which is lost, so every text with one of them is named.
+    private static func textsWithALostSign(in expected: [ReadBackText], read: ReadBackText) -> [Int] {
+        var unread: [Character: Int] = [:]
+        for text in expected { unread.merge(text.signs, uniquingKeysWith: +) }
+        for (sign, count) in read.signs where sign != ReadBackText.picture { unread[sign]? -= count }
+        unread = unread.filter { $0.value > 0 }
+        guard unread.values.reduce(0, +) > read.signs[ReadBackText.picture] ?? 0 else { return [] }
+        return expected.indices.filter { expected[$0].signs.keys.contains { unread[$0] != nil } }
     }
 }
 
