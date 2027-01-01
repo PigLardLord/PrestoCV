@@ -673,7 +673,7 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         guard need(app.importBox, "The import") else { return }
         let row = app.buttons["import.linkedin.button"]
         guard need(row, "The LinkedIn row") else { return }
-        app.scrollImport(until: row, named: "Choose LinkedIn’s archive")
+        app.scrollImport(until: row, named: "Choose your LinkedIn archive")
         guard row.canBeTapped(in: app) else { return }
         shot("06k-import-linkedin-row")
         row.tap()
@@ -684,7 +684,7 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         app.buttons["import.linkedin.cancel"].tap()
     }
 
-    /// The sheet of Contact Support from a failed import: with an account in Mail, the switch off and on; then with no
+    /// The sheet of Contact support from a failed import: with an account in Mail, the switch off and on; then with no
     /// account in Mail, the address to copy and the share. The failure is a scan that read nothing, from the camera's
     /// stand-in (`-PrestoCVNextScanPages blank`): the walk has no PDF to paste.
     @MainActor
@@ -1076,7 +1076,7 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
     // MARK: Launching
 
     /// Launches with the camera's stand-in, Mail's answer (`standIn` or `none`) and the share's stand-in, scans a page
-    /// that reads nothing and opens the sheet of Contact Support from the alert; nil, with a failure, where a step
+    /// that reads nothing and opens the sheet of Contact support from the alert; nil, with a failure, where a step
     /// does not show.
     @MainActor
     private func openSupportSheet(mail: String) throws -> XCUIApplication? {
@@ -1091,8 +1091,8 @@ final class ScreenWalkUITests: RuntimeIssueFailingTestCase {
         save.tap()
         let alert = app.alerts.firstMatch
         guard need(alert, "The import's alert", timeout: 60) else { return nil }
-        let contact = alert.buttons["Contact Support"]
-        guard need(contact, "Contact Support in the alert") else { return nil }
+        let contact = alert.buttons["Contact support"]
+        guard need(contact, "Contact support in the alert") else { return nil }
         contact.tap()
         guard need(app.buttons["import.support.cancel"], "The support sheet") else { return nil }
         return app

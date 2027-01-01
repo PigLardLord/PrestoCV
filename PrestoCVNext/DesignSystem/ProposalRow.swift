@@ -140,7 +140,7 @@ private struct GapRenderer: TextRenderer {
     @Previewable @AccessibilityFocusState var voiceOver: String?
     List {
         ProposalRow(
-            [.gap("quanti?"), .words(" anni di esperienza nei magazzini.")], mark: .waiting, notes: [],
+            [.gap("numero?"), .words(" anni di esperienza nei magazzini.")], mark: .waiting, notes: [],
             label: "a", value: "b", voiceOver: $voiceOver, as: "a", actionIdentifier: "a", action: {}
         ) {
             MiniButton("readyLines.putIn", emphasis: .preferred) {}

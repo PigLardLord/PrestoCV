@@ -2,8 +2,8 @@ import PrestoCVPresentation
 import SwiftUI
 
 /// The alert that says why an import gave no draft, with one OK and nothing to cancel, or, for a camera the person
-/// did not allow, Open Settings beside OK. A scan that gave no CV has Scan Again first (#916), and where the app may
-/// be at fault there is Contact Support beside OK (#680). Its title names the problem, its message says what to do
+/// did not allow, Open Settings beside OK. A scan that gave no CV has Scan again first (#916), and where the app may
+/// be at fault there is Contact support beside OK (#680). Its title names the problem, its message says what to do
 /// instead. The view words each reason the import gives (R13).
 struct ImportProblemAlert: ViewModifier {
     /// The problem to tell; none hides the alert.
@@ -11,9 +11,9 @@ struct ImportProblemAlert: ViewModifier {
     /// What follows OK: the screen is ready for another try. SwiftUI can call it twice as the alert closes, the second
     /// time with the problem already cleared.
     let clear: () -> Void
-    /// What Scan Again does: the camera opens from the screen's state, not from here.
+    /// What Scan again does: the camera opens from the screen's state, not from here.
     let scanAgain: () -> Void
-    /// What Contact Support does: the sheet that writes to support opens from the screen's state, not from here.
+    /// What Contact support does: the sheet that writes to support opens from the screen's state, not from here.
     let contactSupport: () -> Void
     /// The last problem told, whose title the alert keeps while it closes, after the problem is cleared
     @State private var told: ImportProblem?

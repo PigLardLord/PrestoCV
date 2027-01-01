@@ -577,7 +577,7 @@ struct CorrectionsViewModelTests {
 
     // MARK: The next visits
 
-    @Test("at the next visit a decided card is under Already decided, and opened again it changes nothing by itself")
+    @Test("at the next visit a decided card is under Already reviewed, and opened again it changes nothing by itself")
     func review() async throws {
         let page = try await CorrectionsPage()
         await page.page.use(try page.item(orders))
@@ -629,7 +629,7 @@ struct CorrectionsViewModelTests {
         #expect(try page.before(profile).decision?.kind == .completed)
     }
 
-    @Test("a decision whose text the person then changed leaves Already decided, and the new text is asked for")
+    @Test("a decision whose text the person then changed leaves Already reviewed, and the new text is asked for")
     func editedAfterADecision() async throws {
         let page = try await CorrectionsPage()
         await page.page.use(try page.item(orders))
@@ -783,7 +783,7 @@ struct CorrectionsViewModelTests {
         #expect(page.work == "Parole mie.\n" + trucks)
     }
 
-    @Test("a decided card with words typed on it stays under Already decided when its text goes and comes back")
+    @Test("a decided card with words typed on it stays under Already reviewed when its text goes and comes back")
     func fieldInAReviewOfATextThatComesBack() async throws {
         let page = try await CorrectionsPage()
         await page.page.use(try page.item(orders))

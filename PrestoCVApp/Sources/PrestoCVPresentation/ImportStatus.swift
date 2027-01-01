@@ -47,7 +47,7 @@ public enum ImportProblem: Hashable, Sendable, CaseIterable {
     /// The device turns the camera off for the app (Screen Time, or a profile), which its page in Settings cannot undo.
     case cameraRestricted
 
-    /// Whether the alert also offers Contact Support (#680): where the app may be at fault, as a PDF or a scan that gave no
+    /// Whether the alert also offers Contact support (#680): where the app may be at fault, as a PDF or a scan that gave no
     /// text or could not be read, a camera that stopped or a file that could not be opened. Not where the message says
     /// what to do instead: a text too short, a CV over the limits, a password, or the camera not allowed. Named one by one.
     public var offersSupport: Bool {

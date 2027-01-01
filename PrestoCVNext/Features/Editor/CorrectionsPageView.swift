@@ -4,7 +4,7 @@ import SwiftUI
 /// The page of the corrections proposed on what the person wrote (#993): a card for each text, with their words, the
 /// corrected ones and the choice between the two, and before them a card for each sentence that seems cut off, which
 /// only they can complete. Nothing changes until they tap, and no button takes all the corrections at once. A card
-/// decided becomes a row in its place, with Undo; on the next visit it stands under "Already decided", with Review. The
+/// decided becomes a row in its place, with Undo; on the next visit it stands under "Already reviewed", with Review. The
 /// bar says where the save stands, then what is left to decide; on a wide screen, where the page stands beside the CV's
 /// page, it also keeps Export. After each decision VoiceOver goes to the next card to decide, and after the last to the
 /// title.
