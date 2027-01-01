@@ -190,6 +190,9 @@ extension MacPDFRendererTests {
 
         @Test("under a header taller than a page nothing stands beside, and the PDF holds every text")
         func tallHeader() async throws { try await MacPDFRendererTests.checks().sideColumnUnderATallHeader() }
+
+        @Test("contacts that wrap beside others in the header are whole")
+        func headerForms() async throws { try await MacPDFRendererTests.checks().sideColumnHeaderForms() }
     }
 
     @MainActor

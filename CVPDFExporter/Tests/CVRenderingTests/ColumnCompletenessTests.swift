@@ -71,6 +71,35 @@ struct ColumnCompletenessTests {
         }
     }
 
+    private func headed(_ header: [String]) -> RenderedDocument {
+        RenderedDocument(html: "", textNodes: [], columns: .init(header: header, side: ["Git"], main: ["Text"]))
+    }
+    private var columns: [PDFTextLine] { [line("Git", 24, 600), line("Text", 220, 600)] }
+
+    @Test("contacts that wrap beside others are whole, wherever their lines break and whichever stands higher", arguments: [
+        // In one row, the first one wraps in the middle of a word.
+        [("maximiliana@", 24, 740), ("Berlin", 200, 740), ("example.com", 24, 726)],
+        // Read as one line with what stands beside it.
+        [("maximiliana@ Berlin", 24, 740), ("example.com", 24, 726)],
+        // The second wraps, and the first is centred beside its three lines, or ends with them.
+        [("maximiliana@example.com", 24, 726), ("Ber", 200, 740), ("l", 200, 726), ("in", 200, 712)],
+        [("maximiliana@example.com", 24, 712), ("Ber", 200, 740), ("l", 200, 726), ("in", 200, 712)],
+    ] as [[(String, Double, Double)]])
+    func wrappedContacts(contacts: [(String, Double, Double)]) {
+        let header = [line("Ada", 24, 780)] + contacts.map { line($0.0, $0.1, $0.2, width: $0.0.contains(" ") ? 260 : 120) }
+        #expect(violations(header + columns, of: headed(["Ada", "maximiliana@example.com", "Berlin"])) == [])
+        #expect(violations(header.dropLast() + columns, of: headed(["Ada", "maximiliana@example.com", "Berlin"])) != [])
+    }
+
+    @Test("a text beside the one before it is out of order on its left, and one above it is too")
+    func wrongOrder() {
+        let document = headed(["Ada", "maximiliana@example.com", "Berlin"])
+        let left = [line("Ada", 24, 780), line("Berlin", 24, 740), line("maximiliana@example.com", 200, 740, width: 150)]
+        #expect(violations(left + columns, of: document) == [.misplaced(["Berlin"])])
+        let above = [line("Ada", 24, 780), line("Berlin", 200, 760), line("maximiliana@example.com", 24, 740, width: 150)]
+        #expect(violations(above + columns, of: document) == [.misplaced(["Berlin"])])
+    }
+
     @Test("a line that reaches into a margin is cut, at the foot and at the top; one wholly in a margin is a copy nobody sees")
     func cut() {
         #expect(violations(changed("Experience", to: line("Experience", 220, 30))) == [.cut(page: 0, text: "Experience")])
