@@ -88,6 +88,31 @@ public enum CoachStart: Sendable, Equatable {
 
 // MARK: - The session closed halfway
 
+/// What the person wrote in a question and did not send: no answer, so no CV holds it. It is there again when they come
+/// back to the same question.
+public struct Unsent: Sendable, Equatable {
+    public let field: UnsentText?
+    /// The words added to the choices of a multiple pick, in order.
+    public let added: [UnsentText]
+
+    public init(field: UnsentText?, added: [UnsentText] = []) {
+        self.field = field
+        self.added = added
+    }
+}
+
+/// A text the person wrote and did not send.
+public struct UnsentText: Sendable, Equatable {
+    public let text: String
+    /// The language it was written in, when that is not the CV's since the CV changed its own; nil otherwise.
+    public let leftIn: DocumentLanguage?
+
+    public init(text: String, leftIn: DocumentLanguage?) {
+        self.text = text
+        self.leftIn = leftIn
+    }
+}
+
 /// A coach session the person has not finished: kept when they close the questions, resumed when they come back
 /// (#874). Its session runs over `form`'s script, or, when `form` is nil, over the script of a trade of the phrase bank
 /// (`session.script.trade`) or of "Il mio mestiere non c'è".
@@ -109,10 +134,15 @@ public struct PendingCoachSession: Sendable, Equatable {
     /// When the session started and last changed; the store keeps whole seconds (R12).
     public let started: Date
     public var changed: Date
+    /// The texts written and not sent, by question, in a session kept: the chat gives them each time it has it kept.
+    /// One of a question already answered or skipped is a change the person had not sent. They are never answers, and a
+    /// step of the session carries none.
+    public var unsent: [QuestionID: Unsent]
 
     public init(
         language: DocumentLanguage, questions: DocumentLanguage, leftIn: [QuestionID: [String: DocumentLanguage]],
-        market: Market?, seed: CVID, form: TradeForm?, session: CoachSession, started: Date, changed: Date
+        market: Market?, seed: CVID, form: TradeForm?, session: CoachSession, started: Date, changed: Date,
+        unsent: [QuestionID: Unsent] = [:]
     ) {
         self.language = language
         self.questions = questions
@@ -123,6 +153,7 @@ public struct PendingCoachSession: Sendable, Equatable {
         self.session = session
         self.started = started
         self.changed = changed
+        self.unsent = unsent
     }
 
     /// The answers with a text in another language than the CV's, each with the language of the first one in it.

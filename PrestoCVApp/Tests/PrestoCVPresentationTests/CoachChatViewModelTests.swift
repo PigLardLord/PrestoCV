@@ -1,3 +1,4 @@
+import PrestoCVCoreTestSupport
 import PrestoCVDomain
 @testable import PrestoCVPresentation
 import PrestoCVWorkflowPorts
@@ -55,7 +56,7 @@ struct CoachChatViewModelTests {
                 asked.withLock { $0.append(language.tag) }
                 return coach.trades
             },
-            words: { "\($1.tag)<\($0)>" }, ready: {})
+            words: { "\($1.tag)<\($0)>" }, ready: {}, clock: ManualClock(), pause: .seconds(1))
         await chat.loadToTheQuestions()
         #expect(asked.withLock { $0 } == ["it"])
         #expect(coach.cvLanguages.withLock { $0 } == ["it"])
@@ -84,7 +85,7 @@ struct CoachChatViewModelTests {
                 asked.withLock { $0.append(language.tag) }
                 return coach.trades
             },
-            words: { "\($1.tag)<\($0)>" }, ready: {})
+            words: { "\($1.tag)<\($0)>" }, ready: {}, clock: ManualClock(), pause: .seconds(1))
         await chat.load()
         #expect(chat.status == .asking)
 

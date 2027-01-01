@@ -105,7 +105,7 @@ extension CoachField {
     /// The kind of text the field asks for, which gives its keyboard and what AutoFill offers.
     var input: FieldInput {
         switch self {
-        case .words: .sentence
+        case .words, .lines: .sentence
         case .name: .personName
         case .jobTitle: .jobTitle
         case .company: .organization

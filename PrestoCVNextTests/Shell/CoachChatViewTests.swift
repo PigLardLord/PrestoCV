@@ -46,6 +46,23 @@ struct CoachChatViewTests {
         }
     }
 
+    @Test("A list pasted in what the person does stays a list, and the return key still sends it")
+    func pastedList() async throws {
+        try await ShellInProcess.show([], arguments: Self.noTrades) { app in
+            let chat = try await open(in: app)
+            try await skipTo("coach.question.jobTasks", chat, in: app)
+            let tasks = try #require(chat.question).words(in: .current).words(in: .current)
+            try await app.screen.wait("The field has the cursor") { app.screen.hasTheCursor(tasks) }
+            let list = "- Saldo telai\n- Controllo i giunti"
+            try app.screen.type(list, into: tasks)
+            try await app.screen.wait("The list is written") {
+                chat.text == list && app.screen.text(in: tasks) == list
+            }
+            try app.screen.typeReturn(into: tasks)
+            try await app.screen.wait("The list is sent") { chat.turns.last?.reply == .texts([.words(list)]) }
+        }
+    }
+
     @Test("A number that is none keeps the text, with the reason as the field's note")
     func wrongNumber() async throws {
         try await ShellInProcess.show([], arguments: Self.noTrades) { app in
