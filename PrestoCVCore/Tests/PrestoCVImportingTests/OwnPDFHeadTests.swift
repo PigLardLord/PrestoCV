@@ -100,5 +100,8 @@ struct OwnPDFHeadTests {
             Self.putJobs(sizes, besideTitles: [], besideEmployers: ["12/03/1990"], on: &sketch)
         }
         #expect(result.cv.experience.allSatisfy { $0.period == nil }, "\(result.cv.experience.map(\.period?.value))")
+        // It is kept for the person to place, and the employer beside it stays the job's
+        #expect(result.unplaced.map(\.text) == ["12/03/1990"])
+        #expect(result.cv.experience.map { $0.employer?.value } == ["Acme Ltd", "Hillview Ltd"])
     }
 }
