@@ -1,10 +1,8 @@
-import PrestoCVDomain
-
 /// Reads the entries of an experience or education section (ADR 0027). Entries are anchored to their dates; whether a
 /// CV puts the dates before or after the entry's other lines is read from the whole section (`EntryLayout`). The
-/// labelled rows of the Europass and the formato europeo are read by their labels. Within an entry, the role and the
-/// employer (or the degree and the school) are told apart by a connector ("at", "presso", "bei"), by their words, or,
-/// failing both, by the order the section's other entries use, and then the entry is flagged.
+/// labelled rows of the Europass and the formato europeo are read by their labels (`LabelledRows`). Within an entry,
+/// the role and the employer (or the degree and the school) are told apart by a connector ("at", "presso", "bei"), by
+/// their words, or, failing both, by the order the section's other entries use, and then the entry is flagged.
 enum EntryReader {
 
     typealias Segment = EntryParts.Segment
@@ -84,7 +82,7 @@ enum EntryReader {
         for part in parts {
             switch part {
             case .columns(let rows):
-                readLabelled(rows, section: section, kind: kind, into: &findings)
+                LabelledRows(section: section, kind: kind).read(rows, into: &findings)
             case .ordinary(let ordinary, let isDoubtful):
                 try readOrdinary(ordinary, isDoubtful: isDoubtful, section: section, kind: kind, into: &findings)
             }
@@ -124,7 +122,7 @@ enum EntryReader {
         let before = (findings.cv.experience.count, findings.cv.education.count)
         defer { if isDoubtful { flagColumnsByOrder(before, kind: kind, into: &findings) } }
         if labelled >= 2 {
-            readLabelled(lines, section: section, kind: kind, into: &findings)
+            LabelledRows(section: section, kind: kind).read(lines, into: &findings)
         } else {
             let drafts = try drafts(of: lines, section: section, kind: kind, findings: &findings)
             let order = sectionOrder(drafts, by: EntryParts(kind: kind, by: .withSchoolLeaverTitles))
@@ -165,7 +163,7 @@ enum EntryReader {
                 line.durations += DurationReader.ranges(in: cell.text).map { cell.sub($0) }
             }
         }
-        if let (label, value) = entryLabel(cells) {
+        if let (label, value) = LabelledRows.label(of: cells) {
             line.label = label
             line.labelValue = value
         }
@@ -187,19 +185,6 @@ enum EntryReader {
     /// A bullet or a dash line: a duty, where a software range is a version and not a period.
     private static func isDutyLine(_ text: String) -> Bool {
         text.first.map { "•·▪◦‣*-–—".contains($0) } == true
-    }
-
-    /// A Europass row: its label in the first cell, or before a colon.
-    private static func entryLabel(_ cells: [Piece]) -> (EntryVocabulary.EntryLabel, [Piece])? {
-        guard let first = cells.first else { return nil }
-        if let label = EntryVocabulary.entryLabel(first.text) {
-            return (label, Array(cells.dropFirst()))
-        }
-        guard cells.count == 1, let colon = first.text.firstIndex(of: ":") else { return nil }
-        let name = first.sub(first.text.startIndex..<colon).trimmed()
-        guard name.words.count <= 9, let label = EntryVocabulary.entryLabel(name.text) else { return nil }
-        let value = first.sub(first.text.index(after: colon)..<first.text.endIndex).trimmed()
-        return (label, value.isEmpty ? [] : [value])
     }
 
     /// What the text after a bullet's period says: nothing but the period, another cell, or a head (see
@@ -562,7 +547,7 @@ enum EntryReader {
                           isReadByOrderBefore: isReadByOrderBefore)
         if places.first?.check == nil, !places.isEmpty { places[0].check = placeByTheLists?.check }
         let location = places.first
-        let period = draft.anchor?.period.map { periodValue($0.piece, $0.value) }
+        let period = draft.anchor?.period.map { $0.value.quoted(from: $0.piece) }
         let details = lines(of: extra, in: findings.document) + draft.body.flatMap(\.cells).map { $0.quote() }
         let check = Self.check(of: reading, draft: draft, kind: kind, section: section, document: findings.document,
                                isReadByOrderBefore: isReadByOrderBefore)
@@ -637,7 +622,9 @@ enum EntryReader {
                 runs.append((segment.piece, segment.piece))
             }
         }
-        return runs.map { $0.first.span == $0.last.span ? $0.first.quote() : covering($0.first, $0.last, in: document) }
+        return runs.map { first, last in
+            first.span == last.span ? first.quote() : first.quote(through: last, in: document)
+        }
     }
 
     private static func unplace(_ values: [Sourced<String>], in section: Section, _ findings: inout Findings) {
@@ -768,159 +755,5 @@ enum EntryReader {
     /// Whether a letter, a digit or a line break comes between two pieces.
     private static func hasContentBetween(_ first: Piece, _ second: Piece, in document: SourceDocument) -> Bool {
         document.text(of: SourceSpan(first.span.upperBound, second.span.lowerBound)).contains { $0.isLetter || $0.isNumber || $0 == "\n" || $0 == "\t" }
-    }
-
-    /// One quote from the start of `first` to the end of `last`, in one line.
-    private static func covering(_ first: Piece, _ last: Piece, in document: SourceDocument, check: CheckReason? = nil) -> Sourced<String> {
-        let span = SourceSpan(first.span.lowerBound, last.span.upperBound)
-        return Sourced(value: document.text(of: span), spans: [span], check: check)
-    }
-
-    static func periodValue(_ piece: Piece, _ period: ImportedPeriod) -> Sourced<ImportedPeriod> {
-        var check: CheckReason?
-        if period.end == .unstated {
-            check = .periodOpenEnd
-        } else if !isReadable(period) {
-            check = .periodUnreadable
-        }
-        return Sourced(value: period, spans: [piece.span], reading: .period, check: check)
-    }
-
-    /// Whether the CV's own period rule accepts the period (R6).
-    static func isReadable(_ period: ImportedPeriod) -> Bool {
-        guard let end = period.end else { return PartialDate(year: period.start.year, month: period.start.month) != nil }
-        let start = (year: period.start.year, month: period.start.month)
-        do {
-            switch end {
-            case .current: return try Period.make(start: start, end: nil, current: true) != nil
-            case .date(let date): return try Period.make(start: start, end: (date.year, date.month), current: false) != nil
-            case .unstated: return try Period.make(start: start, end: nil, current: false) != nil
-            }
-        } catch {
-            return false
-        }
-    }
-
-    // MARK: Labelled rows
-
-    private static func readLabelled(_ lines: [Line], section: Section, kind: Kind, into findings: inout Findings) {
-        // Nothing in the rows leaves text out: what a row's period leaves over is asked of the text left out before it
-        let leftOut = SpanIndex(findings.leftOut.compactMap(\.span))
-        var entries: [[(EntryVocabulary.EntryLabel?, [Piece])]] = []
-        var current: [(EntryVocabulary.EntryLabel?, [Piece])] = []
-        // The entries that hold a line that may be a heading the vocabulary does not know (#454), by their place
-        var doubtful: Set<Int> = []
-        var currentIsDoubtful = false
-        var toCheck: Set<Int> = []
-        var currentIsToCheck = false
-        var pendingLabel: EntryVocabulary.EntryLabel?
-        var pendingIsDoubtful = false
-        for line in lines {
-            var label = line.label
-            var values = line.label == nil ? line.cells : line.labelValue
-            let isDoubtful = section.doubtfulHeadings.contains(line.block.index)
-            if label != nil && values.isEmpty {
-                pendingLabel = label
-                pendingIsDoubtful = isDoubtful
-                continue
-            }
-            if label == nil, let pending = pendingLabel {
-                label = pending
-                values = line.cells
-            }
-            let rowIsDoubtful = isDoubtful || (pendingLabel != nil && pendingIsDoubtful)
-            pendingLabel = nil
-            pendingIsDoubtful = false
-            let opensEntry = line.opensRow ?? (label == .period
-                || (label == .employer && current.contains { $0.0 == .employer })
-                || (label == .school && current.contains { $0.0 == .school }))
-            if opensEntry && !current.isEmpty {
-                if currentIsDoubtful { doubtful.insert(entries.count) }
-                if currentIsToCheck { toCheck.insert(entries.count) }
-                entries.append(current)
-                current = []
-                currentIsDoubtful = false
-                currentIsToCheck = false
-            }
-            current.append((label, values))
-            currentIsDoubtful = currentIsDoubtful || rowIsDoubtful
-            currentIsToCheck = currentIsToCheck || line.isToCheck
-        }
-        if !current.isEmpty {
-            if currentIsDoubtful { doubtful.insert(entries.count) }
-            if currentIsToCheck { toCheck.insert(entries.count) }
-            entries.append(current)
-        }
-
-        for (place, rows) in entries.enumerated() {
-            var period: Sourced<ImportedPeriod>?
-            var primary: Piece?
-            var secondary: Piece?
-            var location: Sourced<String>?
-            var details: [Sourced<String>] = []
-            // An entry has one value for each of its parts; any other value of a row is kept as a detail, and a second
-            // place or period stays visible as text not imported
-            func setLocation(_ value: Sourced<String>) {
-                if location == nil { location = value } else { findings.unplace(value, in: section) }
-            }
-            for (label, values) in rows {
-                switch label {
-                case .period:
-                    // The column names the cell a period, so a range after a software name ("Unity 9.10 – 9.12") is read
-                    // as one, as a free line would be; the row bounds the entry, so no boundary is in doubt, and the name
-                    // stays visible as text not imported
-                    if period == nil, let value = values.first,
-                       let match = DateReader.periods(in: value.text).first
-                        ?? DateReader.periods(in: value.text, readsSoftwareRanges: true).first {
-                        period = periodValue(value.sub(match.range), match.period)
-                        for rest in value.removing([match.range]) where !leftOut.holds(rest.span) { findings.unplace(rest, in: section) }
-                        for rest in values.dropFirst() { findings.unplace(rest, in: section) }
-                    } else {
-                        details += values.map { $0.quote(check: .periodUnreadable) }
-                    }
-                case .employer, .school:
-                    guard secondary == nil, let first = values.first else {
-                        details += values.map { $0.quote() }
-                        continue
-                    }
-                    let parts = first.split(by: [", "])
-                    secondary = parts.first
-                    if parts.count > 1, let second = parts.dropFirst().first, let last = parts.last {
-                        setLocation(covering(second, last, in: findings.document))
-                    }
-                    for rest in values.dropFirst() { findings.unplace(rest, in: section) }
-                case .role, .qualification:
-                    if primary == nil { primary = values.first } else { details += values.prefix(1).map { $0.quote() } }
-                    details += values.dropFirst().map { $0.quote() }
-                case .location:
-                    if let first = values.first { setLocation(first.quote()) }
-                    for rest in values.dropFirst() { findings.unplace(rest, in: section) }
-                case .sector, .duties, .subjects, .level, nil:
-                    details += values.map { $0.quote() }
-                }
-            }
-            switch kind {
-            case .experience:
-                var entry = ImportedExperience()
-                entry.role = primary?.quote()
-                entry.employer = secondary?.quote()
-                entry.location = location
-                entry.period = period
-                entry.details = details
-                entry.heading = findings.heading(of: section)
-                entry.check = doubtful.contains(place) ? .headingUnsure : (toCheck.contains(place) ? .roleOrEmployerByOrder : nil)
-                findings.cv.experience.append(entry)
-            case .education:
-                var entry = ImportedEducation()
-                entry.degree = primary?.quote()
-                entry.school = secondary?.quote()
-                entry.location = location
-                entry.period = period
-                entry.details = details
-                entry.heading = findings.heading(of: section)
-                entry.check = doubtful.contains(place) ? .headingUnsure : (toCheck.contains(place) ? .roleOrEmployerByOrder : nil)
-                findings.cv.education.append(entry)
-            }
-        }
     }
 }
