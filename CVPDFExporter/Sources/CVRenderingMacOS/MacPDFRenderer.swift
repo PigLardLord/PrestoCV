@@ -63,7 +63,7 @@ final class MacPrintEngine {
         do { try await DocumentReadiness.wait(in: view, timeout: readinessTimeout) }
         catch .cancelled { throw CancellationError() }
         try Task.checkCancellation()
-        let full = try await printPages(view, job: job, page)
+        let full = try await PageHold.keepAwake(view) { try await printPages(view, job: job, page) }
         try Task.checkCancellation()
         let rendered = try await Self.keepFirstPages(of: full, upTo: page.maxPages)
         try Task.checkCancellation()
