@@ -48,6 +48,6 @@ Status is one of **Proposed**, **Accepted**, **Superseded by NNNN**, **Rejected*
 | [0047](0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md) | Let the person write the CV, with the coach's questions and a bank of ready lines | Accepted |
 | [0048](0048-update-the-phrase-bank-from-our-own-site.md) | Update the phrase bank from our own site | Accepted |
 | [0049](0049-let-a-cloud-model-propose-the-profile-when-the-person-asks.md) | Let a cloud model propose the profile, when the person asks | Accepted |
-| [0051](0051-compare-a-pdf-with-what-can-be-read-back-from-it.md) | Compare a PDF with what can be read back from it | Proposed |
+| [0051](0051-compare-a-pdf-with-what-can-be-read-back-from-it.md) | Compare a PDF with what can be read back from it | Accepted |
 
 New ADRs copy [template.md](template.md).

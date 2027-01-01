@@ -1,6 +1,6 @@
 # 0051. Compare a PDF with what can be read back from it
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2027-01-01
 - **Related:** [ADR 0011](0011-typed-html-builder.md) (changed by this one in one sentence), R8, issue #1041
 - **Evidence:** [the readings](evidence/0051-compare-a-pdf-with-what-can-be-read-back-from-it.md)
