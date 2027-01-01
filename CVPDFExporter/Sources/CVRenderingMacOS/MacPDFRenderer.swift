@@ -12,11 +12,14 @@ public struct MacPDFRenderer: PDFRendering {
 
     private let engine: MacPrintEngine
 
-    /// `rules` is the list the composition root compiled once (R4).
+    /// `rules` is the list the composition root compiled once (R4); `clock` measures the limits of the load and of the
+    /// readiness wait.
     @MainActor
-    public init(rules: WKContentRuleList, loadTimeout: Duration = .seconds(30), readinessTimeout: Duration = .seconds(10),
-                printTimeout: Duration = .seconds(60)) {
-        engine = MacPrintEngine(rules: rules, loadTimeout: loadTimeout, readinessTimeout: readinessTimeout, printTimeout: printTimeout)
+    public init(rules: WKContentRuleList, clock: any Clock<Duration>, loadTimeout: Duration = .seconds(30),
+                readinessTimeout: Duration = .seconds(10), printTimeout: Duration = .seconds(60)) {
+        engine = MacPrintEngine(rules: rules, loadTimeout: MainActorTimeLimit(loadTimeout, clock: clock),
+                                readinessTimeout: MainActorTimeLimit(readinessTimeout, clock: clock),
+                                printTimeout: printTimeout)
     }
 
     /// Cancellation, before or during the work, ends in `CancellationError`.
@@ -30,9 +33,10 @@ public struct MacPDFRenderer: PDFRendering {
 @MainActor
 final class MacPrintEngine {
     let rules: WKContentRuleList
-    let loadTimeout: Duration, readinessTimeout: Duration, printTimeout: Duration
+    let loadTimeout: MainActorTimeLimit, readinessTimeout: MainActorTimeLimit, printTimeout: Duration
 
-    init(rules: WKContentRuleList, loadTimeout: Duration, readinessTimeout: Duration, printTimeout: Duration) {
+    init(rules: WKContentRuleList, loadTimeout: MainActorTimeLimit, readinessTimeout: MainActorTimeLimit,
+         printTimeout: Duration) {
         self.rules = rules; self.loadTimeout = loadTimeout; self.readinessTimeout = readinessTimeout; self.printTimeout = printTimeout
     }
 

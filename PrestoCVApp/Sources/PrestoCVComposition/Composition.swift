@@ -352,9 +352,9 @@ public final class Composition {
     /// The renderer of this platform, over the rules compiled for this composition.
     private static func renderer(rules: WKContentRuleList) -> any PDFRendering {
         #if os(iOS)
-        IOSPDFRenderer(rules: rules)
+        IOSPDFRenderer(rules: rules, clock: ContinuousClock())
         #else
-        MacPDFRenderer(rules: rules)
+        MacPDFRenderer(rules: rules, clock: ContinuousClock())
         #endif
     }
 

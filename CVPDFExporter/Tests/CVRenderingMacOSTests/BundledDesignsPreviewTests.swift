@@ -23,7 +23,8 @@ struct BundledDesignsPreviewTests {
     @Test("every bundled design passes the rendering gate with the macOS renderer, read with PDFKit")
     func gate() async throws {
         let headings = try HeadingsCatalog(source: BundleHeadingTableSource()).headings(for: "it")
-        let gate = FixtureRenderingGate(renderer: MacPDFRenderer(rules: try await SecureWebViewConfiguration.compileRules()),
+        let rules = try await SecureWebViewConfiguration.compileRules()
+        let gate = FixtureRenderingGate(renderer: MacPDFRenderer(rules: rules, clock: ContinuousClock()),
                                         inspector: PDFKitInspector(), fixture: ContractFixture.document,
                                         headings: headings)
         let packages = try await BundleDesignSource().bundledPackages()
@@ -41,7 +42,7 @@ struct BundledDesignsPreviewTests {
           .enabled(if: !(ProcessInfo.processInfo.environment["UPDATE_PREVIEWS"] ?? "").isEmpty,
                    "runs only with UPDATE_PREVIEWS set"))
     func previews() async throws {
-        let renderer = MacPDFRenderer(rules: try await SecureWebViewConfiguration.compileRules())
+        let renderer = MacPDFRenderer(rules: try await SecureWebViewConfiguration.compileRules(), clock: ContinuousClock())
         let headings = try HeadingsCatalog(source: BundleHeadingTableSource()).headings(for: "en")
         let named = ProcessInfo.processInfo.environment["UPDATE_PREVIEWS"] ?? ""
         let packages = try await BundleDesignSource().bundledPackages()

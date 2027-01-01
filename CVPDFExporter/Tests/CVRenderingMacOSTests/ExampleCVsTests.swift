@@ -34,7 +34,8 @@ extension MacPDFRendererTests {
         }
 
         private static func pages(of document: CVDocument, design name: String) async throws -> Int {
-            let renderer = MacPDFRenderer(rules: try await SecureWebViewConfiguration.compileRules())
+            let rules = try await SecureWebViewConfiguration.compileRules()
+            let renderer = MacPDFRenderer(rules: rules, clock: ContinuousClock())
             let headings = try HeadingsCatalog(source: BundleHeadingTableSource()).headings(for: document.language)
             let package = try #require(try await BundleDesignSource().bundledPackages().first { $0.name == name })
             let design = try DesignPackageValidator().validate(package.data)

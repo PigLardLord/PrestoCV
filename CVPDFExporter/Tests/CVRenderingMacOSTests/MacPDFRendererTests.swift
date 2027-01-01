@@ -14,7 +14,9 @@ import CVRenderingNativeTestSupport
 @MainActor
 @Suite("#77 · the macOS renderer, checked with PDFKit", .serialized, .timeLimit(.minutes(3)))
 struct MacPDFRendererTests {
-    func renderer() async throws -> MacPDFRenderer { MacPDFRenderer(rules: try await SecureWebViewConfiguration.compileRules()) }
+    func renderer() async throws -> MacPDFRenderer {
+        MacPDFRenderer(rules: try await SecureWebViewConfiguration.compileRules(), clock: ContinuousClock())
+    }
 
     @Test("passes the renderer contract: every field, the real page count, truncation and cancellation")
     func contract() async throws {
@@ -99,7 +101,8 @@ struct MacPDFRendererTests {
 /// are nested in the serialized suite above, so no other render runs while they do.
 extension MacPDFRendererTests {
     @MainActor static func checks() async throws -> NativeRendererChecks<MacPDFRenderer> {
-        NativeRendererChecks(renderer: MacPDFRenderer(rules: try await SecureWebViewConfiguration.compileRules()))
+        let rules = try await SecureWebViewConfiguration.compileRules()
+        return NativeRendererChecks(renderer: MacPDFRenderer(rules: rules, clock: ContinuousClock()))
     }
 
     @MainActor
