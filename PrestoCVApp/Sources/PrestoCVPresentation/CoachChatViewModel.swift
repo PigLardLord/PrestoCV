@@ -129,8 +129,12 @@ public final class CoachChatViewModel {
         didSet {
             guard text != oldValue else { return }
             answerEdited()
-            if status == .asking { keeper.textChanged { [weak self] in self?.held } }
+            keepAfterThePause()
         }
+    }
+
+    private func keepAfterThePause() {
+        if status == .asking { keeper.textChanged { [weak self] in self?.held } }
     }
 
     /// Whether the field holds something to send. An answer being changed can be emptied, which leaves the question as
@@ -289,7 +293,7 @@ public final class CoachChatViewModel {
     /// other words are the person's own.
     private var written: Answer {
         guard let onlyName else { return .text(text) }
-        return Self.trimmed(text) == onlyName ? .choice(options[0]) : .ownWords(text)
+        return text.trimmed == onlyName ? .choice(options[0]) : .ownWords(text)
     }
 
     public func answer(yes: Bool) {
@@ -308,6 +312,7 @@ public final class CoachChatViewModel {
         do {
             try multiplePick.toggle(pick.id)
             answerEdited()
+            keepAfterThePause()
         } catch {
             problem = .tooManyPicks(max: error.most)
         }
@@ -834,11 +839,11 @@ public final class CoachChatViewModel {
     private func halfWritten(in session: PendingCoachSession) -> CoachUnsentTexts.Left {
         var written: [String: DocumentLanguage] = [:]
         for words in [text] + multiplePick.own.map({ shown($0.text) }) {
-            let words = Self.trimmed(words)
-            if !words.isEmpty { written[words] = leftUnsent[words] ?? session.language }
+            if !words.isBlank { written[words.trimmed] = leftUnsent[words.trimmed] ?? session.language }
         }
         return CoachUnsentTexts.Left(
-            text: text, picks: picks, written: written, isTyped: hasWords && text != fieldStart)
+            text: text, picks: picks, added: multiplePick.added, written: written,
+            isTyped: hasWords && text != fieldStart)
     }
 
     /// `session` with the languages of the texts taken up again, for the answer about to be sent.
@@ -852,7 +857,7 @@ public final class CoachChatViewModel {
         guard let question, let left = unsent.takeUp(question.id) else { return }
         text = left.text
         leftUnsent = left.written.filter { $0.value.primary != language.primary }
-        if let picks = left.picks { multiplePick.takeUp(picks) }
+        if let picks = left.picks { multiplePick.takeUp(picks) } else { multiplePick.takeUp(added: left.added) }
     }
 
     /// The words of an option in a language, nil for one the catalogue does not word.
@@ -876,16 +881,11 @@ public final class CoachChatViewModel {
 
     private func addOwnWords() {
         do {
-            try multiplePick.add(Self.trimmed(text))
+            try multiplePick.add(text.trimmed)
             text = ""
         } catch {
             problem = .tooManyPicks(max: error.most)
         }
-    }
-
-    /// The words as an answer keeps them, without the spaces around them.
-    nonisolated static func trimmed(_ words: String) -> String {
-        String(words.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
     }
 
     private func shown(_ text: CoachText) -> String {

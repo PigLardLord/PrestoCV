@@ -28,8 +28,10 @@ struct CoachUnsentTextTests {
         return next
     }
 
-    /// The texts of the session kept last, by question; nil when none is kept.
-    private var kept: [QuestionID: String]? { coach.kept.withLock { $0?.unsent.mapValues(\.text) } }
+    /// The texts of the session kept last, by question, or the words added to one; nil when no session is kept.
+    private var kept: [QuestionID: String]? {
+        coach.kept.withLock { $0?.unsent.mapValues { $0.field?.text ?? $0.added.map(\.text).joined(separator: "+") } }
+    }
     private var writes: Int { coach.saved.withLock { $0.count } }
 
     /// Lets the pause after the last key pass.
@@ -205,7 +207,7 @@ struct CoachUnsentTextTests {
         let italian = try #require(DocumentLanguage("it"))
         var session = CoachFake.session(over: nil)
         try session.session.handle(.answer(.text("Marta Galli")), thisYear: CoachFake.thisYear)
-        session.unsent = [.roleForm: UnsentText(text: "Giostraia", leftIn: italian)]
+        session.unsent = [.roleForm: Unsent(field: UnsentText(text: "Giostraia", leftIn: italian))]
         coach.kept.withLock { $0 = session }
         let chat = coach.chat()
         await chat.load()
@@ -213,7 +215,7 @@ struct CoachUnsentTextTests {
         chat.text = "Giostraia "
         chat.sceneChanged(isActive: false)
         await chat.settled()
-        #expect(coach.kept.withLock { $0?.unsent[.roleForm]?.leftIn } == italian)
+        #expect(coach.kept.withLock { $0?.unsent[.roleForm]?.field?.leftIn } == italian)
 
         chat.sendText()
 
@@ -233,6 +235,97 @@ struct CoachUnsentTextTests {
         #expect(next.text == "Pazien")
         let chosen = next.picks.filter(\.isChosen)
         #expect(chosen.isEmpty)
+    }
+
+    /// A chat at the qualities, a multiple pick, with the name answered.
+    private func atTheQualities() async -> CoachChatViewModel {
+        let chat = await open()
+        chat.write("Marta Galli")
+        chat.skip(to: "coach.question.qualities")
+        return chat
+    }
+
+    private func chosen(in chat: CoachChatViewModel) -> [CoachText] { chat.picks.filter(\.isChosen).map(\.text) }
+
+    @Test("words added to the choices of a question and not sent are added again, and sent with them")
+    func addedWords() async throws {
+        let chat = await atTheQualities()
+        chat.write("Paziente")
+        chat.write("Curiosa")
+        chat.text = "Pun"
+
+        let next = await reopened(chat)
+
+        #expect(chosen(in: next) == [.words("Paziente"), .words("Curiosa")])
+        #expect(next.text == "Pun")
+        let before = writes
+        next.sceneChanged(isActive: false)
+        await next.settled()
+        #expect(writes == before, "Nothing changed since")
+        next.text = ""
+        next.sendPicks()
+        #expect(next.reply(to: "coach.question.qualities") == .texts([.words("Paziente"), .words("Curiosa")]))
+        #expect(try await chosen(in: changing("coach.question.qualities", in: reopened(next))).count == 2, "Once")
+    }
+
+    private func changing(_ key: String, in chat: CoachChatViewModel) throws -> CoachChatViewModel {
+        try chat.change(key)
+        return chat
+    }
+
+    @Test("words added are kept a pause after, with nothing in the field, and one taken back no longer")
+    func addedAndTakenBack() async throws {
+        let chat = await atTheQualities()
+        await chat.settled()
+        let before = writes
+        chat.write("Paziente")
+        await passThePause()
+        await waitUntil("the write") { writes == before + 1 }
+        #expect(kept == [.qualities: "Paziente"])
+        chat.toggle(try #require(chat.picks.last))
+        await passThePause()
+        await waitUntil("the other write") { writes == before + 2 }
+        #expect(kept == [:])
+    }
+
+    @Test("words added in the language the CV had keep it, and are marked when they are sent")
+    func addedInAnotherLanguage() async throws {
+        let italian = try #require(DocumentLanguage("it"))
+        let chat = await atTheQualities()
+        chat.closed()
+        await chat.settled()
+        let words = Unsent(field: nil, added: [UnsentText(text: "Paziente", leftIn: italian)])
+        coach.kept.withLock { $0?.unsent = [.qualities: words] }
+
+        let next = coach.chat()
+        await next.load()
+        next.write("Curious")
+        next.sceneChanged(isActive: false)
+        await next.settled()
+
+        let both = Unsent(field: nil, added: words.added + [UnsentText(text: "Curious", leftIn: nil)])
+        #expect(coach.kept.withLock { $0?.unsent } == [.qualities: both])
+        next.sendPicks()
+        #expect(next.turns.last { $0.question.key == "coach.question.qualities" }?.leftIn?.tag == "it")
+    }
+
+    @Test("words added to an answer being changed come back over it; those it had are not unsent")
+    func addedWhileChanging() async throws {
+        let chat = await atTheQualities()
+        chat.write("Paziente")
+        chat.sendPicks()
+        try chat.change("coach.question.qualities")
+        chat.write("Curiosa")
+
+        let next = await reopened(chat)
+
+        #expect(next.isChanging)
+        #expect(chosen(in: next) == [.words("Paziente"), .words("Curiosa")])
+        #expect(next.reply(to: "coach.question.qualities") == .texts([.words("Paziente")]))
+        next.cancelChange()
+        next.closed()
+        await next.settled()
+        #expect(kept == [:])
     }
 
     @Test("a chat that was closed writes nothing more, so that answers deleted do not come back")
@@ -280,6 +373,28 @@ struct CoachUnsentTextTests {
         let next = try #require(shell.coach)
         await next.loadToTheQuestions()
         #expect(next.text.isEmpty)
+    }
+
+    @Test("a text emptied whose file could not be deleted is said by the notice, which deletes it or says it could not")
+    func notDeleted() async throws {
+        let shell = Editing().shell(coach: coach)
+        shell.start(at: .coach)
+        let chat = try #require(shell.coach)
+        await chat.loadToTheQuestions()
+        chat.text = "Marta Gal"
+        chat.sceneChanged(isActive: false)
+        coach.discardError.withLock { $0 = .writeFailed }
+        chat.text = ""
+
+        shell.closeCoach()
+
+        await waitUntil("the notice") { shell.reminder.shown == .halfway }
+        await shell.deleteCoachAnswers()
+        #expect(shell.reminder.shown == .notDeleted)
+        coach.discardError.withLock { $0 = nil }
+        await shell.deleteCoachAnswers()
+        #expect(shell.reminder.shown == nil)
+        #expect(kept == nil)
     }
 
     // MARK: Lines

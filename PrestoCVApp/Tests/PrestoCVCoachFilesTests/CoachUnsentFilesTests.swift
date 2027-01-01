@@ -31,6 +31,11 @@ enum CoachSessionBytes {
         + #","unsent":"#
         + #"[{"language":"en","question":"roleForm","text":"Head cook\nand baker "},{"question":"startYear","#
         + #""text":"20"}]}"#
+    /// The session with no trade, two words added to a multiple pick, one in another language, and a text in its field.
+    static let withAdded = #"{"schemaVersion":2,"session":"# + withoutTrade
+        + #","unsent":[{"question":"qualities","text":"Pun"},"#
+        + #"{"added":true,"question":"qualities","text":"Paziente"},"#
+        + #"{"added":true,"language":"en","question":"qualities","text":"Curious"}]}"#
 }
 
 @Suite("The coach's texts not sent, in the session's file")
@@ -42,8 +47,8 @@ struct CoachUnsentFilesTests {
     private func withUnsent() throws -> PendingCoachSession {
         var pending = try fixtures.halfway(nil)
         pending.unsent = [
-            .startYear: UnsentText(text: "20", leftIn: nil),
-            .roleForm: UnsentText(text: "Head cook\nand baker ", leftIn: .english),
+            .startYear: Unsent(field: UnsentText(text: "20", leftIn: nil)),
+            .roleForm: Unsent(field: UnsentText(text: "Head cook\nand baker ", leftIn: .english)),
         ]
         return pending
     }
@@ -70,6 +75,21 @@ struct CoachUnsentFilesTests {
         #expect(loaded.unsent == pending.unsent)
         #expect(loaded.session == pending.session)
         #expect(text(world) == CoachSessionBytes.withUnsent)
+    }
+
+    @Test("The words added to a multiple pick come back in order, with its field and without", arguments: [true, false])
+    func added(hasField: Bool) async throws {
+        let world = World()
+        defer { world.remove() }
+        var pending = try fixtures.halfway(nil)
+        let words = [UnsentText(text: "Paziente", leftIn: nil), UnsentText(text: "Curious", leftIn: .english)]
+        let field = hasField ? UnsentText(text: "Pun", leftIn: nil) : nil
+        pending.unsent = [.qualities: Unsent(field: field, added: words)]
+        try await world.store().save(pending)
+        let bytes = CoachSessionBytes.withAdded
+        #expect(text(world) == (hasField ? bytes : bytes.replacingOccurrences(
+            of: #"{"question":"qualities","text":"Pun"},"#, with: "")))
+        #expect(try await world.store().load(thisYear: fixtures.thisYear)?.unsent == pending.unsent)
     }
 
     @Test("Once nothing is unsent the file is again as 1.2 wrote it, over one with a text not sent")
@@ -100,7 +120,7 @@ struct CoachUnsentFilesTests {
         let world = World()
         defer { world.remove() }
         var pending = try fixtures.halfway(nil)
-        pending.unsent = [.flag("haccp"): UnsentText(text: "x", leftIn: nil)]
+        pending.unsent = [.flag("haccp"): Unsent(field: UnsentText(text: "x", leftIn: nil))]
         try await world.store().save(pending)
         let loaded = try #require(try await world.store().load(thisYear: fixtures.thisYear))
         #expect(loaded.unsent.isEmpty)
@@ -111,10 +131,14 @@ struct CoachUnsentFilesTests {
         let world = World()
         defer { world.remove() }
         var pending = try fixtures.halfway(nil)
-        pending.unsent = [.startYear: UnsentText(text: String(repeating: "a", count: 65_537), leftIn: nil)]
+        pending.unsent = [
+            .startYear: Unsent(field: UnsentText(text: String(repeating: "a", count: 65_537), leftIn: nil)),
+        ]
         try await world.store().save(pending)
         #expect(text(world) == CoachSessionBytes.withoutTrade)
-        pending.unsent = [.startYear: UnsentText(text: String(repeating: "a", count: 65_536), leftIn: nil)]
+        pending.unsent = [
+            .startYear: Unsent(field: UnsentText(text: String(repeating: "a", count: 65_536), leftIn: nil)),
+        ]
         try await world.store().save(pending)
         #expect(try await world.store().load(thisYear: fixtures.thisYear)?.unsent == pending.unsent)
     }
@@ -129,6 +153,7 @@ struct CoachUnsentFilesTests {
         (#""question":"startYear""#, #""question":"roleForm""#, "invalid"),
         (#""question":"startYear""#, #""question":"""#, "invalid"),
         (#""questions":"it""#, #""questions":"IT""#, "invalid"),
+        (#""text":"20""#, #""added":false,"text":"20""#, "notACoachFile"),
         (#""schemaVersion":1"#, #""schemaVersion":2"#, "invalid"),
     ])
     func damaged(old: String, new: String, reason: String) async throws {

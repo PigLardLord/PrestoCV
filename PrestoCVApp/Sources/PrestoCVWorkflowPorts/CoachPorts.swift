@@ -88,8 +88,20 @@ public enum CoachStart: Sendable, Equatable {
 
 // MARK: - The session closed halfway
 
-/// What the person wrote in the field of a question and did not send: no answer, so no CV holds it. It is there again
-/// when they come back to the same question.
+/// What the person wrote in a question and did not send: no answer, so no CV holds it. It is there again when they come
+/// back to the same question.
+public struct Unsent: Sendable, Equatable {
+    public let field: UnsentText?
+    /// The words added to the choices of a multiple pick, in order.
+    public let added: [UnsentText]
+
+    public init(field: UnsentText?, added: [UnsentText] = []) {
+        self.field = field
+        self.added = added
+    }
+}
+
+/// A text the person wrote and did not send.
 public struct UnsentText: Sendable, Equatable {
     public let text: String
     /// The language it was written in, when that is not the CV's since the CV changed its own; nil otherwise.
@@ -125,12 +137,12 @@ public struct PendingCoachSession: Sendable, Equatable {
     /// The texts written and not sent, by question, in a session kept: the chat gives them each time it has it kept.
     /// One of a question already answered or skipped is a change the person had not sent. They are never answers, and a
     /// step of the session carries none.
-    public var unsent: [QuestionID: UnsentText]
+    public var unsent: [QuestionID: Unsent]
 
     public init(
         language: DocumentLanguage, questions: DocumentLanguage, leftIn: [QuestionID: [String: DocumentLanguage]],
         market: Market?, seed: CVID, form: TradeForm?, session: CoachSession, started: Date, changed: Date,
-        unsent: [QuestionID: UnsentText] = [:]
+        unsent: [QuestionID: Unsent] = [:]
     ) {
         self.language = language
         self.questions = questions

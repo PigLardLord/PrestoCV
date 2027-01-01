@@ -308,13 +308,13 @@ struct CoachInterviewTests {
     @Test("a session with only a text not sent is left halfway, and its CV does not hold the text (#1042)")
     func unsentText() async throws {
         var half = startAgain()
-        half.unsent = [.name: UnsentText(text: "Marta Gal", leftIn: nil)]
+        half.unsent = [.name: Unsent(field: UnsentText(text: "Marta Gal", leftIn: nil))]
         try await interview.keep(half)
         #expect(try await interview.isLeftHalfway())
         #expect(try await interview.begin(words: Self.noWords)?.unsent == half.unsent)
 
         var done = try finished(name: "Anna Rossi")
-        done.unsent = [.goals: UnsentText(text: "Cerco un lavoro", leftIn: nil)]
+        done.unsent = [.goals: Unsent(field: UnsentText(text: "Cerco un lavoro", leftIn: nil))]
         #expect(!String(reflecting: try await cv(of: done)).contains("Cerco un lavoro"))
     }
 

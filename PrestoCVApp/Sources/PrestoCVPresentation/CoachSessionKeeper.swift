@@ -6,7 +6,9 @@ internal import TradeCoach
 
 /// Keeps the coach's session while the chat goes on: one write at a time, each after the one asked for before it, so
 /// that the last answer is the one kept. The chat never waits for it. An answer is kept at once; what is typed and not
-/// sent, a pause after the last key, or at once when the chat closes or the app leaves the front (#1042).
+/// sent, a pause after the last key, or at once when the chat closes or the app leaves the front (#1042). What is kept
+/// is known only once its write succeeded, and compared when the writes before have ended: a text whose write failed,
+/// or a session that could not be removed, is tried again the next time.
 @MainActor
 @Observable
 final class CoachSessionKeeper {
@@ -21,7 +23,7 @@ final class CoachSessionKeeper {
     /// Waits for the person to stop typing.
     @ObservationIgnored private var typing: Task<Void, Never>?
     /// The texts not sent of the session kept last, or taken up again; nil when none is kept.
-    @ObservationIgnored private var unsentKept: [QuestionID: UnsentText]?
+    @ObservationIgnored private var unsentKept: [QuestionID: Unsent]?
     @ObservationIgnored private var hasEnded = false
 
     init(coach: any CoachInterviewing, clock: any Clock<Duration>, pause: Duration) {
@@ -42,26 +44,14 @@ final class CoachSessionKeeper {
     /// Keeps what the chat holds now, in place of the session before. One with no question settled and no text not sent
     /// has nothing to go on from: none is kept then.
     func update(to session: PendingCoachSession) {
-        if session.session.history.isEmpty, session.unsent.isEmpty { keepNone() } else { keep(session) }
-    }
-
-    func keep(_ session: PendingCoachSession) {
         typing?.cancel()
-        unsentKept = session.unsent
-        write { [weak self, coach] in
-            do {
-                try await coach.keep(session)
-                self?.isNotKept = false
-            } catch {
-                self?.isNotKept = true
-            }
-        }
+        write { await self.store(session) }
     }
 
     /// Keeps `session` when its texts not sent are others than those kept.
     func keepTexts(of session: PendingCoachSession) {
         typing?.cancel()
-        if session.unsent != unsentKept ?? [:] { update(to: session) }
+        write { if session.unsent != self.unsentKept ?? [:] { await self.store(session) } }
     }
 
     /// The field changed: its text is kept once the person pauses. `session` is what the chat holds then, nil when
@@ -95,12 +85,25 @@ final class CoachSessionKeeper {
     /// Waits until every write asked for so far has ended, kept or not.
     func settled() async { await writes?.value }
 
-    private func keepNone() {
-        typing?.cancel()
+    private func store(_ session: PendingCoachSession) async {
+        guard !session.session.history.isEmpty || !session.unsent.isEmpty else { return await keepNone() }
+        do {
+            try await coach.keep(session)
+            unsentKept = session.unsent
+            isNotKept = false
+        } catch {
+            isNotKept = true
+        }
+    }
+
+    private func keepNone() async {
+        isNotKept = false   // there is nothing to lose
         guard unsentKept != nil else { return }
-        unsentKept = nil
-        write { [coach] in
-            do { try await coach.discard() } catch { return }   // the store logs it, and no answer is lost
+        do {
+            try await coach.discard()
+            unsentKept = nil
+        } catch {
+            return   // the store logs it, and the notice of the questions left halfway offers to delete it
         }
     }
 

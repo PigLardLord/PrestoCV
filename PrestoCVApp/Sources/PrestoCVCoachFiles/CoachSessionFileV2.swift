@@ -9,8 +9,9 @@ import TradeCoach
 /// of schema 1, as version 1.2 wrote it, so 1.2 reads it; one of schema 2 is to 1.2 a file of a newer app, which it
 /// says it cannot open and leaves as it is, answers and all.
 ///
-/// Decoding is strict, as that of schema 1: no key is unknown, there is a text at least, each is the one of its
-/// question, is not blank and is within the cap. One of a question this app does not know is ignored.
+/// Decoding is strict, as that of schema 1: no key is unknown, there is a text at least, each is the only one of its
+/// question or added to a multiple pick, is not blank and is within the cap. One of a question this app does not know
+/// is ignored.
 struct CoachSessionFileV2: Codable, Equatable {
     static let version = 2
     /// The UTF-8 bytes of the longest text kept: far more than an answer may have, since a text is cut to size only
@@ -25,11 +26,13 @@ struct CoachSessionFileV2: Codable, Equatable {
         let question: String
         let text: String
         let language: String?
+        /// True for words added to a multiple pick; no key for the text of the field.
+        let added: Bool?
 
-        private enum CodingKeys: String, CodingKey, CaseIterable { case question, text, language }
+        private enum CodingKeys: String, CodingKey, CaseIterable { case question, text, language, added }
 
-        init(question: String, text: String, language: String?) {
-            self.question = question; self.text = text; self.language = language
+        init(_ unsent: UnsentText, of question: QuestionID, added: Bool?) {
+            self.question = question.stored; text = unsent.text; language = unsent.leftIn?.tag; self.added = added
         }
 
         init(from decoder: any Decoder) throws {
@@ -39,6 +42,10 @@ struct CoachSessionFileV2: Codable, Equatable {
             text = try container.decode(String.self, forKey: .text)
             // A null is refused: a text in the CV's language has one form, no key
             language = container.contains(.language) ? try container.decode(String.self, forKey: .language) : nil
+            added = container.contains(.added) ? try container.decode(Bool.self, forKey: .added) : nil
+            guard added != false else {
+                throw DecodingError.dataCorruptedError(forKey: .added, in: container, debugDescription: "false")
+            }
         }
     }
 
@@ -54,27 +61,32 @@ struct CoachSessionFileV2: Codable, Equatable {
 
     /// Nil for a session with no text to keep.
     init?(_ pending: PendingCoachSession) {
-        unsent = pending.unsent
-            .filter { Self.fits($0.value.text) }
-            .map { Entry(question: $0.key.stored, text: $0.value.text, language: $0.value.leftIn?.tag) }
-            .sorted { $0.question < $1.question }
+        unsent = pending.unsent.sorted { $0.key.stored < $1.key.stored }.flatMap { id, unsent in
+            [unsent.field].compactMap { $0 }.map { Entry($0, of: id, added: nil) }
+                + unsent.added.map { Entry($0, of: id, added: true) }
+        }.filter { Self.fits($0.text) }
         guard !unsent.isEmpty else { return nil }
         schemaVersion = Self.version
         session = CoachSessionFileV1(pending)
     }
 
     /// The texts by question, or `invalid`.
-    func texts() throws(CoachSessionFileV1.Invalid) -> [QuestionID: UnsentText] {
+    func texts() throws(CoachSessionFileV1.Invalid) -> [QuestionID: Unsent] {
+        let fields = unsent.filter { $0.added == nil }
         guard !unsent.isEmpty, unsent.count <= CoachSessionFileV1.maxEntries,
-              Set(unsent.map(\.question)).count == unsent.count,
+              Set(fields.map(\.question)).count == fields.count,
               let written = CoachSessionFileV1.language(session.language) else { throw .invalid }
-        var texts: [QuestionID: UnsentText] = [:]
+        var texts: [QuestionID: Unsent] = [:]
         for entry in unsent {
             let left = entry.language.flatMap(CoachSessionFileV1.language)
             guard CoachSessionFileV1.isQuestionID(entry.question), Self.fits(entry.text),
                   (left == nil) == (entry.language == nil), left?.primary != written.primary else { throw .invalid }
             guard let id = QuestionID(stored: entry.question) else { continue }
-            texts[id] = UnsentText(text: entry.text, leftIn: left)
+            let text = UnsentText(text: entry.text, leftIn: left)
+            let read = texts[id]
+            texts[id] = entry.added == nil
+                ? Unsent(field: text, added: read?.added ?? [])
+                : Unsent(field: read?.field, added: (read?.added ?? []) + [text])
         }
         return texts
     }
@@ -95,7 +107,7 @@ enum CoachSessionFile: Equatable {
     /// What a file holds, in the coach's terms.
     struct Contents {
         let session: CoachSessionFileV1.Contents
-        let unsent: [QuestionID: UnsentText]
+        let unsent: [QuestionID: Unsent]
     }
 
     init(_ pending: PendingCoachSession) {
