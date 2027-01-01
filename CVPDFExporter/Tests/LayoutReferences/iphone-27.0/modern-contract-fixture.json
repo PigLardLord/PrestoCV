@@ -8,7 +8,7 @@
     {"x": 0.00, "y": 0.00, "width": 595.00, "height": 842.00}
   ],
   "lines": [
-    {"page": 0, "text": "Ada <Lovelace>", "x": 70.46, "y": 708.11, "width": 232.50, "height": 38.21, "glyphHeight": 32.03},
+    {"page": 0, "text": "Ada <Lovelace>", "x": 70.46, "y": 708.11, "width": 227.81, "height": 38.21, "glyphHeight": 32.03},
     {"page": 0, "text": "ENGINEER", "x": 70.46, "y": 669.78, "width": 80.99, "height": 16.56, "glyphHeight": 13.88},
     {"page": 0, "text": "ada@example.com", "x": 70.46, "y": 644.38, "width": 85.20, "height": 11.46, "glyphHeight": 9.61},
     {"page": 0, "text": "+39 06 1234567", "x": 70.46, "y": 619.82, "width": 75.77, "height": 11.46, "glyphHeight": 9.61},

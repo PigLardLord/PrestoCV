@@ -133,6 +133,7 @@ Units and bounds:
 | `font-size` | 7–48 pt (px converted). Relative units are refused: `em` and `%` compound through nesting, and `rem` follows the root's size, so only an absolute size keeps the floor. |
 | `font-weight` | a number 100–900, `normal`, `bold` |
 | `font-style` | `normal`, `italic` |
+| `font-kerning` | `auto`, `none` |
 | `line-height` | a number 1–3, `normal` |
 | `letter-spacing` | 0–3 pt; 0–0.3 em/rem |
 | `text-transform` | `none`, `uppercase`, `lowercase`, `capitalize` |
@@ -165,5 +166,6 @@ Anything that could load a resource, or hide, move, reorder or inject content, i
 | 1 | Initial contract (2026-09-28): structure, contact fields, certifications, links that print their destination, spaces between inline entries, an experience's location, CSS grammar with absolute font sizes and no universal selector. | — |
 | 2 | A section's title and its first entry are wrapped in `div.cv-section-start`, which does not break across pages where it fits on one (the title alone for skills, profiles and interests, whose entries follow it); the title keeps room for what follows it at a page's foot, so a title's bottom padding and margin are at most 1em or 12pt, and the title, a section's start, the sections and the document stay `display: block`; the base style ends the document at its last line (2026-11-21, #467). | not 1: the nesting changed, so `.cv-section > .cv-entry`, `.cv-entry + .cv-entry`, `:first-child` and `:last-child` no longer select what they did in block sections |
 | 2 | Additive (2026-12-07, #644): the manifest may name an entry head form (`entryHead`), and the two-line form adds `div.cv-entry-head`, `div.cv-entry-title-line` and `p.cv-entry-subtitle-line`, with the organisation and the place as spans. A design that names no form gets the markup it had. | 2 |
+| 2 | Additive (2027-01-01, #989): a design may set `font-kerning`. In large type a kerned pair such as "To" can come back from the PDF's text layer with a space inside the word. | 2 |
 
 A change that could break an existing design bumps the version, for example removing a class, changing the nesting, or tightening a bound. Adding a class, a property or a wider bound does not, and neither does a form a design opts into in its manifest, whose classes only that form emits: they are additive, and the version stays.

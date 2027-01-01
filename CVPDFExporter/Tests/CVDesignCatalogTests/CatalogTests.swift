@@ -94,6 +94,14 @@ struct CatalogTests {
         #expect(!rejected(css))
     }
 
+    @Test("a design may turn kerning off, or leave it to the engine, and nothing else (#989)")
+    func kerning() {
+        #expect(!rejected(".cv-name{font-kerning:none}"))
+        #expect(!rejected(".cv-name{font-kerning:auto}"))
+        #expect(rejected(".cv-name{font-kerning:0}"))
+        #expect(rejected(".cv-name{font-kerning:inherit}"))
+    }
+
     @Test("huge numbers are rejected, never a crash", arguments: [
         ".cv-skill[data-rating=99999999999999999999]{color:var(--color-text)}", ".cv{margin:1234567890pt}",
         ".cv{flex:1.00000000000000000001}", ".cv-skill[data-rating=1e400]{color:var(--color-text)}",
