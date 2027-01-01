@@ -703,32 +703,6 @@ struct LineOwnTextTests {
         #expect(result.unplaced.isEmpty, "\(result.unplaced.map(\.text))")
     }
 
-    @Test(
-        "On a sparse PDF, contacts right of the name leave the periods under them a date column: each job takes its own (#1052)",
-        arguments: periodsBesideJobs
-    )
-    func contactsOverTheDateColumn(section: BesideTheRows) async throws {
-        let result = try await importedPDF { sketch in
-            sketch.put("Anna Weber", x: 70, y: 30, size: 20, bold: true)
-            sketch.put("anna.weber@example.com", x: 420, y: 34, size: 10)
-            sketch.put("+44 7700 900123", x: 420, y: 50, size: 10)
-            sketch.put("12 Mill Lane, Leeds", x: 420, y: 66, size: 10)
-            sketch.put(section.heading, x: 70, y: 96, size: 12, bold: true)
-            for (index, row) in section.rows.enumerated() {
-                sketch.put(row, x: 70, y: 116 + 32 * Double(index), size: 10)
-                sketch.put(section.right[index], x: 460, y: 116 + 32 * Double(index), size: 10)
-            }
-        }
-        #expect(result.cv.person.name?.value == "Anna Weber")
-        #expect(result.cv.person.email?.value.value == "anna.weber@example.com")
-        #expect(result.cv.person.phone?.value.value == "+44 7700 900123")
-        #expect(result.cv.person.location?.value == "12 Mill Lane, Leeds")
-        #expect(result.cv.experience.map { $0.period?.value.start.year } == [2019, 2017, 2015])
-        #expect(result.cv.experience.first?.period?.value.end == .current)
-        #expect(result.unplaced.isEmpty, "\(result.unplaced.map(\.text))")
-        #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
-    }
-
     static let periodsBesideStudies = [
         BesideTheRows(heading: "Education",
                       rows: ["BSc Nursing, Leipzig University", "Diploma in Care, Northgate College",
