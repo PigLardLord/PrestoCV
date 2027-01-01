@@ -1,0 +1,178 @@
+{
+  "certifications": [
+    {
+      "description": "Qualifikation für den Einsatz als Notarzt im Rettungsdienst.",
+      "issued": {
+        "year": 2018
+      },
+      "issuer": "Ärztekammer Lindenmark",
+      "link": "https://example.org/boards/emergency-medicine",
+      "name": "Zusatzbezeichnung Notfallmedizin"
+    },
+    {
+      "description": "Aufbaukurs zu Traumaversorgung und Notfallprotokollen.",
+      "issued": {
+        "year": 2017
+      },
+      "issuer": "Akademie für Traumachirurgie Kaldenwick",
+      "link": "https://example.org/courses/trauma-care",
+      "name": "Advanced Trauma Care Provider"
+    },
+    {
+      "description": "Lehrberechtigung für BLS-Kurse für medizinisches Personal.",
+      "issued": {
+        "year": 2019
+      },
+      "issuer": "Herzgesellschaft Isenau",
+      "link": "https://example.org/courses/life-support",
+      "name": "BLS-Instruktor (Basic Life Support)"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Staatsexamen Humanmedizin und Approbation als Arzt",
+      "description": "Gesamtnote: sehr gut. Aufnahme in das Förderprogramm der Fakultät. Doktorarbeit zu Protokollen der kardiologischen Notfallversorgung.",
+      "school": "Medizinische Fakultät der Universität Dunmarsfeld",
+      "start": {
+        "year": 2009
+      }
+    },
+    {
+      "current": false,
+      "degree": "B.Sc. Biologie",
+      "description": "Schwerpunkt Molekularbiologie. Abschluss mit Auszeichnung. Kapitän der Schwimmmannschaft der Universität.",
+      "school": "Universität Ostbachtal",
+      "start": {
+        "year": 2006
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Klinikum Halverstedt",
+      "current": true,
+      "description": "Leitungsaufgaben in einem überregionalen Traumazentrum mit über 90.000 Patienten im Jahr. • Weiterbildungsprogramm geleitet und jährlich mehr als 20 Assistenzärzte betreut • Sepsisprotokoll eingeführt und die Sterblichkeit um 25 % gesenkt • Projekte zur Qualitätsverbesserung und Gremien zur Patientensicherheit geleitet",
+      "location": "Hannover",
+      "role": "Oberarzt der Zentralen Notaufnahme",
+      "start": {
+        "month": 7,
+        "year": 2021
+      }
+    },
+    {
+      "company": "Klinikum Eibenrode",
+      "current": false,
+      "description": "Facharztweiterbildung Innere Medizin, Schwerpunkt Notfall- und Intensivmedizin. • Rotationen in Kardiologie, Unfallchirurgie, Pädiatrie und Toxikologie • Mitwirkung bei Großschadenslagen und Katastrophenschutzübungen • Forschung zu Effizienzkennzahlen der Notaufnahme veröffentlicht",
+      "end": {
+        "month": 6,
+        "year": 2021
+      },
+      "location": "Göttingen",
+      "role": "Assistenzarzt in Weiterbildung",
+      "start": {
+        "month": 7,
+        "year": 2015
+      }
+    },
+    {
+      "company": "Medizinische Fakultät der Universität Dunmarsfeld",
+      "current": false,
+      "description": "Klinischer Studienabschnitt mit sehr guten Leistungen und Auszeichnung abgeschlossen. • Famulaturen in Chirurgie, Innerer Medizin und Psychiatrie • Studentische Hilfskraft in der Forschung der Notfallmedizin • Ehrenamtliche Mitarbeit in der medizinischen Versorgung von Menschen ohne Krankenversicherung",
+      "end": {
+        "month": 5,
+        "year": 2015
+      },
+      "location": "Hannover",
+      "role": "Medizinstudent",
+      "start": {
+        "month": 8,
+        "year": 2011
+      }
+    }
+  ],
+  "id": "A55AF8C1-5A44-5B71-8DB2-3DF475611F5A",
+  "interests": [
+    "Medizinische Lehre",
+    "Globale Gesundheit",
+    "Marathon",
+    "Kochen",
+    "Ehrenamtliche Hilfseinsätze"
+  ],
+  "language": "de",
+  "languages": [
+    {
+      "language": "Deutsch",
+      "proficiency": "native"
+    },
+    {
+      "language": "Englisch",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "t.wendelstein@example.org",
+    "fullName": "Dr. med. Tobias Wendelstein",
+    "location": "Hannover",
+    "phone": "+49 30 23125 481",
+    "professionalTitle": "Oberarzt in der Zentralen Notaufnahme",
+    "summary": "Facharzt für Innere Medizin mit über 11 Jahren Erfahrung in der Akutversorgung in stark frequentierten Traumazentren. Sicher in Notfallprozeduren, Krisenmanagement und ärztlicher Weiterbildung. Patientensicherheit, Qualitätsverbesserung und die Ausbildung des ärztlichen Nachwuchses sind mir ein Anliegen."
+  },
+  "profiles": [
+    {
+      "link": "https://example.org/in/tobias-wendelstein",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.org/society/tobias-wendelstein",
+      "platform": "Fachgesellschaft"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Notfallmedizin"
+    },
+    {
+      "level": 5,
+      "name": "Traumaversorgung"
+    },
+    {
+      "level": 5,
+      "name": "Erweiterte kardiale Notfallversorgung"
+    },
+    {
+      "level": 5,
+      "name": "Pädiatrische Notfälle"
+    },
+    {
+      "level": 4,
+      "name": "Ärztliche Weiterbildung"
+    },
+    {
+      "level": 5,
+      "name": "Krisenmanagement"
+    },
+    {
+      "level": 4,
+      "name": "Elektronische Patientenakte"
+    },
+    {
+      "level": 4,
+      "name": "Qualitätsverbesserung"
+    },
+    {
+      "level": 4,
+      "name": "Forschung"
+    },
+    {
+      "level": 4,
+      "name": "Führung"
+    }
+  ],
+  "title": "Oberarzt Notaufnahme - Notfall- und Akutmedizin",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

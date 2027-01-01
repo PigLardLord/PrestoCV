@@ -1,0 +1,172 @@
+{
+  "certifications": [
+    {
+      "description": "Acredita el diseño y despliegue de sistemas escalables, de alta disponibilidad y tolerantes a fallos en la nube pública.",
+      "issued": {
+        "year": 2021
+      },
+      "issuer": "Academia Cloud Nimbora",
+      "link": "https://example.org/certification/cloud-architect",
+      "name": "Arquitecto de Soluciones en la Nube Certificado"
+    },
+    {
+      "description": "Demuestra competencias para configurar, desplegar y administrar clústeres de contenedores.",
+      "issued": {
+        "year": 2020
+      },
+      "issuer": "Fundación Timonel Abierto",
+      "link": "https://example.org/certification/container-admin",
+      "name": "Administrador Certificado de Plataformas de Contenedores"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Maestría en Ciencias de la Computación",
+      "description": "Especialización en sistemas distribuidos y aprendizaje automático. Proyecto final sobre optimización de la orquestación de contenedores en la nube.",
+      "school": "Universidad Tecnológica Intiwasi",
+      "start": {
+        "year": 2018
+      }
+    },
+    {
+      "current": false,
+      "degree": "Bachiller en Ingeniería de Software",
+      "description": "Énfasis en arquitectura de software y patrones de diseño. Tercio superior. Líder de desarrollo del proyecto final: un sistema de notificaciones para el campus.",
+      "school": "Universidad Privada de Cumbreverde",
+      "start": {
+        "year": 2012
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Vantaqori Tecnologías S.A.C.",
+      "current": true,
+      "description": "Lideré el desarrollo de una plataforma de microservicios con más de 10 millones de usuarios. • Diseñé e implementé un sistema orientado a eventos que procesa más de 100,000 eventos por segundo • Reduje la latencia del sistema en un 40 % con estrategias de caché y optimización de la base de datos • Fui mentor de 5 ingenieros junior y establecí estándares de código para todos los equipos",
+      "location": "Lima",
+      "role": "Ingeniero de Software Senior",
+      "start": {
+        "month": 3,
+        "year": 2020
+      }
+    },
+    {
+      "company": "Kiviri Analytics S.A.C.",
+      "current": false,
+      "description": "Desarrollé flujos de procesamiento de datos para una plataforma de análisis financiero. • Construí una solución de datos en tiempo real con frameworks de código abierto para streaming y procesamiento por lotes • Elevé la precisión de los datos al 99.9 % con frameworks de validación • Trabajé con el equipo de producto para entregar funciones un 30 % más rápido con metodologías ágiles",
+      "end": {
+        "month": 2,
+        "year": 2020
+      },
+      "location": "Arequipa",
+      "role": "Ingeniero de Software",
+      "start": {
+        "month": 6,
+        "year": 2017
+      }
+    },
+    {
+      "company": "Ñawi Ventures S.A.C.",
+      "current": false,
+      "description": "Desarrollo full stack del producto mínimo viable de un servicio SaaS. • Implementé APIs RESTful con Node.js y Express • Desarrollé una interfaz adaptable con React y Redux • Participé en revisiones de código y aporté a la documentación técnica",
+      "end": {
+        "month": 5,
+        "year": 2017
+      },
+      "location": "Trujillo",
+      "role": "Desarrollador Junior",
+      "start": {
+        "month": 1,
+        "year": 2016
+      }
+    }
+  ],
+  "id": "B624AFCD-EAE5-5DC1-B193-FD7CA495C29C",
+  "interests": [
+    "Contribuciones a código abierto",
+    "Blog de tecnología",
+    "Ciclismo de montaña",
+    "Fotografía"
+  ],
+  "language": "es",
+  "languages": [
+    {
+      "language": "Español",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglés",
+      "proficiency": "b2"
+    }
+  ],
+  "personal": {
+    "email": "renzo.villanueva@example.com",
+    "fullName": "Renzo Villanueva Tapia",
+    "location": "Lima, Perú",
+    "professionalTitle": "Ingeniero de Software Senior",
+    "summary": "Ingeniero de software senior con más de 10 años construyendo sistemas distribuidos escalables y aplicaciones nativas de la nube. Experiencia en arquitectura de microservicios, prácticas DevOps y liderazgo de equipos de ingeniería. Me apasionan el código limpio, el diseño de sistemas y la mentoría de desarrolladores junior.",
+    "website": "https://example.com/renzo-villanueva"
+  },
+  "profiles": [
+    {
+      "link": "https://example.com/code/renzo-villanueva",
+      "platform": "GitHub"
+    },
+    {
+      "link": "https://example.com/in/renzo-villanueva",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.com/renzo-villanueva",
+      "platform": "Portafolio"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "JavaScript"
+    },
+    {
+      "level": 5,
+      "name": "Python"
+    },
+    {
+      "level": 4,
+      "name": "React"
+    },
+    {
+      "level": 5,
+      "name": "Node.js"
+    },
+    {
+      "level": 4,
+      "name": "Arquitectura en la nube"
+    },
+    {
+      "level": 4,
+      "name": "Docker"
+    },
+    {
+      "level": 3,
+      "name": "Orquestación de contenedores"
+    },
+    {
+      "level": 5,
+      "name": "SQL"
+    },
+    {
+      "level": 4,
+      "name": "MongoDB"
+    },
+    {
+      "level": 5,
+      "name": "Diseño de sistemas"
+    }
+  ],
+  "title": "Ingeniero de Software Senior | Sistemas distribuidos y nube",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

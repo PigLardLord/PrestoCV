@@ -1,0 +1,181 @@
+{
+  "certifications": [
+    {
+      "description": "Certificação em projeto, construção e operação de modelos de aprendizado de máquina em produção.",
+      "issued": {
+        "year": 2021
+      },
+      "issuer": "Academia Nuvem Jatobá",
+      "link": "https://example.org/certification/machine-learning-engineer",
+      "name": "Certificação em Engenharia de Machine Learning"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Doutorado em Ciência da Computação",
+      "description": "Tese: “Algoritmos escaláveis para aprendizado de máquina multimodal”. Orientação: Profa. Dra. Helena Bragança. Prêmio de melhor tese.",
+      "school": "Instituto Tecnológico de Monte Ipê",
+      "start": {
+        "year": 2009
+      }
+    },
+    {
+      "current": false,
+      "degree": "Mestrado em Inteligência Artificial",
+      "description": "Ênfase em aprendizado de máquina e redes neurais. Dissertação sobre aplicações de aprendizado por reforço.",
+      "school": "Universidade de Porto Sereno",
+      "start": {
+        "year": 2007
+      }
+    },
+    {
+      "current": false,
+      "degree": "Bacharelado em Ciência da Computação",
+      "description": "Formada com láurea acadêmica e formação complementar em Matemática. Trabalho de conclusão sobre teoria da complexidade computacional.",
+      "school": "Universidade Estadual de Campo das Acácias",
+      "start": {
+        "year": 2003
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Departamento de Computação da Universidade Estadual de Serra Clara",
+      "current": true,
+      "description": "Lidero um grupo de pesquisa em aprendizado de máquina aplicado à saúde. • Captei R$ 3 milhões em editais de duas agências nacionais de fomento • Orientei 8 doutorandos e 15 mestrandos até a defesa • Publiquei mais de 25 artigos nos principais congressos de IA com revisão por pares",
+      "location": "Campinas, SP",
+      "role": "Professora Associada",
+      "start": {
+        "month": 8,
+        "year": 2019
+      }
+    },
+    {
+      "company": "Universidade Estadual do Vale do Juruti",
+      "current": false,
+      "description": "Criei uma linha de pesquisa em aprendizado profundo e visão computacional. • Recebi um prêmio para jovens pesquisadores (R$ 600 mil) por pesquisa inovadora • Lecionei disciplinas de IA e aprendizado de máquina na graduação e na pós-graduação • Firmei parcerias interdisciplinares com a faculdade de medicina e os departamentos de engenharia",
+      "end": {
+        "month": 7,
+        "year": 2019
+      },
+      "location": "Belo Horizonte, MG",
+      "role": "Professora Adjunta",
+      "start": {
+        "month": 9,
+        "year": 2015
+      }
+    },
+    {
+      "company": "Laboratório Saíra Azul",
+      "current": false,
+      "description": "Pesquisa avançada em processamento de linguagem natural e modelos estatísticos de linguagem. • Fui coautora de 12 artigos durante o pós-doutorado • Desenvolvi algoritmos de sumarização de textos adotados em produtos do laboratório • Trabalhei com pesquisadores da indústria em aplicações práticas de IA",
+      "end": {
+        "month": 8,
+        "year": 2015
+      },
+      "location": "São Carlos, SP",
+      "role": "Pesquisadora de Pós-Doutorado",
+      "start": {
+        "month": 6,
+        "year": 2013
+      }
+    }
+  ],
+  "id": "858988C0-83A6-5279-B439-71396310CA5B",
+  "interests": [
+    "Ética em IA",
+    "Ciência aberta",
+    "Divulgação científica",
+    "Música clássica",
+    "Trilhas"
+  ],
+  "language": "pt",
+  "languages": [
+    {
+      "language": "Português",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglês",
+      "proficiency": "b2"
+    },
+    {
+      "language": "Espanhol",
+      "proficiency": "a2"
+    }
+  ],
+  "personal": {
+    "email": "luciana.amorim@example.org",
+    "fullName": "Luciana Quintela Amorim",
+    "location": "Campinas, SP",
+    "professionalTitle": "Professora Associada de Ciência da Computação",
+    "summary": "Professora associada efetiva, com mais de 13 anos de pesquisa e ensino em inteligência artificial. Tenho mais de 50 publicações com revisão por pares em congressos e periódicos de destaque e já coordenei cerca de R$ 4 milhões em projetos de pesquisa. Gosto de orientar alunos de pós-graduação e de fazer a área avançar com pesquisa inovadora.",
+    "website": "https://example.org/luciana-amorim"
+  },
+  "profiles": [
+    {
+      "link": "https://example.org/scholar/luciana-amorim",
+      "platform": "Publicações"
+    },
+    {
+      "link": "https://example.org/luciana-amorim",
+      "platform": "Página acadêmica"
+    },
+    {
+      "link": "https://example.org/in/luciana-amorim",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.org/researcher/0000-0000-0000-0000",
+      "platform": "ORCID"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Aprendizado de máquina"
+    },
+    {
+      "level": 5,
+      "name": "Python"
+    },
+    {
+      "level": 5,
+      "name": "Metodologia de pesquisa"
+    },
+    {
+      "level": 5,
+      "name": "Análise estatística"
+    },
+    {
+      "level": 5,
+      "name": "Escrita científica"
+    },
+    {
+      "level": 4,
+      "name": "Captação de recursos"
+    },
+    {
+      "level": 5,
+      "name": "TensorFlow/PyTorch"
+    },
+    {
+      "level": 4,
+      "name": "Ciência de dados"
+    },
+    {
+      "level": 4,
+      "name": "Oratória"
+    },
+    {
+      "level": 5,
+      "name": "Docência"
+    }
+  ],
+  "title": "Professora Associada de Ciência da Computação - Inteligência Artificial",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}
