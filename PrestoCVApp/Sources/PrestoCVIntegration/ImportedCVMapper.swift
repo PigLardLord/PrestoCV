@@ -47,7 +47,7 @@ public struct ImportedCVMapper: Sendable {
                 sections.languages.append(LanguageSkill(language: language.name.value, proficiency: level.value))
                 notes.settle(from: [.language(index + 1)], to: [.language(sections.languages.count)], withdrawing: [], kept: true)
             } else {
-                // The CV needs a level, and the text states none: the language stays visible, never invented
+                // The import keeps no language without a level yet: it stays visible among the texts, no level invented
                 notes.settle(from: [.language(index + 1)], to: [.languageNotKept(index + 1)], withdrawing: [], kept: true)
                 let text = [language.name.value, language.levelWords?.value].compactMap { $0 }.joined(separator: " — ")
                 let reason: ImportReviewReason = switch language.levelWords?.check {

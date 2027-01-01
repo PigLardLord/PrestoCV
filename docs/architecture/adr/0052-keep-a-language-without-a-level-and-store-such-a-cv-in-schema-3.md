@@ -37,7 +37,7 @@
 - No language the person names in the coach or the editor is lost for want of a level.
 - **Going back is not supported, as before** (ADR 0045): a CV in schema 3 does not open in 1.2, which says the file is from a newer version. It opens again after the update, and nothing is lost.
 - The store reads three schemas. The third is a small difference in the reader of schema 2, not a reader of its own.
-- A PDF of ours with a language and no level reads back as that language without a level when the import's lists know its name. Another name alone is no evidence of a language (ADR 0027): it stays among the texts not imported, where the person sees it.
+- The import does not keep such a language yet: a PDF of ours with a language and no level is read, and the language stays among the texts not imported. Once the import keeps it, in a step of its own, the PDF reads back as that language without a level when the import's lists know its name. Another name alone is no evidence of a language (ADR 0027): it stays among the texts not imported, where the person sees it.
 - Checks that hold this:
   - the released fixtures of schema 1 and 2 open and are written as before;
   - a CV with a language without a level is written in schema 3 and reads back equal; with the level given, it is written in schema 2;
