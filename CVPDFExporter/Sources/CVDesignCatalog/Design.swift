@@ -285,6 +285,10 @@ public struct ValidatedStylesheet: Sendable, Equatable {
     public var readsTones: Bool { ["tint", "line"].contains { css.contains("var(--color-\($0))") } }
     /// The line height the document needs in `fonts`, when the design gives it (`main.cv`) a lower one: the larger of
     /// the scheme's smallest and the design's last. Nil when the design's own stands.
+    ///
+    /// The last rule is taken for the one that wins: a selector's weight and the medium of an `@media` are not weighed.
+    /// Where a heavier rule stands earlier the result may differ from the design's own height, but it is never lower
+    /// than the letters need, so what is printed stays readable.
     public func raisedLineHeight(for fonts: FontScheme) -> Double? {
         let own = CSSPolicy.documentLineHeights(in: css)
         guard let smallest = fonts.smallestLineHeight, let last = own.last,

@@ -194,6 +194,8 @@ struct MarkupFormRenderingTests {
         (".cv{line-height:1.3}", "1.45"), ("main{line-height:1}", "1.45"),
         ("@media print{.cv-name,.cv{line-height:1.2}}", "1.45"),
         ("main.cv{line-height:1.2}.cv{line-height:1.6}", "1.6"),
+        // The heavier rule wins in the page, yet the last is read: never under what the letters need
+        ("main.cv{line-height:1.6}.cv{line-height:1.2}", "1.45"),
         (".cv{line-height:1.45}", nil), (".cv{line-height:1.6}", nil), (".cv{line-height:normal}", nil),
         (".cv{color:var(--color-text)}", nil),
         (".cv{line-height:1.5}.cv-name{line-height:1.1}", nil)
