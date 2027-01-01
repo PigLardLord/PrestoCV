@@ -16,7 +16,7 @@
 
 ## Decision
 
-Only the measure in that sentence changes. Every text node still needs its own place in the PDF text, as often as the document has it, on every export.
+Only the measure in that sentence changes. Every word still needs its own place in the PDF text, as often as the document has it, on every export. A sign that is printed as a picture has no text, so it is counted (point 2).
 
 1. **One form for both texts.** The document's text and the PDF's are brought to the same form before they are compared: case and spacing ignored as before, compatibility and composed forms made one, invisible characters left out, and one character for all those a system font draws with one glyph. That table holds only measured pairs.
 2. **Signs are counted against pictures.** A sign the system may draw as a picture needs its character in the PDF text, or else a picture on the page. A sign that was read as text in every measurement ("©", "→") is text and needs its character.
@@ -32,6 +32,7 @@ Only the measure in that sentence changes. Every text node still needs its own p
 - **What the check can no longer see:**
   - one character printed in the place of another of the same form ("m²" and "m2", "▸" and "‣");
   - a lost sign, when the page has a picture that is not one of the CV's signs. Our pages have none: designs cannot load images, and the printed tests check that a CV without signs has no picture;
+  - where a sign is: one printed beside another text passes, as long as the page has it;
   - which sign is lost: every text with one is named;
   - another text read between the words before a sign and those after it.
 - A new system version may draw other characters alike. The printed tests, run on each system, show it as a refused CV, not as a lost text.
