@@ -194,10 +194,15 @@ public struct DocumentHTMLBuilder: Sendable {
             wrap(kind, title, items, start: Array(items.prefix(1)), rest: Array(items.dropFirst()))
         }
         /// Inline entries (skills, profiles, interests) share their lines, so their start is the title alone and the
-        /// entries follow it, separated by one space: a block of them could be longer than a page.
-        func inline(_ kind: String, _ title: String, _ items: [HTML]) -> HTML? {
+        /// entries follow it, separated by one space or by a comma: a block of them could be longer than a page.
+        func inline(_ kind: String, _ title: String, _ items: [HTML], between: HTML = .separator) -> HTML? {
             wrap(kind, title, items, start: [],
-                 rest: items.enumerated().flatMap { $0.offset == 0 ? [$0.element] : [.separator, $0.element] })
+                 rest: items.enumerated().flatMap { $0.offset == 0 ? [$0.element] : [between, $0.element] })
+        }
+        /// What stands between two skills or two interests. Profiles hold an address each, so a space parts them.
+        let listSeparator: HTML = switch forms.inlineLists {
+        case .spaced: .separator
+        case .commas: .comma
         }
         func date(_ d: DocumentDate) -> String {
             guard let m = d.month else { return "\(d.year)" }
@@ -261,7 +266,7 @@ public struct DocumentHTMLBuilder: Sendable {
                 // A rated skill prints its level as text, "4/5", which a reader, a copy and a CV parser keep (#619).
                 let level = i.rating.map { [HTML.noBreakSpace, el(.span, "cv-skill-level", [], [.text("\($0)/\(SkillItem.ratings.upperBound)")])] } ?? []
                 return el(.span, "cv-skill", i.rating.map { [(.dataRating, "\($0)")] } ?? [], [.text(i.name)] + level)
-            })
+            }, between: listSeparator)
         case .languages(let items):
             return blocks("languages", h.languages, items.map { i in
                 el(.p, "cv-language", [], [.text(i.language + " "), el(.span, "cv-language-level", [], [.text(h.levelName(i.level))])])
@@ -282,7 +287,7 @@ public struct DocumentHTMLBuilder: Sendable {
                                                                  el(.span, "cv-profile-url", [], [.text(link.url)])])
             })
         case .interests(let items):
-            return inline("interests", h.interests, items.map { el(.span, "cv-interest", [], [.text($0)]) })
+            return inline("interests", h.interests, items.map { el(.span, "cv-interest", [], [.text($0)]) }, between: listSeparator)
         }
     }
 }

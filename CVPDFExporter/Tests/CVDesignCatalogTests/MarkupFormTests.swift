@@ -28,14 +28,14 @@ struct MarkupFormTests {
     @Test("named forms reach the manifest and the stylesheet, and survive being stored")
     func named() throws {
         let found = try design(["entryHead": "twoLines", "header": "contactsBeside", "sectionTitle": "marked",
-                                "descriptions": "bulleted"])
+                                "descriptions": "bulleted", "inlineLists": "commas"])
         #expect(found.manifest.forms == DesignStoreContract.everyOtherForm && found.stylesheet.forms == found.manifest.forms)
         let stored = try JSONDecoder().decode(DesignManifest.self, from: JSONEncoder().encode(found.manifest))
         #expect(stored == found.manifest)
     }
 
     @Test("an unknown form is reported by its key and its name, and one that is not a string is a malformed manifest",
-          arguments: ["header", "sectionTitle", "descriptions"])
+          arguments: ["header", "sectionTitle", "descriptions", "inlineLists"])
     func unknown(key: String) {
         for form in ["", "Stacked", "sidebar", "marked "] { #expect(violations([key: form]) == [.unknownForm(key, form)]) }
         #expect(DesignPackageViolation.unknownForm(key, "a\n").description == "unknown \(key) \"a\\n\"")

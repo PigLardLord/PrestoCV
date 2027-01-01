@@ -112,4 +112,19 @@ struct MarkupFormRenderingTests {
         let doc = CVDocument(language: "en", person: Person(name: "Ada"), sections: [.experience([job])])
         #expect(try rendered(doc) { $0.descriptions = .bulleted }.textNodes == rendered(doc).textNodes)
     }
+
+    // MARK: Skills and interests
+
+    @Test("skills and interests are set apart by a comma where the design asks, and profiles never are")
+    func commas() throws {
+        let doc = CVDocument(language: "en", person: Person(name: "Ada"), sections: [
+            .skills([SkillItem(name: "Excel", rating: 4), SkillItem(name: "Filing")]), .interests(["Poetry", "Chess"]),
+            .profiles([ProfileLink(platform: "A", url: "https://a.example"), ProfileLink(platform: "B", url: "https://b.example")])
+        ])
+        let commas = try rendered(doc) { $0.inlineLists = .commas }, spaces = try rendered(doc)
+        #expect(commas.html.contains(#"4/5</span></span>, <span class="cv-skill">Filing</span></section>"#))
+        #expect(commas.html.contains(#"Poetry</span>, <span class="cv-interest">Chess</span></section>"#))
+        #expect(commas.html.contains(#"</span></a> <a class="cv-profile""#))
+        #expect(spaces.html.contains(#"Poetry</span> <span class="cv-interest">"#) && commas.textNodes == spaces.textNodes)
+    }
 }

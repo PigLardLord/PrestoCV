@@ -133,7 +133,7 @@ public enum DesignStoreContract {
     public static var everyOtherForm: MarkupForms {
         var forms = MarkupForms()
         forms.entryHead = .twoLines; forms.header = .contactsBeside; forms.sectionTitle = .marked
-        forms.descriptions = .bulleted
+        forms.descriptions = .bulleted; forms.inlineLists = .commas
         return forms
     }
 
