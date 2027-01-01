@@ -103,6 +103,9 @@ public enum CoachProblem: Hashable, Sendable {
     case tooLong
     case tooManyPicks(max: Int)
     case repeatedPick
+    /// Not an email address, or not a phone number, that the CV takes.
+    case notAnEmail
+    case notAPhone
     /// Any other answer the question does not take.
     case notTaken
 }
@@ -206,6 +209,8 @@ extension CoachProblem {
         case .tooLong, .answersTooLong: .tooLong
         case .tooManyPicks(let max): .tooManyPicks(max: max)
         case .repeatedPick: .repeatedPick
+        case .notAnEmail: .notAnEmail
+        case .notAPhone: .notAPhone
         case .wrongKind, .notAnOption, .ownWordsNotAllowed, .blankPick: .notTaken
         }
     }

@@ -89,7 +89,7 @@ final class InventedReadyLines: ReadyLinesOffering {
         return .lines(OfferedLines(
             trade: trade, isCloseTrade: holds == false && !lines.isEmpty, isInAnotherLanguage: false,
             answered: holds.map {
-                [QualificationAnswer(qualification: qualification, holds: $0, isRequired: true)]
+                [QualificationAnswer(qualification: qualification, holds: $0, isRequired: true, name: "Attestato OSS")]
             } ?? [],
             unanswered: [], lines: offered.map(\.proposal),
             sources: Dictionary(

@@ -78,9 +78,12 @@ public struct QualificationAnswer: Sendable, Equatable {
     public let holds: Bool
     /// Whether the law asks it for the trade itself, and not only for some of its lines.
     public let isRequired: Bool
+    /// The bank's name for it, which the coach writes among the skills of who holds it; nil when the bank has none.
+    public let name: String?
 
-    public init(qualification: String, holds: Bool, isRequired: Bool) {
+    public init(qualification: String, holds: Bool, isRequired: Bool, name: String?) {
         self.qualification = qualification
+        self.name = name
         self.holds = holds
         self.isRequired = isRequired
     }
