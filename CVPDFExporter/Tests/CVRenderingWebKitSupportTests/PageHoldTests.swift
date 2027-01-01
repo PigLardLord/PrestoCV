@@ -73,6 +73,7 @@ struct PageHoldTests {
             let during = try await PageHold.keepAwake(view) {
                 let mark = try await mark(in: view)
                 let process = try #require(processOfPage(in: view))
+                try #require(process > 0, "no process to end: 0 would end the tests' own group")
                 kill(process, SIGKILL)
                 #expect(await eventually { processOfPage(in: view) != process }, "WebKit did not see the process end")
                 return mark
