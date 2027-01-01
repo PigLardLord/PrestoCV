@@ -122,7 +122,7 @@ final class ImportPasteUITests: RuntimeIssueFailingTestCase {
 
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 30))
-        XCTAssertEqual(alert.label, "Too Long for a CV", "The title names the problem")
+        XCTAssertEqual(alert.label, "Too long for a CV", "The title names the problem")
         XCTAssertTrue(alert.staticTexts["This is longer than a CV. Paste only the CV, or choose a smaller PDF."].exists)
         alert.buttons["OK"].tap()
 
@@ -190,7 +190,7 @@ final class ImportPasteUITests: RuntimeIssueFailingTestCase {
 
     @MainActor
     private func checkReach(in app: XCUIApplication, _ way: String) {
-        let rows = [("import.pdf.button", "Choose a PDF"), ("import.linkedin.button", "Choose LinkedIn’s archive")]
+        let rows = [("import.pdf.button", "Choose a PDF"), ("import.linkedin.button", "Choose your LinkedIn archive")]
         for (identifier, words) in rows {
             let row = app.buttons[identifier]
             app.scrollImport(until: row, named: "\(words), \(way)")

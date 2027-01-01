@@ -31,8 +31,8 @@ final class ImportReviewUITests: RuntimeIssueFailingTestCase {
     // MARK: English words
 
     private let imported = "Imported from your CV"
-    private let checkAndCopy = "Check every field before you send it. "
-        + "Text that fits no field was not added; you can copy it."
+    private let checkAndCopy = "Check every field before you send your CV. "
+        + "Text that does not match any field was not added; you can copy it."
 
     override func setUpWithError() throws {
         continueAfterFailure = false

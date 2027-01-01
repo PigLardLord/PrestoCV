@@ -229,7 +229,8 @@ public final class ScreenFactory {
                 coach: self.coach, language: self.appLanguage,
                 languages: CoachLanguage.offered(
                     self.languages, app: self.appLanguage, region: self.region, comesBefore: languageComesBefore),
-                makeTrades: self.makeTrades, words: coachWords, ready: ready)
+                makeTrades: self.makeTrades, words: coachWords, ready: ready, clock: self.editorClock,
+                pause: self.autosavePause)
         }, reminder: CoachReminderViewModel(coach: coach), files: importFiles, backgroundTime: backgroundTime)
     }
 

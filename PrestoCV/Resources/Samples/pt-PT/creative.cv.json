@@ -1,0 +1,181 @@
+{
+  "certifications": [
+    {
+      "description": "Certificação avançada em princípios de usabilidade e experiência de utilizador.",
+      "issued": {
+        "year": 2022
+      },
+      "issuer": "Grupo Azinhal de Usabilidade",
+      "link": "https://example.org/training/usability",
+      "name": "Certificação em Usabilidade"
+    },
+    {
+      "description": "Formação completa no processo e nos métodos de UX design.",
+      "issued": {
+        "year": 2019
+      },
+      "issuer": "Academia Giesta Digital",
+      "link": "https://example.org/certificates/ux-design",
+      "name": "Certificado Profissional em UX Design"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Mestrado em Design Gráfico",
+      "description": "Especialização em design de interação digital e motion graphics. Projeto final sobre design inclusivo e acessibilidade.",
+      "school": "Escola Superior de Design de Vale Amieiro",
+      "start": {
+        "year": 2016
+      }
+    },
+    {
+      "current": false,
+      "degree": "Licenciatura em Comunicação Visual",
+      "description": "Ênfase em tipografia e design de experiência de utilizador. Concluída com distinção. Liderei a equipa de design no projeto final.",
+      "school": "Escola de Artes e Comunicação Tília Branca",
+      "start": {
+        "year": 2013
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Agência Vinco Claro",
+      "current": true,
+      "description": "Lidero o design de uma plataforma de serviços financeiros usada por mais de 2 milhões de clientes. • Criei um design system completo, adotado por mais de 15 equipas de produto • Aumentei o envolvimento dos utilizadores em 35% com melhorias de UX e testes A/B • Geri uma equipa de 4 designers e implementei o processo de revisão de design",
+      "location": "Lisboa",
+      "role": "Designer UX/UI Sénior",
+      "start": {
+        "month": 4,
+        "year": 2021
+      }
+    },
+    {
+      "company": "Marulho Interativo",
+      "current": false,
+      "description": "Desenhei uma plataforma de tecnologia sustentável para monitorização ambiental. • Conduzi todo o processo de design, da investigação com utilizadores à implementação • Criei protótipos interativos que melhoraram em 50% o alinhamento das partes interessadas • Trabalhei com a equipa de engenharia para garantir a viabilidade e a qualidade",
+      "end": {
+        "month": 3,
+        "year": 2021
+      },
+      "location": "Porto",
+      "role": "Designer de Produto",
+      "start": {
+        "month": 8,
+        "year": 2018
+      }
+    },
+    {
+      "company": "Estúdio Figo Lampo",
+      "current": false,
+      "description": "Criação de materiais visuais e maquetes para campanhas de marketing. • Desenvolvi identidades de marca para mais de 20 clientes de vários setores • Fiz wireframes e protótipos de aplicações móveis e web • Participei em testes com utilizadores e integrei o feedback nos projetos",
+      "end": {
+        "month": 7,
+        "year": 2018
+      },
+      "location": "Coimbra",
+      "role": "Designer Júnior",
+      "start": {
+        "month": 6,
+        "year": 2016
+      }
+    }
+  ],
+  "id": "4A034B0B-9AF7-59C5-8077-8AF5B3E65309",
+  "interests": [
+    "Tipografia",
+    "Arte digital",
+    "Fotografia",
+    "Viagens",
+    "Design sustentável"
+  ],
+  "language": "pt",
+  "languages": [
+    {
+      "language": "Português",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglês",
+      "proficiency": "c1"
+    },
+    {
+      "language": "Francês",
+      "proficiency": "a2"
+    }
+  ],
+  "personal": {
+    "email": "diogo.teles@example.com",
+    "fullName": "Diogo Nóbrega Teles",
+    "location": "Lisboa",
+    "professionalTitle": "Designer UX/UI Sénior",
+    "summary": "Designer com mais de 10 anos de experiência a criar produtos digitais intuitivos para startups e multinacionais. Especializado em design centrado no utilizador, design systems e experiências multiplataforma. Tenho um gosto especial pela acessibilidade e por interfaces bonitas e funcionais que resolvem problemas reais das pessoas.",
+    "website": "https://diogo-teles.example.com"
+  },
+  "profiles": [
+    {
+      "link": "https://diogo-teles.example.com",
+      "platform": "Portefólio"
+    },
+    {
+      "link": "https://example.com/shots/diogo-teles",
+      "platform": "Galeria de design"
+    },
+    {
+      "link": "https://example.com/in/diogo-teles",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.com/gallery/diogo-teles",
+      "platform": "Galeria de projetos"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Ferramentas de design de interfaces"
+    },
+    {
+      "level": 5,
+      "name": "Software gráfico"
+    },
+    {
+      "level": 4,
+      "name": "Ilustração vetorial"
+    },
+    {
+      "level": 5,
+      "name": "Prototipagem"
+    },
+    {
+      "level": 4,
+      "name": "Investigação com utilizadores"
+    },
+    {
+      "level": 5,
+      "name": "Design systems"
+    },
+    {
+      "level": 4,
+      "name": "Acessibilidade"
+    },
+    {
+      "level": 3,
+      "name": "Ilustração"
+    },
+    {
+      "level": 3,
+      "name": "Motion design"
+    },
+    {
+      "level": 5,
+      "name": "Identidade de marca"
+    }
+  ],
+  "title": "Designer UX/UI Sénior - produtos digitais e design systems",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

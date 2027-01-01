@@ -17,7 +17,7 @@ extension LogCategory {
 }
 
 /// The adapter of `CoachSessionStore`: the session the person closed halfway, in one file, `<folder>/session.json`, of
-/// schema 1 (`CoachSessionFileV1`), with every outcome of R12.
+/// schema 1 (`CoachSessionFileV1`), or 2 when it has texts not sent (`CoachSessionFileV2`), with every outcome of R12.
 ///
 /// - The store owns three folders, `<folder>`, `<folder>/Quarantine/` and `<folder>/Records/`, which holds what a
 ///   CV made with the coach keeps beside it (`CoachRecordStore`, in `CoachSessionFiles+Records.swift`). It reaches a
@@ -28,14 +28,15 @@ extension LogCategory {
 ///   checked again once made.
 /// - A read opens the file once, without following a link or blocking, and reads it through that descriptor within the
 ///   size cap. A link, or anything but a regular file, is `unreadable` and left as it is; a file over the cap is
-///   `tooLarge` and not read; a newer schema is `upgradeRequired` and left as it is. Only a file of schema 1 that does
-///   not decode is corrupt: it goes to `<folder>/Quarantine/` with its bytes, as `<n>~session.json`, where a copy can
-///   be restored from, and the log says why. The quarantine keeps a copy `QuarantineRetention.days` from when it
-///   entered, and at most `maxQuarantined` copies: the purge runs when the coach opens and when a copy enters.
+///   `tooLarge` and not read; a newer schema is `upgradeRequired` and left as it is. Only a file of a schema it
+///   knows that does not decode is corrupt: it goes to `<folder>/Quarantine/` with its bytes, as `<n>~session.json`,
+///   where a copy can be restored from, and the log says why. The quarantine keeps a copy `QuarantineRetention.days`
+///   from when it entered, and at most `maxQuarantined` copies: the purge runs when the coach opens and when a copy
+///   enters.
 /// - A save writes nothing that could not be read back: it encodes, checks the cap and decodes through the same strict
 ///   path as a read, and refuses the session (`wouldNotReadBack`) when the file would differ. It writes atomically, on
-///   iOS with complete protection. It replaces only a session of this schema, or none: a file left as it is by a read
-///   is left as it is by a save and by a removal too, and a corrupt one goes to the quarantine first.
+///   iOS with complete protection. It replaces only a session of a schema it knows, or none: a file left as it is by a
+///   read is left as it is by a save and by a removal too, and a corrupt one goes to the quarantine first.
 /// - Times are kept in whole seconds.
 /// - "Erase everything" empties it, the quarantine included, and removes a link in place of `<folder>` as a link
 ///   (`ErasableStore`).
@@ -91,7 +92,8 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
     public func load(thisYear: Int) async throws(CoachSessionFailure) -> PendingCoachSession? {
         guard let folder = try ownFolder(for: "load") else { return nil }
         purgeQuarantine()
-        guard let contents = try readKept(in: folder) else { return nil }
+        guard let kept = try readKept(in: folder) else { return nil }
+        let contents = kept.session
         var form: TradeForm?
         if let trade = contents.trade, let market = contents.market {
             do throws(TradeFormFailure) {
@@ -114,29 +116,31 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
                                    thisYear: thisYear)
         let words = session.wordsOfALanguage
         let leftIn = contents.leftIn.filter { words[$0.key] != nil }
+        let asked = Set(session.path.map(\.id))
         return PendingCoachSession(
             language: contents.language, questions: contents.questions,
             leftIn: leftIn, market: contents.market, seed: contents.seed,
-            form: form, session: session, started: contents.started, changed: contents.changed)
+            form: form, session: session, started: contents.started, changed: contents.changed,
+            unsent: kept.unsent.filter { asked.contains($0.key) })
     }
 
     public func save(_ pending: PendingCoachSession) async throws(CoachSessionFailure) {
         if let kept = try ownFolder(for: "save") { _ = try keptForWrite(in: kept) }
-        let dto = CoachSessionFileV1(pending)
+        let file = CoachSessionFile(pending)
         let data: Data
         do {
-            data = try CoachSessionFileV1.encoder().encode(dto)
+            data = try file.encoded()
         } catch {
             throw refusing("notACoachFile")
         }
         guard data.count <= Self.maxBytes else { throw refusing("tooLarge") }
-        let readBack: CoachSessionFileV1
+        let readBack: CoachSessionFile
         do throws(CoachSessionFileV1.Invalid) {
-            readBack = try CoachSessionFileV1.decode(data).file
+            readBack = try CoachSessionFile.decode(data).file
         } catch {
             throw refusing(Self.reason(error))
         }
-        guard readBack == dto else { throw refusing("differs") }
+        guard readBack == file else { throw refusing("differs") }
         let made: URL
         do throws(FolderRefusal) {
             made = try madeFolders(through: .coach)
@@ -221,7 +225,7 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
 
     /// What the file in the store's own `folder` holds now: nil when there is none. A file this store must leave as it
     /// is throws; a corrupt one goes to the quarantine first.
-    private func readKept(in folder: URL) throws(CoachSessionFailure) -> CoachSessionFileV1.Contents? {
+    private func readKept(in folder: URL) throws(CoachSessionFailure) -> CoachSessionFile.Contents? {
         let file = Self.file(in: folder)
         switch StoredCoachFile.read(file, maxBytes: Self.maxBytes) {
         case .absent: return nil
@@ -233,9 +237,9 @@ public actor CoachSessionFiles: CoachSessionStore, ErasableStore {
         }
     }
 
-    /// Whether a session of this schema is kept in the store's own `folder`, which a write may replace or remove. A
-    /// damaged file goes to the quarantine first, and then none is kept; a file the store must leave as it is, or a
-    /// damaged one that could not be set aside, throws.
+    /// Whether a session of a schema the store knows is kept in the store's own `folder`, which a write may replace or
+    /// remove. A damaged file goes to the quarantine first, and then none is kept; a file the store must leave as it
+    /// is, or a damaged one that could not be set aside, throws.
     private func keptForWrite(in folder: URL) throws(CoachSessionFailure) -> Bool {
         do throws(CoachSessionFailure) {
             return try readKept(in: folder) != nil
@@ -440,25 +444,25 @@ enum CoachFileBytes {
         let data: Data
         do { data = try handle.read(upToCount: maxBytes + 1) ?? Data() } catch { return .unreadable }
         guard data.count <= maxBytes else { return .tooLarge }
-        // The frozen envelope: a newer integer schemaVersion is a session from a newer build, left alone
-        struct Peek: Decodable { let schemaVersion: Int }
-        let schema: Int
-        do {
-            schema = try JSONDecoder().decode(Peek.self, from: data).schemaVersion
-        } catch {
-            return .noEnvelope
-        }
+        guard let schema = schema(of: data) else { return .noEnvelope }
+        // A newer integer schemaVersion is a session from a newer build, left alone
         return schema > version ? .newer(schema) : .data(data)
+    }
+
+    /// The schema the frozen envelope names, nil when there is none.
+    static func schema(of data: Data) -> Int? {
+        struct Envelope: Decodable { let schemaVersion: Int }
+        do { return try JSONDecoder().decode(Envelope.self, from: data).schemaVersion } catch { return nil }
     }
 }
 
 /// The session's file, decoded strictly.
 enum StoredCoachFile {
-    case session(CoachSessionFileV1.Contents), absent, newer(Int), corrupt(CoachSessionFileV1.Invalid), unreadable
+    case session(CoachSessionFile.Contents), absent, newer(Int), corrupt(CoachSessionFileV1.Invalid), unreadable
     case tooLarge
 
     static func read(_ url: URL, maxBytes: Int) -> StoredCoachFile {
-        switch CoachFileBytes.read(url, maxBytes: maxBytes, version: CoachSessionFileV1.version) {
+        switch CoachFileBytes.read(url, maxBytes: maxBytes, version: CoachSessionFile.newestVersion) {
         case .absent: return .absent
         case .newer(let version): return .newer(version)
         case .noEnvelope: return .corrupt(.noEnvelope)
@@ -466,7 +470,7 @@ enum StoredCoachFile {
         case .tooLarge: return .tooLarge
         case .data(let data):
             do throws(CoachSessionFileV1.Invalid) {
-                return .session(try CoachSessionFileV1.decode(data).contents)
+                return .session(try CoachSessionFile.decode(data).contents)
             } catch {
                 return .corrupt(error)
             }

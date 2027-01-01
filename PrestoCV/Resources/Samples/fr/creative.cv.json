@@ -1,0 +1,181 @@
+{
+  "certifications": [
+    {
+      "description": "Certification avancée sur les principes d’utilisabilité et d’expérience utilisateur.",
+      "issued": {
+        "year": 2022
+      },
+      "issuer": "Groupe Fougeraie Ergonomie",
+      "link": "https://example.org/training/usability",
+      "name": "Certification en ergonomie des interfaces"
+    },
+    {
+      "description": "Formation complète à la démarche et aux méthodes de conception UX.",
+      "issued": {
+        "year": 2019
+      },
+      "issuer": "Institut Aubéclair",
+      "link": "https://example.org/certificates/ux-design",
+      "name": "Certificat professionnel en UX design"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Master en design graphique",
+      "description": "Design d’interaction numérique et motion design. Projet de fin d’études sur le design inclusif et l’accessibilité.",
+      "school": "École de design Marlioz",
+      "start": {
+        "year": 2014
+      }
+    },
+    {
+      "current": false,
+      "degree": "Licence en communication visuelle",
+      "description": "Typographie et design d’expérience utilisateur. Mention très bien. Coordination de l’équipe de design du projet de fin de licence.",
+      "school": "École d’art Sorvelle",
+      "start": {
+        "year": 2011
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Agence Pliofil",
+      "current": true,
+      "description": "Responsable du design d’une plateforme fintech utilisée par plus de 2 millions de clients. • Création d’un design system complet adopté par plus de 15 équipes produit • Engagement des utilisateurs en hausse de 35 % grâce à l’optimisation UX et à des tests A/B • Management d’une équipe de 4 designers et mise en place de revues de design",
+      "location": "Paris",
+      "role": "Designer UX/UI senior",
+      "start": {
+        "month": 4,
+        "year": 2021
+      }
+    },
+    {
+      "company": "Vertamine Interactive",
+      "current": false,
+      "description": "Conception d’une plateforme de suivi environnemental au service du développement durable. • Pilotage de toute la démarche de design, de la recherche utilisateur à la mise en production • Prototypes interactifs qui ont amélioré de 50 % l’alignement des parties prenantes • Travail avec les développeurs pour garantir la faisabilité et la qualité",
+      "end": {
+        "month": 3,
+        "year": 2021
+      },
+      "location": "Nantes",
+      "role": "Product designer",
+      "start": {
+        "month": 8,
+        "year": 2018
+      }
+    },
+    {
+      "company": "Studio Brindille Lumen",
+      "current": false,
+      "description": "Création de visuels et de mises en page pour des campagnes marketing. • Identités de marque pour plus de 20 clients de secteurs variés • Wireframes et prototypes d’applications mobiles et web • Participation aux tests utilisateurs et intégration des retours dans les maquettes",
+      "end": {
+        "month": 7,
+        "year": 2018
+      },
+      "location": "Bordeaux",
+      "role": "Designer junior",
+      "start": {
+        "month": 6,
+        "year": 2016
+      }
+    }
+  ],
+  "id": "A2B8B8CD-F3C5-5354-BF97-8FDF12E87FDA",
+  "interests": [
+    "Typographie",
+    "Art numérique",
+    "Photographie",
+    "Voyages",
+    "Écoconception"
+  ],
+  "language": "fr",
+  "languages": [
+    {
+      "language": "Français",
+      "proficiency": "native"
+    },
+    {
+      "language": "Anglais",
+      "proficiency": "c1"
+    },
+    {
+      "language": "Espagnol",
+      "proficiency": "a2"
+    }
+  ],
+  "personal": {
+    "email": "maelys.courtavel@example.com",
+    "fullName": "Maëlys Courtavel",
+    "location": "Nantes",
+    "professionalTitle": "Designer UX/UI senior",
+    "summary": "Designer créative avec plus de 10 ans d’expérience dans la conception d’expériences numériques intuitives, en start-up comme en grand groupe. Spécialisée en conception centrée sur l’utilisateur, en design systems et en parcours multiplateformes. Attachée à l’accessibilité et à des interfaces aussi belles qu’utiles, qui répondent à des besoins concrets.",
+    "website": "https://maelys-courtavel.example.com"
+  },
+  "profiles": [
+    {
+      "link": "https://maelys-courtavel.example.com",
+      "platform": "Portfolio"
+    },
+    {
+      "link": "https://example.com/shots/maelys-courtavel",
+      "platform": "Galerie de design"
+    },
+    {
+      "link": "https://example.com/in/maelys-courtavel",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.com/gallery/maelys-courtavel",
+      "platform": "Galerie de projets"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Outils de conception d’interfaces"
+    },
+    {
+      "level": 5,
+      "name": "Logiciels de création graphique"
+    },
+    {
+      "level": 4,
+      "name": "Illustration vectorielle"
+    },
+    {
+      "level": 5,
+      "name": "Prototypage"
+    },
+    {
+      "level": 4,
+      "name": "Recherche utilisateur"
+    },
+    {
+      "level": 5,
+      "name": "Design systems"
+    },
+    {
+      "level": 4,
+      "name": "Accessibilité"
+    },
+    {
+      "level": 3,
+      "name": "Illustration"
+    },
+    {
+      "level": 3,
+      "name": "Motion design"
+    },
+    {
+      "level": 5,
+      "name": "Identité de marque"
+    }
+  ],
+  "title": "Designer UX/UI senior – produits numériques et design systems",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

@@ -62,7 +62,7 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
         app.importButton.tap()
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 30), "The import fails")
-        XCTAssertFalse(alert.buttons["Contact Support"].exists, "A text too long says what to do: no Contact Support")
+        XCTAssertFalse(alert.buttons["Contact support"].exists, "A text too long says what to do: no Contact support")
         alert.buttons.firstMatch.tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: 30))
         if app.isCompactWidth { app.backButton.tap() }
@@ -84,7 +84,7 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
     @MainActor
     private func openFile(in app: XCUIApplication) -> XCUIElement {
         let preview = reveal(element("support.preview", in: app), in: app)
-        XCTAssertTrue(preview.isHittable, "See what the file holds shows")
+        XCTAssertTrue(preview.isHittable, "See what is in the file shows")
         preview.tap()
         let file = reveal(app.staticTexts["support.file"], in: app)
         XCTAssertTrue(file.waitForExistence(timeout: 30), "The file shows")
@@ -151,14 +151,14 @@ final class SupportUITests: RuntimeIssueFailingTestCase {
         }
 
         let clear = reveal(app.buttons["support.clear"], in: app)
-        XCTAssertTrue(clear.isHittable, "Clear the record shows")
+        XCTAssertTrue(clear.isHittable, "Clear the log shows")
         clear.tap()
 
         // The emptied file is shorter, so the form may scroll back up and leave the line that says so below the end
         let emptied = app.staticTexts["support.file"]
         let none = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "\nEvents: none"), object: emptied)
         XCTAssertEqual(XCTWaiter().wait(for: [none], timeout: 30), .completed, "The file holds no events: \(emptied.label)")
-        XCTAssertTrue(reveal(element("support.empty", in: app), in: app).exists, "The record is empty")
+        XCTAssertTrue(reveal(element("support.empty", in: app), in: app).exists, "The log is empty")
         XCTAssertFalse(app.buttons["support.clear"].exists)
         XCTAssertTrue(reveal(app.links["support.without"], in: app).isHittable, "Write without the file stays offered")
     }

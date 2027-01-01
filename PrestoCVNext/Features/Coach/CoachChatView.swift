@@ -9,8 +9,8 @@ import SwiftUI
 /// any question. A tap on an answer opens its question again, to change it: Cancel takes the place of Skip, and a
 /// change that does something to other answers says so first, in a notice under the question. The languages and the
 /// trade, above the answers, are changed the same way, the trade in the search. The X closes the chat at once, since
-/// every answer given is kept, and the next chat goes on from there. The view model decides the questions and what an
-/// answer may be; the shell opens the CV once the last one is settled.
+/// every answer given is kept, with what stands in the field, and the next chat goes on from there. The view model
+/// decides the questions and what an answer may be; the shell opens the CV once the last one is settled.
 ///
 /// The whole chat is in the language of its questions, its bar and its notices too, for VoiceOver as for the eye
 /// (`wordsLanguage`); only the two questions on the languages stay in the app's.
@@ -465,11 +465,11 @@ struct CoachChatView: View {
     /// The text as the field hands it over: the return key, which the field takes as a line break, sends the answer. An
     /// answer that was not taken stays in the field, which is made anew without the break and takes the keyboard.
     private var text: Binding<String> {
-        Binding {
+        let field: CoachField? = if case .field(let field) = chat.question?.input { field } else { nil }
+        return Binding {
             chat.text
         } set: { new in
-            // Every answer is one line of text, as an interest of the editor is
-            switch entries.entry(new, after: chat.text, in: .interest) {
+            switch entries.answer(new, after: chat.text, to: field) {
             case .text(let kept):
                 chat.text = kept
             case .returnKey:

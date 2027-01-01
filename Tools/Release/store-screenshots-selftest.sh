@@ -478,11 +478,11 @@ done
 handed() { grep -qxF "$1|$2|$3" "$FAKE_TEXTS"; }
 handed_what="the tests were handed: $(cat "$FAKE_TEXTS")"
 expect "  hands the test of es the texts of Latin America" "$handed_what" \
-    handed es "Responde unas preguntas" "Enviar o guardar PDF"
+    handed es "Responder unas preguntas" "Enviar o guardar PDF"
 expect "  hands the test of es-ES those of Spain" "$handed_what" \
     handed es-ES "Responder a unas preguntas" "Enviar o guardar PDF"
 expect "  hands the test of pt the texts of Brazil" "$handed_what" \
-    handed pt "Responda a algumas perguntas" "Enviar ou salvar PDF"
+    handed pt "Responder a algumas perguntas" "Enviar ou salvar PDF"
 expect "  hands the test of pt-PT those of Portugal" "$handed_what" \
     handed pt-PT "Responder a algumas perguntas" "Enviar ou guardar PDF"
 expect "  gives the composer every language" "the composer ran with: $(cat "$COMPOSED")" grep -qF " iphone $every" "$COMPOSED"

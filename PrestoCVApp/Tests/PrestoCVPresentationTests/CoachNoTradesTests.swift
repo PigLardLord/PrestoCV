@@ -1,3 +1,4 @@
+import PrestoCVCoreTestSupport
 @testable import PrestoCVPresentation
 import PrestoCVWorkflowPorts
 import Testing
@@ -37,7 +38,7 @@ struct CoachNoTradesTests {
                 case "en": TradesFake([Self.englishNurse])
                 default: dutchTrades
                 }
-            }, words: { "\($1.tag)<\($0)>" }, ready: {})
+            }, words: { "\($1.tag)<\($0)>" }, ready: {}, clock: ManualClock(), pause: .seconds(1))
     }
 
     /// A new chat for a CV in Dutch, at its first question.

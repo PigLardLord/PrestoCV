@@ -1,7 +1,7 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The sheet Contact Support opens from the alert of a failed import (#680): what goes with the mail, one switch that
+/// The sheet Contact support opens from the alert of a failed import (#680): what goes with the mail, one switch that
 /// attaches the CV, off, offered only when the app kept one, and the way to write: the mail with the support file, or,
 /// with no account in Mail, the address to copy and the file to share. The model decides what to offer (R5); the rows
 /// are those of the design system, as in Contact support.

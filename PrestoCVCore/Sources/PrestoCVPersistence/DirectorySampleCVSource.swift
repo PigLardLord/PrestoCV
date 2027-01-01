@@ -13,6 +13,16 @@ public struct DirectorySampleCVSource: SampleCVSource {
         self.directory = directory; self.maxFileBytes = maxFileBytes
     }
 
+    /// The folder of the samples for the app's localization: the folder of `root` with its name, or `root` itself, which
+    /// holds the English ones.
+    public static func folder(in root: URL, localization: String?) -> URL {
+        guard let localization, !localization.isEmpty, localization.allSatisfy({ $0.isLetter || $0 == "-" }) else { return root }
+        let folder = root.appendingPathComponent(localization, isDirectory: true)
+        var isDirectory: ObjCBool = false
+        let exists = FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory)
+        return exists && isDirectory.boolValue ? folder : root
+    }
+
     public func samples() async throws(RepositoryError) -> [CV] {
         let names: [String]
         do { names = try FileManager.default.contentsOfDirectory(atPath: directory.path) } catch { throw .storeUnavailable(.cannotList) }

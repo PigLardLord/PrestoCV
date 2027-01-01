@@ -65,6 +65,11 @@ public enum AnswerProblem: Error, Hashable, Sendable {
     case tooLong
     /// Words that would bring the session's answers together over `AnswerLimits.maxAllWordsBytes`.
     case answersTooLong
+    /// Words the CV does not take as an email address. The CV's own rule says it, where TradeCoach and the app's domain
+    /// are both visible (`PendingCoachSession.applying(_:thisYear:at:)`): the session alone keeps them.
+    case notAnEmail
+    /// Words the CV does not take as a phone number, said in the same place.
+    case notAPhone
 }
 
 /// The most an answer holds, so that a finished session always makes a CV the save rule takes (#874): one answer as one

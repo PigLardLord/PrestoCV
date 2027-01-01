@@ -89,7 +89,7 @@ struct RecordSupportFileTests {
         #expect(file.record == .unreadable)
     }
 
-    @Test("A Clear the record could not do throws its failure")
+    @Test("A Clear the log could not do throws its failure")
     func failedClear() async {
         await #expect(throws: EventRecordFailure.write) {
             try await Self.support(Record(kept: [], clearFails: true)).clear()

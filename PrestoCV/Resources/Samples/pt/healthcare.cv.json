@@ -1,0 +1,177 @@
+{
+  "certifications": [
+    {
+      "description": "Título que comprova competência na especialidade e compromisso com a educação continuada.",
+      "issued": {
+        "year": 2018
+      },
+      "issuer": "Associação Buriti de Medicina de Emergência",
+      "link": "https://example.org/boards/emergency-medicine",
+      "name": "Título de Especialista em Medicina de Emergência"
+    },
+    {
+      "description": "Certificação avançada em atendimento ao trauma e protocolos de emergência.",
+      "issued": {
+        "year": 2017
+      },
+      "issuer": "Colégio Paineira de Cirurgia do Trauma",
+      "link": "https://example.org/courses/trauma-care",
+      "name": "Curso de Suporte Avançado de Vida no Trauma"
+    },
+    {
+      "description": "Instrutor certificado de cursos de suporte básico de vida para profissionais de saúde.",
+      "issued": {
+        "year": 2019
+      },
+      "issuer": "Sociedade Juçara do Coração",
+      "link": "https://example.org/courses/life-support",
+      "name": "Instrutor de Suporte Básico de Vida"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Graduação em Medicina",
+      "description": "Formado com louvor. Pesquisa sobre protocolos de emergência cardíaca.",
+      "school": "Faculdade de Medicina do Vale do Jacarandá",
+      "start": {
+        "year": 2009
+      }
+    },
+    {
+      "current": false,
+      "degree": "Bacharelado em Ciências Biológicas",
+      "description": "Foco em biologia molecular. Formado com distinção. Capitão da equipe universitária de natação.",
+      "school": "Universidade de Ribeira Dourada",
+      "start": {
+        "year": 2005
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Hospital São Bento das Araucárias",
+      "current": true,
+      "description": "Atuo na liderança de um pronto-socorro de alta complexidade que realiza mais de 90 mil atendimentos por ano. • Sou preceptor do programa de residência e oriento mais de 20 residentes por ano • Implantei um protocolo de sepse que reduziu a mortalidade em 25% • Lidero iniciativas de melhoria da qualidade e comissões de segurança do hospital",
+      "location": "Porto Alegre, RS",
+      "role": "Médico Assistente",
+      "start": {
+        "month": 7,
+        "year": 2018
+      }
+    },
+    {
+      "company": "Hospital Universitário Ipê-Roxo",
+      "current": false,
+      "description": "Residência médica em Medicina de Emergência, com estágio em terapia intensiva. • Estágios em cardiologia, trauma, pediatria e toxicologia • Atendimento de primeira resposta em incidentes com múltiplas vítimas e simulados de desastre • Publiquei pesquisa sobre indicadores de eficiência do pronto-socorro",
+      "end": {
+        "month": 6,
+        "year": 2018
+      },
+      "location": "Curitiba, PR",
+      "role": "Médico Residente em Medicina de Emergência",
+      "start": {
+        "month": 7,
+        "year": 2015
+      }
+    },
+    {
+      "company": "Faculdade de Medicina do Vale do Jacarandá",
+      "current": false,
+      "description": "Concluí o curso com distinção. • Internato em cirurgia, clínica médica e psiquiatria • Bolsista de pesquisa no serviço de emergência • Voluntário em postos de saúde que atendem comunidades vulneráveis",
+      "end": {
+        "month": 5,
+        "year": 2015
+      },
+      "location": "Porto Alegre, RS",
+      "role": "Acadêmico de Medicina",
+      "start": {
+        "month": 8,
+        "year": 2011
+      }
+    }
+  ],
+  "id": "4374EA57-E2A7-5428-AB41-3F734A1C2CAB",
+  "interests": [
+    "Ensino médico",
+    "Saúde global",
+    "Maratona",
+    "Culinária",
+    "Missões médicas voluntárias"
+  ],
+  "language": "pt",
+  "languages": [
+    {
+      "language": "Português",
+      "proficiency": "native"
+    },
+    {
+      "language": "Espanhol",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "thiago.siqueira@example.org",
+    "fullName": "Thiago Brandão Siqueira",
+    "location": "Porto Alegre, RS",
+    "professionalTitle": "Médico Emergencista",
+    "summary": "Médico especialista em Medicina de Emergência, com mais de 10 anos de atuação em serviços de urgência e emergência. Experiência em atendimento ao trauma, procedimentos de emergência, gestão de crises e ensino médico. Comprometido com a segurança do paciente, a melhoria da qualidade e a formação da próxima geração de emergencistas."
+  },
+  "profiles": [
+    {
+      "link": "https://example.org/in/thiago-siqueira",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.org/society/thiago-siqueira",
+      "platform": "Sociedade médica"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Medicina de emergência"
+    },
+    {
+      "level": 5,
+      "name": "Atendimento ao trauma"
+    },
+    {
+      "level": 5,
+      "name": "Suporte cardiológico avançado"
+    },
+    {
+      "level": 5,
+      "name": "Emergências pediátricas"
+    },
+    {
+      "level": 4,
+      "name": "Ensino médico"
+    },
+    {
+      "level": 5,
+      "name": "Gestão de crises"
+    },
+    {
+      "level": 4,
+      "name": "Prontuário eletrônico"
+    },
+    {
+      "level": 4,
+      "name": "Melhoria da qualidade"
+    },
+    {
+      "level": 4,
+      "name": "Pesquisa"
+    },
+    {
+      "level": 4,
+      "name": "Liderança"
+    }
+  ],
+  "title": "Médico Emergencista - trauma e pronto-socorro",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

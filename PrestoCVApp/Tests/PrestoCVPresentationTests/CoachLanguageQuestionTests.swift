@@ -1,3 +1,4 @@
+import PrestoCVCoreTestSupport
 @testable import PrestoCVPresentation
 import PrestoCVWorkflowPorts
 import Testing
@@ -31,7 +32,7 @@ struct CoachLanguageQuestionTests {
                 case "en": englishTrades
                 default: TradesFake([])
                 }
-            }, words: { "\($1.tag)<\($0)>" }, ready: {})
+            }, words: { "\($1.tag)<\($0)>" }, ready: {}, clock: ManualClock(), pause: .seconds(1))
     }
 
     private func pickTheNurse(in chat: CoachChatViewModel) async throws {
@@ -133,7 +134,8 @@ struct CoachLanguageQuestionTests {
         let chat = CoachChatViewModel(
             coach: coach, language: (inTheAppsLanguage ? Self.dutch : Self.italian).language,
             languages: [Self.italian, Self.dutch],
-            makeTrades: { TradesFake($0.tag == "it" ? [Self.nurse] : []) }, words: { key, _ in key }, ready: {})
+            makeTrades: { TradesFake($0.tag == "it" ? [Self.nurse] : []) }, words: { key, _ in key }, ready: {},
+            clock: ManualClock(), pause: .seconds(1))
         await chat.load()
         if !inTheAppsLanguage { chat.pick(Self.dutch) }
         try await #require(chat.reading).value

@@ -269,7 +269,7 @@ struct CoachSessionFileV1: Codable, Equatable {
 
     /// Whether a question's id reads: the level of a language written in the person's words names it with those words,
     /// which hold what any answer holds; every other id is short and on one line.
-    private static func isQuestionID(_ text: String) -> Bool {
+    static func isQuestionID(_ text: String) -> Bool {
         guard text.hasPrefix(QuestionID.writtenLanguageLevel) else { return isID(text) }
         let words = String(text.dropFirst(QuestionID.writtenLanguageLevel.count))
         return !words.isEmpty && fits(words)
