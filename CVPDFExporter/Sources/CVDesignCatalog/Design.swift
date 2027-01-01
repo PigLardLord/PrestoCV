@@ -359,13 +359,14 @@ public struct Palette: Sendable, Equatable {
 /// The palettes a design choice can name: a closed set, named after colours and never after a design. The raw value is
 /// the identifier a `DesignChoice` stores. Each one passes the `Palette` contrast rule.
 public enum NamedPalette: String, Sendable, CaseIterable, Codable {
-    case ink, slate, ocean, plum
+    case ink, slate, ocean, plum, bordeaux
     public var palette: Palette {
         switch self {
         case .ink: Self.palette("#000000", text: "#000000", background: "#FFFFFF", tint: "#F2F2F2", line: "#BFBFBF")
         case .slate: Self.palette("#2C3E50", text: "#2C3E50", background: "#FFFFFF", tint: "#EDF0F3", line: "#BDC5CD")
         case .ocean: Self.palette("#1E40AF", text: "#1F2937", background: "#E0E7FF", tint: "#E0E7FF", line: "#B4C0E4")
         case .plum: Self.palette("#6B46C1", text: "#1F2937", background: "#FEF3C7", tint: "#FEF3C7", line: "#CDBFEA")
+        case .bordeaux: Self.palette("#7A2438", text: "#2B2729", background: "#FFFFFF", tint: "#F7EFF0", line: "#CDBFC2")
         }
     }
     private static func palette(_ primary: String, text: String, background: String, tint: String, line: String) -> Palette {
@@ -377,15 +378,20 @@ public enum NamedPalette: String, Sendable, CaseIterable, Codable {
 /// Font stacks are a closed set of system families; designs refer to them only through variables. The raw value is
 /// the identifier a `DesignChoice` stores.
 public enum FontScheme: String, Sendable, CaseIterable, Codable {
-    case system, serif, rounded
+    case system, serif, rounded, avenir
     public var customProperties: String {
         let stack = switch self {
         case .system: "-apple-system,system-ui,Helvetica,Arial,sans-serif"
         case .serif: "Georgia,'Times New Roman',serif"
         case .rounded: "ui-rounded,-apple-system,system-ui,sans-serif"
+        case .avenir: "'Avenir Next',-apple-system,system-ui,sans-serif"
         }
-        return ":root{--font-body:\(stack);--font-heading:\(stack)}"
+        return ":root{--font-body:\(stack);--font-heading:\(stack)\(whole)}"
     }
+
+    /// Avenir Next draws pairs such as "tt", "ti" and "fi" as one glyph. PDFKit then gives the page fewer boxes than
+    /// letters, and the import reads every word after the pair wrong (#1052): so its letters are printed one by one.
+    private var whole: String { self == .avenir ? ";font-variant-ligatures:none" : "" }
 }
 
 extension String {

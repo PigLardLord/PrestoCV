@@ -65,6 +65,7 @@ public struct CatalogLookOptions: LookOptionsProviding {
         case .system: .system
         case .serif: .serif
         case .rounded: .rounded
+        case .avenir: .avenir
         }
     }
 }
