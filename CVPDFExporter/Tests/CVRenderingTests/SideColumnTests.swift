@@ -202,7 +202,7 @@ struct SideColumnTests {
         let base = try #require(html.firstMatch(of: #/<style>([^<]*)</style>/#)?.1)
         #expect(base.contains(".cv-columns{display:table!important;table-layout:fixed!important;width:100%!important;"))
         #expect(base.contains(".cv-side,.cv-main{display:table-cell!important;vertical-align:top!important;box-sizing:border-box!important;"
-            + "max-width:none!important;overflow-wrap:anywhere!important}"))
+            + "max-width:none!important;overflow:hidden!important;overflow-wrap:anywhere!important}"))
         // A third of the page: no margin or padding of the page stands beside the columns.
         #expect(base.contains("body{margin:0!important}.cv{margin:0!important;padding-left:0!important;padding-right:0!important;"))
         #expect(base.contains(".cv-side{width:33%!important}.cv-main{width:67%!important}"))

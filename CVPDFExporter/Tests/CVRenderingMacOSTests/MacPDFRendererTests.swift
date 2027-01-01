@@ -193,6 +193,9 @@ extension MacPDFRendererTests {
 
         @Test("contacts that wrap beside others in the header are whole")
         func headerForms() async throws { try await MacPDFRendererTests.checks().sideColumnHeaderForms() }
+
+        @Test("a box wider than its column paints nothing over the other column, and a text cut there is reported")
+        func paint() async throws { try await MacPDFRendererTests.checks().sideColumnsKeepTheirPaint() }
     }
 
     @MainActor

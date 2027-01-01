@@ -1,4 +1,7 @@
 #if canImport(WebKit) && canImport(PDFKit)   // Apple platforms only (R11)
+import CoreGraphics
+import Foundation
+import PDFKit
 import CVDocumentModel
 import CVDesignCatalog
 import CVRendering
@@ -42,9 +45,65 @@ extension NativeRendererChecks {
         }
     }
 
+    /// A box wider than its column paints nothing over the other one, on either side, and a text in it that the column cuts
+    /// is reported.
+    public func sideColumnsKeepTheirPaint() async throws {
+        let box = "border:4pt solid var(--color-primary);background-color:var(--color-background)}"
+        // The strips hold no text: the padding of the column that a box from the other one would cross.
+        let cases = [
+            (css: ".cv-skill{width:400pt;" + box, strip: 198.0...214.0),
+            (css: ".cv-entry-title-line{display:grid;grid-template-columns:400pt;column-gap:3pt;justify-content:end;text-align:right}.cv-entry-title{" + box,
+             strip: 184.0...195.0),
+        ]
+        for (css, strip) in cases {
+            let (document, layout, pdf) = try await printedFile(SideColumnDocument.document, css: css, head: .twoLines)
+            let faults = ColumnCompleteness.violations(in: layout, of: document, page: PageBreakDocument.page).map { "\($0)" }
+            guard let title = document.columns?.side.first, let top = layout.lines.first(where: { $0.pageIndex == 0 && $0.text == title })?.box.maxY,
+                  let marks = Self.marks(in: strip, below: top, on: pdf) else { throw NativeCheckFailure.unreadablePDF }
+            guard faults.isEmpty, marks == 0 else {
+                throw NativeCheckFailure.sideColumnCase(css, faults: faults + ["\(marks) marks between the columns"])
+            }
+        }
+        // Nothing stands beside the long text: over the main column's lines it would be read in the middle of them, and the
+        // text of the whole PDF would already be refused.
+        let long = CVDocument(language: "en", person: SideColumnDocument.document.person, sections: [
+            .summary("Text"), .skills((1...8).map { SkillItem(name: "Skill number \($0)") }),
+            .interests(["Long walks by the sea in winter with friends from four countries"]),
+        ])
+        let css = ".cv-interest{display:block;width:400pt}"
+        let (document, layout) = try await printed(long, css: css)
+        let faults = ColumnCompleteness.violations(in: layout, of: document, page: PageBreakDocument.page)
+        guard faults.contains(where: { if case .pastColumn = $0 { true } else { false } }) else {
+            throw NativeCheckFailure.sideColumnCase(css, faults: faults.map { "\($0)" })
+        }
+    }
+
+    /// How many points of the first page of `pdf` are not white in `strip` under `top`, or nil when it cannot be drawn.
+    private static func marks(in strip: ClosedRange<Double>, below top: Double, on pdf: Data) -> Int? {
+        let width = 595, height = 842
+        guard let page = PDFDocument(data: pdf)?.page(at: 0),
+              let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return nil }
+        context.setFillColor(gray: 1, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        page.draw(with: .mediaBox, to: context)
+        guard let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        // The first row of the bitmap is the top of the page.
+        return (height - Int(top)..<height).reduce(0) { sum, row in
+            sum + (Int(strip.lowerBound)..<Int(strip.upperBound)).filter { pixels[row * width + $0] < 250 }.count
+        }
+    }
+
     /// The PDF of `document` in the plain design with the rules of `css`, which holds every text of it.
     private func printed(_ document: CVDocument, css: String,
                          head: EntryHead = .stacked) async throws -> (document: RenderedDocument, layout: PDFLayout) {
+        let (document, layout, _) = try await printedFile(document, css: css, head: head)
+        return (document, layout)
+    }
+
+    /// The same, with the file.
+    private func printedFile(_ document: CVDocument, css: String,
+                             head: EntryHead) async throws -> (document: RenderedDocument, layout: PDFLayout, pdf: Data) {
         let design = try SideColumnDocument.design(adding: css, head: head)
         let headings = try HeadingsCatalog(source: BundleHeadingTableSource()).headings(for: document.language)
         let rendered = DocumentHTMLBuilder().render(document, stylesheet: design.stylesheet, palette: design.manifest.defaultPalette.palette,
@@ -52,7 +111,7 @@ extension NativeRendererChecks {
         let pdf = try await renderer.render(html: rendered.html, page: PageBreakDocument.page)
         guard !pdf.truncated, let layout = inspector.layout(of: pdf.data) else { throw NativeCheckFailure.unreadablePDF }
         try Self.complete(inspector.text(of: pdf.data) ?? "", rendered.textNodes)
-        return (rendered, layout)
+        return (rendered, layout, pdf.data)
     }
 }
 #endif

@@ -117,6 +117,13 @@ struct ColumnCompletenessTests {
         #expect(violations(changed("Skills", to: line("Skills", 24, 724))) == [])          // close lines share a little
     }
 
+    @Test("a line of the side column that reaches past the column's edge is reported, and one of the header or the main column is not")
+    func pastColumn() {
+        // The column ends at 196.35.
+        #expect(violations(changed("Swift Git", to: line("Swift Git", 24, 717, width: 174))) == [])
+        #expect(violations(changed("Swift Git", to: line("Swift Git", 24, 717, width: 175))) == [.pastColumn(page: 0, text: "Swift Git")])
+    }
+
     @Test("a text lost, in the other column or out of the document's order is reported")
     func misplaced() {
         #expect(violations(changed("Writes compilers")) == [.misplaced(["Writes compilers"])])
