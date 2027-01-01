@@ -172,7 +172,7 @@ struct LinkedInArchive {
         let end: ImportedPeriod.End? = finished.isEmpty ? .current : date(finished).map { .date($0) }
         guard let start = date(started), let end else { return nil }
         let period = ImportedPeriod(start: start, end: end)
-        return EntryReader.isReadable(period) ? period : nil
+        return period.isReadable ? period : nil
     }
 
     /// The one date a cell is, "Jan 2020" or "2020", of the years the reader knows; none for anything else. A period and

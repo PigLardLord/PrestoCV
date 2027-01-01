@@ -249,6 +249,12 @@ struct Piece: Equatable {
         Sourced(value: text, spans: [span], check: check)
     }
 
+    /// One quote from the start of the piece to the end of a later one.
+    func quote(through last: Piece, in document: SourceDocument) -> Sourced<String> {
+        let span = SourceSpan(span.lowerBound, last.span.upperBound)
+        return Sourced(value: document.text(of: span), spans: [span])
+    }
+
     var words: [Substring] { text.words }
 }
 
