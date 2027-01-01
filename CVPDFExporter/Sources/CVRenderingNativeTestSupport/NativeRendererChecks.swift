@@ -281,15 +281,55 @@ public struct NativeRendererChecks<Renderer: PDFRendering> {
                              palette: ContractFixture.palette, fonts: .system, body: body)
     }
 
+    /// #1052: the bundled design `name` in `fonts` prints no line twice, wherever the page breaks, when its name, title,
+    /// contacts, section titles and job titles wrap: not on paper, and not in the PDF's text where a page clips it. The
+    /// heads are longer than the room a title keeps free, so the other faults of `PageBreaks` are not looked for.
+    public func wrappedHeadsPrintOnce(design name: String, fonts: FontScheme) async throws {
+        let design = try await Self.bundledDesign(name), body = PageBreakDocument.Body.longLaterRole
+        let headings = try HeadingsCatalog(source: BundleHeadingTableSource()).headings(for: "en")
+        try await sweep("\(name) in \(fonts.rawValue)", body: body, prints: { lines in
+            let document = PageBreakDocument.wrappingHeads(PageBreakDocument.document(summaryLines: lines, body: body))
+            return DocumentHTMLBuilder().render(
+                document, stylesheet: design.stylesheet, palette: design.manifest.defaultPalette.palette, fonts: fonts,
+                headings: PageBreakDocument.wrappingTitles(headings)
+            )
+        }, faults: { document, layout in
+            let margin = PageBreakDocument.page.verticalMarginPoints
+            return PageBreaks.clippedCopies(in: layout, margin: margin)
+                + PageBreaks.faults(of: document, printedAs: layout, starts: [], page: PageBreakDocument.page).filter {
+                    switch $0 {
+                    case .cut, .hidden, .missing, .duplicated: true
+                    default: false
+                    }
+                }
+        })
+    }
+
     private func pageBreaks(_ name: String, stylesheet: ValidatedStylesheet, palette: Palette, fonts: FontScheme,
                             body: PageBreakDocument.Body, allowsClippedCopies: Bool = true) async throws {
         let headings = try HeadingsCatalog(source: BundleHeadingTableSource()).headings(for: "en")
+        try await sweep(name, body: body, prints: { lines in
+            DocumentHTMLBuilder().render(PageBreakDocument.document(summaryLines: lines, body: body),
+                                         stylesheet: stylesheet, palette: palette, fonts: fonts, headings: headings)
+        }, faults: { document, layout in
+            let copies = allowsClippedCopies ? []
+                : PageBreaks.clippedCopies(in: layout, margin: PageBreakDocument.page.verticalMarginPoints)
+            let starts = PageBreakDocument.startLines(headings)
+            return copies + PageBreaks.faults(of: document, printedAs: layout, starts: starts,
+                                              page: PageBreakDocument.page)
+        })
+    }
+
+    /// Prints the document `prints` gives for every number of profile lines, and throws the faults `faults` finds.
+    private func sweep(
+        _ name: String, body: PageBreakDocument.Body, prints: @escaping @Sendable (Int) -> RenderedDocument,
+        faults: @escaping @Sendable (RenderedDocument, PDFLayout) -> [PageBreakFault]
+    ) async throws {
         let renderer = renderer, inspector = inspector
         // Each document prints in a web view of its own, which spends most of its time waiting for WebKit, so a few
         // can print at once (#557). The first document in order that fails gives the error, as one at a time would.
         let found = try await BoundedConcurrency.map(Array(PageBreakDocument.summaryLines), width: concurrentRenders) { lines in
-            let document = DocumentHTMLBuilder().render(PageBreakDocument.document(summaryLines: lines, body: body),
-                                                        stylesheet: stylesheet, palette: palette, fonts: fonts, headings: headings)
+            let document = prints(lines)
             let pdf = try await renderer.render(html: document.html, page: PageBreakDocument.page)
             guard !pdf.truncated else {
                 throw NativeCheckFailure.pageBreakDocumentTruncated(design: name, summaryLines: lines, requiredPages: pdf.requiredPages)
@@ -300,15 +340,10 @@ public struct NativeRendererChecks<Renderer: PDFRendering> {
             guard layout.pages.count == pdf.pageCount else {
                 throw NativeCheckFailure.pageCountDiffers(layout: layout.pages.count, rendered: pdf.pageCount)
             }
-            let copies = allowsClippedCopies ? []
-                : PageBreaks.clippedCopies(in: layout, margin: PageBreakDocument.page.verticalMarginPoints)
-            let starts = PageBreakDocument.startLines(headings)
-            let faults = PageBreaks.faults(of: document, printedAs: layout, starts: starts,
-                                           page: PageBreakDocument.page)
-            return (lines, copies + faults)
+            return (lines, faults(document, layout))
         }
-        let faults = Dictionary(uniqueKeysWithValues: found.filter { !$0.1.isEmpty })
-        guard faults.isEmpty else { throw NativeCheckFailure.pageBreaks(design: name, body: body, faults: faults) }
+        let all = Dictionary(uniqueKeysWithValues: found.filter { !$0.1.isEmpty })
+        guard all.isEmpty else { throw NativeCheckFailure.pageBreaks(design: name, body: body, faults: all) }
     }
 
     // MARK: Layout

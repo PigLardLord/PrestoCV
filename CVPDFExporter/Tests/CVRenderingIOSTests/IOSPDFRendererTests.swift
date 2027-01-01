@@ -191,9 +191,18 @@ extension IOSPDFRendererTests {
         /// Avenir's letters are higher than the system font's: in a design with low lines, the line that opens a page
         /// was printed at the foot of the page before too.
         @Test("a design in Avenir prints no line twice, wherever the page breaks (#1052)",
-              arguments: ["compact", "minimal", "modern", "professional"])
+              arguments: ["compact", "line", "minimal", "modern", "professional"])
         func avenir(design: String) async throws {
             try await IOSPDFRendererTests.checks().pageBreaks(design: design, fonts: .avenir, body: .longFirstRole)
+        }
+
+        /// A head's own line height may be lower than Avenir's letters: the name, the title and the contacts open the
+        /// first page, which has no page before it, and a section's title and a job's title are kept whole, so only
+        /// their first line can open a page, with the room the design leaves above it.
+        @Test("a design in Avenir prints no line twice when its name, titles and contacts wrap (#1052)",
+              arguments: ["compact", "line", "minimal", "modern", "professional"])
+        func wrappedHeads(design: String) async throws {
+            try await IOSPDFRendererTests.checks().wrappedHeadsPrintOnce(design: design, fonts: .avenir)
         }
 
         /// A title with the most spacing below it the contract allows is never alone at a page's foot, and an entry the
