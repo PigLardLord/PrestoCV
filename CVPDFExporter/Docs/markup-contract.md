@@ -99,7 +99,7 @@ A section's title has the form the manifest names (`SectionTitleForm`, #1052).
 
 A description of several lines prints one paragraph for each, in the form the manifest names (`DescriptionForm`, #1052).
 - **`paragraphs`**, the form of every design that names none: the lines alone.
-- **`bulleted`**: when the description has two lines or more, each is also a `.cv-entry-item` and starts with a bullet ("•") in `span.cv-entry-bullet`, 10pt before its words, and a line that wraps goes on under its words. A line the person started with a mark and a space ("•", "-", "–", "—", "*" or "·") keeps it and gets no second one, and a description of one line has none. The bullet is not a field for completeness.
+- **`bulleted`**: when the description has two lines or more, each is also a `.cv-entry-item` and starts with a bullet ("•") in `span.cv-entry-bullet`, 10pt before its words, and a line that wraps goes on under its words. A line the person started with a mark prints as they typed it, as in every other design, and gets no second one: "•", "◦", "▪", "‣" or "●"; "-", "–" or "*" before a space or a letter, so not in "-5%"; "—" or "·" before a space; or a number ("1."). A description of one line has none. The bullet is not a field for completeness.
 
 What stands between two skills, and between two interests, has the form the manifest names (`InlineListForm`, #1052).
 - **`spaced`**, the form of every design that names none: a space, so the design sets the entries apart.

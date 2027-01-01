@@ -100,10 +100,28 @@ struct MarkupFormRenderingTests {
         #expect(try printed("Invoices\nPayments", .paragraphs) == ["cv-entry-description|Invoices", "cv-entry-description|Payments"])
     }
 
-    @Test("a line that starts with its own mark gets no second one, and a sign that opens a word is no mark")
-    func ownMarks() throws {
-        let found = try printed("• One\n- Two\n – Three\n-5% waste\n•Four", .bulleted)
-        #expect(found.map { $0.contains("cv-entry-bullet") } == [false, false, false, true, true])
+    @Test("a line that starts with its own mark or number prints as typed, with no bullet before it", arguments: [
+        "• One", "•One", "◦One", "▪ One", "‣One", "●One",
+        "- One", "-Filing", " – One", "–One", "* One", "*Nota", "— One",
+        "· One", "1. One", "12. One", "3.One"
+    ])
+    func ownMarks(line: String) throws {
+        #expect(try printed("\(line)\nTwo", .bulleted).first == "cv-entry-description|\(line)")
+    }
+
+    @Test("a sign or a number that is part of the words is no mark", arguments: [
+        "-5% of waste", "–5 degrees", "*5 stars", "—One", "·One", "1.5 million", "2019. One", "24 beds", "-"
+    ])
+    func noMarks(line: String) throws {
+        let bullet = #"<span class="cv-entry-bullet">•</span>"#
+        #expect(try printed("\(line)\nTwo", .bulleted).first == "cv-entry-description cv-entry-item|\(bullet)\(line)")
+    }
+
+    @Test("a line with a mark of its own holds the same text in every form")
+    func sameWords() throws {
+        let job = ExperienceItem(role: "Clerk", company: "Mill", description: "•Four\n-Filing\n1. Payments\nPost")
+        let doc = CVDocument(language: "en", person: Person(name: "Ada"), sections: [.experience([job])])
+        #expect(try rendered(doc) { $0.descriptions = .bulleted }.textNodes == rendered(doc).textNodes)
     }
 
     @Test("a bullet is no text of the person's")

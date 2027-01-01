@@ -23,8 +23,8 @@ public enum SectionTitleForm: String, Sendable, Equatable, CaseIterable, Codable
 public enum DescriptionForm: String, Sendable, Equatable, CaseIterable, Codable {
     /// A paragraph for each line. Every design that names no form.
     case paragraphs
-    /// A bullet before each line of a description of two lines or more; a line that starts with a mark of its own keeps
-    /// it, and a description of one line has none.
+    /// A bullet before each line of a description of two lines or more; a line that starts with a mark or a number of
+    /// its own keeps it, and a description of one line has none.
     case bulleted
 }
 
