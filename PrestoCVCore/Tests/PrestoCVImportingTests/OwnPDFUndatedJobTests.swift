@@ -127,6 +127,14 @@ struct OwnPDFUndatedJobTests {
         }
     }
 
+    @Test("A page drawn with a title a point over its text is read by its dates, one in Line's sizes by its titles (#1052)",
+          arguments: [(13, 12, 1), (14, 13, 1), (10.8, 10, 2), (11.53, 10.68, 2)])
+    func titlesNearLines(title: Double, text: Double, count: Int) async throws {
+        let rows = Self.twoJobs.map { ($0.text, $0.size == 11 ? title : text, $0.bold) as Row }
+
+        #expect(try await Self.jobs(rows).count == count)
+    }
+
     @Test("An employer drawn as the role under it, with the dates below both, is no job of its own")
     func employerOverItsRole() async throws {
         let rows: [Row] = [

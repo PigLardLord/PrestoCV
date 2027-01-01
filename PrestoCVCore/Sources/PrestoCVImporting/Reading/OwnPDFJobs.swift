@@ -2,15 +2,19 @@
 /// without any left its lines to the job above it, or, first in its section, to the text not imported.
 ///
 /// The bundled designs write a job in three sizes, whatever the scale of the page: its title at 11, 10.8 or 10.5 points,
-/// its employer and its description at 10, its place and its dates at 9, or at 10 in Line. Where a whole section keeps to them, each title
-/// starts a job. The bold of a title tells nothing: PDFKit gives its short words ("de", "in") as regular. A section
-/// with any other size, or with two titles in a row (an employer drawn as the role under it, or a title on two lines),
-/// is read by its dates alone, as any CV is, and so is a scan, whose sizes are the heights of its lines.
+/// its employer and its description at 10, its place and its dates at 9, or at 10 in Line. Where a whole section keeps
+/// to them, each title starts a job. The bold of a title tells nothing: PDFKit gives its short words ("de", "in") as
+/// regular. A section with any other size, or with two titles in a row (an employer drawn as the role under it, or a
+/// title on two lines), is read by its dates alone, as any CV is, and so is a scan, whose sizes are the heights of its lines.
 enum OwnPDFJobs {
     private static let textSize = 10.0
     private static let smallSize = 9.0
     /// How far a ratio of two sizes may be from the designs'.
     private static let tolerance = 0.005
+    /// The title of Line, whose section holds no third size to tell it by. Titles of 13 over a text of 12, or of 14
+    /// over 13, are common and nearly as far apart, so its ratio must be exact: PDFKit gives a size to a hundredth.
+    private static let lineTitleSize = 10.8
+    private static let exactTolerance = 0.001
 
     /// The places in `lines`, a section's, of the jobs without dates, each from its title to its last line. None when
     /// the section is not drawn as the app draws one.
@@ -43,8 +47,8 @@ enum OwnPDFJobs {
         return draft
     }
 
-    /// Professional and Modern, then Line, then Minimal and Compact.
-    private static let titleSizes = [11.0, 10.8, 10.5]
+    /// Professional and Modern, then Minimal and Compact.
+    private static let titleSizes = [11.0, 10.5]
 
     /// Whether the sizes, as parts of the largest, are those of one design. Titles of 11 over a text of 10 are common,
     /// so there a line of 9 must be among them.
@@ -52,6 +56,8 @@ enum OwnPDFJobs {
         titleSizes.contains { title in
             ratios.allSatisfy { ratio in [title, textSize, smallSize].contains { matches(ratio, $0 / title) } }
                 && (title < 11 || ratios.contains { matches($0, smallSize / title) })
+        } || ratios.allSatisfy { ratio in
+            [1, textSize / lineTitleSize].contains { abs(ratio - $0) < exactTolerance }
         }
     }
 
