@@ -222,7 +222,8 @@ struct ReadyLinesPageTests {
         let ids = Set(reserved.compactMap(LineID.init))
         page.bank.offers { job, told in
             let holds = told["haccp"] ?? holds, all = lines ?? CookLines.all(job: job)
-            let answered = [QualificationAnswer(qualification: "haccp", holds: holds, isRequired: true)]
+            let answered = [
+                QualificationAnswer(qualification: "haccp", holds: holds, isRequired: true, name: "Attestato HACCP")]
             return holds ? CookLines.offer(all, answered: answered, from: source)
                 : CookLines.offer(
                     all.filter { !ids.contains($0.line.id) }, answered: answered, reserved: ids, from: source)
@@ -235,7 +236,9 @@ struct ReadyLinesPageTests {
     func answerGiven() async throws {
         let page = try await page(told: false)
         let answer = try #require(page.page.answers.first)
-        #expect(page.page.answers == [ReadyLinesAnswer(id: "haccp", holds: false, isRequired: true, toCheck: 0)])
+        #expect(page.page.answers == [
+            ReadyLinesAnswer(id: "haccp", holds: false, isRequired: true, toCheck: 0, skillToCheck: nil),
+        ])
         #expect(answer.question == "coach.flag.haccp")
         page.page.open()
         page.page.reopen(answer)
@@ -267,14 +270,37 @@ struct ReadyLinesPageTests {
         await page.page.tick(try page.id("k1"))
         await page.page.tick(try page.id("d1"))
         await page.page.answer("haccp", holds: false)
-        #expect(page.page.answers == [ReadyLinesAnswer(id: "haccp", holds: false, isRequired: true, toCheck: 1)])
+        #expect(page.page.answers == [
+            ReadyLinesAnswer(id: "haccp", holds: false, isRequired: true, toCheck: 1, skillToCheck: nil),
+        ])
         #expect(page.skills.contains("Gestione delle scorte"))
         #expect(page.page.undoable == nil, "a new answer takes the place of the undo before it")
         await page.page.answer("haccp", holds: true)
-        #expect(page.page.answers == [ReadyLinesAnswer(id: "haccp", holds: true, isRequired: true, toCheck: 0)])
+        #expect(page.page.answers == [
+            ReadyLinesAnswer(id: "haccp", holds: true, isRequired: true, toCheck: 0, skillToCheck: nil),
+        ])
         await page.page.answer("haccp", holds: false)
         await page.page.untick(try page.id("k1"))
         #expect(page.page.answers.map(\.toCheck) == [0])
+    }
+
+    @Test("after a no the skill that names the qualification is told as the CV has it, until it changes or goes")
+    func skillToCheck() async throws {
+        let page = try await page(told: true)
+        page.editor.content.skills[0].name = " attestato haccp "
+        #expect(page.page.answers.map(\.skillToCheck) == [nil], "The person holds it")
+
+        await page.page.answer("haccp", holds: false)
+        #expect(page.page.answers.map(\.skillToCheck) == ["attestato haccp"])
+        #expect(page.page.answers.map(\.toCheck) == [0], "It stands alone, with no phrase to check")
+        #expect(page.editor.content.skills.count == 1, "The app removes nothing by itself")
+
+        page.editor.content.skills[0].name = "Attestato HACCP scaduto"
+        #expect(page.page.answers.map(\.skillToCheck) == [nil])
+        page.editor.content.skills[0].name = "Attestato HACCP"
+        #expect(page.page.answers.map(\.skillToCheck) == ["Attestato HACCP"])
+        page.editor.content.skills.removeLast()
+        #expect(page.page.answers.map(\.skillToCheck) == [nil])
     }
 
     /// The lines a section of `page` shows, by their ids, in order.
@@ -570,7 +596,7 @@ struct ReadyLinesPageTests {
         let needy = Set([try page.id("k1").line])
         page.bank.offers { job, _ in
             CookLines.offer(CookLines.all(job: job).filter { !needy.contains($0.line.id) }, answered: [
-                QualificationAnswer(qualification: "haccp", holds: false, isRequired: true)], reserved: needy)
+                QualificationAnswer(qualification: "haccp", holds: false, isRequired: true, name: nil)], reserved: needy)
         }
         await page.page.tick(try page.id("k1"))
         await page.page.tick(try page.id("p1"))
@@ -582,7 +608,7 @@ struct ReadyLinesPageTests {
         #expect(page.page.occasion != before, "The view reads the lines again")
         page.bank.offers { _, _ in
             CookLines.offer([] as [LineProposal], answered: [
-                QualificationAnswer(qualification: "haccp", holds: false, isRequired: true)], reserved: needy,
+                QualificationAnswer(qualification: "haccp", holds: false, isRequired: true, name: nil)], reserved: needy,
                 inAnotherLanguage: true)
         }
         await page.page.load()

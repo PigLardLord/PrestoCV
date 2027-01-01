@@ -202,7 +202,7 @@ public struct PendingCoachSession: Sendable, Equatable {
     }
 
     /// With what the person did applied. A text sent again as it was is still in the language it was written in; any
-    /// other is in the CV's.
+    /// other is in the CV's. A contact the CV would leave out is refused, as an answer the question does not take.
     public func applying(
         _ event: CoachSession.Event, thisYear: Int, at now: Date
     ) throws(SessionRefusal) -> PendingCoachSession {
@@ -212,6 +212,9 @@ public struct PendingCoachSession: Sendable, Equatable {
         switch (event, session.state) {
         case (.answer, .asking(let question, _, _)), (.answer, .editing(let question)),
              (.skip, .asking(let question, _, _)), (.skip, .editing(let question)):
+            if let problem = CoachContact.problem(of: next.answer(for: question.id), to: question.id) {
+                throw .invalid(problem)
+            }
             let texts = next.wordsOfALanguage[question.id] ?? []
             let kept = leftIn[question.id]?.filter { texts.contains($0.key) } ?? [:]
             left[question.id] = kept.isEmpty ? nil : kept
@@ -340,7 +343,8 @@ public struct CoachDraftFailure: Error, Equatable, Sendable {
 /// finished one. Its adapter is `CoachInterview`, in `PrestoCVIntegration`.
 public protocol CoachInterviewing: Sendable {
     /// The session the person left halfway; nil when none is kept or the one kept already became a CV, whose record is
-    /// then written if it was not. `words` are those of `cv(from:of:words:)`, in the language it gives.
+    /// then written if it was not. A contact kept in it that the CV refuses is asked again, with its words not sent.
+    /// `words` are those of `cv(from:of:words:)`, in the language it gives.
     func begin(
         words: @Sendable (Choice, DocumentLanguage) -> String?
     ) async throws(CoachSessionFailure) -> PendingCoachSession?

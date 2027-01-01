@@ -92,6 +92,8 @@ extension CoachProblem {
         case .tooLong: "coach.problem.tooLong"
         case .tooManyPicks(let most): "coach.problem.tooManyPicks \(most)"
         case .repeatedPick: "coach.problem.repeatedPick"
+        case .notAnEmail: "coach.problem.notAnEmail"
+        case .notAPhone: "coach.problem.notAPhone"
         case .notTaken: "coach.problem.notTaken"
         }
     }

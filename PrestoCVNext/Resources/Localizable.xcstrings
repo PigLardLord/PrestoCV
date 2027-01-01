@@ -3744,6 +3744,59 @@
         }
       }
     },
+    "coach.problem.notAPhone" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geben Sie nur eine Telefonnummer ein, zum Beispiel +1 555 0100."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter just one phone number, such as +1 555 0100."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe un solo número de teléfono, como +1 555 0100."
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe un solo número de teléfono, como +1 555 0100."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez un seul numéro de téléphone, par exemple +1 555 0100."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi solo un numero di telefono, per esempio +1 555 0100."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite só um número de telefone, por exemplo +1 555 0100."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escreva só um número de telefone, por exemplo +1 555 0100."
+          }
+        }
+      }
+    },
     "coach.problem.notAYear" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3793,6 +3846,59 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escreva o ano com quatro dígitos, por exemplo 2018."
+          }
+        }
+      }
+    },
+    "coach.problem.notAnEmail" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geben Sie die ganze E-Mail-Adresse ein, zum Beispiel name@example.com."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the full email address, such as name@example.com."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe la dirección de correo completa, como nombre@example.com."
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe la dirección de correo completa, como nombre@example.com."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez l’adresse e-mail complète, par exemple nom@example.com."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi l’indirizzo email completo, per esempio nome@example.com."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite o endereço de e-mail completo, por exemplo nome@example.com."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escreva o endereço de e-mail completo, por exemplo nome@example.com."
           }
         }
       }
@@ -35539,6 +35645,59 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Respondeu Não"
+          }
+        }
+      }
+    },
+    "readyLines.answer.skillToCheck %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ steht noch unter den Fähigkeiten im Lebenslauf: Prüfen Sie den Eintrag."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is still among the skills in your CV: check it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre las habilidades del CV sigue estando «%@»: revísala."
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre las competencias del CV sigue estando «%@»: revísala."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parmi les compétences du CV figure encore « %@ » : vérifiez-la."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tra le competenze del CV c’è ancora «%@»: controllala."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre as competências do CV ainda está “%@”: confira-a."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre as competências do CV ainda está “%@”: verifique-a."
           }
         }
       }

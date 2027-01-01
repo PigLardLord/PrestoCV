@@ -130,6 +130,19 @@ struct CoachChatViewTests {
         }
     }
 
+    @Test("An address with a mistake is said with its field, and what was typed stays")
+    func wrongAddress() async throws {
+        try await ShellInProcess.show([], arguments: Self.noTrades) { app in
+            let chat = try await open(in: app)
+            try await skipTo("coach.question.email", chat, in: app)
+            chat.text = "marta@example"
+            try await app.screen.wait("Send is ready") { app.screen.isEnabled(send) }
+            try app.screen.tap(send)
+            try await app.screen.waitForNote(String(localized: "coach.problem.notAnEmail"))
+            #expect(app.screen.text(in: String(localized: "coach.question.email")) == "marta@example")
+        }
+    }
+
     @Test("Answers that cannot be kept are said beside the question asked, and the chat goes on")
     func notKept() async throws {
         try await showWithNoRoomToKeep(in: .phone) { app, chat in
