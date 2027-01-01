@@ -41,8 +41,12 @@ public protocol PDFInspecting: Sendable {
 /// extraction does not preserve spacing.
 public enum DocumentCompleteness {
     static func normalize(_ s: String) -> String {
-        String(String.UnicodeScalarView(s.lowercased().unicodeScalars.filter { !$0.properties.isWhitespace }))
+        String(String.UnicodeScalarView(folded(s).unicodeScalars.filter { !$0.properties.isWhitespace }))
     }
+
+    /// One case for both texts. A design's capitals are the font's, and some letters have none of their own: "Weiß" prints
+    /// as "WEISS", so a text goes through its capitals first.
+    static func folded(_ s: String) -> String { s.uppercased().lowercased() }
 
     /// The steps the search may take before it gives up. Real documents use far fewer (`modules.md` records them).
     public static let stepBudget = 100_000
@@ -67,7 +71,7 @@ public enum DocumentCompleteness {
         // The PDF text without whitespace, and for each position whether a break precedes or follows it.
         var pdf: [Unicode.Scalar] = [], startsAfterBreak: [Bool] = [], endsBeforeBreak: [Bool] = []
         var sawBreak = true
-        for scalar in pdfText.lowercased().unicodeScalars {
+        for scalar in folded(pdfText).unicodeScalars {
             if scalar.properties.isWhitespace {
                 sawBreak = true
                 if !endsBeforeBreak.isEmpty { endsBeforeBreak[endsBeforeBreak.count - 1] = true }
