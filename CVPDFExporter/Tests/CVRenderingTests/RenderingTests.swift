@@ -525,8 +525,10 @@ struct EntryHeadTests {
     /// prints: the fixture has every kind of section and every field.
     @Test("the builder prints only the contract's classes and elements, and the first and the other forms print every one")
     func classesAreTheContracts() throws {
+        var document = fixture
+        document.sections.append(.experience([ExperienceItem(role: "Clerk", company: "Mill", description: "One\nTwo")]))
         func printed(_ forms: MarkupForms) throws -> (classes: Set<String>, elements: Set<String>) {
-            let html = DocumentHTMLBuilder().build(fixture, stylesheet: try stylesheet(forms: forms), palette: palette,
+            let html = DocumentHTMLBuilder().build(document, stylesheet: try stylesheet(forms: forms), palette: palette,
                                                    headings: try headingsCatalog.headings(for: "it"))
             // The builder's own drawings, and the place where an email may break, are not for a design to select
             let body = html[(try #require(html.range(of: "<main"))).lowerBound...]

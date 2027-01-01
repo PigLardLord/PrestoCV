@@ -73,6 +73,7 @@ public struct DocumentHTMLBuilder: Sendable {
         + ".cv-section-start:has(>.cv-section-title:only-child){break-after:auto!important}"
         + ".cv-section-start:has(>.cv-section-title:only-child)+*{break-before:auto!important}"
         + entryStyle + splitStyle + headStyle(forms.entryHead) + HeaderMarkup.style(for: forms.header) + titleStyle(forms.sectionTitle)
+        + DescriptionMarkup.style(for: forms.descriptions)
         + "body,.cv{margin-bottom:0!important}.cv{padding-bottom:0!important}"
         + (1...maxDepth(forms.entryHead)).map { ".cv" + String(repeating: ">:last-child", count: $0) }.joined(separator: ",")
         + "{margin-bottom:0!important}"
@@ -238,23 +239,22 @@ public struct DocumentHTMLBuilder: Sendable {
         }
         /// The person's line breaks reach the page as paragraphs: one `<p>` per non-blank line (#21). A blank line adds
         /// nothing, since the paragraphs are already apart.
-        func paragraphs(_ cls: String, _ value: String?) -> [HTML] {
-            (value ?? "").split(separator: "\n", omittingEmptySubsequences: true)
-                .filter { !$0.allSatisfy(\.isWhitespace) }
-                .map { el(.p, cls, [], [.text(String($0))]) }
+        func lines(_ value: String?) -> [String] {
+            (value ?? "").split(separator: "\n", omittingEmptySubsequences: true).filter { !$0.allSatisfy(\.isWhitespace) }.map(String.init)
         }
+        func description(_ value: String?) -> [HTML] { DescriptionMarkup(lines: lines(value), form: forms.descriptions).html }
         switch s {
         case .summary(let text):
-            return blocks("summary", h.summary, paragraphs("cv-summary", text))
+            return blocks("summary", h.summary, lines(text).map { el(.p, "cv-summary", [], [.text($0)]) })
         case .experience(let items):
             return blocks("experience", h.experience, items.map { i in
                 entry(title: i.role, subtitle: i.company, location: i.location, period: period(i.period),
-                      rest: paragraphs("cv-entry-description", i.description))
+                      rest: description(i.description))
             })
         case .education(let items):
             return blocks("education", h.education, items.map { i in
                 entry(title: i.degree, subtitle: i.school, period: period(i.period),
-                      rest: paragraphs("cv-entry-description", i.description))
+                      rest: description(i.description))
             })
         case .skills(let items):
             return inline("skills", h.skills, items.map { i in
@@ -268,7 +268,7 @@ public struct DocumentHTMLBuilder: Sendable {
             })
         case .certifications(let items):
             return blocks("certifications", h.certifications, items.map { i in
-                var rest = paragraphs("cv-entry-description", i.description)
+                var rest = description(i.description)
                 if let u = i.url, let link = WebLink(u) {
                     rest.append(el(.a, "cv-entry-link", [(.href, link.url)], [.text(link.url)]))
                 }

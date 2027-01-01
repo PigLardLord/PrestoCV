@@ -81,4 +81,35 @@ struct MarkupFormRenderingTests {
         #expect(marked.html.contains(".cv-section-title-text{display:inline-block;margin-bottom:-1.5px}"))
         #expect(!plain.html.contains("cv-section-title-text") && plain.textNodes == marked.textNodes)
     }
+
+    // MARK: Descriptions
+
+    /// The description's paragraphs: what stands before the words, then the words.
+    private func printed(_ description: String, _ form: DescriptionForm) throws -> [String] {
+        let job = ExperienceItem(role: "Clerk", company: "Mill", description: description)
+        let doc = CVDocument(language: "en", person: Person(name: "Ada"), sections: [.experience([job])])
+        let html = try rendered(doc) { $0.descriptions = form }.html
+        return html.matches(of: #/<p class="(cv-entry-description[^"]*)">(.*?)</p>/#).map { "\($0.1)|\($0.2)" }
+    }
+
+    @Test("a description of two lines or more has a bullet before each, and one line has none")
+    func bullets() throws {
+        let item = #"cv-entry-description cv-entry-item|<span class="cv-entry-bullet">•</span>"#
+        #expect(try printed("Invoices\n\nPayments", .bulleted) == [item + "Invoices", item + "Payments"])
+        #expect(try printed("Invoices\n  \n", .bulleted) == ["cv-entry-description|Invoices"])
+        #expect(try printed("Invoices\nPayments", .paragraphs) == ["cv-entry-description|Invoices", "cv-entry-description|Payments"])
+    }
+
+    @Test("a line that starts with its own mark gets no second one, and a sign that opens a word is no mark")
+    func ownMarks() throws {
+        let found = try printed("• One\n- Two\n – Three\n-5% waste\n•Four", .bulleted)
+        #expect(found.map { $0.contains("cv-entry-bullet") } == [false, false, false, true, true])
+    }
+
+    @Test("a bullet is no text of the person's")
+    func bulletIsNoText() throws {
+        let job = ExperienceItem(role: "Clerk", company: "Mill", description: "Invoices\nPayments")
+        let doc = CVDocument(language: "en", person: Person(name: "Ada"), sections: [.experience([job])])
+        #expect(try rendered(doc) { $0.descriptions = .bulleted }.textNodes == rendered(doc).textNodes)
+    }
 }

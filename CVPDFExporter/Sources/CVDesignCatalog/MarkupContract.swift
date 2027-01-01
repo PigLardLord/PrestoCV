@@ -20,7 +20,7 @@ public enum MarkupContract {
         "cv", "cv-header", "cv-name", "cv-title", "cv-contact", "cv-phone", "cv-location", "cv-website",
         "cv-identity", "cv-name-first", "cv-name-rest", "cv-contacts", "cv-contact-icon", "cv-contact-text",
         "cv-section", "cv-section-start", "cv-section-title", "cv-section-title-text", "cv-summary",
-        "cv-entry", "cv-entry-title", "cv-entry-subtitle", "cv-entry-location", "cv-entry-period", "cv-entry-description", "cv-entry-link",
+        "cv-entry", "cv-entry-title", "cv-entry-subtitle", "cv-entry-location", "cv-entry-period", "cv-entry-description", "cv-entry-item", "cv-entry-bullet", "cv-entry-link",
         "cv-entry-head", "cv-entry-title-line", "cv-entry-subtitle-line",
         "cv-skill", "cv-skill-level", "cv-language", "cv-language-level", "cv-profile", "cv-profile-platform", "cv-profile-url", "cv-interest",
     ]

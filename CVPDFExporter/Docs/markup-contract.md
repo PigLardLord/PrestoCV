@@ -7,7 +7,7 @@ This document defines two things, both normative ([ADR 0011](../../docs/architec
 
 A design declares the contract version it targets in its manifest (`markupContract`), and the validator rejects any other version. A design store still lists a design it saved for an older version, but refuses it when read; the sync replaces a bundled one with its new version.
 
-The manifest also names the design's default palette (`defaultPalette`: `ink`, `slate`, `ocean` or `plum`) and default font scheme (`defaultFonts`: `system`, `serif` or `rounded`), both required and written as identifiers; a user's choice that names none, or one the catalog does not know, falls back to them. It may also name the forms of markup its CSS is written for, one optional key each, whose first value is the one a manifest that does not name the key has: an entry's head (`entryHead`: `stacked` or `twoLines`; see [Entry heads](#entry-heads)) the page's header (`header`: `stacked` or `contactsBeside`; see [Headers](#headers)), and a section's title (`sectionTitle`: `plain` or `marked`; see [Section titles](#section-titles)). An unknown form is rejected, and a first value is stored without its key. Its `version` is `MAJOR.MINOR.PATCH`, each part `0` or one to nine ASCII digits without a leading zero, and versions are compared by number. Its `name` is one line of 1–80 Unicode scalars and its `description` up to 500; neither holds a control character (a description may span lines with `\n`), a line or paragraph separator or a bidirectional override. The validator rejects an unknown identifier, a malformed version, and a name or description outside these bounds.
+The manifest also names the design's default palette (`defaultPalette`: `ink`, `slate`, `ocean` or `plum`) and default font scheme (`defaultFonts`: `system`, `serif` or `rounded`), both required and written as identifiers; a user's choice that names none, or one the catalog does not know, falls back to them. It may also name the forms of markup its CSS is written for, one optional key each, whose first value is the one a manifest that does not name the key has: an entry's head (`entryHead`: `stacked` or `twoLines`; see [Entry heads](#entry-heads)) the page's header (`header`: `stacked` or `contactsBeside`; see [Headers](#headers)), a section's title (`sectionTitle`: `plain` or `marked`; see [Section titles](#section-titles)), and a description of several lines (`descriptions`: `paragraphs` or `bulleted`; see [Lists](#lists)). An unknown form is rejected, and a first value is stored without its key. Its `version` is `MAJOR.MINOR.PATCH`, each part `0` or one to nine ASCII digits without a leading zero, and versions are compared by number. Its `name` is one line of 1–80 Unicode scalars and its `description` up to 500; neither holds a control character (a description may span lines with `\n`), a line or paragraph separator or a bidirectional override. The validator rejects an unknown identifier, a malformed version, and a name or description outside these bounds.
 
 The source of truth is code in `CVDesignCatalog`: `MarkupContract` for the structure, `allowedProperties` for the properties. This page must match that code exactly. That code is `CSS.swift` and `MarkupContract.swift` in `CVPDFExporter/Sources/CVDesignCatalog/`, with the attack fixtures in `CVPDFExporter/Tests/`. `MarkupContractPageTests`, in `CVPDFExporter/Tests/CVDesignCatalogTests/`, reads this page through `Bundle.module`, since its test target copies it, and fails when it and the code disagree: the sets must be equal, and every documented value and bound is probed at its edges.
 
@@ -48,6 +48,9 @@ html[lang]
                                          ├── p.cv-entry-period        (if present; certifications: the year)
                                          ├── p.cv-entry-description   (if present)
                                          └── a.cv-entry-link[href]    (certifications: if present and valid; its text is the href)
+                                         p.cv-entry-description          "descriptions": "bulleted", a line that gets a bullet:
+                                         │                               also of class .cv-entry-item
+                                         └── span.cv-entry-bullet     the bullet, before the line's text
                                          article.cv-entry               "entryHead": "twoLines"
                                          ├── div.cv-entry-head                 (if a line has a part)
                                          │   ├── div.cv-entry-title-line       (if the title or the period is present)
@@ -92,6 +95,12 @@ A section's title has the form the manifest names (`SectionTitleForm`, #1052).
 - **`plain`**, the form of every design that names none: the heading, in `h2.cv-section-title`.
 - **`marked`**: the heading's words are in `span.cv-section-title-text` inside it, a box as wide as the words. So a design can draw two lines: a thin one under the whole title, its `border-bottom`, and a thick one under the words, the `border-bottom` of the span. The builder's base style lets the thick one rest on the thin one. What the span sets under its words is above the title's last line, so the limits of a title's bottom spacing (see [Pages](#pages)) do not count it.
 
+### Lists
+
+A description of several lines prints one paragraph for each, in the form the manifest names (`DescriptionForm`, #1052).
+- **`paragraphs`**, the form of every design that names none: the lines alone.
+- **`bulleted`**: when the description has two lines or more, each is also a `.cv-entry-item` and starts with a bullet ("•") in `span.cv-entry-bullet`, 10pt before its words, and a line that wraps goes on under its words. A line the person started with a mark and a space ("•", "-", "–", "—", "*" or "·") keeps it and gets no second one, and a description of one line has none. The bullet is not a field for completeness.
+
 ### Entry heads
 
 The head of an experience, education or certification entry has the form the manifest names (`EntryHead`, #644). Either way the markup is in reading order, which is the order of the PDF's text whatever the design does: a design cannot reorder content.
@@ -116,7 +125,7 @@ The builder's own base style decides these things whatever the design says, with
 | Kind | Values |
 |---|---|
 | Elements | `main`, `header`, `section`, `div`, `article`, `h1`, `h2`, `h3`, `p`, `span`, `a` |
-| Classes | `cv`, `cv-header`, `cv-name`, `cv-title`, `cv-contact`, `cv-phone`, `cv-location`, `cv-website`, `cv-identity`, `cv-name-first`, `cv-name-rest`, `cv-contacts`, `cv-contact-icon`, `cv-contact-text`, `cv-section`, `cv-section-start`, `cv-section-title`, `cv-section-title-text`, `cv-summary`, `cv-entry`, `cv-entry-title`, `cv-entry-subtitle`, `cv-entry-location`, `cv-entry-period`, `cv-entry-description`, `cv-entry-link`, `cv-entry-head`, `cv-entry-title-line`, `cv-entry-subtitle-line`, `cv-skill`, `cv-skill-level`, `cv-language`, `cv-language-level`, `cv-profile`, `cv-profile-platform`, `cv-profile-url`, `cv-interest` |
+| Classes | `cv`, `cv-header`, `cv-name`, `cv-title`, `cv-contact`, `cv-phone`, `cv-location`, `cv-website`, `cv-identity`, `cv-name-first`, `cv-name-rest`, `cv-contacts`, `cv-contact-icon`, `cv-contact-text`, `cv-section`, `cv-section-start`, `cv-section-title`, `cv-section-title-text`, `cv-summary`, `cv-entry`, `cv-entry-title`, `cv-entry-subtitle`, `cv-entry-location`, `cv-entry-period`, `cv-entry-description`, `cv-entry-item`, `cv-entry-bullet`, `cv-entry-link`, `cv-entry-head`, `cv-entry-title-line`, `cv-entry-subtitle-line`, `cv-skill`, `cv-skill-level`, `cv-language`, `cv-language-level`, `cv-profile`, `cv-profile-platform`, `cv-profile-url`, `cv-interest` |
 | `[data-section=…]` | `summary`, `experience`, `education`, `skills`, `languages`, `certifications`, `profiles`, `interests` |
 | `[data-rating=…]` | `1` … `5` |
 | Pseudo-classes | `:first-child`, `:last-child`, `:only-child` |
@@ -190,5 +199,6 @@ Anything that could load a resource, or hide, move, reorder or inject content, i
 | 2 | Additive (2027-01-01, #989): a design may set `font-kerning`. In large type a kerned pair such as "To" can come back from the PDF's text layer with a space inside the word. | 2 |
 | 2 | Additive (2027-01-01, #1052): the manifest may name a form for the header (`header`), whose second form sets the contacts in a group of their own beside the name, with the name in two parts and a drawing before each contact. | 2 |
 | 2 | Additive (2027-01-01, #1052): the manifest may name a form for a section's title (`sectionTitle`), whose second form holds the heading's words in `span.cv-section-title-text`. | 2 |
+| 2 | Additive (2027-01-01, #1052): the manifest may name a form for a description of several lines (`descriptions`), whose second form starts each line with a bullet. | 2 |
 
 A change that could break an existing design bumps the version, for example removing a class, changing the nesting, or tightening a bound. Adding a class, a property or a wider bound does not, and neither does a form a design opts into in its manifest, whose classes only that form emits: they are additive, and the version stays.

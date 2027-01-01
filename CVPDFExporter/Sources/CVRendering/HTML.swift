@@ -19,6 +19,8 @@ indirect enum HTML: Sendable {
     case middleDot
     /// An email address, which a narrow column breaks after its "@" before it breaks a word. One text node.
     case breakingAfterAt(String)
+    /// The sign before a line of a list. It is not a text node.
+    case bullet
     /// One of the builder's own drawings. It holds no text.
     case icon(ContactIcon)
     /// Only built by the builder from a ValidatedStylesheet, a Palette or a FontScheme.
@@ -31,6 +33,7 @@ indirect enum HTML: Sendable {
         case .noBreakSpace: return "&nbsp;"
         case .middleDot: return " \u{00B7} "
         case .breakingAfterAt(let t): return Self.escape(t).replacingOccurrences(of: "@", with: "@<wbr>")
+        case .bullet: return "\u{2022}"
         case .icon(let icon): return icon.svg
         case .trustedStyle(let css):
             // Defence in depth: validated CSS cannot contain "<"; if it ever did, emit nothing.
@@ -46,7 +49,7 @@ indirect enum HTML: Sendable {
     var textNodes: [String] {
         switch self {
         case .text(let t), .breakingAfterAt(let t): return [t]
-        case .separator, .noBreakSpace, .middleDot, .icon, .trustedStyle: return []
+        case .separator, .noBreakSpace, .middleDot, .bullet, .icon, .trustedStyle: return []
         case let .element(_, _, children): return children.flatMap(\.textNodes)
         }
     }
