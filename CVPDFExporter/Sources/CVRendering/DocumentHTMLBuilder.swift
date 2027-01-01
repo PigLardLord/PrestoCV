@@ -72,7 +72,7 @@ public struct DocumentHTMLBuilder: Sendable {
         + ".cv-section-title{break-after:auto!important}.cv-section-title~*,.cv-section-title~* *{break-before:auto!important}"
         + ".cv-section-start:has(>.cv-section-title:only-child){break-after:auto!important}"
         + ".cv-section-start:has(>.cv-section-title:only-child)+*{break-before:auto!important}"
-        + entryStyle + splitStyle + headStyle(forms.entryHead) + HeaderMarkup.style(for: forms.header)
+        + entryStyle + splitStyle + headStyle(forms.entryHead) + HeaderMarkup.style(for: forms.header) + titleStyle(forms.sectionTitle)
         + "body,.cv{margin-bottom:0!important}.cv{padding-bottom:0!important}"
         + (1...maxDepth(forms.entryHead)).map { ".cv" + String(repeating: ">:last-child", count: $0) }.joined(separator: ",")
         + "{margin-bottom:0!important}"
@@ -83,6 +83,15 @@ public struct DocumentHTMLBuilder: Sendable {
         switch head {
         case .stacked: ""
         case .twoLines: ".cv-entry-head{break-inside:avoid!important}"
+        }
+    }
+
+    /// The rule of a marked section title: its words are a box as wide as they are, whose own bottom border lies on the
+    /// line under the title. The 1px the title's reserve keeps would part the two, so the box reaches past it.
+    static func titleStyle(_ form: SectionTitleForm) -> String {
+        switch form {
+        case .plain: ""
+        case .marked: ".cv-section-title-text{display:inline-block;margin-bottom:-1.5px}"
         }
     }
 
@@ -153,7 +162,7 @@ public struct DocumentHTMLBuilder: Sendable {
     public func render(_ doc: CVDocument, stylesheet: ValidatedStylesheet, palette: Palette,
                        fonts: FontScheme = .system, headings: Headings) -> RenderedDocument {
         let body = el(.main, "cv", [(.dataSchema, "\(doc.schemaVersion)")],
-                      [HeaderMarkup(person: doc.person, form: stylesheet.forms.header).html] + doc.sections.compactMap { section($0, headings, head: stylesheet.forms.entryHead) })
+                      [HeaderMarkup(person: doc.person, form: stylesheet.forms.header).html] + doc.sections.compactMap { section($0, headings, forms: stylesheet.forms) })
         let tree = HTML.element(.html, attributes: [(.lang, Self.languageTag(doc.language))], children: [
             .element(.head, children: [
                 .element(.meta, attributes: [(.charset, "utf-8")]),
@@ -167,12 +176,18 @@ public struct DocumentHTMLBuilder: Sendable {
         return RenderedDocument(html: "<!DOCTYPE html>" + tree.rendered, textNodes: body.textNodes)
     }
 
-    private func section(_ s: Section, _ h: Headings, head: EntryHead) -> HTML? {
+    private func section(_ s: Section, _ h: Headings, forms: MarkupForms) -> HTML? {
         /// A section starts with `div.cv-section-start`, its title and `start`, which the base style keeps together (#467);
         /// `rest` follows it. A section with no entry is left out.
         func wrap(_ kind: String, _ title: String, _ items: [HTML], start: [HTML], rest: [HTML]) -> HTML? {
             items.isEmpty ? nil : el(.section, "cv-section", [(.dataSection, kind)],
-                                     [el(.div, "cv-section-start", [], [el(.h2, "cv-section-title", [], [.text(title)])] + start)] + rest)
+                                     [el(.div, "cv-section-start", [], [heading(title)] + start)] + rest)
+        }
+        func heading(_ title: String) -> HTML {
+            switch forms.sectionTitle {
+            case .plain: el(.h2, "cv-section-title", [], [.text(title)])
+            case .marked: el(.h2, "cv-section-title", [], [el(.span, "cv-section-title-text", [], [.text(title)])])
+            }
         }
         func blocks(_ kind: String, _ title: String, _ items: [HTML]) -> HTML? {
             wrap(kind, title, items, start: Array(items.prefix(1)), rest: Array(items.dropFirst()))
@@ -207,7 +222,7 @@ public struct DocumentHTMLBuilder: Sendable {
         /// `p.cv-entry-subtitle-line`. A part with no value is left out, its dot too, and so is a line with no part. Either
         /// way the markup is in reading order.
         func entry(title: String, subtitle: String, location: String? = nil, period: [HTML], rest: [HTML]) -> HTML {
-            switch head {
+            switch forms.entryHead {
             case .stacked:
                 return el(.article, "cv-entry", [], optional(.h3, "cv-entry-title", title)
                           + optional(.p, "cv-entry-subtitle", subtitle) + optional(.p, "cv-entry-location", location)

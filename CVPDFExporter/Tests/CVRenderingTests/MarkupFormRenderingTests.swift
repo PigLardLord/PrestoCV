@@ -68,4 +68,17 @@ struct MarkupFormRenderingTests {
         #expect(try beside(Self.ada).html.contains(".cv-header{overflow-wrap:anywhere}"))
         #expect(try !rendered(doc).html.contains(".cv-header{overflow-wrap:anywhere}"))
     }
+
+    // MARK: Section titles
+
+    @Test("a marked title holds its words in an element of their own, whose line reaches the title's")
+    func markedTitle() throws {
+        let doc = CVDocument(language: "en", person: Person(name: "Ada"), sections: [.summary("Hello")])
+        let marked = try rendered(doc) { $0.sectionTitle = .marked }, plain = try rendered(doc)
+        let heading = try headingsCatalog.headings(for: "en").summary
+        let words = #"<span class="cv-section-title-text">"# + heading + "</span>"
+        #expect(marked.html.contains(#"<h2 class="cv-section-title">"# + words + "</h2>"))
+        #expect(marked.html.contains(".cv-section-title-text{display:inline-block;margin-bottom:-1.5px}"))
+        #expect(!plain.html.contains("cv-section-title-text") && plain.textNodes == marked.textNodes)
+    }
 }

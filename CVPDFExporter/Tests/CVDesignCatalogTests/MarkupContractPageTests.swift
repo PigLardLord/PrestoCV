@@ -28,6 +28,7 @@ struct MarkupContractPageTests {
         #expect(try listed("defaultPalette") == NamedPalette.allCases.map(\.rawValue))
         #expect(try listed("defaultFonts") == FontScheme.allCases.map(\.rawValue))
         #expect(try listed("entryHead") == EntryHead.allCases.map(\.rawValue))
+        #expect(try listed("sectionTitle") == SectionTitleForm.allCases.map(\.rawValue))
         #expect(try listed("header") == HeaderForm.allCases.map(\.rawValue))
     }
 

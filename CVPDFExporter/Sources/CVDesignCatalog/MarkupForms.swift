@@ -8,20 +8,32 @@ public enum HeaderForm: String, Sendable, Equatable, CaseIterable, Codable {
     case contactsBeside
 }
 
+/// How the builder writes a section's title, which a design's manifest chooses (`sectionTitle`) and its CSS is written
+/// for (#1052).
+public enum SectionTitleForm: String, Sendable, Equatable, CaseIterable, Codable {
+    /// The heading alone. Every design that names no form.
+    case plain
+    /// The heading's words are an element of their own, as wide as they are, so a design can draw a line under them that
+    /// lies on the line under the whole title.
+    case marked
+}
+
 /// The forms of markup a design's manifest names, one key each, all optional: a manifest that names none has the first
 /// form of each, the only one before its key existed. The builder emits them and the design's CSS is written for them.
 public struct MarkupForms: Sendable, Equatable, Codable {
     public var entryHead = EntryHead.stacked
     public var header = HeaderForm.stacked
+    public var sectionTitle = SectionTitleForm.plain
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey, CaseIterable { case entryHead, header }
+    enum CodingKeys: String, CodingKey, CaseIterable { case entryHead, header, sectionTitle }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         entryHead = try c.decodeIfPresent(EntryHead.self, forKey: .entryHead) ?? entryHead
         header = try c.decodeIfPresent(HeaderForm.self, forKey: .header) ?? header
+        sectionTitle = try c.decodeIfPresent(SectionTitleForm.self, forKey: .sectionTitle) ?? sectionTitle
     }
 
     /// The first form of each is written as no key, so a design stored before a key existed is written as it was.
@@ -30,6 +42,7 @@ public struct MarkupForms: Sendable, Equatable, Codable {
         var c = encoder.container(keyedBy: CodingKeys.self)
         if entryHead != first.entryHead { try c.encode(entryHead, forKey: .entryHead) }
         if header != first.header { try c.encode(header, forKey: .header) }
+        if sectionTitle != first.sectionTitle { try c.encode(sectionTitle, forKey: .sectionTitle) }
     }
 
     /// The forms `manifest` names, and the violations of the keys that name a form the catalog does not know. Nil when a
@@ -43,6 +56,7 @@ public struct MarkupForms: Sendable, Equatable, Codable {
         }
         set(.entryHead, \.entryHead)
         set(.header, \.header)
+        set(.sectionTitle, \.sectionTitle)
         return (forms, unknown)
     }
 }

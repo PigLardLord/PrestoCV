@@ -132,7 +132,7 @@ public enum DesignStoreContract {
     /// Forms that are none of the first ones, so a store that drops one is found.
     public static var everyOtherForm: MarkupForms {
         var forms = MarkupForms()
-        forms.entryHead = .twoLines; forms.header = .contactsBeside
+        forms.entryHead = .twoLines; forms.header = .contactsBeside; forms.sectionTitle = .marked
         return forms
     }
 
