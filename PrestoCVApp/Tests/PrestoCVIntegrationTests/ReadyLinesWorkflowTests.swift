@@ -44,7 +44,8 @@ private struct BankStub: PhraseBankReading {
            "source": "prestocv"},
           {"id": "it.n1", "section": "duty", "texts": ["Rilevazione dei parametri vitali."], "source": "prestocv"},
           {"id": "it.w1", "section": "skill", "texts": ["Uso del muletto"], "source": "prestocv"},
-          {"id": "it.gap", "section": "duty", "texts": ["Gestione di {shelves} scaffali."], "source": "prestocv"}]}
+          {"id": "it.gap", "section": "duty", "texts": ["Gestione di {shelves} scaffali."], "source": "prestocv"}],
+         "qualificationNames": {"haccp": "Attestato HACCP"}}
         """
     static let open = """
         {"schema": 1, "market": "it-IT", "part": "open", "minimumBuild": 1,
@@ -153,7 +154,7 @@ struct ReadyLinesWorkflowTests {
             let offered = try lines(offer)
             #expect(offered.trade == "Magazziniere" && offered.isCloseTrade)
             #expect(offered.answered.first
-                == QualificationAnswer(qualification: "driving-licence", holds: false, isRequired: true))
+                == QualificationAnswer(qualification: "driving-licence", holds: false, isRequired: true, name: nil))
             #expect(offered.lines.map(\.line.id.value) == ["it.w1"], "a gap the app cannot ask for is not offered")
             #expect(offered.reserved["driving-licence"]?.map(\.value).sorted()
                 == ["it.d1", "it.food", "it.p1", "open.d1"])
@@ -165,8 +166,9 @@ struct ReadyLinesWorkflowTests {
         let offered = try lines(try await offer(
             "driver", holding: ["driving-licence"], refused: ["haccp", "plc"], job: job))
         #expect(offered.answered == [
-            QualificationAnswer(qualification: "driving-licence", holds: true, isRequired: true),
-            QualificationAnswer(qualification: "haccp", holds: false, isRequired: false),
+            QualificationAnswer(qualification: "driving-licence", holds: true, isRequired: true, name: nil),
+            QualificationAnswer(
+                qualification: "haccp", holds: false, isRequired: false, name: "Attestato HACCP"),
         ])
         #expect(offered.reserved.mapValues { $0.map(\.value) } == ["haccp": ["it.food"]])
     }

@@ -105,11 +105,22 @@ public struct ReadyLinesAnswer: Hashable, Sendable, Identifiable {
     public let isRequired: Bool
     /// How many lines in the CV ask for this qualification, which the person said they lack.
     public let toCheck: Int
+    /// The skill of the CV, as it is written there, that names this qualification, which the person said they lack.
+    public let skillToCheck: String?
 
     /// The catalogue's key of the question, the coach's own.
     public var question: String { Self.question(on: id) }
 
     static func question(on qualification: String) -> String { "coach.flag." + qualification }
+}
+
+extension QualificationAnswer {
+    /// The first skill of `content` that is the bank's name for a qualification the person lacks, as the CV has it: in
+    /// any case, and with no spaces around it. One the person reworded is not known to be it.
+    func skillToCheck(in content: EditorContent) -> String? {
+        guard !holds, let name = name?.trimmed.lowercased() else { return nil }
+        return content.skills.lazy.map(\.name.trimmed).first { $0.lowercased() == name }
+    }
 }
 
 /// The last change of a line, which can be undone.

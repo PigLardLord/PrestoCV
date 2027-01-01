@@ -280,6 +280,84 @@ struct CoachInterviewTests {
                 aboutThem: "Lavoro bene con tutti.", choice: .none))])
     }
 
+    // MARK: The contacts
+
+    /// A session as an earlier version kept it: every contact as it was typed, and the other questions skipped.
+    private func keptBefore(_ contacts: [QuestionID: String], name: String? = nil) throws -> PendingCoachSession {
+        var pending = startAgain()
+        while case .asking(let question, _, _) = pending.session.state {
+            let words = question.id == .name ? name : contacts[question.id]
+            try pending.session.handle(words.map { .answer(.text($0)) } ?? .skip, thisYear: 2026)
+        }
+        return pending
+    }
+
+    @Test("the coach takes a contact when the CV does, and says which one it refuses", arguments: [
+        (QuestionID.email, "marta.galli@example.com"), (.email, " marta@example.com\n"), (.email, "marta@example"),
+        (.email, "marta galli"), (.email, "marta@example.com, galli@example.com"),
+        (.phone, "+39 340 7654321"), (.phone, "(06) 12-34"), (.phone, "12"), (.phone, "340 7654321 after six"),
+        (.phone, "340 7654321, 06 123456"),
+    ])
+    func contactRule(question: QuestionID, words: String) async throws {
+        let personal = try await cv(of: try keptBefore([question: words])).personal
+        let isInTheCV = question == .email ? personal.email != nil : personal.phone != nil
+        var pending = startAgain()
+        while case .asking(let asked, _, _) = pending.session.state, asked.id != question {
+            pending = try interview.applying(.skip, to: pending)
+        }
+        do throws(SessionRefusal) {
+            pending = try interview.applying(.answer(.text(words)), to: pending)
+            #expect(isInTheCV)
+        } catch {
+            #expect(!isInTheCV && error == .invalid(question == .email ? .notAnEmail : .notAPhone))
+        }
+    }
+
+    @Test("a chat kept with contacts the CV refuses asks them again with their words, and nothing else")
+    func refusedContactsKept() async throws {
+        try await interview.keep(try keptBefore(
+            [.email: "marta@example", .phone: "340 7654321 after six"], name: "Marta"))
+        #expect(try await interview.isLeftHalfway())
+
+        let resumed = try #require(try await interview.begin(words: Self.noWords))
+
+        #expect(Set(resumed.session.path.map(\.id)).subtracting(resumed.session.history.map(\.question.id))
+            == [.email, .phone])
+        #expect(resumed.session.answer(for: .name) == .text("Marta"))
+        #expect(resumed.unsent.mapValues(\.field?.text) == [.email: "marta@example", .phone: "340 7654321 after six"])
+    }
+
+    @Test("words typed after a contact the CV refuses, and not sent, are the ones in its field")
+    func refusedContactBeingChanged() async throws {
+        var kept = try keptBefore([.email: "marta@example"], name: "Marta")
+        kept.unsent[.email] = Unsent(field: UnsentText(text: "marta@example.c", leftIn: nil))
+        try await interview.keep(kept)
+        #expect(try await interview.begin(words: Self.noWords)?.unsent == kept.unsent)
+    }
+
+    @Test("a chat kept with contacts the CV takes goes on as it was")
+    func goodContactsKept() async throws {
+        let kept = try keptBefore([.email: "marta@example.com", .phone: "+39 340 7654321"], name: "Marta")
+        try await interview.keep(kept)
+        #expect(try await interview.begin(words: Self.noWords) == kept)
+    }
+
+    @Test("a chat whose only answer is a contact the CV refuses is left halfway: the person wrote something")
+    func refusedContactAlone() async throws {
+        try await interview.keep(try keptBefore([.email: "marta@example"]))
+        #expect(try await interview.isLeftHalfway())
+        #expect(try await interview.begin(words: Self.noWords) != nil)
+    }
+
+    @Test("a chat whose CV is in the store leaves its record, also with a contact the CV refused")
+    func refusedContactOfAStoredCV() async throws {
+        let kept = try keptBefore([.email: "marta@example"], name: "Marta")
+        try await interview.keep(kept)
+        _ = try await repository.create(try await cv(of: kept))
+        #expect(try await interview.begin(words: Self.noWords) == nil)
+        #expect(await records.record(of: kept.seed) != nil)
+    }
+
     @Test("a session with every question skipped gives a CV nothing, so a new one starts")
     func nothingSaid() async throws {
         try await interview.keep(try finished(name: nil))

@@ -205,6 +205,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                     ["%@", "%@"], "WordChange holds words"),
                 #"corrections.action \(String(localized: title)) \(item.place.words)"#: ValueTypes(
                     ["%@", "%@"], "a button's words and the text's place, two Strings"),
+                #"readyLines.answer.skillToCheck \(skill)"#: ValueTypes(["%@"], "ReadyLinesAnswer's skill is a String"),
                 #"readyLines.answer.toCheck \(toCheck)"#: ValueTypes(["%lld"], "ReadyLinesAnswer's toCheck is an Int"),
                 #"readyLines.card.title \(offered)"#: ValueTypes(["%lld"], "ReadyLinesCard's offered is an Int"),
                 #"readyLines.card.inTheCV \(taken)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),

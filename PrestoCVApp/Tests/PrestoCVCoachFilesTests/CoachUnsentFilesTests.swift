@@ -65,6 +65,25 @@ struct CoachUnsentFilesTests {
         #expect(try await world.store().load(thisYear: fixtures.thisYear) == fixtures.asStored(pending))
     }
 
+    @Test("An address the CV refuses, in a file of 1.2 or of the version after it, is read and asked again (#1043)",
+          arguments: [CoachSessionBytes.withoutTrade, CoachSessionBytes.withUnsent])
+    func refusedAddress(bytes: String) async throws {
+        let world = World()
+        defer { world.remove() }
+        let address = #"{"answer":{"kind":"text","text":"anna@example"},"question":"email"},"#
+        try world.write(bytes.replacing(#""answers":["#, with: #""answers":["# + address))
+
+        let loaded = try #require(try await world.store().load(thisYear: fixtures.thisYear))
+        #expect(loaded.session.answer(for: .email) == .text("anna@example"))
+        let resumed = loaded.askingRefusedContactsAgain(thisYear: fixtures.thisYear)
+
+        #expect(resumed.session.answer(for: .email) == nil)
+        #expect(resumed.unsent[.email] == Unsent(field: UnsentText(text: "anna@example", leftIn: nil)))
+        #expect(resumed.session.answer(for: .name) == .text("Anna Rossi"))
+        try await world.store().save(resumed)
+        #expect(try await world.store().load(thisYear: fixtures.thisYear) == resumed)
+    }
+
     @Test("The texts not sent come back with their questions and languages, and are no answers")
     func unsent() async throws {
         let world = World()
