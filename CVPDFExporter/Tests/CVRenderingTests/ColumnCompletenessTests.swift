@@ -42,6 +42,35 @@ struct ColumnCompletenessTests {
         #expect(violations(lines, of: document) == [])
     }
 
+    /// The document of one header text, `side` in the side column and one text in the main one.
+    private func beside(_ side: [String]) -> RenderedDocument {
+        RenderedDocument(html: "", textNodes: [], columns: .init(header: ["Ada"], side: side, main: ["Text"]))
+    }
+
+    @Test("a name made of the words of two others, with a third between them, leaves those whole")
+    func nameOfOtherNames() {
+        let names = ["Data", "Python", "Analysis", "Data analysis"]
+        let lines = names.enumerated().map { line($1, 24, 700 - 14 * Double($0)) }
+        let others = [line("Ada", 24, 780), line("Text", 220, 700)]
+        #expect(violations(others + lines, of: beside(names)) == [])
+        #expect(violations(others + lines.dropLast(), of: beside(names)) == [.misplaced(["Data analysis"])])
+    }
+
+    @Test("a name that wraps in the middle of a word beside another text is whole, and a text stands for no other")
+    func wrappedWord() {
+        let document = RenderedDocument(html: "", textNodes: [], columns: .init(header: ["Ada"], side: ["Git"], main: ["night-shift", "2008", "Text"]))
+        let lines = [line("Ada", 24, 780), line("Git", 24, 700), line("night-", 220, 700), line("2008", 480, 700), line("shift", 220, 686), line("Text", 220, 672)]
+        #expect(violations(lines, of: document) == [])
+        // The rest of the name stands under its date, goes on as another word, or is lost.
+        for rest in [line("shift", 480, 686), line("shelf", 220, 686), line("Text", 220, 686)] {
+            #expect(violations(lines.map { $0.text == "shift" ? rest : $0 }, of: document) == [.misplaced(["night-shift"])])
+        }
+        // Its start is a piece of another word.
+        for start in ["fortnight-", "night-time"] {
+            #expect(violations(lines.map { $0.text == "night-" ? line(start, 220, 700) : $0 }, of: document) == [.misplaced(["night-shift"])])
+        }
+    }
+
     @Test("a line that reaches into a margin is cut, at the foot and at the top; one wholly in a margin is a copy nobody sees")
     func cut() {
         #expect(violations(changed("Experience", to: line("Experience", 220, 30))) == [.cut(page: 0, text: "Experience")])
