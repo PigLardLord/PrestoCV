@@ -1,0 +1,48 @@
+/// How the builder lays out the page's header, which a design's manifest chooses (`header`) and its CSS is written for
+/// (#1052). Either way the markup is in reading order: the name, the title, the contacts.
+public enum HeaderForm: String, Sendable, Equatable, CaseIterable, Codable {
+    /// The name, the title and each contact, one block after the other. Every design that names no form.
+    case stacked
+    /// Two groups a design can set side by side: the name, with its first word apart from the others, and the title; then
+    /// the contacts, each after a small drawing of what it is.
+    case contactsBeside
+}
+
+/// The forms of markup a design's manifest names, one key each, all optional: a manifest that names none has the first
+/// form of each, the only one before its key existed. The builder emits them and the design's CSS is written for them.
+public struct MarkupForms: Sendable, Equatable, Codable {
+    public var entryHead = EntryHead.stacked
+    public var header = HeaderForm.stacked
+
+    public init() {}
+
+    enum CodingKeys: String, CodingKey, CaseIterable { case entryHead, header }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        entryHead = try c.decodeIfPresent(EntryHead.self, forKey: .entryHead) ?? entryHead
+        header = try c.decodeIfPresent(HeaderForm.self, forKey: .header) ?? header
+    }
+
+    /// The first form of each is written as no key, so a design stored before a key existed is written as it was.
+    public func encode(to encoder: any Encoder) throws {
+        let first = MarkupForms()
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        if entryHead != first.entryHead { try c.encode(entryHead, forKey: .entryHead) }
+        if header != first.header { try c.encode(header, forKey: .header) }
+    }
+
+    /// The forms `manifest` names, and the violations of the keys that name a form the catalog does not know. Nil when a
+    /// key is not a string: an explicit null names no form, so it is as malformed as a number.
+    static func read(from manifest: [String: Any]) -> (forms: MarkupForms, unknown: [DesignPackageViolation])? {
+        var forms = MarkupForms(), unknown: [DesignPackageViolation] = []
+        guard CodingKeys.allCases.allSatisfy({ manifest[$0.rawValue] == nil || manifest[$0.rawValue] is String }) else { return nil }
+        func set<Form: RawRepresentable<String>>(_ key: CodingKeys, _ path: WritableKeyPath<MarkupForms, Form>) {
+            guard let name = manifest[key.rawValue] as? String else { return }
+            if let form = Form(rawValue: name) { forms[keyPath: path] = form } else { unknown.append(.unknownForm(key.rawValue, name)) }
+        }
+        set(.entryHead, \.entryHead)
+        set(.header, \.header)
+        return (forms, unknown)
+    }
+}

@@ -10,7 +10,7 @@
 ///
 /// An entry's head has the form the design's manifest names (`EntryHead`): stacked, or on two lines in
 /// `div.cv-entry-head`, whose classes only a design that chooses that form meets (#644). They are additive, so the
-/// version stays.
+/// version stays. So are the classes of the other forms a manifest may name (`MarkupForms`, #1052).
 public enum MarkupContract {
     /// Bumped on any change a design could depend on; designs declare the version they target. Version 2 added
     /// `div.cv-section-start`, which changed the nesting (#467).
@@ -18,6 +18,7 @@ public enum MarkupContract {
     public static let elements: Set<String> = ["main", "header", "section", "div", "article", "h1", "h2", "h3", "p", "span", "a"]
     public static let classes: Set<String> = [
         "cv", "cv-header", "cv-name", "cv-title", "cv-contact", "cv-phone", "cv-location", "cv-website",
+        "cv-identity", "cv-name-first", "cv-name-rest", "cv-contacts", "cv-contact-icon", "cv-contact-text",
         "cv-section", "cv-section-start", "cv-section-title", "cv-summary",
         "cv-entry", "cv-entry-title", "cv-entry-subtitle", "cv-entry-location", "cv-entry-period", "cv-entry-description", "cv-entry-link",
         "cv-entry-head", "cv-entry-title-line", "cv-entry-subtitle-line",

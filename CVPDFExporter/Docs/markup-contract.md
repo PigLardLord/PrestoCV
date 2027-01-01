@@ -7,7 +7,7 @@ This document defines two things, both normative ([ADR 0011](../../docs/architec
 
 A design declares the contract version it targets in its manifest (`markupContract`), and the validator rejects any other version. A design store still lists a design it saved for an older version, but refuses it when read; the sync replaces a bundled one with its new version.
 
-The manifest also names the design's default palette (`defaultPalette`: `ink`, `slate`, `ocean` or `plum`) and default font scheme (`defaultFonts`: `system`, `serif` or `rounded`), both required and written as identifiers; a user's choice that names none, or one the catalog does not know, falls back to them. It may name the form of an entry's head its CSS is written for (`entryHead`: `stacked` or `twoLines`; see [Entry heads](#entry-heads)): a manifest that names none has `stacked`, and an unknown form is rejected. A design stored with `stacked` is written without the key. Its `version` is `MAJOR.MINOR.PATCH`, each part `0` or one to nine ASCII digits without a leading zero, and versions are compared by number. Its `name` is one line of 1–80 Unicode scalars and its `description` up to 500; neither holds a control character (a description may span lines with `\n`), a line or paragraph separator or a bidirectional override. The validator rejects an unknown identifier, a malformed version, and a name or description outside these bounds.
+The manifest also names the design's default palette (`defaultPalette`: `ink`, `slate`, `ocean` or `plum`) and default font scheme (`defaultFonts`: `system`, `serif` or `rounded`), both required and written as identifiers; a user's choice that names none, or one the catalog does not know, falls back to them. It may also name the forms of markup its CSS is written for, one optional key each, whose first value is the one a manifest that does not name the key has: an entry's head (`entryHead`: `stacked` or `twoLines`; see [Entry heads](#entry-heads)) and the page's header (`header`: `stacked` or `contactsBeside`; see [Headers](#headers)). An unknown form is rejected, and a first value is stored without its key. Its `version` is `MAJOR.MINOR.PATCH`, each part `0` or one to nine ASCII digits without a leading zero, and versions are compared by number. Its `name` is one line of 1–80 Unicode scalars and its `description` up to 500; neither holds a control character (a description may span lines with `\n`), a line or paragraph separator or a bidirectional override. The validator rejects an unknown identifier, a malformed version, and a name or description outside these bounds.
 
 The source of truth is code in `CVDesignCatalog`: `MarkupContract` for the structure, `allowedProperties` for the properties. This page must match that code exactly. That code is `CSS.swift` and `MarkupContract.swift` in `CVPDFExporter/Sources/CVDesignCatalog/`, with the attack fixtures in `CVPDFExporter/Tests/`. `MarkupContractPageTests`, in `CVPDFExporter/Tests/CVDesignCatalogTests/`, reads this page through `Bundle.module`, since its test target copies it, and fails when it and the code disagree: the sets must be equal, and every documented value and bound is probed at its edges.
 
@@ -19,13 +19,22 @@ The source of truth is code in `CVDesignCatalog`: `MarkupContract` for the struc
 html[lang]
 └── body
     └── main.cv[data-schema]
-        ├── header.cv-header
+        ├── header.cv-header                            "header": "stacked", or no key
         │   ├── h1.cv-name
         │   ├── p.cv-title            (if present)
         │   ├── p.cv-contact          (email, if present)
         │   ├── p.cv-phone            (if present)
         │   ├── p.cv-location         (if present)
         │   └── a.cv-website[href]    (if present and a valid WebLink; its text is the href)
+        ├── header.cv-header                            "header": "contactsBeside"
+        │   ├── div.cv-identity
+        │   │   ├── h1.cv-name
+        │   │   │   ├── span.cv-name-first    the first word (if there are two or more)
+        │   │   │   └── span.cv-name-rest     the other words, or the only one
+        │   │   └── p.cv-title            (if present)
+        │   └── div.cv-contacts           (if there is a contact) the contacts as above, each of them holding
+        │       ├── span.cv-contact-icon      the builder's drawing of its kind
+        │       └── span.cv-contact-text      its text
         └── section.cv-section[data-section=<kind>]      one per non-empty section, in document order
             ├── div.cv-section-start                    the title and the first entry, kept on one page where it fits
             │   ├── h2.cv-section-title                 localised heading
@@ -71,6 +80,12 @@ html[lang]
 - The macOS renderer keeps one link annotation per link, and its tests check that the destinations match the `href`s. The iOS renderer keeps none, and its test fails if that changes (`the annotations match the builder's hrefs, or the platform keeps none, as recorded`, #78).
 - The builder's own base style sets `a { overflow-wrap: anywhere }`, so a long destination wraps instead of running off the page. Designs cannot set `overflow-wrap`.
 
+### Headers
+
+The header has the form the manifest names (`HeaderForm`, #1052). Either way the markup is in reading order: the name, the title, the email, the phone, the place, the website.
+- **`stacked`**, the form of every design that names none: each a block of its own.
+- **`contactsBeside`**: the name and the title in `div.cv-identity`, the contacts in `div.cv-contacts`, so a design can set the two side by side, for example with the header as a flex row. The name is in two parts with a space between them, its first word and the others, so a design can give each its weight; that is a rule of type, and says nothing of which word is the family name. Each contact starts with a drawing of its kind (an envelope, a telephone, a pin, a globe): one of the builder's own fixed shapes, 11pt wide and high, in the `color` of its `span.cv-contact-icon`, with no text and hidden from assistive readers. A design cannot bring a drawing. An email may break after its "@", and a word too long for its group wraps.
+
 ### Entry heads
 
 The head of an experience, education or certification entry has the form the manifest names (`EntryHead`, #644). Either way the markup is in reading order, which is the order of the PDF's text whatever the design does: a design cannot reorder content.
@@ -95,7 +110,7 @@ The builder's own base style decides these things whatever the design says, with
 | Kind | Values |
 |---|---|
 | Elements | `main`, `header`, `section`, `div`, `article`, `h1`, `h2`, `h3`, `p`, `span`, `a` |
-| Classes | `cv`, `cv-header`, `cv-name`, `cv-title`, `cv-contact`, `cv-phone`, `cv-location`, `cv-website`, `cv-section`, `cv-section-start`, `cv-section-title`, `cv-summary`, `cv-entry`, `cv-entry-title`, `cv-entry-subtitle`, `cv-entry-location`, `cv-entry-period`, `cv-entry-description`, `cv-entry-link`, `cv-entry-head`, `cv-entry-title-line`, `cv-entry-subtitle-line`, `cv-skill`, `cv-skill-level`, `cv-language`, `cv-language-level`, `cv-profile`, `cv-profile-platform`, `cv-profile-url`, `cv-interest` |
+| Classes | `cv`, `cv-header`, `cv-name`, `cv-title`, `cv-contact`, `cv-phone`, `cv-location`, `cv-website`, `cv-identity`, `cv-name-first`, `cv-name-rest`, `cv-contacts`, `cv-contact-icon`, `cv-contact-text`, `cv-section`, `cv-section-start`, `cv-section-title`, `cv-summary`, `cv-entry`, `cv-entry-title`, `cv-entry-subtitle`, `cv-entry-location`, `cv-entry-period`, `cv-entry-description`, `cv-entry-link`, `cv-entry-head`, `cv-entry-title-line`, `cv-entry-subtitle-line`, `cv-skill`, `cv-skill-level`, `cv-language`, `cv-language-level`, `cv-profile`, `cv-profile-platform`, `cv-profile-url`, `cv-interest` |
 | `[data-section=…]` | `summary`, `experience`, `education`, `skills`, `languages`, `certifications`, `profiles`, `interests` |
 | `[data-rating=…]` | `1` … `5` |
 | Pseudo-classes | `:first-child`, `:last-child`, `:only-child` |
@@ -167,5 +182,6 @@ Anything that could load a resource, or hide, move, reorder or inject content, i
 | 2 | A section's title and its first entry are wrapped in `div.cv-section-start`, which does not break across pages where it fits on one (the title alone for skills, profiles and interests, whose entries follow it); the title keeps room for what follows it at a page's foot, so a title's bottom padding and margin are at most 1em or 12pt, and the title, a section's start, the sections and the document stay `display: block`; the base style ends the document at its last line (2026-11-21, #467). | not 1: the nesting changed, so `.cv-section > .cv-entry`, `.cv-entry + .cv-entry`, `:first-child` and `:last-child` no longer select what they did in block sections |
 | 2 | Additive (2026-12-07, #644): the manifest may name an entry head form (`entryHead`), and the two-line form adds `div.cv-entry-head`, `div.cv-entry-title-line` and `p.cv-entry-subtitle-line`, with the organisation and the place as spans. A design that names no form gets the markup it had. | 2 |
 | 2 | Additive (2027-01-01, #989): a design may set `font-kerning`. In large type a kerned pair such as "To" can come back from the PDF's text layer with a space inside the word. | 2 |
+| 2 | Additive (2027-01-01, #1052): the manifest may name a form for the header (`header`), whose second form sets the contacts in a group of their own beside the name, with the name in two parts and a drawing before each contact. | 2 |
 
 A change that could break an existing design bumps the version, for example removing a class, changing the nesting, or tightening a bound. Adding a class, a property or a wider bound does not, and neither does a form a design opts into in its manifest, whose classes only that form emits: they are additive, and the version stays.

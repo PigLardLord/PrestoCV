@@ -139,7 +139,7 @@ public struct NativeRendererChecks<Renderer: PDFRendering> {
         let rendered = try EntryHeadDocument.rendered(with: design)
         let text = try await printedText(of: rendered.html)
         try Self.complete(text, rendered.textNodes)
-        let faults = EntryHeadDocument.faults(in: text, form: design.stylesheet.entryHead, lines: true)
+        let faults = EntryHeadDocument.faults(in: text, form: design.stylesheet.forms.entryHead, lines: true)
         guard faults.isEmpty else { throw NativeCheckFailure.entryHeads(design: name, faults: faults, text: text) }
     }
 

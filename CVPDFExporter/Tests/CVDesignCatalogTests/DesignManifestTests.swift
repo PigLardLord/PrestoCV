@@ -90,20 +90,20 @@ struct DesignManifestTests {
     @Test("a manifest that names no entry head has the stacked one, in the manifest and in the stylesheet")
     func noEntryHead() throws {
         let design = try DesignPackageValidator().validate(designData(".cv{}"))
-        #expect(design.manifest.entryHead == .stacked && design.stylesheet.entryHead == .stacked)
+        #expect(design.manifest.forms.entryHead == .stacked && design.stylesheet.forms.entryHead == .stacked)
     }
 
     @Test("a manifest's entry head reaches the manifest and the stylesheet, which never part", arguments: EntryHead.allCases)
     func entryHead(form: EntryHead) throws {
         let design = try DesignPackageValidator().validate(designData(".cv{}", manifestExtra: ["entryHead": form.rawValue]))
-        #expect(design.manifest.entryHead == form && design.stylesheet.entryHead == form)
+        #expect(design.manifest.forms.entryHead == form && design.stylesheet.forms.entryHead == form)
     }
 
     @Test("an unknown entry head is reported by its name",
           arguments: ["", "twolines", "TwoLines", "twoLines ", "inline", "sidebar"])
     func unknownEntryHead(form: String) {
-        #expect(violations(of: designData(".cv{}", manifestExtra: ["entryHead": form])) == [.unknownEntryHead(form)])
-        #expect(DesignPackageViolation.unknownEntryHead("inline").description == #"unknown entry head "inline""#)
+        #expect(violations(of: designData(".cv{}", manifestExtra: ["entryHead": form])) == [.unknownForm("entryHead", form)])
+        #expect(DesignPackageViolation.unknownForm("entryHead", "inline").description == #"unknown entryHead "inline""#)
     }
 
     @Test("an entry head that is not a string is a malformed manifest", arguments: ["2", "null", #"["twoLines"]"#, "true"])
@@ -122,7 +122,7 @@ struct DesignManifestTests {
         #expect(written?["entryHead"] == nil && written?.count == 7)
         #expect(try JSONDecoder().decode(DesignManifest.self, from: JSONEncoder().encode(stacked)) == stacked)
         var twoLines = stacked
-        twoLines.entryHead = .twoLines
+        twoLines.forms.entryHead = .twoLines
         let data = try JSONEncoder().encode(twoLines)
         #expect((try JSONSerialization.jsonObject(with: data) as? [String: Any])?["entryHead"] as? String == "twoLines")
         #expect(try JSONDecoder().decode(DesignManifest.self, from: data) == twoLines)

@@ -1,0 +1,71 @@
+import CVDesignCatalog
+import CVDocumentModel
+@testable import CVRendering
+import CVRenderingTestSupport
+import Foundation
+import Testing
+
+/// What the builder prints for a design that names a form of its own (#1052). A design that names none prints as before:
+/// the goldens of the bundled designs hold that.
+@Suite("#1052 · the forms of markup a design names")
+struct MarkupFormRenderingTests {
+    private func rendered(_ doc: CVDocument, _ set: (inout MarkupForms) -> Void = { _ in }) throws -> RenderedDocument {
+        var forms = MarkupForms()
+        set(&forms)
+        return DocumentHTMLBuilder().render(doc, stylesheet: try stylesheet(forms: forms), palette: palette,
+                                            headings: try headingsCatalog.headings(for: "en"))
+    }
+
+    // MARK: The header
+
+    private static let ada = Person(name: "Ada", professionalTitle: "Engineer", email: "ada@example.com", phone: "+39 06",
+                                    location: "Roma", website: "https://ada.example")
+
+    private func beside(_ person: Person) throws -> RenderedDocument {
+        try rendered(CVDocument(language: "en", person: person, sections: [])) { $0.header = .contactsBeside }
+    }
+
+    /// The header's markup without the drawings.
+    private func header(_ person: Person) throws -> String {
+        let html = try beside(person).html.replacing(#/<span class="cv-contact-icon">.*?</span>/#, with: "")
+        return String(try #require(html.firstMatch(of: #/<header class="cv-header">(.*)</header>/#)?.1))
+    }
+
+    @Test("the first word of a name stands apart from the others", arguments: [
+        ("Elena Marchetti", #"<span class="cv-name-first">Elena</span> <span class="cv-name-rest">Marchetti</span>"#),
+        ("João  da Silva Santos", #"<span class="cv-name-first">João</span> <span class="cv-name-rest">da Silva Santos</span>"#),
+        ("Madonna", #"<span class="cv-name-rest">Madonna</span>"#),
+        ("Ada <Lovelace>", #"<span class="cv-name-first">Ada</span> <span class="cv-name-rest">&lt;Lovelace&gt;</span>"#)
+    ])
+    func name(name: String, markup: String) throws {
+        #expect(try header(Person(name: name)) == #"<div class="cv-identity"><h1 class="cv-name">"# + markup + "</h1></div>")
+    }
+
+    @Test("the contacts are a group after the title, in the stacked header's order; an email may break after its @")
+    func contacts() throws {
+        func text(_ text: String) -> String { #"<span class="cv-contact-text">"# + text + "</span>" }
+        let expected = #"<p class="cv-title">Engineer</p></div><div class="cv-contacts">"#
+            + #"<p class="cv-contact">"# + text("ada@<wbr>example.com") + #"</p><p class="cv-phone">"# + text("+39 06")
+            + #"</p><p class="cv-location">"# + text("Roma") + #"</p><a class="cv-website" href="https://ada.example">"#
+            + text("https://ada.example") + "</a></div>"
+        #expect(try header(Self.ada).hasSuffix(expected))
+        #expect(try !header(Person(name: "Ada", email: "", website: "javascript:alert(1)")).contains("cv-contacts"))
+    }
+
+    @Test("each contact has the drawing of its kind, which holds no text")
+    func icons() throws {
+        let page = try beside(Self.ada)
+        let drawings = page.html.matches(of: #/<span class="cv-contact-icon"><svg [^>]*aria-hidden="true">(.*?)</svg></span>/#)
+            .map { String($0.1) }
+        #expect(drawings.count == 4 && Set(drawings).count == 4)
+        #expect(drawings.allSatisfy { $0.replacing(#/<[^>]*>/#, with: "").isEmpty })
+        #expect(page.textNodes == ["Ada", "Engineer", "ada@example.com", "+39 06", "Roma", "https://ada.example"])
+    }
+
+    @Test("a long word of a header in two groups wraps, and only that form adds the rule")
+    func longWords() throws {
+        let doc = CVDocument(language: "en", person: Self.ada, sections: [])
+        #expect(try beside(Self.ada).html.contains(".cv-header{overflow-wrap:anywhere}"))
+        #expect(try !rendered(doc).html.contains(".cv-header{overflow-wrap:anywhere}"))
+    }
+}

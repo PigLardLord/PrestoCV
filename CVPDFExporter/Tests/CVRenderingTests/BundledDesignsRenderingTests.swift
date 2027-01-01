@@ -69,12 +69,12 @@ struct BundledDesignsRenderingTests {
     @Test("#644 · each bundled design's text reads every entry head in its form's order; compact has the two-line head")
     func entryHeads() async throws {
         let packages = try await Self.packages()
-        #expect(packages.filter { $0.design.stylesheet.entryHead == .twoLines }.map(\.name) == ["compact"])
+        #expect(packages.filter { $0.design.stylesheet.forms.entryHead == .twoLines }.map(\.name) == ["compact"])
         for (name, _, design) in packages {
             let rendered = try EntryHeadDocument.rendered(with: design)
             let pdf = try await FakePDFRenderer().render(html: rendered.html, page: .a4)
             let text = try #require(MinimalPDFInspector().text(of: pdf.data), "\(name)")
-            let faults = EntryHeadDocument.faults(in: text, form: design.stylesheet.entryHead, lines: false)
+            let faults = EntryHeadDocument.faults(in: text, form: design.stylesheet.forms.entryHead, lines: false)
             #expect(faults.isEmpty, "\(name): \(faults)")
             #expect(DocumentCompleteness.missing(in: text, expected: rendered.textNodes).isEmpty, "\(name)")
         }

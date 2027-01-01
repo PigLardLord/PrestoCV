@@ -19,6 +19,10 @@ func stylesheet(_ css: String = cleanCSS, entryHead: EntryHead = .stacked) throw
     try DesignPackageValidator().validate(designData(css, entryHead: entryHead)).stylesheet
 }
 
+func stylesheet(_ css: String = cleanCSS, forms: MarkupForms) throws -> ValidatedStylesheet {
+    try DesignStoreContract.design(id: "clean", css: css, forms: forms).stylesheet
+}
+
 let palette = Palette(primary: HexColor("#1F3A5F")!, text: HexColor("#111111")!, background: HexColor("#FFFFFF")!)!
 
 /// The heading tables the package ships, read through the bundled adapter (ADR 0026).
@@ -519,21 +523,24 @@ struct EntryHeadTests {
 
     /// The contract's classes are the page's (`MarkupContractPageTests`), so this holds the page to what the builder
     /// prints: the fixture has every kind of section and every field.
-    @Test("the builder prints only the contract's classes and elements, and the two forms together print every one of them")
+    @Test("the builder prints only the contract's classes and elements, and the first and the other forms print every one")
     func classesAreTheContracts() throws {
-        func printed(_ head: EntryHead) throws -> (classes: Set<String>, elements: Set<String>) {
-            let html = try built(fixture, head)
+        func printed(_ forms: MarkupForms) throws -> (classes: Set<String>, elements: Set<String>) {
+            let html = DocumentHTMLBuilder().build(fixture, stylesheet: try stylesheet(forms: forms), palette: palette,
+                                                   headings: try headingsCatalog.headings(for: "it"))
+            // The builder's own drawings, and the place where an email may break, are not for a design to select
             let body = html[(try #require(html.range(of: "<main"))).lowerBound...]
+                .replacing(#/<svg .*?</svg>|<wbr>/#, with: "")
             return (Set(body.matches(of: #/class="([^"]*)"/#).flatMap { $0.1.split(separator: " ").map(String.init) }),
                     Set(body.matches(of: #/<([a-z0-9]+)/#).map { String($0.1) }))
         }
-        let stacked = try printed(.stacked), twoLines = try printed(.twoLines)
-        let headClasses: Set<String> = ["cv-entry-head", "cv-entry-title-line", "cv-entry-subtitle-line"]
+        let first = try printed(MarkupForms()), other = try printed(DesignStoreContract.everyOtherForm)
         let contract = MarkupContract.classes
-        #expect(stacked.classes.isSubset(of: contract) && twoLines.classes.isSubset(of: contract))
-        #expect(stacked.classes.union(twoLines.classes) == contract)
-        #expect(stacked.classes.isDisjoint(with: headClasses) && twoLines.classes.isSuperset(of: headClasses))
-        #expect(stacked.elements.union(twoLines.elements) == MarkupContract.elements)
+        let added = contract.filter { $0.hasPrefix("cv-entry-head") || $0.hasSuffix("-line") }
+        #expect(first.classes.isSubset(of: contract) && other.classes.isSubset(of: contract))
+        #expect(first.classes.union(other.classes) == contract)
+        #expect(added.count == 3 && first.classes.isDisjoint(with: added) && other.classes.isSuperset(of: added))
+        #expect(first.elements.union(other.elements) == MarkupContract.elements)
     }
 }
 

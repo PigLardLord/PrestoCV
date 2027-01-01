@@ -61,7 +61,7 @@ public struct DocumentHTMLBuilder: Sendable {
     ///   above, and the tail reserve.
     /// - A two-line entry head (#644) is kept whole: its title and dates never sit on another page than its
     ///   organisation and place. A stacked head has no such rule, so the designs that keep it print as before.
-    static func baseStyle(for head: EntryHead) -> String {
+    static func baseStyle(for forms: MarkupForms) -> String {
         "html{-webkit-text-size-adjust:none!important}a{overflow-wrap:anywhere}"
         + ".cv-section-start{break-inside:avoid!important}.cv-section-start>*{break-inside:auto!important}"
         + ".cv-section-start:has(>.cv-entry>.cv-entry-description){break-inside:auto!important}"
@@ -72,9 +72,9 @@ public struct DocumentHTMLBuilder: Sendable {
         + ".cv-section-title{break-after:auto!important}.cv-section-title~*,.cv-section-title~* *{break-before:auto!important}"
         + ".cv-section-start:has(>.cv-section-title:only-child){break-after:auto!important}"
         + ".cv-section-start:has(>.cv-section-title:only-child)+*{break-before:auto!important}"
-        + entryStyle + splitStyle + headStyle(head)
+        + entryStyle + splitStyle + headStyle(forms.entryHead) + HeaderMarkup.style(for: forms.header)
         + "body,.cv{margin-bottom:0!important}.cv{padding-bottom:0!important}"
-        + (1...maxDepth(head)).map { ".cv" + String(repeating: ">:last-child", count: $0) }.joined(separator: ",")
+        + (1...maxDepth(forms.entryHead)).map { ".cv" + String(repeating: ">:last-child", count: $0) }.joined(separator: ",")
         + "{margin-bottom:0!important}"
     }
 
@@ -153,29 +153,18 @@ public struct DocumentHTMLBuilder: Sendable {
     public func render(_ doc: CVDocument, stylesheet: ValidatedStylesheet, palette: Palette,
                        fonts: FontScheme = .system, headings: Headings) -> RenderedDocument {
         let body = el(.main, "cv", [(.dataSchema, "\(doc.schemaVersion)")],
-                      [header(doc.person)] + doc.sections.compactMap { section($0, headings, head: stylesheet.entryHead) })
+                      [HeaderMarkup(person: doc.person, form: stylesheet.forms.header).html] + doc.sections.compactMap { section($0, headings, head: stylesheet.forms.entryHead) })
         let tree = HTML.element(.html, attributes: [(.lang, Self.languageTag(doc.language))], children: [
             .element(.head, children: [
                 .element(.meta, attributes: [(.charset, "utf-8")]),
                 .element(.title, children: [.text(doc.person.name)]),
-                .trustedStyle(Self.baseStyle(for: stylesheet.entryHead)),
+                .trustedStyle(Self.baseStyle(for: stylesheet.forms)),
                 .trustedStyle(palette.customProperties + fonts.customProperties),
                 .trustedStyle(stylesheet.css),
             ]),
             .element(.body, children: [body]),
         ])
         return RenderedDocument(html: "<!DOCTYPE html>" + tree.rendered, textNodes: body.textNodes)
-    }
-
-    private func header(_ p: Person) -> HTML {
-        var children: [HTML] = [el(.h1, "cv-name", [], [.text(p.name)])]
-        func line(_ value: String?, _ cls: String) { if let v = value, !v.isEmpty { children.append(el(.p, cls, [], [.text(v)])) } }
-        line(p.professionalTitle, "cv-title")
-        line(p.email, "cv-contact")
-        line(p.phone, "cv-phone")
-        line(p.location, "cv-location")
-        if let w = p.website, let link = WebLink(w) { children.append(el(.a, "cv-website", [(.href, link.url)], [.text(link.url)])) }
-        return el(.header, "cv-header", [], children)
     }
 
     private func section(_ s: Section, _ h: Headings, head: EntryHead) -> HTML? {
