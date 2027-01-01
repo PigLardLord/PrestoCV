@@ -251,11 +251,66 @@ struct ReadBackTextTests {
         #expect(missing(head.replacing("2019", with: "2018"), nodes) == ["03/2019 – Present"])
     }
 
+    /// Printed by the Compact design in the system fonts, iOS 27.0 and 26.5: PDFKit cuts a line of a title and its dates.
+    @Test("a line cut inside a word, its rest on a line further down, is one line", arguments: [
+        ("מהנדסת תוכנה (iOS)", "תל אביב", "iOS) 03/2019 – Presתל אביב ACME", "ent( מהנדסת תוכנה"),
+        ("مهندس برمجيات (iOS)", "القاهرة", "iOS) 03/2019 – Present( ﻣاﻟڡ%ﺎﻫﺮة ACME", "ﻬٮ,ﺪس ٮ%ﺮﻣﺤ% ٮ#ﺎت"),
+        ("مهندس برمجيات", "القاهرة", "Present – 03/2019 ﻣﻬٮاﻟڡ % ﺎﻫﺮة ACME", ", ﺪس ٮ%ﺮﻣﺤ % ٮ#ﺎت"),
+    ])
+    func aLineCutInTwo(title: String, place: String, head: String, rest: String) {
+        let nodes = [title, "03/2019 – Present", "ACME", place]
+        #expect(missing("\(head)\nSKILLS\nGit\n\(rest)", nodes + ["Git"]) == [])
+        // Two entries: two heads and two rests.
+        #expect(missing("\(head)\n\(head)\nGit\n\(rest)\n\(rest)", nodes + nodes) == [])
+        #expect(missing("\(head)\n\(head)\nGit\n\(rest)", nodes + nodes) != [])
+        #expect(missing("\(head)\nSKILLS\nGit", nodes).contains(title))
+        #expect(missing("\(head)\nSKILLS\n\(rest)", nodes + ["Git"]) == ["Git"])
+    }
+
+    @Test("a line cut in two is put together where no other word is cut for it")
+    func theRightCut() {
+        let page = """
+            أﺣﻤﺪ اﻟﺴﻼمى!
+            )iOS( ﻣﻬٮ,ﺪس ٮ%ﺮﻣﺤ% ٮ#ﺎت
+            marco@example.com
+            PROFILE
+            .ﻣٮ,ﺬ 2019، ﻣﻊ ڡ, ريﻖ ﻣﻦ 5 أﺷﺤ, ﺎص. اﻷﻫﺪاف: اﻟﺤ% ﻮدة، اﻟﺴﻼﻣﺔ واﻻﻟٮ;زام Apple أﻋﻤﻞ ڡ,ى1 ﺷﺮﻛﺔ
+            ﺣ, ﺪﻣﺔ اﻟﻌﻤﻼء •
+            ﻣﺴؤول ﺷؤون اﻟﻤﻮﻃ, ڡ, ٮ#ﻦ
+            WORK EXPERIENCE
+            iOS) 03/2019 – Present( ﻣاﻟڡ%ﺎﻫﺮة · اﻟڡ;ﺎﻫﺮة ACME
+            .ﻣٮ,ﺬ 2019، ﻣﻊ ڡ, ريﻖ ﻣﻦ 5 أﺷﺤ, ﺎص. اﻷﻫﺪاف: اﻟﺤ% ﻮدة، اﻟﺴﻼﻣﺔ واﻻﻟٮ;زام Apple أﻋﻤﻞ ڡ,ى1 ﺷﺮﻛﺔ
+            ﺣ, ﺪﻣﺔ اﻟﻌﻤﻼء •
+            ﻣﺴؤول ﺷؤون اﻟﻤﻮﻃ, ڡ, ٮ#ﻦ
+            EDUCATION
+            iOS) 03/2019 – Present( ﻣاﻟڡ%ﺎﻫﺮة
+            SKILLS
+            Git اﻟﻤٮ;ڡ;ﺪم 4/5 Excel ﻻ 4/5 إدارة اﻟﻮڡ;ﺖ 4/5
+            LANGUAGES
+            C1 ﻻ
+            ﻬٮ,ﺪس ٮ%ﺮﻣﺤ% ٮ#ﺎت
+            ﻬٮ,ﺪس ٮ%ﺮﻣﺤ% ٮ#ﺎت
+            """
+        let title = "مهندس برمجيات (iOS)", dates = "03/2019 – Present"
+        let text = [
+            "أعمل في شركة Apple منذ 2019، مع فريق من 5 أشخاص. الأهداف: الجودة، السلامة والالتزام.", "• خدمة العملاء",
+            "▪ مسؤول شؤون الموظفين",
+        ]
+        let entry = [title, dates, "ACME القاهرة", "القاهرة"] + text
+        let rest = [title, dates, "القاهرة", "إدارة الوقت", "لا", "Excel المتقدم", "Git", "لا", "C1"]
+        let nodes = ["أحمد السلامي", title] + text + entry + rest
+        #expect(missing(page + "\n\u{FFFC}\u{FFFC}", nodes) == [])
+    }
+
     @Test("a mark is a whole Arabic word only when it stands alone")
     func aMarkAlone() {
         #expect(missing("الس#م !", ["السلام", "لا"]) == [])
         #expect(missing("أﺣﻤﺪ اﻟﺴﻼمى!\n4/5", ["أحمد", "السلامي", "لا", "4/5"]) == ["لا"])
+        #expect(missing("أﺣﻤﺪ اﻟﺴﻼمى !", ["أحمد", "السلامي", "لا"]) == ["لا"])
         #expect(missing("+ن", ["ن", "لا"]) == ["لا"])
+        for other in [".", "•", "·"] { #expect(missing("شركة\n\(other)", ["شركة", "لا"]) == ["لا"]) }
+        // Nor does a word begin with the end of the text before it.
+        #expect(missing("Git\nﻬٮ,ﺪس", ["Git", "مهندس"]) == ["مهندس"])
     }
 
     @Test("the characters of one glyph are one character, whichever of them is read",

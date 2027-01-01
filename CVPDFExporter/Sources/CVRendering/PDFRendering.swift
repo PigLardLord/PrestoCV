@@ -65,43 +65,20 @@ public enum DocumentCompleteness {
     }
 
     static func report(in pdfText: String, expected textNodes: [String], stepBudget: Int) -> CompletenessReport {
-        // The PDF text without whitespace, and for each position whether a break precedes or follows it.
-        var pdf: [Unicode.Scalar] = [], startsAfterBreak: [Bool] = [], endsBeforeBreak: [Bool] = []
-        var sawBreak = true
-        let read = ReadBackText(pdf: pdfText)
-        for scalar in read.scalars {
-            if scalar.properties.isWhitespace {
-                sawBreak = true
-                if !endsBeforeBreak.isEmpty { endsBeforeBreak[endsBeforeBreak.count - 1] = true }
-                continue
-            }
-            pdf.append(scalar); startsAfterBreak.append(sawBreak); endsBeforeBreak.append(false); sawBreak = false
-        }
-        if !endsBeforeBreak.isEmpty { endsBeforeBreak[endsBeforeBreak.count - 1] = true }
-
-        struct Span { let start: Int; let end: Int }
         /// `spans` are the places the needle may take, the best first; `byEnd` the same ones by where they end.
         struct Node {
-            let index: Int, needle: ReadBackText.Needle, spans: [Span], byEnd: [Span]
+            let index: Int, needle: ReadBackText.Needle, spans: [ReadBackPage.Span], byEnd: [ReadBackPage.Span]
             var length: Int { needle.scalars.count }
             var text: String { String(String.UnicodeScalarView(needle.scalars)) }
         }
-        let expected = textNodes.map(ReadBackText.init(document:))
+        let read = ReadBackText(pdf: pdfText), expected = textNodes.map(ReadBackText.init(document:))
         let inAnyOrder = expected.contains(where: \.isRightToLeft)
         let needles = expected.enumerated().flatMap { index, text in
             text.needles(inAnyOrder: inAnyOrder).map { (index: index, needle: $0) }
         }
+        let page = inAnyOrder ? ReadBackPage(read).mended(for: needles.map(\.needle)) : ReadBackPage(read)
         let nodes: [Node] = needles.map { index, needle in
-            var found: [(span: Span, rank: Int)] = []
-            for start in pdf.indices {
-                guard let match = needle.match(in: pdf, at: start) else { continue }
-                // A mark that is the whole word stands alone: one beside letters belongs to their word.
-                let isAlone = startsAfterBreak[start] && endsBeforeBreak[match.end - 1]
-                if match.unread == needle.scalars.count, !isAlone { continue }
-                // Two more than the breaks can give: a place where more letters are read always comes first.
-                let rank = (startsAfterBreak[start] ? 0 : 1) + (endsBeforeBreak[match.end - 1] ? 0 : 1) + 3 * match.unread
-                found.append((Span(start: start, end: match.end), rank))
-            }
+            let found = page.places(of: needle)
             return Node(index: index, needle: needle,
                         spans: found.sorted { $0.rank != $1.rank ? $0.rank < $1.rank : $0.span.start < $1.span.start }.map(\.span),
                         byEnd: found.map(\.span).sorted { $0.end != $1.end ? $0.end < $1.end : $0.start < $1.start })
@@ -111,9 +88,9 @@ public enum DocumentCompleteness {
             return $0.index < $1.index
         }
 
-        var claimed = [Bool](repeating: false, count: pdf.count)
-        func free(_ span: Span) -> Bool { !claimed[span.start..<span.end].contains(true) }
-        func mark(_ span: Span, _ value: Bool) { for i in span.start..<span.end { claimed[i] = value } }
+        var claimed = [Bool](repeating: false, count: page.scalars.count)
+        func free(_ span: ReadBackPage.Span) -> Bool { !claimed[span.start..<span.end].contains(true) }
+        func mark(_ span: ReadBackPage.Span, _ value: Bool) { for i in span.start..<span.end { claimed[i] = value } }
 
         // Depth-first search for a complete assignment, within a step budget. Identical values take increasing
         // positions, so their permutations are never explored twice; a choice that leaves a later node without
@@ -174,7 +151,7 @@ public enum DocumentCompleteness {
             g = end + 1
         }
         if unplaced.isEmpty {
-            claimed = [Bool](repeating: false, count: pdf.count)
+            claimed = [Bool](repeating: false, count: page.scalars.count)
             for node in nodes {
                 if let span = node.spans.first(where: free) { mark(span, true) } else { unplaced.insert(node.index) }
             }

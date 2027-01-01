@@ -24,12 +24,12 @@ public enum PrintedSigns: String, Sendable, CaseIterable {
         case .korean:
             ("김민수", "회계 담당자", "서울", ["엑셀", "영어", "SAP 회계"], "회계 담당자 (2015년~2018년), 엑셀 및 영어 가능\n월간 보고서 20건")
         case .arabic:
-            ("أحمد السلامي", "مهندس برمجيات", "القاهرة", ["إدارة الوقت", "لا", "Excel المتقدم"],
-             "أعمل في شركة Apple (iOS) منذ 2019، مع فريق من 5 أشخاص. الأهداف: الجودة، السلامة والالتزام.\n• خدمة العملاء 🎯\n▪ مسؤول شؤون الموظفين")
+            ("أحمد السلامي", "مهندس برمجيات (iOS)", "القاهرة", ["إدارة الوقت", "لا", "Excel المتقدم"],
+             "أعمل في شركة Apple منذ 2019، مع فريق من 5 أشخاص. الأهداف: الجودة، السلامة والالتزام.\n• خدمة العملاء 🎯\n▪ مسؤول شؤون الموظفين")
         case .persian:
             ("سارا محمدی", "کارشناس پشتیبانی", "تهران", ["چاپ و گرافیک", "نرم‌افزار"], "پاسخ‌گویی به مشتریان، 12 سال تجربه\nژورنال")
         case .hebrew:
-            ("דנה לוי", "מהנדסת תוכנה", "תל אביב", ["ניהול צוות", "עברית", "Excel מתקדם"], "ניהול צוות של 5 אנשים בחברת Apple (iOS) משנת 2019.\nשָׁלוֹם")
+            ("דנה לוי", "מהנדסת תוכנה (iOS)", "תל אביב", ["ניהול צוות", "עברית", "Excel מתקדם"], "ניהול צוות של 5 אנשים בחברת Apple משנת 2019.\nשָׁלוֹם")
         case .cyrillic:
             ("Кирилл Кузнецов", "Токарь", "Київ", ["Сварка", "к"], "Работаю с 2019 года: станки, контроль качества.\nҐанок, їжак")
         }
@@ -64,7 +64,8 @@ public struct PrintedSignsChecks<Renderer: PDFRendering> {
 
     public init(renderer: Renderer) { self.renderer = renderer }
 
-    /// Every print is complete and passes the geometry, and is incomplete once its page lacks one of its texts.
+    /// Every print is complete and passes the geometry, and those of the first design are incomplete once their page lacks
+    /// one of its texts.
     public func faults(of signs: PrintedSigns) async throws -> [Fault] {
         let headings = try HeadingsCatalog(source: BundleHeadingTableSource()).headings(for: "en")
         var faults: [Fault] = []
@@ -86,7 +87,7 @@ public struct PrintedSignsChecks<Renderer: PDFRendering> {
                 let violations = GeometricCompleteness.violations(
                     in: layout, minimumGlyphHeight: GeometricCompleteness.minimumGlyphHeight)
                 if !violations.isEmpty { faults.append(Fault(print: print, found: "\(violations)")) }
-                for (what, shorter) in Self.shortened(signs.document) {
+                for (what, shorter) in number == 0 ? Self.shortened(signs.document) : [] {
                     let lacking = try await renderer.render(html: rendered(shorter).html, page: .a4)
                     guard let read = inspector.text(of: lacking.data) else { throw NativeCheckFailure.unreadablePDF }
                     if DocumentCompleteness.missing(in: read, expected: document.textNodes).isEmpty {

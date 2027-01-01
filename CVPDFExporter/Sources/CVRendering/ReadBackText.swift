@@ -15,6 +15,10 @@ struct ReadBackText {
     /// The signs that may be pictures: each one the text holds, and each picture an inspector reports.
     let signs: Int
 
+    /// Whether the text holds Arabic letters as the shapes a font draws them in (U+FB50 to U+FEFC). Of a font whose letters
+    /// come back so, "لا" comes back as a letter too, never as a mark.
+    let hasArabicShapes: Bool
+
     /// What an inspector writes for a picture the page draws (U+FFFC, the object replacement character).
     static let picture: Character = "\u{FFFC}"
 
@@ -25,6 +29,7 @@ struct ReadBackText {
     init(pdf text: String) { self.init(text) { $0 == Self.picture || Self.mayBeAPicture($0) } }
 
     private init(_ text: String, isSign: (Character) -> Bool) {
+        hasArabicShapes = text.unicodeScalars.contains { (0xFB50...0xFDFF).contains($0.value) || (0xFE70...0xFEFC).contains($0.value) }
         var stretches = [""]
         for character in text {
             if isSign(character) { stretches.append("") } else { stretches[stretches.count - 1].append(character) }
@@ -129,14 +134,14 @@ extension ReadBackText {
     /// Only an Arabic word may have letters that cannot be read. Its fonts draw some letters together, and the dots of
     /// others, with glyphs that have no character: each comes back as one meaningless mark. So a mark may follow a letter,
     /// or stand for up to `lettersInAMark` letters; every other letter must be there, in its order.
-    struct Needle: Equatable {
+    struct Needle: Hashable {
         static let lettersInAMark = 3
 
         let scalars: [Unicode.Scalar]
         /// How many of its letters marks may stand for: none outside Arabic, half of them in an Arabic word, and all of
         /// them in one so short that a single mark may be the whole of it ("لا").
         private let unreadAtMost: Int
-        private let isArabic: Bool
+        let isArabic: Bool
 
         init(_ scalars: [Unicode.Scalar]) {
             self.scalars = scalars
