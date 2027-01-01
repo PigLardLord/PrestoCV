@@ -28,4 +28,11 @@ public struct FieldEntries: Hashable, Sendable {
         }
         return entry
     }
+
+    /// What the field of the coach keeps of an answer to a question with this `field`, nil for one with choices. The
+    /// return key sends it. An answer of several lines keeps the breaks of a pasted text (#1042); any other is one
+    /// line, as an interest is.
+    public mutating func answer(_ new: String, after old: String, to field: CoachField?) -> FieldEntry {
+        field == .lines ? FieldEntry(ofLines: new, after: old) : entry(new, after: old, in: .interest)
+    }
 }

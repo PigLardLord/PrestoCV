@@ -1,4 +1,5 @@
 import Foundation
+import PrestoCVCoreTestSupport
 import PrestoCVDomain
 @testable import PrestoCVPresentation
 import PrestoCVWorkflowPorts
@@ -51,6 +52,8 @@ final class CoachFake: CoachInterviewing {
         let market: Market?
     }
 
+    /// The clock of the pause after which the field's text is kept.
+    let clock = ManualClock()
     /// Holds each `keep(_:)` before it writes.
     let keepGate = Gate()
 
@@ -62,7 +65,14 @@ final class CoachFake: CoachInterviewing {
         words: @Sendable (Choice, DocumentLanguage) -> String?
     ) async throws(CoachSessionFailure) -> PendingCoachSession? {
         if let error = beginError.withLock({ $0 }) { throw error }
-        return kept.withLock { $0 }
+        // As the store gives it back: with no change open
+        return kept.withLock { $0 }.map { kept in
+            var resumed = kept
+            resumed.session = CoachSession(
+                script: kept.session.script, answers: kept.session.answers, skipped: kept.session.skipped,
+                thisYear: Self.thisYear)
+            return resumed
+        }
     }
 
     func begin(
@@ -163,7 +173,8 @@ final class CoachFake: CoachInterviewing {
     func chat(ready: @escaping @MainActor () async -> Void = {}) -> CoachChatViewModel {
         CoachChatViewModel(
             coach: self, language: .preferred(["en"]), languages: [],
-            makeTrades: { _ in self.trades }, words: { "\($1.tag)<\($0)>" }, ready: ready)
+            makeTrades: { _ in self.trades }, words: { "\($1.tag)<\($0)>" }, ready: ready,
+            clock: clock, pause: .seconds(1))
     }
 
     @MainActor

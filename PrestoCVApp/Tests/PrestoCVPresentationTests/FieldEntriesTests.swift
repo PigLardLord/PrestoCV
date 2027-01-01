@@ -78,4 +78,24 @@ struct FieldEntriesTests {
         #expect(entries.entry("x\n", after: "x", in: .summary) == .text("x\n"))
         #expect(entries.entry("x\n", after: "x", in: .summary) == .text("x\n"))
     }
+
+    @Test("a list pasted in an answer of several lines keeps them, and the return key still sends it (#1042)")
+    func answerOfLines() {
+        var entries = FieldEntries()
+        let list = "- Saldo telai\n- Controllo i giunti"
+
+        #expect(entries.answer(list, after: "", to: .lines) == .text(list))
+        #expect(entries.answer(list, after: list, to: .lines) == .text(list), "Handed over twice")
+        #expect(entries.answer(list + "\n", after: list, to: .lines) == .returnKey(next: nil))
+        #expect(entries.answer("Saldo\n", after: "Saldo", to: .lines) == .returnKey(next: nil))
+    }
+
+    @Test("a list pasted in an answer of one line becomes one", arguments: [CoachField.name, .jobTitle, .words, nil])
+    func answerOfOneLine(field: CoachField?) {
+        var entries = FieldEntries()
+
+        #expect(entries.answer(pasted, after: "", to: field) == .text(oneLine))
+        #expect(entries.answer(pasted, after: oneLine, to: field) == .text(oneLine), "Handed over twice")
+        #expect(entries.answer(oneLine + "\n", after: oneLine, to: field) == .returnKey(next: nil))
+    }
 }

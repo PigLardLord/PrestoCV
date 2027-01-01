@@ -1,0 +1,182 @@
+{
+  "certifications": [
+    {
+      "description": "Nachweis der Kompetenz, ML-Modelle zu entwerfen, zu bauen und produktiv zu betreiben.",
+      "issued": {
+        "year": 2021
+      },
+      "issuer": "Cloud-Akademie Quellmoor",
+      "link": "https://example.org/certification/machine-learning-engineer",
+      "name": "Zertifizierte Machine Learning Engineer"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Promotion in Informatik (Dr. rer. nat.)",
+      "description": "Dissertation: „Skalierbare Algorithmen für multimodales maschinelles Lernen“. Betreuung: Prof. Dr. Helga Brandner. Auszeichnung als herausragende Dissertation.",
+      "school": "Technische Universität Eschenhain",
+      "start": {
+        "year": 2010
+      }
+    },
+    {
+      "current": false,
+      "degree": "M.Sc. Informatik",
+      "description": "Schwerpunkte: maschinelles Lernen und neuronale Netze. Masterarbeit zu Anwendungen des Reinforcement Learning.",
+      "school": "Universität Kelmbach",
+      "start": {
+        "year": 2008
+      }
+    },
+    {
+      "current": false,
+      "degree": "B.Sc. Informatik",
+      "description": "Abschluss mit Auszeichnung. Nebenfach Mathematik. Bachelorarbeit zur Komplexitätstheorie.",
+      "school": "Universität Tannmühl",
+      "start": {
+        "year": 2005
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Fachbereich Informatik, Universität Falkenried",
+      "current": true,
+      "description": "Leitung einer Forschungsgruppe für maschinelles Lernen in der Medizin. • 1,5 Mio. Euro öffentliche Drittmittel bei zwei nationalen Förderorganisationen eingeworben • 8 Promotionen und 15 Masterarbeiten bis zum Abschluss betreut • Mehr als 25 begutachtete Beiträge in Tagungsbänden führender KI-Konferenzen veröffentlicht",
+      "location": "Darmstadt",
+      "role": "Professorin (W2) auf Lebenszeit",
+      "start": {
+        "month": 8,
+        "year": 2019
+      }
+    },
+    {
+      "company": "Universität Weidenbrunn",
+      "current": false,
+      "description": "Forschungsschwerpunkt Deep Learning und Computer Vision aufgebaut. • Nachwuchsförderpreis (400.000 Euro) für ein innovatives Forschungsvorhaben erhalten • Vorlesungen und Seminare zu KI und maschinellem Lernen im Bachelor und Master • Fachübergreifende Kooperationen mit der Medizin und den Ingenieurwissenschaften",
+      "end": {
+        "month": 7,
+        "year": 2019
+      },
+      "location": "Karlsruhe",
+      "role": "Juniorprofessorin",
+      "start": {
+        "month": 9,
+        "year": 2015
+      }
+    },
+    {
+      "company": "Federkiel Research GmbH",
+      "current": false,
+      "description": "Forschung zur Verarbeitung natürlicher Sprache und zu statistischen Sprachmodellen. • 12 Veröffentlichungen als Mitautorin in der Postdoc-Zeit • Neue Verfahren zur Textzusammenfassung entwickelt, die in Produkten von Federkiel eingesetzt werden • Zusammenarbeit mit Forschenden aus der Industrie an praxisnahen KI-Anwendungen",
+      "end": {
+        "month": 8,
+        "year": 2015
+      },
+      "location": "Tübingen",
+      "role": "Postdoktorandin",
+      "start": {
+        "month": 6,
+        "year": 2013
+      }
+    }
+  ],
+  "id": "CECF0592-4F64-5265-A92A-E3D80C1BF1BC",
+  "interests": [
+    "KI-Ethik",
+    "Open Science",
+    "Wissenschaftskommunikation",
+    "Klassische Musik",
+    "Wandern"
+  ],
+  "language": "de",
+  "languages": [
+    {
+      "language": "Deutsch",
+      "proficiency": "native"
+    },
+    {
+      "language": "Englisch",
+      "proficiency": "c1"
+    },
+    {
+      "language": "Chinesisch (Mandarin)",
+      "proficiency": "a2"
+    }
+  ],
+  "personal": {
+    "email": "k.ehrenfeld@example.org",
+    "fullName": "Prof. Dr. Katharina Ehrenfeld",
+    "location": "Darmstadt",
+    "phone": "+49 30 23125 112",
+    "professionalTitle": "Professorin für Informatik (W2)",
+    "summary": "Professorin für Informatik mit über 13 Jahren Erfahrung in Forschung und Lehre zur Künstlichen Intelligenz. Mehr als 50 begutachtete Veröffentlichungen in führenden Konferenzen und Fachzeitschriften. Projektleitung für Drittmittel in Höhe von 2,5 Millionen Euro. Die Betreuung von Promovierenden und innovative Forschung liegen mir besonders am Herzen.",
+    "website": "https://example.org/katharina-ehrenfeld"
+  },
+  "profiles": [
+    {
+      "link": "https://example.org/scholar/katharina-ehrenfeld",
+      "platform": "Publikationen"
+    },
+    {
+      "link": "https://example.org/katharina-ehrenfeld",
+      "platform": "Forschungswebsite"
+    },
+    {
+      "link": "https://example.org/in/katharina-ehrenfeld",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.org/researcher/0000-0000-0000-0000",
+      "platform": "ORCID"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Maschinelles Lernen"
+    },
+    {
+      "level": 5,
+      "name": "Python"
+    },
+    {
+      "level": 5,
+      "name": "Forschungsmethodik"
+    },
+    {
+      "level": 5,
+      "name": "Statistische Analyse"
+    },
+    {
+      "level": 5,
+      "name": "Wissenschaftliches Schreiben"
+    },
+    {
+      "level": 4,
+      "name": "Drittmittelanträge"
+    },
+    {
+      "level": 5,
+      "name": "TensorFlow/PyTorch"
+    },
+    {
+      "level": 4,
+      "name": "Data Science"
+    },
+    {
+      "level": 4,
+      "name": "Vortrag und Präsentation"
+    },
+    {
+      "level": 5,
+      "name": "Lehre"
+    }
+  ],
+  "title": "Professorin für Informatik (W2) - Künstliche Intelligenz",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

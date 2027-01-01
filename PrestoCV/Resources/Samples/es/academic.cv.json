@@ -1,0 +1,181 @@
+{
+  "certifications": [
+    {
+      "description": "Acredita la capacidad de diseñar, construir y poner en producción modelos de aprendizaje automático.",
+      "issued": {
+        "year": 2021
+      },
+      "issuer": "Academia de Nube Quetzalmira",
+      "link": "https://example.org/certification/machine-learning-engineer",
+      "name": "Certificación en Ingeniería de Aprendizaje Automático"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Doctorado en Ciencias de la Computación",
+      "description": "Tesis: «Algoritmos escalables para el aprendizaje automático multimodal». Directora: Dra. Rebeca Landeros. Premio a la mejor tesis doctoral.",
+      "school": "Instituto Tecnológico de Ahuejotal",
+      "start": {
+        "year": 2009
+      }
+    },
+    {
+      "current": false,
+      "degree": "Maestría en Inteligencia Artificial",
+      "description": "Especialidad en aprendizaje automático y redes neuronales. Tesis sobre aplicaciones del aprendizaje por refuerzo.",
+      "school": "Universidad de Montelirio",
+      "start": {
+        "year": 2007
+      }
+    },
+    {
+      "current": false,
+      "degree": "Licenciatura en Ciencias de la Computación",
+      "description": "Titulada con mención honorífica. Formación complementaria en matemáticas. Tesis sobre teoría de la complejidad computacional.",
+      "school": "Universidad Estatal de Cerro Pinar",
+      "start": {
+        "year": 2003
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Departamento de Computación, Universidad Tecnológica de Xalmira",
+      "current": true,
+      "description": "Dirijo un grupo de investigación en aprendizaje automático aplicado a la salud. • Obtuve 18 millones de pesos en fondos públicos de dos organismos nacionales • Dirigí hasta su titulación 8 tesis de doctorado y 15 de maestría • Publiqué más de 25 artículos en los principales congresos arbitrados de inteligencia artificial",
+      "location": "Puebla, Puebla",
+      "role": "Profesora investigadora asociada",
+      "start": {
+        "month": 8,
+        "year": 2019
+      }
+    },
+    {
+      "company": "Universidad Autónoma de Valquirino",
+      "current": false,
+      "description": "Puse en marcha una línea de investigación en aprendizaje profundo y visión por computadora. • Recibí un apoyo para investigadores jóvenes de 1.5 millones de pesos • Impartí cursos de licenciatura y posgrado en inteligencia artificial y aprendizaje automático • Establecí colaboraciones con la facultad de medicina y las áreas de ingeniería",
+      "end": {
+        "month": 7,
+        "year": 2019
+      },
+      "location": "Querétaro, Querétaro",
+      "role": "Profesora investigadora asistente",
+      "start": {
+        "month": 9,
+        "year": 2015
+      }
+    },
+    {
+      "company": "Tlamati Research",
+      "current": false,
+      "description": "Investigación avanzada en procesamiento de lenguaje natural y modelos estadísticos de lenguaje. • Fui coautora de 12 artículos durante la estancia posdoctoral • Desarrollé algoritmos de resumen automático de textos que se integraron en productos de la empresa • Colaboré con investigadores de la industria en aplicaciones prácticas de la inteligencia artificial",
+      "end": {
+        "month": 8,
+        "year": 2015
+      },
+      "location": "Guadalajara, Jalisco",
+      "role": "Investigadora posdoctoral",
+      "start": {
+        "month": 6,
+        "year": 2013
+      }
+    }
+  ],
+  "id": "FDDA1AC1-65D1-5BB8-8136-D71D7D377841",
+  "interests": [
+    "Ética de la inteligencia artificial",
+    "Ciencia abierta",
+    "Divulgación científica",
+    "Música clásica",
+    "Senderismo"
+  ],
+  "language": "es",
+  "languages": [
+    {
+      "language": "Español",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglés",
+      "proficiency": "c1"
+    },
+    {
+      "language": "Portugués",
+      "proficiency": "a2"
+    }
+  ],
+  "personal": {
+    "email": "x.olvera@example.org",
+    "fullName": "Dra. Ximena Olvera Tinajero",
+    "location": "Puebla, Puebla",
+    "professionalTitle": "Profesora investigadora asociada en Ciencias de la Computación",
+    "summary": "Profesora investigadora con más de 13 años en investigación y docencia en inteligencia artificial. Cuento con más de 50 publicaciones arbitradas en congresos y revistas de primer nivel. He sido responsable técnica de proyectos por cerca de 20 millones de pesos. Me dedico a formar estudiantes de posgrado y a impulsar investigación con impacto.",
+    "website": "https://example.org/ximena-olvera"
+  },
+  "profiles": [
+    {
+      "link": "https://example.org/scholar/ximena-olvera",
+      "platform": "Publicaciones"
+    },
+    {
+      "link": "https://example.org/ximena-olvera",
+      "platform": "Sitio web académico"
+    },
+    {
+      "link": "https://example.org/in/ximena-olvera",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.org/researcher/0000-0000-0000-0000",
+      "platform": "ORCID"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Aprendizaje automático"
+    },
+    {
+      "level": 5,
+      "name": "Python"
+    },
+    {
+      "level": 5,
+      "name": "Metodología de la investigación"
+    },
+    {
+      "level": 5,
+      "name": "Análisis estadístico"
+    },
+    {
+      "level": 5,
+      "name": "Redacción académica"
+    },
+    {
+      "level": 4,
+      "name": "Elaboración de propuestas de financiamiento"
+    },
+    {
+      "level": 5,
+      "name": "TensorFlow/PyTorch"
+    },
+    {
+      "level": 4,
+      "name": "Ciencia de datos"
+    },
+    {
+      "level": 4,
+      "name": "Hablar en público"
+    },
+    {
+      "level": 5,
+      "name": "Docencia"
+    }
+  ],
+  "title": "Profesora investigadora asociada en Ciencias de la Computación",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

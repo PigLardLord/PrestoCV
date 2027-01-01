@@ -6,7 +6,7 @@ import Testing
 @Suite("The words of the coach's options in the CV's language")
 struct CoachCVWordsTests {
     @Test("A quality and a language read in the language of the CV", arguments: [
-        ("en", "Precision", "French"),
+        ("en", "Attention to detail", "French"),
         ("it", "Precisione", "Francese"),
     ])
     func inTheLanguageOfTheCV(tag: String, precision: String, french: String) throws {

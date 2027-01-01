@@ -53,8 +53,8 @@ struct LegacyImportReportViewTests {
     @Test("It names what each CV lost and how many files were not imported")
     func whatWasLeftOut() async throws {
         try await open(try await report(try oldStore(damaged: true))) { screen in
-            #expect(screen.names.contains("Backend, left out Design and Email"))
-            #expect(screen.names.contains("Backend, to check A date that was not clear"))
+            #expect(screen.names.contains("Backend, details left out: Design and Email"))
+            #expect(screen.names.contains("Backend, to check: A date that was not clear"))
             #expect(screen.shows(String(localized: "legacyImport.header.failed")))
             #expect(screen.shows(String(localized: "legacyImport.failed.damaged \(1)")))
         }

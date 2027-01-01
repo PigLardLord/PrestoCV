@@ -16,10 +16,10 @@ struct ExportStatusViewTests {
         (.unsupportedLanguage, "The PDF cannot be made in the language of this CV."),
         (
             .invalid,
-            "Some text in this CV cannot go into a PDF. Shorten very long texts and remove unusual characters."
+            "Some text in this CV cannot go into a PDF. Shorten very long parts and remove unusual characters."
         ),
-        (.incomplete(missing: 1), "1 text of your CV is missing from the PDF."),
-        (.incomplete(missing: 4), "4 texts of your CV are missing from the PDF."),
+        (.incomplete(missing: 1), "1 part of your CV is missing from the PDF."),
+        (.incomplete(missing: 4), "4 parts of your CV are missing from the PDF."),
         (.textNotVisible(lines: 1), "1 line of the PDF is outside its page or too small to read."),
         (.textNotVisible(lines: 5), "5 lines of the PDF are outside their page or too small to read."),
         (.designsUnavailable, "The templates did not pass their check, so this PDF cannot be made."),

@@ -27,7 +27,7 @@ final class ImportPDFUITests: RuntimeIssueFailingTestCase {
         let app = launchToTheRefusedCamera(copying: "Leeds")
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 30), "An alert says why no camera opens")
-        XCTAssertEqual(alert.label, "Camera Not Allowed", "The title names the problem")
+        XCTAssertEqual(alert.label, "Camera not allowed", "The title names the problem")
         XCTAssertTrue(alert.staticTexts["Allow PrestoCV to use the camera in Settings."].exists)
         XCTAssertTrue(alert.buttons["Open Settings"].exists, "The alert offers the app's Settings")
         XCTAssertFalse(app.buttons["scan.standIn.save"].exists, "No camera opens")

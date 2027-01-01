@@ -308,7 +308,7 @@ struct ExportSheetViewTests {
 
     // MARK: Helpers
 
-    private let designsOwn = "Template’s own"
+    private let designsOwn = "Template default"
 
     /// Shows the list, opens the sheet of `cv` from its card's Export, and runs `body` once its PDF is there.
     private func export(

@@ -1,0 +1,177 @@
+{
+  "certifications": [
+    {
+      "description": "Acredita la competencia en urgencias y el compromiso con la formación continuada.",
+      "issued": {
+        "year": 2018
+      },
+      "issuer": "Consejo Cantábrico de Especialidades en Urgencias",
+      "link": "https://example.org/boards/emergency-medicine",
+      "name": "Diploma de Experto en Medicina de Urgencias y Emergencias"
+    },
+    {
+      "description": "Certificación avanzada en atención al trauma y protocolos de urgencia.",
+      "issued": {
+        "year": 2017
+      },
+      "issuer": "Sociedad de Cirugía del Trauma Ibaiondo",
+      "link": "https://example.org/courses/trauma-care",
+      "name": "Soporte Vital Avanzado en Trauma"
+    },
+    {
+      "description": "Instructora acreditada de cursos de soporte vital básico para profesionales sanitarios.",
+      "issued": {
+        "year": 2019
+      },
+      "issuer": "Sociedad del Corazón Haizaldea",
+      "link": "https://example.org/courses/life-support",
+      "name": "Instructora de Soporte Vital Básico (SVB)"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Grado en Medicina",
+      "description": "Premio extraordinario de fin de grado. Trabajo final sobre protocolos de atención cardiaca urgente.",
+      "school": "Facultad de Medicina de Urbaltza",
+      "start": {
+        "year": 2009
+      }
+    },
+    {
+      "current": false,
+      "degree": "Estudios de Biología",
+      "description": "Primeros cursos de Biología, centrados en biología molecular, antes de cambiar a Medicina. Expediente destacado. Capitana del equipo universitario de natación.",
+      "school": "Universidad de Isaranda",
+      "start": {
+        "year": 2007
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Hospital Universitario Arrizubi",
+      "current": true,
+      "description": "Ejerzo liderazgo clínico en un centro de referencia en trauma que atiende a más de 90.000 pacientes al año. • Colaboro en la formación y supervisión de más de 20 residentes cada año • Implanté un protocolo de sepsis que redujo la mortalidad un 25 % • Coordino proyectos de mejora de la calidad y comisiones de seguridad hospitalaria",
+      "location": "Bilbao",
+      "role": "Facultativa adjunta de Urgencias",
+      "start": {
+        "month": 7,
+        "year": 2019
+      }
+    },
+    {
+      "company": "Hospital Comarcal Peña Lucero",
+      "current": false,
+      "description": "Completé el MIR de Medicina Familiar y Comunitaria, con dedicación a urgencias y cuidados críticos. • Roté por cardiología, traumatología, pediatría y toxicología • Actué como primera respuesta en incidentes con múltiples víctimas y en simulacros de catástrofes • Publiqué trabajos sobre indicadores de eficiencia en los servicios de urgencias",
+      "end": {
+        "month": 6,
+        "year": 2019
+      },
+      "location": "Santander",
+      "role": "Médica residente (MIR) de Medicina Familiar y Comunitaria",
+      "start": {
+        "month": 7,
+        "year": 2015
+      }
+    },
+    {
+      "company": "Facultad de Medicina de Urbaltza",
+      "current": false,
+      "description": "Terminé la carrera con premio extraordinario. • Realicé las prácticas clínicas en cirugía, medicina interna y psiquiatría • Fui alumna interna de investigación en el área de urgencias • Hice voluntariado en centros de salud que atienden a población vulnerable",
+      "end": {
+        "month": 5,
+        "year": 2015
+      },
+      "location": "Bilbao",
+      "role": "Estudiante de Medicina",
+      "start": {
+        "month": 8,
+        "year": 2011
+      }
+    }
+  ],
+  "id": "8CB42063-3F77-53FC-8AB4-697B92668CD2",
+  "interests": [
+    "Docencia médica",
+    "Salud global",
+    "Maratón",
+    "Cocina",
+    "Cooperación sanitaria voluntaria"
+  ],
+  "language": "es",
+  "languages": [
+    {
+      "language": "Español",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglés",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "i.otero@example.org",
+    "fullName": "Dra. Inés Otero Villar",
+    "location": "Bilbao",
+    "professionalTitle": "Médica adjunta de Urgencias y Emergencias",
+    "summary": "Médica de Urgencias y Emergencias con más de 10 años atendiendo a pacientes críticos en hospitales de alta presión asistencial. Experta en técnicas de urgencia, gestión de crisis y docencia médica. Comprometida con la seguridad del paciente, la mejora de la calidad y la formación de residentes y otros profesionales sanitarios."
+  },
+  "profiles": [
+    {
+      "link": "https://example.org/in/ines-otero",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.org/society/ines-otero",
+      "platform": "Sociedad científica"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Medicina de urgencias"
+    },
+    {
+      "level": 5,
+      "name": "Atención al paciente traumático"
+    },
+    {
+      "level": 5,
+      "name": "Soporte vital cardiaco avanzado"
+    },
+    {
+      "level": 5,
+      "name": "Urgencias pediátricas"
+    },
+    {
+      "level": 4,
+      "name": "Docencia médica"
+    },
+    {
+      "level": 5,
+      "name": "Gestión de crisis"
+    },
+    {
+      "level": 4,
+      "name": "Historia clínica electrónica"
+    },
+    {
+      "level": 4,
+      "name": "Mejora de la calidad"
+    },
+    {
+      "level": 4,
+      "name": "Investigación"
+    },
+    {
+      "level": 4,
+      "name": "Liderazgo"
+    }
+  ],
+  "title": "Médica de Urgencias | Docencia y seguridad del paciente",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

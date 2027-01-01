@@ -49,6 +49,7 @@ public struct ExportCVWorkflow: CVExporting {
         if !pdf.truncated {
             guard let text = inspector.text(of: pdf.data) else { throw ExportFailure.renderingFailed }
             let missing = DocumentCompleteness.missing(in: text, expected: rendered.textNodes)
+            try Task.checkCancellation()                               // a cancelled check names a text: not a failure either
             guard missing.isEmpty else { throw ExportFailure.incomplete(missing: missing.count) }
             guard let layout = inspector.layout(of: pdf.data) else { throw ExportFailure.renderingFailed }   // fail closed
             let hidden = GeometricCompleteness.violations(in: layout, minimumGlyphHeight: GeometricCompleteness.minimumGlyphHeight)

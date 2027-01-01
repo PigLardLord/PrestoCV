@@ -20,7 +20,7 @@ public final class ImportViewModel {
     public let canScan: Bool
     /// Whether the camera is open, until it hands over the pages saved, stops or is cancelled.
     public private(set) var isScanning = false
-    /// The sheet that writes to support about a failed import (#680), from Contact Support until it closes. The sheet
+    /// The sheet that writes to support about a failed import (#680), from Contact support until it closes. The sheet
     /// presents from this, never from the alert's closing.
     public private(set) var supportRequest: ImportSupportViewModel?
 
@@ -35,7 +35,7 @@ public final class ImportViewModel {
     @ObservationIgnored private let makeSupport: @MainActor () -> SupportViewModel
     /// The CV of the import running, which a failure of the right kind keeps (`retained`)
     @ObservationIgnored private var candidate: RetainedCV?
-    /// The CV of the failed import, in memory only, until OK, a new import, Contact Support (which hands it to the
+    /// The CV of the failed import, in memory only, until OK, a new import, Contact support (which hands it to the
     /// request) or the end of the screen
     @ObservationIgnored private var retained: RetainedCV?
     /// Receives, reads and lets go the files of the imports, off the main actor and in the order they came.
@@ -166,7 +166,7 @@ public final class ImportViewModel {
         }
     }
 
-    /// "Scan Again", in the alert of a scan that gave no CV (#916): the problem goes, as OK takes it away, and the
+    /// "Scan again", in the alert of a scan that gave no CV (#916): the problem goes, as OK takes it away, and the
     /// camera opens as for the first scan, with the text kept. Nothing happens for a problem that offers no other
     /// scan.
     public func scanAgain() {
@@ -220,7 +220,7 @@ public final class ImportViewModel {
         supportRequest = nil
     }
 
-    /// What the alert of the failed import offers beside OK (#680): Contact Support, with the switch for the CV when the
+    /// What the alert of the failed import offers beside OK (#680): Contact support, with the switch for the CV when the
     /// app kept it. Nil when there is no problem, or one whose message says what to do.
     public var supportOffer: SupportOffer? {
         guard case .failed(let problem) = status, problem.offersSupport else { return nil }
@@ -230,7 +230,7 @@ public final class ImportViewModel {
     /// Whether the app holds the CV of the failed import for the person to attach.
     var keepsCV: Bool { retained != nil }
 
-    /// Contact Support, in the alert: the problem goes, as OK takes it away, and the sheet opens from the request set
+    /// Contact support, in the alert: the problem goes, as OK takes it away, and the sheet opens from the request set
     /// here. `clearProblem()` then finds none and answers false, so the focus does not go back to the text under the
     /// sheet. The sheet holds the CV from now on.
     public func contactSupport() {

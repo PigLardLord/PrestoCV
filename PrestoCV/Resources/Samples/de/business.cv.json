@@ -1,0 +1,165 @@
+{
+  "certifications": [
+    {
+      "description": "Weiterführendes Zertifikat zu Methoden der Prozessverbesserung und statistischen Analyse.",
+      "issued": {
+        "year": 2018
+      },
+      "issuer": "Qualitätsgesellschaft Nordseen",
+      "link": "https://example.org/certification/black-belt",
+      "name": "Six Sigma Black Belt"
+    },
+    {
+      "description": "Nachweis von Wissen und Praxis im Projektmanagement.",
+      "issued": {
+        "year": 2015
+      },
+      "issuer": "Projektmanagement-Institut Kaiwerder",
+      "link": "https://example.org/certification/project-practitioner",
+      "name": "Zertifizierter Projektmanager"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "M.Sc. Wirtschaftsingenieurwesen",
+      "description": "Vertiefung Operations Management und Strategie. Unter den Jahrgangsbesten. Leitung eines Beratungsprojekts für einen internationalen Großkonzern.",
+      "school": "Ridgenau School of Management",
+      "start": {
+        "year": 2011
+      }
+    },
+    {
+      "current": false,
+      "degree": "B.Eng. Wirtschaftsingenieurwesen",
+      "description": "Schwerpunkte: Systemoptimierung und Qualitätsmanagement. Abschluss mit Auszeichnung. Vorsitz der Fachschaft Wirtschaftsingenieurwesen.",
+      "school": "Hochschule Lachwitz",
+      "start": {
+        "year": 2008
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Halvenried Werke AG",
+      "current": true,
+      "description": "Verantwortung für den Betrieb von 5 Werken mit 1,8 Mrd. Euro Jahresumsatz. • Lean-Manufacturing-Prinzipien eingeführt und die Kosten um 18 % gesenkt • Digitale Transformation geleitet und die Effizienz der Lieferkette um 30 % gesteigert • Ergebnisverantwortung für den Bereich Operations, Ziele regelmäßig übertroffen",
+      "location": "Stuttgart",
+      "role": "Director Operations",
+      "start": {
+        "month": 1,
+        "year": 2020
+      }
+    },
+    {
+      "company": "Kornweber Logistik GmbH",
+      "current": false,
+      "description": "Steuerung eines Logistiknetzes für über 500 Kunden in ganz Deutschland. • Geschäft auf 3 neue Märkte ausgeweitet und den Umsatz um 45 % gesteigert • Kennzahlen-Dashboard entwickelt und Entscheidungen um 40 % beschleunigt • Lieferantenverträge neu verhandelt und 2 Mio. Euro pro Jahr eingespart",
+      "end": {
+        "month": 12,
+        "year": 2019
+      },
+      "location": "Nürnberg",
+      "role": "Operations Manager",
+      "start": {
+        "month": 3,
+        "year": 2016
+      }
+    },
+    {
+      "company": "Strauchfeld Beratung GmbH",
+      "current": false,
+      "description": "Operative Beratung für mittelständische Unternehmen. • Prozessaufnahmen und Effizienzanalysen für mehr als 25 Kunden durchgeführt • ROI-Modelle für operative Verbesserungsprojekte entwickelt • Workshops mit Führungskräften zu Strategie und Change-Management moderiert",
+      "end": {
+        "month": 2,
+        "year": 2016
+      },
+      "location": "Frankfurt am Main",
+      "role": "Business Analyst",
+      "start": {
+        "month": 6,
+        "year": 2013
+      }
+    }
+  ],
+  "id": "F51EBFF1-FE53-5033-A4CB-315620B700E4",
+  "interests": [
+    "Führungskräfteentwicklung",
+    "Mentoring",
+    "Golf",
+    "Bücher über Wirtschaft und Geschichte",
+    "Ehrenamt"
+  ],
+  "language": "de",
+  "languages": [
+    {
+      "language": "Deutsch",
+      "proficiency": "native"
+    },
+    {
+      "language": "Englisch",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "sebastian.rehwaldt@example.com",
+    "fullName": "Sebastian Rehwaldt",
+    "location": "Stuttgart",
+    "phone": "+49 30 23125 238",
+    "professionalTitle": "Director Operations",
+    "summary": "Führungskraft im Bereich Operations mit über 13 Jahren Erfahrung in Effizienz und Wachstum internationaler Unternehmen. Schwerpunkte sind Prozessoptimierung, strategische Planung und bereichsübergreifende Führung. Nachweislich zweistellige Verbesserungen bei operativen Kennzahlen und Verantwortung für Teams mit über 100 Mitarbeitenden."
+  },
+  "profiles": [
+    {
+      "link": "https://example.com/in/sebastian-rehwaldt",
+      "platform": "LinkedIn"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Strategische Planung"
+    },
+    {
+      "level": 5,
+      "name": "Prozessoptimierung"
+    },
+    {
+      "level": 5,
+      "name": "Projektmanagement"
+    },
+    {
+      "level": 5,
+      "name": "Budgetverantwortung"
+    },
+    {
+      "level": 5,
+      "name": "Teamführung"
+    },
+    {
+      "level": 4,
+      "name": "Supply Chain"
+    },
+    {
+      "level": 4,
+      "name": "Datenanalyse"
+    },
+    {
+      "level": 4,
+      "name": "Change-Management"
+    },
+    {
+      "level": 4,
+      "name": "Lean Six Sigma"
+    },
+    {
+      "level": 3,
+      "name": "Finanzmodellierung"
+    }
+  ],
+  "title": "Director Operations - Industrie und Supply Chain",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

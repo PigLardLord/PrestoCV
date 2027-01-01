@@ -58,9 +58,9 @@ final class EditorReorderUITests: RuntimeIssueFailingTestCase {
         let research = field("Research", in: app)
 
         research.press(forDuration: 1.2)
-        let up = app.buttons["Move Research Up"]
+        let up = app.buttons["Move Research up"]
         XCTAssertTrue(up.waitForExistence(timeout: 30), "The menu names the row")
-        XCTAssertFalse(app.buttons["Move Research Down"].exists, "The last row cannot move down")
+        XCTAssertFalse(app.buttons["Move Research down"].exists, "The last row cannot move down")
         let tapped = Date()
         up.tap()
         let waited = Date().timeIntervalSince(tapped)

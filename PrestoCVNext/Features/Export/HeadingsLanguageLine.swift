@@ -2,7 +2,7 @@ import SwiftUI
 import PrestoCVPresentation
 
 /// The language of the PDF's headings, and the way to change it (#407, #699), in a card of its own: a globe on a tile,
-/// "Headings language", and a menu that shows the language in use and lists the languages the sheet offers. The choice
+/// "Heading language", and a menu that shows the language in use and lists the languages the sheet offers. The choice
 /// goes to the sheet, which keeps it in the CV, and VoiceOver tells the sentence "Headings in …" for each pick. A line
 /// under them says the person's text is not translated. Until the sheet has read the CV, the same card stands unseen
 /// with the first language offered, so that what stands below does not move when it appears.

@@ -87,7 +87,7 @@ struct PhrasesOfTheCoachsCVTests {
         case .digits: "2019"
         case .phone: "000 000 0000"
         case .email: "vera@example.com"
-        case .words, .jobTitle, .company, .city: "Prova"
+        case .words, .lines, .jobTitle, .company, .city: "Prova"
         }
     }
 

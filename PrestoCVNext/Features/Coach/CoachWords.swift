@@ -92,6 +92,8 @@ extension CoachProblem {
         case .tooLong: "coach.problem.tooLong"
         case .tooManyPicks(let most): "coach.problem.tooManyPicks \(most)"
         case .repeatedPick: "coach.problem.repeatedPick"
+        case .notAnEmail: "coach.problem.notAnEmail"
+        case .notAPhone: "coach.problem.notAPhone"
         case .notTaken: "coach.problem.notTaken"
         }
     }
@@ -105,7 +107,7 @@ extension CoachField {
     /// The kind of text the field asks for, which gives its keyboard and what AutoFill offers.
     var input: FieldInput {
         switch self {
-        case .words: .sentence
+        case .words, .lines: .sentence
         case .name: .personName
         case .jobTitle: .jobTitle
         case .company: .organization

@@ -229,7 +229,7 @@ public enum PageBreaks {
         return count
     }
 
-    /// A text as `DocumentCompleteness` compares it: lower case, without whitespace.
+    /// A text in lower case, without whitespace: enough for the plain words of the texts these checks print.
     private static func key(_ text: String) -> String {
         String(String.UnicodeScalarView(text.lowercased().unicodeScalars.filter { !$0.properties.isWhitespace }))
     }
