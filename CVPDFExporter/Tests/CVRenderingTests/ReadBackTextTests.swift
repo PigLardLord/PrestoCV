@@ -267,6 +267,15 @@ struct ReadBackTextTests {
         #expect(missing("\(head)\nSKILLS\n\(rest)", nodes + ["Git"]) == ["Git"])
     }
 
+    /// Printed by the Modern design, whose title is letter-spaced, on iOS 26.5.
+    @Test("a letter-spaced word is put together too")
+    func aSpacedLineCutInTwo() {
+        let page = ")IOS( מ ה נ דס ת ת ו marco@example.com\nכ נ ה\nP R O F I L E"
+        let nodes = ["מהנדסת תוכנה (iOS)", "marco@example.com", "Profile"]
+        #expect(missing(page, nodes) == [])
+        #expect(missing(page.replacing("כ נ ה", with: "כ נ"), nodes) == ["מהנדסת תוכנה (iOS)"])
+    }
+
     @Test("a line cut in two is put together where no other word is cut for it")
     func theRightCut() {
         let page = """

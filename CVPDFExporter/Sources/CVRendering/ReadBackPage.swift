@@ -124,12 +124,14 @@ struct ReadBackPage {
         return nil
     }
 
-    /// Where `line` may have been cut inside `needle`: the characters a word of the line starts with, and where they end.
+    /// Where `line` may have been cut inside `needle`: the characters from the start of a word, and where they end. They may
+    /// have spaces, which a letter-spaced text is read back with.
     private func cuts(of needle: ReadBackText.Needle, in line: [Unicode.Scalar]) -> [(start: [Unicode.Scalar], at: Int)] {
         line.indices.filter { !line[$0].properties.isWhitespace && ($0 == 0 || line[$0 - 1].properties.isWhitespace) }
             .flatMap { start in
-                line.indices[start...].dropFirst().prefix(2 * needle.scalars.count)
-                    .prefix { !line[$0].properties.isWhitespace }.map { (Array(line[start..<$0]), $0) }
+                (start + 1..<max(start + 2, min(line.count, start + 2 * needle.scalars.count)))
+                    .filter { !line[$0 - 1].properties.isWhitespace }
+                    .map { at in (line[start..<at].filter { !$0.properties.isWhitespace }, at) }
             }
     }
 }
