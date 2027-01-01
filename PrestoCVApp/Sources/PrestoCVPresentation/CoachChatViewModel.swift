@@ -31,12 +31,13 @@ public enum CoachChatStatus: Hashable, Sendable {
 /// The coach's chat (#719): the questions answered, the one asked and what the person is writing. A new chat asks for
 /// the language of the CV (#968), then for the person's trade (#718), which it skips where the bank has no trade to
 /// search in that language; one left halfway goes on from its question. It asks one question at a time and sends each
-/// answer to the session, which decides the path and what an answer may be; every answer taken is kept at once, so
-/// closing the chat loses none. An answer given can be changed (`change(_:)`): the others stay, and the chat goes back
-/// to the question it was at, with what was half written there. So can the trade (`changeTrade()`), which goes back to
-/// the search, and the language (`changeLanguage()`). A CV in another language than the app's asks which of the two the
-/// questions are in, and the whole chat follows it. It holds no words of its own (R13). Once no question is left it
-/// makes the CV, which the shell opens in the editor.
+/// answer to the session, which decides the path and what an answer may be; every answer taken is kept at once, and
+/// what is in the field and not sent is kept with its question (#1042), so closing the chat loses neither. An answer
+/// given can be changed (`change(_:)`): the others stay, and the chat goes back to the question it was at, with what
+/// was half written there. So can the trade (`changeTrade()`), which goes back to the search, and the language
+/// (`changeLanguage()`). A CV in another language than the app's asks which of the two the questions are in, and the
+/// whole chat follows it. It holds no words of its own (R13). Once no question is left it makes the CV, which the shell
+/// opens in the editor.
 @MainActor
 @Observable
 public final class CoachChatViewModel {
@@ -126,7 +127,9 @@ public final class CoachChatViewModel {
     /// What the bar's field holds.
     public var text = "" {
         didSet {
-            if text != oldValue { answerEdited() }
+            guard text != oldValue else { return }
+            answerEdited()
+            if status == .asking { keeper.textChanged { [weak self] in self?.held } }
         }
     }
 
@@ -167,9 +170,10 @@ public final class CoachChatViewModel {
     @ObservationIgnored private var options: [Choice] = []
     /// The only name of the trade, while the question asked is what the job is called and its field starts from it.
     @ObservationIgnored private var onlyName: String?
-    /// What the person had not sent in each question left to change an answer, by question, until it is asked again: a
-    /// change can open a second question before the chat is back at the first.
-    @ObservationIgnored private var unsent: [String: Unsent] = [:]
+    /// What the person had not sent in each question left.
+    @ObservationIgnored private var unsent = CoachUnsentTexts()
+    /// What the field of the question asked started from, which is not the person's until they change it.
+    @ObservationIgnored private var fieldStart = ""
     /// The texts taken up again in the question asked that were half written in another language than the CV's.
     @ObservationIgnored private var leftUnsent: [String: DocumentLanguage] = [:]
     /// The session with the change that waits for the person's word (`notice`).
@@ -192,13 +196,6 @@ public final class CoachChatViewModel {
         let name: String
     }
 
-    /// What was written and chosen in a question, and not sent, with the language of each text.
-    private struct Unsent {
-        let text: String
-        let picks: [CoachPick]
-        let written: [String: DocumentLanguage]
-    }
-
     /// - Parameters:
     ///   - language: The app's language, which a new chat and its CV are in until the person picks others.
     ///   - languages: The languages the person can pick; with fewer than two the chat does not ask.
@@ -208,15 +205,17 @@ public final class CoachChatViewModel {
     ///     into the CV in the CV's.
     ///   - ready: What to wait for before the session kept is read: the answers and the CV another chat may still
     /// store.
+    ///   - clock: The clock the pause is measured on.
+    ///   - pause: How long after the last key what is in the field is kept.
     public init(
         coach: any CoachInterviewing, language: ExportLanguage, languages: [CoachLanguage],
         makeTrades: @escaping @MainActor (ExportLanguage) -> any TradeFinding,
         words: @escaping @Sendable (String, ExportLanguage) -> String,
-        ready: @escaping @MainActor () async -> Void
+        ready: @escaping @MainActor () async -> Void, clock: any Clock<Duration>, pause: Duration
     ) {
         self.coach = coach
         lines = CoachLinesRefresh(coach: coach)
-        keeper = CoachSessionKeeper(coach: coach)
+        keeper = CoachSessionKeeper(coach: coach, clock: clock, pause: pause)
         self.language = language
         appLanguage = language
         questionsLanguage = language
@@ -228,7 +227,7 @@ public final class CoachChatViewModel {
 
     // MARK: What the person does
 
-    /// Reads the session kept and asks its first open question, or starts a new chat when nothing was answered. The
+    /// Reads the session kept and asks its first open question, or starts a new chat when nothing was written. The
     /// view calls it from its `.task`; once the chat has started it does nothing.
     public func load() async {
         guard !hasStarted else { return }
@@ -237,7 +236,7 @@ public final class CoachChatViewModel {
         do {
             let begun = try await coach.begin(words: optionWords)
             guard !hasStarted else { return }
-            if let begun, !begun.session.history.isEmpty { goOn(with: begun) } else { start() }
+            if let begun, !begun.session.history.isEmpty || !begun.unsent.isEmpty { goOn(with: begun) } else { start() }
         } catch {
             guard !hasStarted else { return }
             status = .unreadable
@@ -250,9 +249,16 @@ public final class CoachChatViewModel {
         start()
     }
 
-    /// Takes up the session kept. Its questions never wait for the trades.
+    /// Takes up the session kept, and opens again the answer that was being changed when its new words were not sent.
+    /// Its questions never wait for the trades.
     private func goOn(with kept: PendingCoachSession) {
+        keeper.takenUp(kept)
+        unsent = CoachUnsentTexts(of: kept)
         show(kept)
+        if let changed = turns.first(where: { unsent.holds($0.id) }) {
+            change(changed)
+            takeUpUnsent()
+        }
         if kept.session.script.trade == nil { readTrades() }
         refreshLines(market: kept.market)
     }
@@ -434,12 +440,20 @@ public final class CoachChatViewModel {
     }
 
     /// The app came to the front, or left it: the ready lines are asked for only while it is there.
-    func sceneChanged(isActive: Bool) { lines.sceneChanged(isActive: isActive) }
+    /// What is in the field is kept at once when it leaves it.
+    func sceneChanged(isActive: Bool) {
+        lines.sceneChanged(isActive: isActive)
+        if !isActive, let held { keeper.keepTexts(of: held) }
+    }
 
-    /// The chat left the screen: it asks for no ready line any more.
-    func closed() { lines.end() }
+    /// The chat left the screen: what is in the field is kept, and it asks for no ready line any more.
+    func closed() {
+        lines.end()
+        if let held { keeper.keepTexts(of: held) }
+        keeper.end()
+    }
 
-    /// Waits until every answer given so far was kept, or could not be.
+    /// Waits until every answer and text given so far was kept, or could not be.
     func settled() async { await keeper.settled() }
 
     // MARK: The language
@@ -481,9 +495,8 @@ public final class CoachChatViewModel {
             return chooseTrade()
         }
         guard picked != questionsLanguageInUse else { return show(pending) }
-        let next = coach.asking(pending, in: picked.language.language)
-        if !next.session.history.isEmpty { keeper.keep(next) }
-        show(next)
+        show(coach.asking(pending, in: picked.language.language))
+        keep()
     }
 
     /// The language the questions go on in once the CV is in `next`: theirs, while it is one of the two to choose from,
@@ -649,15 +662,15 @@ public final class CoachChatViewModel {
         let before = pending
         let changesLanguage = next.language != before?.language
         if changesLanguage || before.map({ !next.session.script.isOfTheSameTrade(as: $0.session.script) }) == true {
-            unsent[String(describing: QuestionID.roleForm)] = nil
-            unsent[String(describing: QuestionID.roleWithout)] = nil
+            unsent.drop(.roleForm)
+            unsent.drop(.roleWithout)
         }
         if !changesLanguage { hasSearched = true }
         // A trade changed by the person is the one they want: only a change of language can leave one
         leftJob = changesLanguage && next.session.script.trade == nil
             ? before.flatMap { Self.job(of: $0.session.script) } ?? leftJob : nil
-        if !next.session.history.isEmpty { keeper.keep(next) }
         show(next)
+        keep()
         if changesLanguage { refreshLines(market: next.market) }
         if changesLanguage, asksQuestionsLanguage, status == .asking {
             _ = leaveTheQuestion()
@@ -708,8 +721,17 @@ public final class CoachChatViewModel {
     private func take(_ next: PendingCoachSession) {
         // The job the person wrote is newer than the trade a language left: that one does not come back by itself
         if next.session.script.trade == nil, next.session.answer(for: .roleForm) != nil { leftJob = nil }
-        keeper.keep(next)
         show(next)
+        keep()
+    }
+
+    /// The session with the texts not sent, as it is kept; nil before the questions.
+    private var held: PendingCoachSession? {
+        pending.map { unsent.kept(in: $0, open: question?.id, holding: halfWritten(in: $0)) }
+    }
+
+    private func keep() {
+        if let held { keeper.update(to: held) }
     }
 
     /// The answers given in `before` whose questions `after` no longer asks. The session hides them and brings them
@@ -787,6 +809,7 @@ public final class CoachChatViewModel {
         case .ownWords(let words) where onlyName != nil: words
         default: onlyName ?? ""
         }
+        fieldStart = text
         switch asked.kind {
         case .pick(let choices, _): options = choices
         case .multiPick(let choices, let max, _):
@@ -798,18 +821,24 @@ public final class CoachChatViewModel {
         question = CoachQuestion(asked, names: names)
     }
 
-    /// Keeps what is half written in the question asked until it is asked again. Its texts are in the language of the
-    /// CV of `session`, but those that were left in another before.
+    /// Keeps what is half written in the question asked until it is asked again.
     private func putAside(in session: PendingCoachSession) {
         guard let question else { return }
         // Emptied, the field of a trade with one name starts from that name again
-        if onlyName != nil, Self.trimmed(text).isEmpty { return }
+        if onlyName != nil, !hasWords { return }
+        unsent.putAside(halfWritten(in: session), in: question.id)
+    }
+
+    /// What is half written in the question asked. Its texts are in the language of the CV of `session`, but those that
+    /// were left in another before.
+    private func halfWritten(in session: PendingCoachSession) -> CoachUnsentTexts.Left {
         var written: [String: DocumentLanguage] = [:]
         for words in [text] + multiplePick.own.map({ shown($0.text) }) {
             let words = Self.trimmed(words)
             if !words.isEmpty { written[words] = leftUnsent[words] ?? session.language }
         }
-        unsent[question.id] = Unsent(text: text, picks: picks, written: written)
+        return CoachUnsentTexts.Left(
+            text: text, picks: picks, written: written, isTyped: hasWords && text != fieldStart)
     }
 
     /// `session` with the languages of the texts taken up again, for the answer about to be sent.
@@ -820,10 +849,10 @@ public final class CoachChatViewModel {
 
     /// Puts back what was half written in the question asked, when the person left it to change an answer.
     private func takeUpUnsent() {
-        guard let question, let left = unsent.removeValue(forKey: question.id) else { return }
+        guard let question, let left = unsent.takeUp(question.id) else { return }
         text = left.text
         leftUnsent = left.written.filter { $0.value.primary != language.primary }
-        multiplePick.takeUp(left.picks)
+        if let picks = left.picks { multiplePick.takeUp(picks) }
     }
 
     /// The words of an option in a language, nil for one the catalogue does not word.
@@ -855,7 +884,7 @@ public final class CoachChatViewModel {
     }
 
     /// The words as an answer keeps them, without the spaces around them.
-    private static func trimmed(_ words: String) -> String {
+    nonisolated static func trimmed(_ words: String) -> String {
         String(words.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
     }
 

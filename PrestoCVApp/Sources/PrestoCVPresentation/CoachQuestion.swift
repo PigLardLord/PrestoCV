@@ -35,7 +35,10 @@ public enum CoachInput: Hashable, Sendable {
 
 /// What the bar's field takes, for its keyboard and what the system offers to fill in.
 public enum CoachField: Hashable, Sendable {
-    case words, name, jobTitle, company, city, phone, email, digits
+    case words
+    /// Words that go into a text of several lines of the CV, so that a pasted list keeps its lines.
+    case lines
+    case name, jobTitle, company, city, phone, email, digits
 }
 
 /// An option of a pick, by its place among the question's.
@@ -142,6 +145,8 @@ extension CoachField {
         case .jobCity, .homeCity, .earlierJob(_, .city): .city
         case .phone: .phone
         case .email: .email
+        // The description of a job and the summary, which hold several lines
+        case .jobTasks, .jobTools, .jobResult, .goals, .earlierJob(_, .tasks), .earlierJob(_, .result): .lines
         default: .words
         }
     }

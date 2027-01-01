@@ -1,3 +1,4 @@
+import PrestoCVCoreTestSupport
 @testable import PrestoCVPresentation
 import PrestoCVWorkflowPorts
 import Testing
@@ -32,7 +33,7 @@ struct CoachOneNameTests {
             coach: coach, language: .preferred(["it"]),
             languages: [CoachLanguage(language: .preferred(["it"]), country: "IT")],
             makeTrades: { _ in TradesFake([trade, other].compactMap(\.self)) },
-            words: { "\($1.tag)<\($0)>" }, ready: {})
+            words: { "\($1.tag)<\($0)>" }, ready: {}, clock: ManualClock(), pause: .seconds(1))
         await chat.load()
         let search = try #require(chat.trades)
         await waitUntil("the trades") { search.state != .reading }
@@ -176,7 +177,7 @@ struct CoachOneNameTests {
         let chat = CoachChatViewModel(
             coach: coach, language: .preferred(["it"]), languages: [italian, other],
             makeTrades: { TradesFake([$0.tag == "de" ? german : Self.developer]) },
-            words: { "\($1.tag)<\($0)>" }, ready: {})
+            words: { "\($1.tag)<\($0)>" }, ready: {}, clock: ManualClock(), pause: .seconds(1))
         await chat.load()
         chat.pick(italian)
         let search = try #require(chat.trades)

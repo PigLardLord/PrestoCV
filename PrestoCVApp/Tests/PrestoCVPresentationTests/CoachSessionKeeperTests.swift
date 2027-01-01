@@ -18,7 +18,7 @@ struct CoachSessionKeeperTests {
     @Test("each write waits for the one before: the last session asked for is the one kept", .timeLimit(.minutes(1)))
     func inOrder() async {
         let coach = CoachFake()
-        let keeper = CoachSessionKeeper(coach: coach)
+        let keeper = CoachSessionKeeper(coach: coach, clock: coach.clock, pause: .seconds(1))
         let asked = (0..<20).map { _ in CoachFake.session(over: nil) }
         await coach.keepGate.close()
         asked.forEach(keeper.keep)
@@ -34,7 +34,7 @@ struct CoachSessionKeeperTests {
     @Test("a CV that may be stored is told after the sessions asked for before, with the words of its options")
     func cvStored() async {
         let coach = CoachFake()
-        let keeper = CoachSessionKeeper(coach: coach)
+        let keeper = CoachSessionKeeper(coach: coach, clock: coach.clock, pause: .seconds(1))
         let session = CoachFake.session(over: nil)
         let keptBefore = Mutex(0)
         keeper.keep(session)
@@ -48,10 +48,25 @@ struct CoachSessionKeeperTests {
         #expect(coach.qualityWhenStored.withLock { $0 } == "en true")
     }
 
+    @Test("a session with nothing to go on from is not kept, and one is removed only when this chat had kept it")
+    func nothingToKeep() async {
+        let coach = CoachFake()
+        let keeper = CoachSessionKeeper(coach: coach, clock: coach.clock, pause: .seconds(1))
+        let before = CoachFake.session(over: nil)
+        coach.kept.withLock { $0 = before }
+        keeper.update(to: CoachFake.session(over: nil))
+        await keeper.settled()
+        #expect(coach.kept.withLock { $0?.seed } == before.seed, "One it does not know, as an unreadable one")
+        keeper.keep(CoachFake.session(over: nil))
+        keeper.update(to: CoachFake.session(over: nil))
+        await keeper.settled()
+        #expect(coach.kept.withLock { $0 } == nil)
+    }
+
     @Test("a session that cannot be kept is said, until one is kept")
     func notKept() async {
         let coach = CoachFake()
-        let keeper = CoachSessionKeeper(coach: coach)
+        let keeper = CoachSessionKeeper(coach: coach, clock: coach.clock, pause: .seconds(1))
         #expect(!keeper.isNotKept)
         coach.keepError.withLock { $0 = .writeFailed }
         keeper.keep(CoachFake.session(over: nil))

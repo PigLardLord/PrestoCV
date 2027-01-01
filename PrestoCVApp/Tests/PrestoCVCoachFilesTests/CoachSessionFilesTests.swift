@@ -334,14 +334,14 @@ struct CoachSessionFilesTests {
     func newerLeftAlone() async throws {
         let world = World()
         defer { world.remove() }
-        try world.write(#"{"schemaVersion": 2, "whatever": "a newer app wrote"}"#)
+        try world.write(#"{"schemaVersion": 3, "whatever": "a newer app wrote"}"#)
         let before = world.bytes()
         let store = try world.store()
-        await #expect(throws: CoachSessionFailure.upgradeRequired(version: 2)) { try await store.load(thisYear: 2026) }
-        await #expect(throws: CoachSessionFailure.upgradeRequired(version: 2)) {
+        await #expect(throws: CoachSessionFailure.upgradeRequired(version: 3)) { try await store.load(thisYear: 2026) }
+        await #expect(throws: CoachSessionFailure.upgradeRequired(version: 3)) {
             try await store.save(try fixtures.halfway(nil))
         }
-        await #expect(throws: CoachSessionFailure.upgradeRequired(version: 2)) { try await store.remove() }
+        await #expect(throws: CoachSessionFailure.upgradeRequired(version: 3)) { try await store.remove() }
         #expect(world.bytes() == before)
         #expect(world.quarantined().isEmpty)
     }
