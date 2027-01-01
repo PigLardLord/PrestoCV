@@ -183,6 +183,13 @@ extension MacPDFRendererTests {
     }
 
     @MainActor
+    @Suite("#469 · a CV in two columns")
+    struct SideColumn {
+        @Test("each column prints whole and in order, and no job's head is left alone at a page's foot, wherever the pages break")
+        func wholeColumns() async throws { try await MacPDFRendererTests.checks().sideColumns() }
+    }
+
+    @MainActor
     @Suite("#558 · where the text of the bundled designs lands")
     struct Layout {
         /// Compares each design's layout with the stored reference of this device and system version; with `RECORD_LAYOUTS`

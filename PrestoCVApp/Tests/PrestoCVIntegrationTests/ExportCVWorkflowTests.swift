@@ -96,9 +96,9 @@ private struct BrokenHeadingSource: HeadingTableSource {
 
 private func workflow(renderer: any PDFRendering = FakePDFRenderer(), inspector: any PDFLayoutInspecting = MinimalPDFInspector(),
                       source: any HeadingTableSource = BundleHeadingTableSource(),
-                      policy: ExportPolicy = .standard) throws -> ExportCVWorkflow {
+                      stylesheet: ValidatedStylesheet? = nil, policy: ExportPolicy = .standard) throws -> ExportCVWorkflow {
     ExportCVWorkflow(renderer: renderer, inspector: inspector, headings: HeadingsCatalog(source: source),
-                     style: DocumentStyle(stylesheet: try ContractFixture.stylesheet(), palette: ContractFixture.palette, fonts: .system),
+                     style: DocumentStyle(stylesheet: try stylesheet ?? ContractFixture.stylesheet(), palette: ContractFixture.palette, fonts: .system),
                      policy: policy)
 }
 
@@ -333,6 +333,29 @@ struct ExportCVWorkflowTests {
         let edge = line(PDFBox(x: 0, y: 0, width: 595, height: 842), glyph: GeometricCompleteness.minimumGlyphHeight)
         let outcome = try await export(layout: layout([edge]))
         #expect(!outcome.truncated)
+    }
+
+    @Test("with a side column, a text out of its column is missing, a cut line is not visible, and a whole PDF passes (#469)")
+    func sideColumn() async throws {
+        let sheet = try DesignStoreContract.design(id: "fixture-aside", layout: .sideColumn([.skills, .languages])).stylesheet
+        let cv = Fixtures.fullCV(), italian = language("it")
+        let printed = DocumentHTMLBuilder().render(CVToDocumentMapper().map(cv, language: italian), stylesheet: sheet, palette: ContractFixture.palette,
+                                                   headings: try HeadingsCatalog(source: BundleHeadingTableSource()).headings(for: "it"))
+        let columns = try #require(printed.columns)
+        func lines(_ texts: [String], x: Double, from top: Double = 790) -> [PDFTextLine] {
+            texts.enumerated().map { index, text in
+                PDFTextLine(pageIndex: 0, text: text, box: PDFBox(x: x, y: top - Double(index) * 11, width: 100, height: 10), glyphHeight: 8)
+            }
+        }
+        func export(_ lines: [PDFTextLine]) async throws -> ExportOutcome {
+            try await workflow(inspector: FixedLayoutInspector(fixed: layout(lines)), stylesheet: sheet).export(cv, language: italian)
+        }
+        let side = lines(columns.side, x: 20), main = lines(columns.main, x: 220)
+        #expect(try await export(side + main).truncated == false)
+        await #expect(throws: ExportFailure.incomplete(missing: 1)) { try await export(lines(Array(columns.side.dropLast()), x: 20) + main) }
+        var cut = side + main
+        cut[0].box.y = 793          // the page's top margin starts at 799
+        await #expect(throws: ExportFailure.textNotVisible(lines: 1)) { try await export(cut) }
     }
 
     @Test("a layout that cannot be read is renderingFailed")

@@ -53,8 +53,19 @@ public struct ExportCVWorkflow: CVExporting {
             guard let layout = inspector.layout(of: pdf.data) else { throw ExportFailure.renderingFailed }   // fail closed
             let hidden = GeometricCompleteness.violations(in: layout, minimumGlyphHeight: GeometricCompleteness.minimumGlyphHeight)
             guard hidden.isEmpty else { throw ExportFailure.textNotVisible(lines: hidden.count) }
+            if let failure = Self.failure(of: ColumnCompleteness.violations(in: layout, of: rendered, page: page)) { throw failure }
         }
         return ExportOutcome(pdf: pdf.data, pageCount: pdf.pageCount, requiredPages: pdf.requiredPages)
+    }
+
+    /// What a fault of the columns is to the person: a text out of its place is missing where it belongs, and a line cut or
+    /// covered is not visible.
+    private static func failure(of violations: [ColumnViolation]) -> ExportFailure? {
+        let misplaced = violations.reduce(0) { sum, violation in
+            if case .misplaced(let texts) = violation { sum + texts.count } else { sum }
+        }
+        if misplaced > 0 { return .incomplete(missing: misplaced) }
+        return violations.isEmpty ? nil : .textNotVisible(lines: violations.count)
     }
 
     private var page: PageSetup {

@@ -3,6 +3,7 @@ import Foundation
 import CVDocumentModel
 import CVDesignCatalog
 @testable import CVRendering
+import CVRenderingTestSupport
 
 @Suite("#469 · which sections go in the side column")
 struct SectionPlacementTests {
@@ -147,6 +148,16 @@ struct SideColumnTests {
             + later + ">.cv-entry-start{break-inside:avoid!important}"))
         #expect(!long.contains("height:170pt"))          // the reserve that leaves a head alone in narrow text
         #expect(long.contains(".cv-entry:has(>.cv-entry-start)>.cv-entry-description:nth-last-child(3)::after{content:\"\";display:block;height:60pt;"))
+    }
+
+    @Test("the document the native checks print has both columns and a long job's start", arguments: EntryHead.allCases)
+    func nativeCheckDocument(head: EntryHead) throws {
+        let design = try SideColumnDocument.design(head: head, topPadding: 24)
+        let printed = DocumentHTMLBuilder().render(SideColumnDocument.document, stylesheet: design.stylesheet, palette: palette,
+                                                   headings: try headingsCatalog.headings(for: "en"))
+        let columns = try #require(printed.columns)
+        #expect(columns.side.contains("Skill number 8") && columns.main.contains("Role4 Operations Manager"))
+        #expect(printed.html.components(separatedBy: #"<div class="cv-entry-start""#).count == 4)
     }
 
     @Test("the base style lays the columns out as table cells of fixed widths and ends each at its last line", arguments: EntryHead.allCases)
