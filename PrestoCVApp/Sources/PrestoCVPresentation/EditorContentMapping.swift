@@ -224,11 +224,12 @@ extension LanguageRow: EntryRow {
         self.init(id: id, language: entry.language, proficiency: entry.proficiency?.rawValue ?? "", entryID: entry.id)
     }
 
-    /// Nil while the level is not one the domain knows: the entry cannot exist without it.
+    /// The language, with its name alone while no level is picked (ADR 0052). Nil for a row with nothing in it, which
+    /// would store an empty language, and for a level the domain does not know.
     var entry: LanguageSkill? {
-        LanguageProficiency(rawValue: proficiency).map {
-            LanguageSkill(id: entryID, language: language, proficiency: $0)
-        }
+        let level = LanguageProficiency(rawValue: proficiency)
+        guard !isBlank, level != nil || proficiency.isBlank else { return nil }
+        return LanguageSkill(id: entryID, language: language, proficiency: level)
     }
 
     var isBlank: Bool { language.isBlank && proficiency.isBlank }

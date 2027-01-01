@@ -143,6 +143,7 @@ struct EditorEntryIdentityTests {
         let editor = await world.editor(on: try await storedImport(world))
         editor.addRow(to: .languages)
         editor.content.languages[0].language = "Italian"
+        editor.content.languages[0].proficiency = "z9"
         editor.content.title = "Applications"
         await world.passThePause(thenWrites: 1)
         #expect(try lastWritten(world).sections.languages.isEmpty)

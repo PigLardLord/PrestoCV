@@ -89,7 +89,7 @@ struct EditorContentMappingTests {
     func incompleteRows() {
         var ids = RowIDs()
         var content = EditorContent.empty
-        content.languages = [LanguageRow(id: ids.make(), language: "French", proficiency: ""),
+        content.languages = [LanguageRow(id: ids.make(), language: "French", proficiency: "z9"),
                              LanguageRow(id: ids.make(), language: "", proficiency: "")]
         content.profiles = [ProfileRow(id: ids.make(), platform: "Portfolio", link: "not a link"),
                             ProfileRow(id: ids.make(), platform: "", link: "")]
@@ -99,6 +99,22 @@ struct EditorContentMappingTests {
         #expect(cv.sections.languages.isEmpty)
         #expect(cv.sections.profiles.isEmpty)
         #expect(content.unreadable.map(\.field) == [.languageProficiency, .profileLink])
+    }
+
+    @Test("a language with no level is an entry with its name alone, named by no problem; a row with neither is none")
+    func languageWithoutLevel() {
+        var ids = RowIDs()
+        var content = EditorContent.empty
+        content.languages = [LanguageRow(id: ids.make(), language: "French", proficiency: ""),
+                             LanguageRow(id: ids.make(), language: " ", proficiency: "")]
+
+        let cv = content.applied(to: CV(id: SequentialIDGenerator().next()))
+
+        #expect(cv.sections.languages.map(\.language) == ["French"])
+        #expect(cv.sections.languages.map(\.proficiency) == [nil])
+        #expect(content.unreadable.isEmpty)
+        #expect(EditorContent(cv).languages.map(\.proficiency) == [""])
+        #expect(EditorContent(cv).applied(to: cv) == cv)
     }
 
     @Test("a certification keeps its name when its date and its link cannot be read, and both are named")
