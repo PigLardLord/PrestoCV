@@ -9,18 +9,22 @@ public struct DesignManifest: Codable, Sendable, Equatable {
     public var markupContract: Int
     /// The form of an entry's head the design's CSS was written for (#644): `stacked` unless the manifest names another.
     public var entryHead: EntryHead
+    /// Where the design's CSS expects the sections (#469): `single`, one column, unless the manifest names another.
+    public var layout: PageLayout
     public init(id: String, name: String, version: DesignVersion, description: String, defaultPalette: NamedPalette, defaultFonts: FontScheme,
-                markupContract: Int = MarkupContract.version, entryHead: EntryHead = .stacked) {
+                markupContract: Int = MarkupContract.version, entryHead: EntryHead = .stacked,
+                layout: PageLayout = .single) {
         self.id = id; self.name = name; self.version = version; self.description = description
         self.defaultPalette = defaultPalette; self.defaultFonts = defaultFonts; self.markupContract = markupContract
-        self.entryHead = entryHead
+        self.entryHead = entryHead; self.layout = layout
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, version, description, defaultPalette, defaultFonts, markupContract, entryHead
+        case id, name, version, description, defaultPalette, defaultFonts, markupContract, entryHead, layout, sideSections
     }
 
-    /// A manifest that names no entry head has the stacked one, the only form before the key existed.
+    /// A manifest that names no entry head has the stacked one, and one that names no layout has one column: the only
+    /// forms before the keys existed.
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(id: try c.decode(String.self, forKey: .id), name: try c.decode(String.self, forKey: .name),
@@ -29,16 +33,30 @@ public struct DesignManifest: Codable, Sendable, Equatable {
                   defaultPalette: try c.decode(NamedPalette.self, forKey: .defaultPalette),
                   defaultFonts: try c.decode(FontScheme.self, forKey: .defaultFonts),
                   markupContract: try c.decode(Int.self, forKey: .markupContract),
-                  entryHead: try c.decodeIfPresent(EntryHead.self, forKey: .entryHead) ?? .stacked)
+                  entryHead: try c.decodeIfPresent(EntryHead.self, forKey: .entryHead) ?? .stacked,
+                  layout: try Self.layout(in: c))
     }
 
-    /// The stacked head is written as no key, so a design stored before the key existed is written as it was.
+    private static func layout(in c: KeyedDecodingContainer<CodingKeys>) throws -> PageLayout {
+        let (layout, violations) = PageLayout.read(try c.decodeIfPresent(String.self, forKey: .layout),
+                                                   sideSections: try c.decodeIfPresent([String].self, forKey: .sideSections))
+        guard let layout else {
+            throw DecodingError.dataCorruptedError(forKey: .layout, in: c, debugDescription: violations.map(\.description).joined(separator: "; "))
+        }
+        return layout
+    }
+
+    /// The stacked head and the single column are written as no key, so a design stored before the keys existed is
+    /// written as it was.
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(id, forKey: .id); try c.encode(name, forKey: .name); try c.encode(version, forKey: .version)
         try c.encode(description, forKey: .description); try c.encode(defaultPalette, forKey: .defaultPalette)
         try c.encode(defaultFonts, forKey: .defaultFonts); try c.encode(markupContract, forKey: .markupContract)
         if entryHead != .stacked { try c.encode(entryHead, forKey: .entryHead) }
+        if let sideSections = layout.sideSections {
+            try c.encode(layout.name, forKey: .layout); try c.encode(sideSections, forKey: .sideSections)
+        }
     }
     /// The one rule for design identifiers: lowercase ASCII letters, digits and hyphens, 1–64 characters. Stores use it
     /// before touching storage, so an identifier can never name a path.
@@ -68,7 +86,9 @@ public struct DesignManifest: Codable, Sendable, Equatable {
 
 public enum DesignPackageViolation: Equatable, Sendable, CustomStringConvertible {
     case tooLarge(Int), malformed(String), unknownKeys([String]), containsHTML, invalidID(String), invalidName, invalidVersion(String),
-         invalidDescription, unknownPalette(String), unknownFontScheme(String), unknownEntryHead(String), unsupportedContract(Int),
+         invalidDescription, unknownPalette(String), unknownFontScheme(String), unknownEntryHead(String), unknownLayout(String),
+         unknownSideSection(String), repeatedSideSection(String), noSideSections, sideSectionsWithoutSideColumn,
+         unsupportedContract(Int),
          css(String), invalidPreview(String)
     public var description: String {
         switch self {
@@ -83,6 +103,13 @@ public enum DesignPackageViolation: Equatable, Sendable, CustomStringConvertible
         case .unknownPalette(let id): "unknown palette \(Self.excerpt(id))"
         case .unknownFontScheme(let id): "unknown font scheme \(Self.excerpt(id))"
         case .unknownEntryHead(let form): "unknown entry head \(Self.excerpt(form))"
+        case .unknownLayout(let layout): "unknown layout \(Self.excerpt(layout))"
+        case .unknownSideSection(let kind) where MarkupContract.sectionKinds.contains(kind):
+            "a section too long for the side column: \(Self.excerpt(kind))"
+        case .unknownSideSection(let kind): "unknown side section \(Self.excerpt(kind))"
+        case .repeatedSideSection(let kind): "side section named twice: \(Self.excerpt(kind))"
+        case .noSideSections: "a side column without the sections it holds (sideSections)"
+        case .sideSectionsWithoutSideColumn: "side sections without a side column"
         case .unsupportedContract(let v): "unsupported markup contract \(v)"
         case .css(let reason): "stylesheet rejected: \(reason)"
         case .invalidPreview(let r): "invalid preview: \(r)"
@@ -118,14 +145,14 @@ public struct ValidatedDesign: Sendable, Equatable {
 
 /// Anti-corruption layer for design packages (R8). Works on the raw bytes: size first, then a strict
 /// decode (unknown keys and any `htmlContent` key are rejected), then id, name, version, description, default palette
-/// and font scheme, entry head, contract, CSS and preview.
+/// and font scheme, entry head, layout, contract, CSS and preview.
 public struct DesignPackageValidator: Sendable {
     public var maxBytes: Int, maxPreviewBytes: Int
     public init(maxBytes: Int = 512 * 1024, maxPreviewBytes: Int = 256 * 1024) { self.maxBytes = maxBytes; self.maxPreviewBytes = maxPreviewBytes }
 
     static let packageKeys: Set<String> = ["manifest", "cssContent", "previewImageBase64"]
     static let manifestKeys: Set<String> = ["id", "name", "version", "description", "defaultPalette", "defaultFonts", "markupContract",
-                                            "entryHead", "author", "price"]
+                                            "entryHead", "layout", "sideSections", "author", "price"]
 
     /// The manifest as the package writes it. The version and the identifiers of the defaults stay strings until the
     /// catalog has checked them, so a violation can name the text.
@@ -135,6 +162,10 @@ public struct DesignPackageValidator: Sendable {
         let markupContract: Int
         /// Optional: a manifest that names none has the stacked head.
         let entryHead: String?
+        /// Optional: a manifest that names none has one column.
+        let layout: String?
+        /// The kinds of section beside: only with the side column, which needs it.
+        let sideSections: [String]?
     }
 
     /// What a package claims as its identifier, read without validating the rest of it. The catalog reserves with it the
@@ -168,8 +199,9 @@ public struct DesignPackageValidator: Sendable {
         let raw: RawManifest
         do { raw = try JSONDecoder().decode(RawManifest.self, from: JSONSerialization.data(withJSONObject: manifestObject)) }
         catch { throw DesignPackageRejected(violations: violations + [.malformed("manifest")]) }
-        // An optional key is absent or a string: an explicit null names no form, so it is as malformed as a number.
-        if manifestObject.keys.contains("entryHead"), raw.entryHead == nil {
+        // An optional key is absent or has a value: an explicit null names no form, so it is as malformed as a number.
+        let forms = [("entryHead", raw.entryHead == nil), ("layout", raw.layout == nil), ("sideSections", raw.sideSections == nil)]
+        if forms.contains(where: { key, isNull in isNull && manifestObject.keys.contains(key) }) {
             throw DesignPackageRejected(violations: violations + [.malformed("manifest")])
         }
         guard let css = object["cssContent"] as? String else { throw DesignPackageRejected(violations: violations + [.malformed("cssContent")]) }
@@ -184,10 +216,13 @@ public struct DesignPackageValidator: Sendable {
         if fonts == nil { violations.append(.unknownFontScheme(raw.defaultFonts)) }
         let entryHead = raw.entryHead.map { EntryHead(rawValue: $0) } ?? .stacked
         if entryHead == nil, let named = raw.entryHead { violations.append(.unknownEntryHead(named)) }
+        let (layout, layoutViolations) = PageLayout.read(raw.layout, sideSections: raw.sideSections)
+        violations += layoutViolations
         if raw.markupContract != MarkupContract.version { violations.append(.unsupportedContract(raw.markupContract)) }
         var stylesheet: ValidatedStylesheet?
         do throws(CSSRejection) {
-            stylesheet = ValidatedStylesheet(css: try CSSPolicy.canonical(css), entryHead: entryHead ?? .stacked)
+            stylesheet = ValidatedStylesheet(css: try CSSPolicy.canonical(css), entryHead: entryHead ?? .stacked,
+                                             layout: layout ?? .single)
         } catch { violations.append(.css(error.reason)) }
         var preview: Data?
         if let base64 = object["previewImageBase64"] {
@@ -195,12 +230,12 @@ public struct DesignPackageValidator: Sendable {
                png.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) { preview = png }
             else { violations.append(.invalidPreview("not a PNG within \(maxPreviewBytes) bytes")) }
         }
-        guard violations.isEmpty, let version, let palette, let fonts, let entryHead, let stylesheet else {
+        guard violations.isEmpty, let version, let palette, let fonts, let entryHead, let layout, let stylesheet else {
             throw DesignPackageRejected(violations: violations)
         }
         let manifest = DesignManifest(id: raw.id, name: raw.name, version: version, description: raw.description,
                                       defaultPalette: palette, defaultFonts: fonts, markupContract: raw.markupContract,
-                                      entryHead: entryHead)
+                                      entryHead: entryHead, layout: layout)
         return ValidatedDesign(manifest: manifest, stylesheet: stylesheet, previewPNG: preview)
     }
 }
@@ -280,13 +315,16 @@ public protocol BundledDesignSource: Sendable {
     func bundledPackages() async throws -> [(name: String, data: Data)]
 }
 
-/// A design's CSS once the policy accepted it, with the form of entry head it was written for, which the builder emits:
-/// the two never part. Only the validator can create one (internal init), so rendering cannot receive unvalidated CSS:
+/// A design's CSS once the policy accepted it, with the form of entry head and the layout it was written for, which the
+/// builder emits: they never part. Only the validator can create one (internal init), so rendering cannot receive unvalidated CSS:
 /// R8 enforced by the type system.
 public struct ValidatedStylesheet: Sendable, Equatable {
     public let css: String
     public let entryHead: EntryHead
-    init(css: String, entryHead: EntryHead) { self.css = css; self.entryHead = entryHead }
+    public let layout: PageLayout
+    init(css: String, entryHead: EntryHead, layout: PageLayout) {
+        self.css = css; self.entryHead = entryHead; self.layout = layout
+    }
 }
 
 /// How the builder lays out the head of an experience, education or certification entry, which a design's manifest

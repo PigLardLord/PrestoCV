@@ -47,7 +47,8 @@ public enum DesignStoreContract {
         func check(_ holds: Bool, _ rule: String) throws(DesignStoreContractFailure) {
             if !holds { throw DesignStoreContractFailure(description: rule) }
         }
-        let clean = try design(id: "clean", preview: true), bold = try design(id: "bold", entryHead: .twoLines)
+        let clean = try design(id: "clean", preview: true)
+        let bold = try design(id: "bold", entryHead: .twoLines, layout: .sideColumn([.skills, .languages]))
         let cleanV2 = try design(id: "clean", version: "2.0.0", css: ".cv-entry-title{font-weight:600}")
 
         try check(await store.installedDesigns().isEmpty, "an empty store lists no designs")
@@ -57,8 +58,9 @@ public enum DesignStoreContract {
         try check(await store.design(id: "clean") == clean, "a saved design comes back unchanged, preview included")
         try check(await store.installedOrigins() == ["clean": .imported], "a saved design is recorded as imported")
         try await store.save(bold)
-        try check(await store.design(id: "bold") == bold && bold.stylesheet.entryHead == .twoLines,
-                  "a saved design comes back with the entry head its manifest names (#644)")
+        try check(await store.design(id: "bold") == bold && bold.stylesheet.entryHead == .twoLines
+                  && bold.stylesheet.layout == .sideColumn([.skills, .languages]),
+                  "a saved design comes back with the entry head and the layout its manifest names (#644, #469)")
         try check(await store.installedDesigns() == [bold.manifest, clean.manifest], "designs are listed by id")
         try await store.save(cleanV2)
         try check(await store.design(id: "clean") == cleanV2, "saving an id again replaces the design")
@@ -132,21 +134,22 @@ public enum DesignStoreContract {
     /// A design as the validator accepts it; `preview` adds a PNG preview, which is stored too.
     public static func design(id: String, version: String = "1.0.0", css: String = ".cv-name{color:var(--color-primary)}",
                               preview: Bool = false, defaultPalette: NamedPalette = .ink, defaultFonts: FontScheme = .system,
-                              entryHead: EntryHead = .stacked) throws -> ValidatedDesign {
+                              entryHead: EntryHead = .stacked, layout: PageLayout = .single) throws -> ValidatedDesign {
         try DesignPackageValidator().validate(package(id: id, version: version, css: css, preview: preview,
                                                       defaultPalette: defaultPalette, defaultFonts: defaultFonts,
-                                                      entryHead: entryHead))
+                                                      entryHead: entryHead, layout: layout))
     }
 
-    /// The raw bytes of a design package, valid unless the arguments make it invalid. A stacked entry head is written as
-    /// no key, as the bundled designs that keep it write it.
+    /// The raw bytes of a design package, valid unless the arguments make it invalid. A stacked entry head and a
+    /// single column are written as no key, as the bundled designs that keep them write them.
     public static func package(id: String, version: String = "1.0.0", css: String = ".cv-name{color:var(--color-primary)}",
                                preview: Bool = false, defaultPalette: NamedPalette = .ink, defaultFonts: FontScheme = .system,
-                               entryHead: EntryHead = .stacked) throws -> Data {
+                               entryHead: EntryHead = .stacked, layout: PageLayout = .single) throws -> Data {
         var manifest: [String: Any] = ["id": id, "name": id, "version": version, "description": "",
                                        "defaultPalette": defaultPalette.rawValue, "defaultFonts": defaultFonts.rawValue,
                                        "markupContract": MarkupContract.version]
         if entryHead != .stacked { manifest["entryHead"] = entryHead.rawValue }
+        if let sideSections = layout.sideSections { manifest["layout"] = layout.name; manifest["sideSections"] = sideSections }
         var object: [String: Any] = ["manifest": manifest, "cssContent": css]
         if preview { object["previewImageBase64"] = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x2A]).base64EncodedString() }
         return try JSONSerialization.data(withJSONObject: object)

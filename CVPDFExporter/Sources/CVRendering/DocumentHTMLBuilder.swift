@@ -13,6 +13,16 @@ public struct Headings: Sendable, Equatable {
 public struct RenderedDocument: Sendable, Equatable {
     public let html: String
     public let textNodes: [String]
+    /// The same texts column by column, each from top to bottom: nil where the document has no side column.
+    public let columns: Columns?
+
+    public struct Columns: Sendable, Equatable {
+        public let side: [String], main: [String]
+    }
+
+    init(html: String, textNodes: [String], columns: Columns? = nil) {
+        self.html = html; self.textNodes = textNodes; self.columns = columns
+    }
 }
 
 public struct DocumentHTMLBuilder: Sendable {
@@ -61,7 +71,8 @@ public struct DocumentHTMLBuilder: Sendable {
     ///   above, and the tail reserve.
     /// - A two-line entry head (#644) is kept whole: its title and dates never sit on another page than its
     ///   organisation and place. A stacked head has no such rule, so the designs that keep it print as before.
-    static func baseStyle(for head: EntryHead) -> String {
+    /// - A side column's containers are laid out here alone (`ColumnStyle`, #469). One column has no such rule.
+    static func baseStyle(for head: EntryHead, layout: PageLayout) -> String {
         "html{-webkit-text-size-adjust:none!important}a{overflow-wrap:anywhere}"
         + ".cv-section-start{break-inside:avoid!important}.cv-section-start>*{break-inside:auto!important}"
         + ".cv-section-start:has(>.cv-entry>.cv-entry-description){break-inside:auto!important}"
@@ -72,9 +83,9 @@ public struct DocumentHTMLBuilder: Sendable {
         + ".cv-section-title{break-after:auto!important}.cv-section-title~*,.cv-section-title~* *{break-before:auto!important}"
         + ".cv-section-start:has(>.cv-section-title:only-child){break-after:auto!important}"
         + ".cv-section-start:has(>.cv-section-title:only-child)+*{break-before:auto!important}"
-        + entryStyle + splitStyle + headStyle(head)
+        + entryStyle + splitStyle(layout) + headStyle(head) + columnStyle(layout)
         + "body,.cv{margin-bottom:0!important}.cv{padding-bottom:0!important}"
-        + (1...maxDepth(head)).map { ".cv" + String(repeating: ">:last-child", count: $0) }.joined(separator: ",")
+        + (1...maxDepth(head, layout: layout)).map { ".cv" + String(repeating: ">:last-child", count: $0) }.joined(separator: ",")
         + "{margin-bottom:0!important}"
     }
 
@@ -86,6 +97,14 @@ public struct DocumentHTMLBuilder: Sendable {
         }
     }
 
+    /// The rules of a side column. Its entries are stacked whatever the design's head, so it is as deep as a stacked one.
+    static func columnStyle(_ layout: PageLayout) -> String {
+        switch layout {
+        case .single: ""
+        case .sideColumn: ColumnStyle.rules(sectionDepth: maxDepth(.stacked, layout: .single))
+        }
+    }
+
     /// The rules for every entry (see `baseStyle`): a block, and kept whole after its section's first entry (#638). The
     /// split rules of a long later entry are more specific, and come after them.
     static let entryStyle = ".cv-entry{display:block!important}"
@@ -93,6 +112,8 @@ public struct DocumentHTMLBuilder: Sendable {
 
     /// An entry of this many descriptions or more may break between two of them (#467).
     static let longEntryDescriptions = 6
+    /// The descriptions a long entry of a design with a side column keeps with its head.
+    static let startDescriptions = 2
     /// The points that must follow the last line of a later long entry's first block: the rest of its head and two
     /// description lines. The bundled designs need 129 to 134 pt; the head and first line need 143 pt at the contract's
     /// limits. `PageBreaks.largestEmptyFoot` is checked against it.
@@ -108,26 +129,39 @@ public struct DocumentHTMLBuilder: Sendable {
     /// those entries have no description lines, so the rules never apply to them. A certification whose last child is
     /// its link gets the tail reserve on the description before the link's two lines, so the next page can hold one
     /// description and the link.
-    static var splitStyle: String {
+    ///
+    /// In narrow text such a reserve leaves a head alone at a page's foot, whatever its size, so the builder gives a long
+    /// entry of a design with a side column a start that is kept whole by itself (`div.cv-entry-start`, #469).
+    static func splitStyle(_ layout: PageLayout) -> String {
         let description = ".cv-entry-description"
         let long = ".cv-entry:has(>" + Array(repeating: description, count: longEntryDescriptions).joined(separator: "+") + ")"
-        let later = ".cv-section-start~" + long, tail = "\(long)>\(description):nth-last-child(3)"
+        let later = ".cv-section-start~" + long, tail = ">\(description):nth-last-child(3)"
         func reserve(_ block: String, _ points: Int) -> String {
             block + "{display:flow-root!important;break-inside:avoid!important}"
                 + block + "::after{content:\"\";display:block;height:\(points)pt;margin-bottom:calc(1px - \(points)pt);break-inside:avoid}"
         }
-        return later + "{break-inside:auto!important}" + reserve(later + ">:first-child", entryHeadReservePoints)
-            + reserve(tail, entryTailReservePoints)
+        switch layout {
+        case .single:
+            return later + "{break-inside:auto!important}" + reserve(later + ">:first-child", entryHeadReservePoints)
+                + reserve(long + tail, entryTailReservePoints)
+        case .sideColumn:
+            let started = ".cv-entry:has(>.cv-entry-start)", later = ".cv-section-start~" + started
+            return later + "{break-inside:auto!important}"
+                + ".cv-entry-start{display:flow-root!important}" + later + ">.cv-entry-start{break-inside:avoid!important}"
+                + reserve(started + tail, entryTailReservePoints)
+        }
     }
 
     /// How deep the builder nests elements below `main.cv`: a section, its start, an entry, then a line of the entry
     /// (`p.cv-language > span` is as deep); a two-line head adds the head and its line around the title, the dates, the
-    /// organisation and the place. The builder tests measure it on a document with every kind of section, in each form.
-    static func maxDepth(_ head: EntryHead) -> Int {
-        switch head {
+    /// organisation and the place, and a side column its containers. The builder tests measure it on a document with every
+    /// kind of section, in each form.
+    static func maxDepth(_ head: EntryHead, layout: PageLayout) -> Int {
+        let section = switch head {
         case .stacked: 4
         case .twoLines: 6
         }
+        return section + (layout == .single ? 0 : ColumnStyle.depth)
     }
 
     /// Room for the title's bottom padding and bottom margin and its bottom border, at what the markup contract lets a
@@ -153,32 +187,59 @@ public struct DocumentHTMLBuilder: Sendable {
     public func render(_ doc: CVDocument, stylesheet: ValidatedStylesheet, palette: Palette,
                        fonts: FontScheme = .system, headings: Headings) -> RenderedDocument {
         let body = el(.main, "cv", [(.dataSchema, "\(doc.schemaVersion)")],
-                      [header(doc.person)] + doc.sections.compactMap { section($0, headings, head: stylesheet.entryHead) })
+                      content(doc, stylesheet: stylesheet, headings: headings))
         let tree = HTML.element(.html, attributes: [(.lang, Self.languageTag(doc.language))], children: [
             .element(.head, children: [
                 .element(.meta, attributes: [(.charset, "utf-8")]),
                 .element(.title, children: [.text(doc.person.name)]),
-                .trustedStyle(Self.baseStyle(for: stylesheet.entryHead)),
+                .trustedStyle(Self.baseStyle(for: stylesheet.entryHead, layout: stylesheet.layout)),
                 .trustedStyle(palette.customProperties + fonts.customProperties),
                 .trustedStyle(stylesheet.css),
             ]),
             .element(.body, children: [body]),
         ])
-        return RenderedDocument(html: "<!DOCTYPE html>" + tree.rendered, textNodes: body.textNodes)
+        return RenderedDocument(html: "<!DOCTYPE html>" + tree.rendered, textNodes: body.textNodes, columns: Self.columns(of: body))
     }
 
-    private func header(_ p: Person) -> HTML {
-        var children: [HTML] = [el(.h1, "cv-name", [], [.text(p.name)])]
-        func line(_ value: String?, _ cls: String) { if let v = value, !v.isEmpty { children.append(el(.p, cls, [], [.text(v)])) } }
-        line(p.professionalTitle, "cv-title")
-        line(p.email, "cv-contact")
-        line(p.phone, "cv-phone")
-        line(p.location, "cv-location")
-        if let w = p.website, let link = WebLink(w) { children.append(el(.a, "cv-website", [(.href, link.url)], [.text(link.url)])) }
-        return el(.header, "cv-header", [], children)
+    private static func columns(of body: HTML) -> RenderedDocument.Columns? {
+        let (side, main) = body.texts(splitAt: .aside)
+        return side.isEmpty ? nil : RenderedDocument.Columns(side: side, main: main)
     }
 
-    private func section(_ s: Section, _ h: Headings, head: EntryHead) -> HTML? {
+    /// The header and the sections in the design's layout. Beside the main column stand the contacts, then the sections
+    /// that `SectionPlacement` puts there; with neither, the side column is left out. An entry in the side column has a
+    /// stacked head whatever form the design has: with a name and its year on one line, a name that wraps is read back with
+    /// the year in its middle (#469).
+    private func content(_ doc: CVDocument, stylesheet: ValidatedStylesheet, headings: Headings) -> [HTML] {
+        switch stylesheet.layout {
+        case .single:
+            return [el(.header, "cv-header", [], identity(doc.person) + contacts(doc.person))] + doc.sections.compactMap { section($0, headings, head: stylesheet.entryHead, keepsStarts: false) }
+        case .sideColumn(let kinds):
+            let placement = SectionPlacement(of: doc, beside: kinds), contacts = contacts(doc.person)
+            let side = (contacts.isEmpty ? [] : [el(.div, "cv-contacts", [], contacts)])
+                + placement.side.compactMap { section($0, headings, head: .stacked, keepsStarts: true) }
+            let main = [el(.header, "cv-header", [], identity(doc.person))]
+                + placement.main.compactMap { section($0, headings, head: stylesheet.entryHead, keepsStarts: true) }
+            return [el(.div, "cv-columns", [], (side.isEmpty ? [] : [el(.aside, "cv-side", [], side)]) + [el(.div, "cv-main", [], main)])]
+        }
+    }
+
+    private func identity(_ p: Person) -> [HTML] {
+        [el(.h1, "cv-name", [], [.text(p.name)])] + line(p.professionalTitle, "cv-title")
+    }
+
+    private func contacts(_ p: Person) -> [HTML] {
+        let website = p.website.flatMap(WebLink.init).map { [el(.a, "cv-website", [(.href, $0.url)], [.text($0.url)])] } ?? []
+        return line(p.email, "cv-contact") + line(p.phone, "cv-phone") + line(p.location, "cv-location") + website
+    }
+
+    private func line(_ value: String?, _ cls: String) -> [HTML] {
+        guard let value, !value.isEmpty else { return [] }
+        return [el(.p, cls, [], [.text(value)])]
+    }
+
+    /// `keepsStarts`: a long entry's head and first two descriptions are one element, which the base style keeps whole.
+    private func section(_ s: Section, _ h: Headings, head form: EntryHead, keepsStarts: Bool) -> HTML? {
         /// A section starts with `div.cv-section-start`, its title and `start`, which the base style keeps together (#467);
         /// `rest` follows it. A section with no entry is left out.
         func wrap(_ kind: String, _ title: String, _ items: [HTML], start: [HTML], rest: [HTML]) -> HTML? {
@@ -212,24 +273,33 @@ public struct DocumentHTMLBuilder: Sendable {
             guard let v = value, !v.isEmpty else { return [] }
             return [el(tag, cls, [], [.text(v)])]
         }
-        /// An entry: its head in the design's form, then the rest. Stacked: the title, the organisation, the place and the
-        /// dates, a block each. Two lines (#644), in `div.cv-entry-head`: the title and the dates in
-        /// `div.cv-entry-title-line`, then the organisation and the place, joined by a middle dot, in
-        /// `p.cv-entry-subtitle-line`. A part with no value is left out, its dot too, and so is a line with no part. Either
-        /// way the markup is in reading order.
-        func entry(title: String, subtitle: String, location: String? = nil, period: [HTML], rest: [HTML]) -> HTML {
-            switch head {
+        /// An entry: its head, its descriptions, then its link. A long one may hold its head and first descriptions in
+        /// `div.cv-entry-start`.
+        func entry(title: String, subtitle: String, location: String? = nil, period: [HTML], descriptions: [HTML],
+                   link: [HTML] = []) -> HTML {
+            let head = head(title, subtitle, location, period)
+            guard keepsStarts, descriptions.count >= Self.longEntryDescriptions else {
+                return el(.article, "cv-entry", [], head + descriptions + link)
+            }
+            let start = el(.div, "cv-entry-start", [], head + descriptions.prefix(Self.startDescriptions))
+            return el(.article, "cv-entry", [], [start] + descriptions.dropFirst(Self.startDescriptions) + link)
+        }
+        /// An entry's head in the design's form. Stacked: the title, the organisation, the place and the dates, a block
+        /// each. Two lines (#644), in `div.cv-entry-head`: the title and the dates in `div.cv-entry-title-line`, then the
+        /// organisation and the place, joined by a middle dot, in `p.cv-entry-subtitle-line`. A part with no value is left
+        /// out, its dot too, and so is a line with no part. Either way the markup is in reading order.
+        func head(_ title: String, _ subtitle: String, _ location: String?, _ period: [HTML]) -> [HTML] {
+            switch form {
             case .stacked:
-                return el(.article, "cv-entry", [], optional(.h3, "cv-entry-title", title)
-                          + optional(.p, "cv-entry-subtitle", subtitle) + optional(.p, "cv-entry-location", location)
-                          + period + rest)
+                return optional(.h3, "cv-entry-title", title) + optional(.p, "cv-entry-subtitle", subtitle)
+                    + optional(.p, "cv-entry-location", location) + period
             case .twoLines:
                 let titleLine = optional(.h3, "cv-entry-title", title) + period
                 let parts = optional(.span, "cv-entry-subtitle", subtitle) + optional(.span, "cv-entry-location", location)
                 let joined = Array(parts.map { [$0] }.joined(separator: [HTML.middleDot]))
                 let lines = (titleLine.isEmpty ? [] : [el(.div, "cv-entry-title-line", [], titleLine)])
                     + (parts.isEmpty ? [] : [el(.p, "cv-entry-subtitle-line", [], joined)])
-                return el(.article, "cv-entry", [], (lines.isEmpty ? [] : [el(.div, "cv-entry-head", [], lines)]) + rest)
+                return lines.isEmpty ? [] : [el(.div, "cv-entry-head", [], lines)]
             }
         }
         /// The person's line breaks reach the page as paragraphs: one `<p>` per non-blank line (#21). A blank line adds
@@ -245,12 +315,12 @@ public struct DocumentHTMLBuilder: Sendable {
         case .experience(let items):
             return blocks("experience", h.experience, items.map { i in
                 entry(title: i.role, subtitle: i.company, location: i.location, period: period(i.period),
-                      rest: paragraphs("cv-entry-description", i.description))
+                      descriptions: paragraphs("cv-entry-description", i.description))
             })
         case .education(let items):
             return blocks("education", h.education, items.map { i in
                 entry(title: i.degree, subtitle: i.school, period: period(i.period),
-                      rest: paragraphs("cv-entry-description", i.description))
+                      descriptions: paragraphs("cv-entry-description", i.description))
             })
         case .skills(let items):
             return inline("skills", h.skills, items.map { i in
@@ -264,12 +334,10 @@ public struct DocumentHTMLBuilder: Sendable {
             })
         case .certifications(let items):
             return blocks("certifications", h.certifications, items.map { i in
-                var rest = paragraphs("cv-entry-description", i.description)
-                if let u = i.url, let link = WebLink(u) {
-                    rest.append(el(.a, "cv-entry-link", [(.href, link.url)], [.text(link.url)]))
-                }
+                let link = i.url.flatMap(WebLink.init).map { [el(.a, "cv-entry-link", [(.href, $0.url)], [.text($0.url)])] } ?? []
                 let year = i.year.map { [el(.p, "cv-entry-period", [], [.text("\($0)")])] } ?? []
-                return entry(title: i.name, subtitle: i.issuer, period: year, rest: rest)
+                return entry(title: i.name, subtitle: i.issuer, period: year,
+                             descriptions: paragraphs("cv-entry-description", i.description), link: link)
             })
         case .profiles(let links):
             return inline("profiles", h.profiles, links.compactMap { l in

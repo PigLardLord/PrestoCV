@@ -1,6 +1,6 @@
 /// Typed HTML (ADR 0011): tag and attribute names are closed enums, text and attribute values are
 /// always escaped, raw HTML is not representable.
-enum Tag: String { case html, head, meta, title, body, main, header, section, div, article, h1, h2, h3, p, span, a }
+enum Tag: String { case html, head, meta, title, body, main, header, aside, section, div, article, h1, h2, h3, p, span, a }
 enum Attr: String { case lang, charset, `class`, href, dataSection = "data-section", dataRating = "data-rating", dataSchema = "data-schema" }
 
 indirect enum HTML: Sendable {
@@ -41,6 +41,15 @@ indirect enum HTML: Sendable {
         case .separator, .noBreakSpace, .middleDot, .trustedStyle: return []
         case let .element(_, _, children): return children.flatMap(\.textNodes)
         }
+    }
+
+    /// The same texts in two lists: those under an element of `tag`, and the others.
+    func texts(splitAt tag: Tag) -> (inside: [String], outside: [String]) {
+        guard case let .element(own, _, children) = self, own != tag else {
+            if case .element = self { return (textNodes, []) }
+            return ([], textNodes)
+        }
+        return children.map { $0.texts(splitAt: tag) }.reduce(into: ([], [])) { $0.0 += $1.inside; $0.1 += $1.outside }
     }
 
     /// Escapes per Unicode scalar, never per Character: a quote followed by a combining mark is one

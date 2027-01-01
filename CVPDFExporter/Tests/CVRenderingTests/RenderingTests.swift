@@ -8,15 +8,17 @@ import CVBundledHeadings
 
 let cleanCSS = ".cv-name{color:var(--color-primary)}.cv-entry-title{font-weight:600}.cv-section-title{text-transform:uppercase}"
 
-func designData(_ css: String, id: String = "clean", entryHead: EntryHead = .stacked) -> Data {
+func designData(_ css: String, id: String = "clean", entryHead: EntryHead = .stacked, layout: PageLayout = .single) -> Data {
     var manifest: [String: Any] = ["id": id, "name": "Clean", "version": "1.0.0", "description": "", "defaultPalette": "ink",
                                    "defaultFonts": "system", "markupContract": MarkupContract.version]
     if entryHead != .stacked { manifest["entryHead"] = entryHead.rawValue }
+    if let sideSections = layout.sideSections { manifest["layout"] = layout.name; manifest["sideSections"] = sideSections }
     return try! JSONSerialization.data(withJSONObject: ["manifest": manifest, "cssContent": css])   // test fixture only
 }
 
-func stylesheet(_ css: String = cleanCSS, entryHead: EntryHead = .stacked) throws -> ValidatedStylesheet {
-    try DesignPackageValidator().validate(designData(css, entryHead: entryHead)).stylesheet
+func stylesheet(_ css: String = cleanCSS, entryHead: EntryHead = .stacked,
+                layout: PageLayout = .single) throws -> ValidatedStylesheet {
+    try DesignPackageValidator().validate(designData(css, entryHead: entryHead, layout: layout)).stylesheet
 }
 
 let palette = Palette(primary: HexColor("#1F3A5F")!, text: HexColor("#111111")!, background: HexColor("#FFFFFF")!)!
@@ -429,8 +431,9 @@ struct BuilderTests {
 /// one line and the organisation and the place on the next, and its markup is in that order, which is the PDF's text.
 @Suite("#644 · entry heads")
 struct EntryHeadTests {
-    func built(_ doc: CVDocument = fixture, _ head: EntryHead = .stacked, language: String = "it") throws -> String {
-        DocumentHTMLBuilder().build(doc, stylesheet: try stylesheet(entryHead: head), palette: palette,
+    func built(_ doc: CVDocument = fixture, _ head: EntryHead = .stacked, language: String = "it",
+               layout: PageLayout = .single) throws -> String {
+        DocumentHTMLBuilder().build(doc, stylesheet: try stylesheet(entryHead: head, layout: layout), palette: palette,
                                     headings: try headingsCatalog.headings(for: language))
     }
 
@@ -519,21 +522,27 @@ struct EntryHeadTests {
 
     /// The contract's classes are the page's (`MarkupContractPageTests`), so this holds the page to what the builder
     /// prints: the fixture has every kind of section and every field.
-    @Test("the builder prints only the contract's classes and elements, and the two forms together print every one of them")
+    @Test("the builder prints only the contract's classes and elements, and the forms and layouts together print every one of them")
     func classesAreTheContracts() throws {
-        func printed(_ head: EntryHead) throws -> (classes: Set<String>, elements: Set<String>) {
-            let html = try built(fixture, head)
+        var document = fixture
+        document.sections.append(.experience([ExperienceItem(role: "Long", company: "Firm", description: "1\n2\n3\n4\n5\n6")]))
+        func printed(_ head: EntryHead, _ layout: PageLayout = .single) throws -> (classes: Set<String>, elements: Set<String>) {
+            let html = try built(document, head, layout: layout)
             let body = html[(try #require(html.range(of: "<main"))).lowerBound...]
             return (Set(body.matches(of: #/class="([^"]*)"/#).flatMap { $0.1.split(separator: " ").map(String.init) }),
                     Set(body.matches(of: #/<([a-z0-9]+)/#).map { String($0.1) }))
         }
         let stacked = try printed(.stacked), twoLines = try printed(.twoLines)
+        let columns = try printed(.twoLines, .sideColumn(Set(SideSection.allCases)))
+        let columnClasses: Set<String> = ["cv-columns", "cv-side", "cv-contacts", "cv-main", "cv-entry-start"]
         let headClasses: Set<String> = ["cv-entry-head", "cv-entry-title-line", "cv-entry-subtitle-line"]
         let contract = MarkupContract.classes
         #expect(stacked.classes.isSubset(of: contract) && twoLines.classes.isSubset(of: contract))
-        #expect(stacked.classes.union(twoLines.classes) == contract)
+        #expect(stacked.classes.union(columns.classes) == contract)
+        #expect(twoLines.classes == columns.classes.subtracting(columnClasses))
         #expect(stacked.classes.isDisjoint(with: headClasses) && twoLines.classes.isSuperset(of: headClasses))
-        #expect(stacked.elements.union(twoLines.elements) == MarkupContract.elements)
+        #expect(stacked.elements.union(columns.elements) == MarkupContract.elements)
+        #expect(twoLines.elements == MarkupContract.elements.subtracting(["aside"]))
     }
 }
 
