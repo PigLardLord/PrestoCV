@@ -15,3 +15,36 @@ struct CompletenessCapitalsTests {
         #expect(DocumentCompleteness.missing(in: pdf, expected: ["Karl Weiß"]) == ["Karl Weiß"])
     }
 }
+
+/// Beside a date, a name that wraps is read back with the date in its middle: a reader takes the line, then its date, then
+/// the rest of the name (#469).
+@Suite("Completeness · a wrapped name beside its date")
+struct CompletenessInterruptedNameTests {
+    @Test("the name is there, its date between two of its lines", arguments: [
+        "S040 Safety\n2008\ncourse\nBoard",                        // as PDFKit read it on the Mac
+        "S040 Safety 2008\ncourse\nBoard",
+        "S040\n2008\nSafety\ncourse\nBoard",
+        "Board\nS040 Safety\n2008\ncourse",
+    ])
+    func interrupted(pdf: String) {
+        #expect(DocumentCompleteness.missing(in: pdf, expected: ["S040 Safety course", "2008", "Board"]) == [])
+    }
+
+    @Test("two names are interrupted, one after the other")
+    func twice() {
+        let pdf = "First aid\n2008\ncourse\nBoard\nWork at\n03/2019 – Present\nheight, basics\nBoard"
+        let nodes = ["First aid course", "2008", "Board", "Work at height, basics", "03/2019 – Present", "Board"]
+        #expect(DocumentCompleteness.missing(in: pdf, expected: nodes) == [])
+    }
+
+    @Test("a name whose rest is lost, belongs to another text, or stands further away is missed", arguments: [
+        ("S040 Safety\n2008\nBoard", ["S040 Safety course", "2008", "Board"]),
+        ("S040 Safety\n2008\ncourse\nBoard", ["S040 Safety course", "2008", "course", "Board"]),
+        ("S040 Safety\n2008\ncoursework\nBoard", ["S040 Safety course", "2008", "Board"]),
+        ("S040 Safety\n2008\nBoard\nBerlin\nGerman\ncourse", ["S040 Safety course", "2008", "Board", "Berlin", "German"]),
+        ("course\n2008\nS040 Safety\nBoard", ["S040 Safety course", "2008", "Board"]),
+    ])
+    func lost(pdf: String, nodes: [String]) {
+        #expect(!DocumentCompleteness.missing(in: pdf, expected: nodes).isEmpty)
+    }
+}

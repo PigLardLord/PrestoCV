@@ -63,8 +63,15 @@ public enum DocumentCompleteness {
     /// Spans that start and end where the PDF text breaks (whitespace or a line end) are tried first, and the search
     /// backtracks when a choice leaves another node without a span ("Ann" + "Anna"). A search that exceeds its step
     /// budget counts as incomplete: the check fails closed.
+    ///
+    /// When texts are missing, the search runs once more with the names that a date interrupts put together again
+    /// (`InterruptedNames`), and counts only if it then finds every text.
     public static func report(in pdfText: String, expected textNodes: [String]) -> CompletenessReport {
-        report(in: pdfText, expected: textNodes, stepBudget: stepBudget)
+        let asRead = report(in: pdfText, expected: textNodes, stepBudget: stepBudget)
+        guard !asRead.missing.isEmpty, !asRead.budgetExhausted else { return asRead }
+        let rejoined = InterruptedNames(in: pdfText, of: textNodes).rejoined(asRead.missing)
+        let whole = report(in: rejoined, expected: textNodes, stepBudget: stepBudget)
+        return whole.missing.isEmpty ? whole : asRead
     }
 
     static func report(in pdfText: String, expected textNodes: [String], stepBudget: Int) -> CompletenessReport {
