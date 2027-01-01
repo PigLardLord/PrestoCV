@@ -252,7 +252,9 @@ enum LayoutAnalyzer {
     /// The words of a page grouped into lines by their height on the page, each line's words from left to right. A word
     /// without a box on the page, one not finite or of a negative size, cannot be placed and is no text.
     ///
-    /// A word of a text layer joins the last line whose box shares half the smaller height with its own. A text
+    /// A word of a text layer joins the last line whose box shares half the smaller height with its own, unless it
+    /// stands under a word of that line: beside a name in large letters two rows of contacts may stand, and joined to
+    /// one line their words would mix from left to right (#1052). A text
     /// recognizer reads whole lines, and the height it gives one, a scan's only size, may reach into the line above or
     /// below (#687): so the words of a line it read stay together, and that line joins another only where it also
     /// stands beside each line the recognizer read in it (`RecognizedRow`), as two columns, the cells of a table's row
@@ -285,7 +287,7 @@ enum LayoutAnalyzer {
             if let line = word.recognizedLine, let placed = groupOfLine[line] {
                 joined = placed
             } else {
-                joined = try lineToJoin(word, span: span, among: open, frames: frames, rows: &rows, work: &work)
+                joined = try lineToJoin(word, span: span, among: open, groups: groups, frames: frames, rows: &rows, work: &work)
             }
             let index: Int
             if let joined {
@@ -304,17 +306,30 @@ enum LayoutAnalyzer {
         return groups.map { $0.sorted { $0.frame.x < $1.frame.x } }
     }
 
+    /// Whether a box of a text layer stands under another: it shares at least half the smaller width with it, and less
+    /// than half the smaller height.
+    private static func isUnder(_ box: Rect, _ other: Rect) -> Bool {
+        let shared = min(box.maxX, other.maxX) - max(box.x, other.x)
+        return box.y > other.y && shared > 0 && shared >= 0.5 * min(box.width, other.width) && !overlaps(box, other)
+    }
+
     /// The open line that takes `word`, nil when it starts a line of its own. A line the recognizer read (`span`) joins
     /// the last open line it stands beside (`RecognizedRow`) and takes its place in that row. A word of a text layer
     /// joins the last open line of a text layer whose box shares half the smaller height with its own. The two never
     /// join each other: a page is read by the recognizer or holds its text, and a row of lines has no meaning for words
     /// that carry no line.
     private static func lineToJoin(
-        _ word: ExtractedWord, span: RecognizedRow.Span?, among open: [Int], frames: [Rect], rows: inout [RecognizedRow],
-        work: inout AnalysisWork
+        _ word: ExtractedWord, span: RecognizedRow.Span?, among open: [Int], groups: [[ExtractedWord]], frames: [Rect],
+        rows: inout [RecognizedRow], work: inout AnalysisWork
     ) throws -> Int? {
         guard let span else {
-            return open.last { rows[$0].count == 0 && overlaps(frames[$0], word.frame) }
+            return try open.last {
+                guard rows[$0].count == 0, overlaps(frames[$0], word.frame) else { return false }
+                // Only a line taller than the word has room for it under another word
+                guard frames[$0].height >= 1.5 * word.frame.height else { return true }
+                try work.count(groups[$0].count)
+                return !groups[$0].contains { isUnder(word.frame, $0.frame) }
+            }
         }
         for candidate in open.reversed() where rows[candidate].count > 0 && overlaps(frames[candidate], word.frame) {
             try work.count(rows[candidate].searchSteps)
@@ -542,21 +557,26 @@ enum LayoutAnalyzer {
     /// Whether the cells right of the gutter are the date column of a table (#520), by an allow rule: every line with a
     /// cell there holds there only dates alone (`DateReader.isOneDateAlone`), beside a cell on the left, and is no
     /// heading; it stands in the head, above every heading, or under a last heading that names a section whose entries
-    /// the import reads with their dates. Anything else keeps the sidebar's reading: a certification with its year, a
+    /// the import reads with their dates. The head may hold other text there, as contacts beside the name (#1052), when
+    /// at least one date stands so under a heading: a sidebar holds more than that below the head. Anything else keeps the sidebar's reading: a certification with its year, a
     /// skill with its years, a role with its period, or years beside skills.
     private static func isDateColumn(of lines: [PageLine], gutter: Double, work: inout AnalysisWork) throws -> Bool {
         try work.count(lines.reduce(lines.count) { $0 + $1.cells.count })
         var section: SectionKind?
+        var headHoldsText = false
+        var datesAnEntry = false
         for line in lines {
             let headings = line.cells.compactMap { SectionVocabulary.kind(ofHeading: $0.text)?.kind }
             section = headings.first ?? section
             let right = line.cells.filter { $0.frame.x >= gutter }
             guard !right.isEmpty else { continue }
             let isInADatedPart = section.map(datedSections.contains) ?? true
-            guard headings.isEmpty, isInADatedPart, line.cells.contains(where: { $0.frame.maxX <= gutter }),
-                  right.allSatisfy({ DateReader.isOneDateAlone($0.text) }) else { return false }
+            guard headings.isEmpty, isInADatedPart else { return false }
+            let isDates = line.cells.contains { $0.frame.maxX <= gutter } && right.allSatisfy { DateReader.isOneDateAlone($0.text) }
+            guard isDates || section == nil else { return false }
+            if section == nil { headHoldsText = headHoldsText || !isDates } else { datesAnEntry = true }
         }
-        return true
+        return datesAnEntry || !headHoldsText
     }
 
     /// A date, or the label of a row: a personal detail, a Europass row, a language, a document's title, a bullet row.
