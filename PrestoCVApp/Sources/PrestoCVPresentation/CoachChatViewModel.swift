@@ -28,13 +28,6 @@ public enum CoachChatStatus: Hashable, Sendable {
     case notMade
 }
 
-/// One item of a multiple pick as the chat shows it: an option, or words the person added.
-public struct CoachPick: Hashable, Sendable, Identifiable {
-    public let id: Int
-    public let text: CoachText
-    public let isChosen: Bool
-}
-
 /// The coach's chat (#719): the questions answered, the one asked and what the person is writing. A new chat asks for
 /// the language of the CV (#968), then for the person's trade (#718), which it skips where the bank has no trade to
 /// search in that language; one left halfway goes on from its question. It asks one question at a time and sends each
@@ -110,9 +103,9 @@ public final class CoachChatViewModel {
     /// Why the last answer was not taken, until the person changes it.
     public private(set) var problem: CoachProblem?
     /// Whether an answer could not be kept: closing the chat would lose the answers given since.
-    public private(set) var isNotKept = false
+    public var isNotKept: Bool { keeper.isNotKept }
     /// The items of a multiple pick, the question's options first, then the person's own words.
-    public private(set) var picks: [CoachPick] = []
+    public var picks: [CoachPick] { multiplePick.items }
     /// Whether the person is changing an answer: the question asked is one already answered or skipped, opened again,
     /// the trade is searched again or the language is asked again.
     public private(set) var isChanging = false
@@ -145,7 +138,7 @@ public final class CoachChatViewModel {
     }
 
     /// Whether there is a choice of the multiple pick to send: some item chosen, or none in place of the ones given.
-    public var canSendPicks: Bool { isChanging || picks.contains(where: \.isChosen) }
+    public var canSendPicks: Bool { isChanging || multiplePick.hasChosen }
 
     private var hasWords: Bool { text.contains { !$0.isWhitespace } }
 
@@ -166,9 +159,12 @@ public final class CoachChatViewModel {
     private var hasPickedLanguage = false
     /// The refresh of the ready lines that a start of the chat asks for.
     @ObservationIgnored let lines: CoachLinesRefresh
-    /// The options and the maximum of the multiple pick asked.
+    /// Keeps the answers given.
+    @ObservationIgnored private let keeper: CoachSessionKeeper
+    /// The choices of the multiple pick asked.
+    private var multiplePick = CoachMultiplePick.none
+    /// The options of the single choice asked.
     @ObservationIgnored private var options: [Choice] = []
-    @ObservationIgnored private var mostPicks: Int?
     /// The only name of the trade, while the question asked is what the job is called and its field starts from it.
     @ObservationIgnored private var onlyName: String?
     /// What the person had not sent in each question left to change an answer, by question, until it is asked again: a
@@ -189,8 +185,6 @@ public final class CoachChatViewModel {
     @ObservationIgnored private var hasSearched = false
     /// Looks whether there are trades to change to, until the person does something else.
     @ObservationIgnored private(set) var looking: Task<Void, Never>?
-    /// The writes asked for, each after the one before.
-    @ObservationIgnored private var writes: Task<Void, Never>?
 
     /// A trade of the list, or the words the person went on with in place of one, with no id.
     private struct LeftJob {
@@ -222,6 +216,7 @@ public final class CoachChatViewModel {
     ) {
         self.coach = coach
         lines = CoachLinesRefresh(coach: coach)
+        keeper = CoachSessionKeeper(coach: coach)
         self.language = language
         appLanguage = language
         questionsLanguage = language
@@ -303,11 +298,13 @@ public final class CoachChatViewModel {
 
     /// Chooses an item of a multiple pick, or takes it back. One over the most the question takes is not chosen.
     public func toggle(_ pick: CoachPick) {
-        guard let index = picks.firstIndex(where: { $0.id == pick.id }) else { return }
-        let chosen = !picks[index].isChosen
-        if chosen, isFull() { return }
-        answerEdited()
-        picks[index] = CoachPick(id: pick.id, text: picks[index].text, isChosen: chosen)
+        guard picks.contains(where: { $0.id == pick.id }) else { return }
+        do {
+            try multiplePick.toggle(pick.id)
+            answerEdited()
+        } catch {
+            problem = .tooManyPicks(max: error.most)
+        }
     }
 
     /// Sends the items chosen, and with them the words still in the field.
@@ -318,10 +315,7 @@ public final class CoachChatViewModel {
             if problem != nil { return }
         }
         guard canSendPicks else { return }
-        send(.answer(.picks(picks.filter(\.isChosen).map { item in
-            options.indices.contains(item.id)
-                ? .option(options[item.id], label: shown(item.text)) : .ownWords(shown(item.text))
-        })))
+        send(.answer(.picks(multiplePick.answer(shown: shown))))
     }
 
     /// "Salta": leaves the question empty. While an answer is changed it does nothing: the way out is `cancelChange()`.
@@ -436,7 +430,7 @@ public final class CoachChatViewModel {
     /// The CV this chat made may be stored: its session is then kept no longer.
     func cvStored() {
         guard let id = pending?.seed else { return }
-        write { [coach, optionWords] in await coach.cvStored(id, words: optionWords) }
+        keeper.cvStored(id, words: optionWords)
     }
 
     /// The app came to the front, or left it: the ready lines are asked for only while it is there.
@@ -446,7 +440,7 @@ public final class CoachChatViewModel {
     func closed() { lines.end() }
 
     /// Waits until every answer given so far was kept, or could not be.
-    func settled() async { await writes?.value }
+    func settled() async { await keeper.settled() }
 
     // MARK: The language
 
@@ -488,7 +482,7 @@ public final class CoachChatViewModel {
         }
         guard picked != questionsLanguageInUse else { return show(pending) }
         let next = coach.asking(pending, in: picked.language.language)
-        if !next.session.history.isEmpty { keep(next) }
+        if !next.session.history.isEmpty { keeper.keep(next) }
         show(next)
     }
 
@@ -662,7 +656,7 @@ public final class CoachChatViewModel {
         // A trade changed by the person is the one they want: only a change of language can leave one
         leftJob = changesLanguage && next.session.script.trade == nil
             ? before.flatMap { Self.job(of: $0.session.script) } ?? leftJob : nil
-        if !next.session.history.isEmpty { keep(next) }
+        if !next.session.history.isEmpty { keeper.keep(next) }
         show(next)
         if changesLanguage { refreshLines(market: next.market) }
         if changesLanguage, asksQuestionsLanguage, status == .asking {
@@ -714,7 +708,7 @@ public final class CoachChatViewModel {
     private func take(_ next: PendingCoachSession) {
         // The job the person wrote is newer than the trade a language left: that one does not come back by itself
         if next.session.script.trade == nil, next.session.answer(for: .roleForm) != nil { leftJob = nil }
-        keep(next)
+        keeper.keep(next)
         show(next)
     }
 
@@ -785,8 +779,7 @@ public final class CoachChatViewModel {
     private func ask(_ asked: Question, in session: PendingCoachSession) {
         let names = session.session.script.names(for: asked.id)
         options = []
-        mostPicks = nil
-        picks = []
+        multiplePick = .none
         leftUnsent = [:]
         onlyName = CoachQuestion.onlyName(of: asked, names: names)
         text = switch session.session.prefill(for: asked.id) {
@@ -797,32 +790,12 @@ public final class CoachChatViewModel {
         switch asked.kind {
         case .pick(let choices, _): options = choices
         case .multiPick(let choices, let max, _):
-            options = choices
-            mostPicks = max
             var given: [Pick] = []
             if case .picks(let items) = session.session.answer(for: asked.id) { given = items }
-            picks = Self.picks(of: choices, given: given, names: names)
+            multiplePick = CoachMultiplePick(options: choices, most: max, given: given, names: names)
         case .open, .number, .year, .yesNo: break
         }
         question = CoachQuestion(asked, names: names)
-    }
-
-    /// The options, those of the answer given chosen, then the person's own words in it.
-    private static func picks(of choices: [Choice], given: [Pick], names: TradeNames?) -> [CoachPick] {
-        var chosen: Set<Choice> = []
-        var own: [String] = []
-        for item in given {
-            switch item {
-            case .option(let choice, _): chosen.insert(choice)
-            case .ownWords(let words): own.append(words)
-            }
-        }
-        let options = choices.enumerated().map {
-            CoachPick(id: $0.offset, text: CoachText($0.element, names: names), isChosen: chosen.contains($0.element))
-        }
-        return options + own.enumerated().map {
-            CoachPick(id: choices.count + $0.offset, text: .words($0.element), isChosen: true)
-        }
     }
 
     /// Keeps what is half written in the question asked until it is asked again. Its texts are in the language of the
@@ -832,7 +805,7 @@ public final class CoachChatViewModel {
         // Emptied, the field of a trade with one name starts from that name again
         if onlyName != nil, Self.trimmed(text).isEmpty { return }
         var written: [String: DocumentLanguage] = [:]
-        for words in [text] + picks.dropFirst(options.count).map({ shown($0.text) }) {
+        for words in [text] + multiplePick.own.map({ shown($0.text) }) {
             let words = Self.trimmed(words)
             if !words.isEmpty { written[words] = leftUnsent[words] ?? session.language }
         }
@@ -850,11 +823,7 @@ public final class CoachChatViewModel {
         guard let question, let left = unsent.removeValue(forKey: question.id) else { return }
         text = left.text
         leftUnsent = left.written.filter { $0.value.primary != language.primary }
-        // By their words: another trade can offer the same options in another order
-        let chosen = Set(left.picks.filter(\.isChosen).map(\.text))
-        picks = picks.prefix(options.count).map {
-            CoachPick(id: $0.id, text: $0.text, isChosen: chosen.contains($0.text))
-        } + left.picks.dropFirst(options.count)
+        multiplePick.takeUp(left.picks)
     }
 
     /// The words of an option in a language, nil for one the catalogue does not word.
@@ -877,21 +846,17 @@ public final class CoachChatViewModel {
     // MARK: A multiple pick
 
     private func addOwnWords() {
-        if isFull() { return }
-        picks.append(CoachPick(id: picks.count, text: .words(Self.trimmed(text)), isChosen: true))
-        text = ""
+        do {
+            try multiplePick.add(Self.trimmed(text))
+            text = ""
+        } catch {
+            problem = .tooManyPicks(max: error.most)
+        }
     }
 
     /// The words as an answer keeps them, without the spaces around them.
     private static func trimmed(_ words: String) -> String {
         String(words.drop(while: \.isWhitespace).reversed().drop(while: \.isWhitespace).reversed())
-    }
-
-    /// Whether the question takes no other item, which the chat then says.
-    private func isFull() -> Bool {
-        guard let mostPicks, picks.count(where: \.isChosen) >= mostPicks else { return false }
-        problem = .tooManyPicks(max: mostPicks)
-        return true
     }
 
     private func shown(_ text: CoachText) -> String {
@@ -925,28 +890,6 @@ public final class CoachChatViewModel {
         case .finished, nil: nil
         }
         return (left ?? leftUnsent[words]).map(ExportLanguage.init(language:)) ?? language
-    }
-
-    // MARK: Keeping
-
-    private func keep(_ session: PendingCoachSession) {
-        write { [weak self, coach] in
-            do {
-                try await coach.keep(session)
-                self?.isNotKept = false
-            } catch {
-                self?.isNotKept = true
-            }
-        }
-    }
-
-    /// Runs a write after the ones asked for before it, so that the last answer is the one kept.
-    private func write(_ work: @escaping @MainActor () async -> Void) {
-        let before = writes
-        writes = Task {
-            await before?.value
-            await work()
-        }
     }
 }
 
