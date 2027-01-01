@@ -44,6 +44,16 @@ enum Setup { case production, rulesOnly, control }
 /// A timeout no test reaches: an operation given it that ends early ended for another reason, such as a cancellation.
 let unreachedTimeout: Duration = .seconds(3_600)
 
+extension MainActorTimeLimit {
+    /// A limit on the system's clock.
+    static func real(_ duration: Duration) -> MainActorTimeLimit {
+        MainActorTimeLimit(duration, clock: ContinuousClock())
+    }
+}
+
+/// `patience` as the limit of a load or of a script.
+let patient: MainActorTimeLimit = .real(patience)
+
 
 /// Allows every navigation, as a web view without a delegate does, and tells when the page's own load has ended.
 @MainActor
@@ -92,8 +102,8 @@ struct SecureWebViewTests {
 
     /// Loads `html` and waits until it is ready.
     func load(_ html: String, in view: WKWebView, delegate: SingleLoadNavigationDelegate) async throws {
-        try await delegate.load(html, in: view, timeout: patience)
-        try await DocumentReadiness.wait(in: view, timeout: patience)
+        try await delegate.load(html, in: view, timeout: patient)
+        try await DocumentReadiness.wait(in: view, timeout: patient)
     }
 
     /// Loads `html` as `setup` does, and returns once the page is ready. The delegate is returned so it stays alive
@@ -111,7 +121,7 @@ struct SecureWebViewTests {
         let observer = PageLoadObserver()
         observer.load(html, baseURL: baseURL, in: view)
         #expect(await eventually { observer.ended }, "the page did not finish loading")
-        try await DocumentReadiness.wait(in: view, timeout: patience)
+        try await DocumentReadiness.wait(in: view, timeout: patient)
         return (view, observer)
     }
 
@@ -157,7 +167,7 @@ struct SecureWebViewTests {
             let port = String(base.split(separator: ":").last ?? "")
             let (view, delegate) = try await load("<p>Loaded</p>" + probe.html(base, port), as: setup)
             pages.append((setup, counter, view, delegate))
-            #expect(try await DocumentReadiness.evaluate("return document.body.innerText.trim()", in: view, timeout: patience) == "Loaded")
+            #expect(try await DocumentReadiness.evaluate("return document.body.innerText.trim()", in: view, timeout: patient) == "Loaded")
         }
         let control = pages[pages.count - 1].counter
         if probe.loadedWithoutRules {
@@ -197,7 +207,7 @@ struct SecureWebViewTests {
         for page in pages {
             for setup in [Setup.rulesOnly, .control] {
                 let (view, _) = try await load(page.html, as: setup, baseURL: page.baseURL)
-                let width = try await DocumentReadiness.evaluate("return String(document.getElementById('i').naturalWidth)", in: view, timeout: patience)
+                let width = try await DocumentReadiness.evaluate("return String(document.getElementById('i').naturalWidth)", in: view, timeout: patient)
                 switch setup {
                 case .production, .rulesOnly:
                     #expect(width == "0", "\(page.kind), \(setup): the rules let it load")
@@ -218,7 +228,7 @@ struct SecureWebViewTests {
         for secure in [true, false] {
             let view = try await webView(secure: secure), delegate = SingleLoadNavigationDelegate()
             try await load("<img id=\"i\" src=\"data:image/png;base64,\(onePixelPNG)\">", in: view, delegate: delegate)
-            let width = try await DocumentReadiness.evaluate("return String(document.getElementById('i').naturalWidth)", in: view, timeout: patience)
+            let width = try await DocumentReadiness.evaluate("return String(document.getElementById('i').naturalWidth)", in: view, timeout: patient)
             #expect(width == "1")
         }
     }
@@ -233,12 +243,12 @@ struct SecureWebViewTests {
                        in: view, delegate: delegate)
         #expect(await eventually { delegate.cancelledNavigations >= 1 })
         let afterRefresh = delegate.cancelledNavigations
-        _ = try await DocumentReadiness.evaluate("document.getElementById('a').click(); return 'clicked'", in: view, timeout: patience)
+        _ = try await DocumentReadiness.evaluate("document.getElementById('a').click(); return 'clicked'", in: view, timeout: patient)
         #expect(await eventually { delegate.cancelledNavigations > afterRefresh })
         try await waitForALaterPageToMakeARequest()
         #expect(counter.requestCount == 0)
         #expect(view.url?.absoluteString == "about:blank")
-        await #expect(throws: SingleLoadNavigationDelegate.Failure.alreadyUsed) { try await delegate.load("<p>again</p>", in: view, timeout: patience) }
+        await #expect(throws: SingleLoadNavigationDelegate.Failure.alreadyUsed) { try await delegate.load("<p>again</p>", in: view, timeout: patient) }
     }
 
     /// As in production, with the rules and the delegate. A document's links and a refresh make no connection at all.
@@ -254,7 +264,7 @@ struct SecureWebViewTests {
                        in: view, delegate: delegate)
         try await waitForALaterPageToMakeARequest()
         #expect(counter.count == 0)
-        _ = try await DocumentReadiness.evaluate("document.getElementById('a').click(); return 'clicked'", in: view, timeout: patience)
+        _ = try await DocumentReadiness.evaluate("document.getElementById('a').click(); return 'clicked'", in: view, timeout: patient)
         #expect(await eventually { delegate.cancelledNavigations >= 2 })
         try await waitForALaterPageToMakeARequest()
         #expect(counter.requestCount == 0)
@@ -267,7 +277,7 @@ struct SecureWebViewTests {
         try await load("<p>World</p>", in: view, delegate: delegate)
         _ = try await view.evaluateJavaScript("window.cvMarker = 'page'", in: nil, contentWorld: .page)
         #expect(try await view.evaluateJavaScript("typeof window.cvMarker", in: nil, contentWorld: .page) as? String == "string")
-        #expect(try await DocumentReadiness.evaluate("return typeof window.cvMarker", in: view, timeout: patience) == "undefined")
+        #expect(try await DocumentReadiness.evaluate("return typeof window.cvMarker", in: view, timeout: patient) == "undefined")
     }
 
     @Test("a web view that returns no navigation fails the load at once, and the delegate stays used")
@@ -277,19 +287,45 @@ struct SecureWebViewTests {
         }
         let view = ClosedWebView(frame: .zero, configuration: SecureWebViewConfiguration.make(rules: try await SecureWebViewConfiguration.compileRules()))
         let delegate = SingleLoadNavigationDelegate()
-        await #expect(throws: SingleLoadNavigationDelegate.Failure.loadFailed) { try await delegate.load("<p>x</p>", in: view, timeout: .seconds(30)) }
-        await #expect(throws: SingleLoadNavigationDelegate.Failure.alreadyUsed) { try await delegate.load("<p>x</p>", in: view, timeout: .seconds(30)) }
+        await #expect(throws: SingleLoadNavigationDelegate.Failure.loadFailed) { try await delegate.load("<p>x</p>", in: view, timeout: patient) }
+        await #expect(throws: SingleLoadNavigationDelegate.Failure.alreadyUsed) { try await delegate.load("<p>x</p>", in: view, timeout: patient) }
     }
 
     @Test("a load whose task is cancelled stops and fails at once")
     func loadCancelled() async throws {
         let view = try await webView(secure: true), delegate = SingleLoadNavigationDelegate()
         let start = ContinuousClock.now
-        let task = Task { @MainActor in try await delegate.load("<p>Cancelled</p>", in: view, timeout: unreachedTimeout) }
+        let task = Task { @MainActor in try await delegate.load("<p>Cancelled</p>", in: view, timeout: .real(unreachedTimeout)) }
         task.cancel()
         let result = await task.result
         #expect(throws: SingleLoadNavigationDelegate.Failure.cancelled) { try result.get() }
         #expect(ContinuousClock.now - start < patience, "the load should end with the cancellation, not with its timeout")
+    }
+
+    @Test("a main actor that stood still past the limit fails neither the load nor the script after it")
+    func loadAfterAStandstill() async throws {
+        let view = try await webView(secure: true), delegate = SingleLoadNavigationDelegate()
+        let afterOne = MainActorTimeLimit(.seconds(30), clock: StandstillClock())
+        try await delegate.load("<p>Loaded</p>", in: view, timeout: afterOne)
+        let afterAnother = MainActorTimeLimit(.seconds(10), clock: StandstillClock())
+        let text = try await DocumentReadiness.evaluate("return document.body.innerText", in: view, timeout: afterAnother)
+        #expect(text?.hasPrefix("Loaded") == true)
+    }
+
+    @Test("a load that never finishes fails once its limit is used up")
+    func loadThatNeverFinishes() async throws {
+        /// Gives back the navigation of another web view, so nothing ever reports on it here.
+        final class SilentWebView: WKWebView {
+            let other = WKWebView()
+            override func loadHTMLString(_ string: String, baseURL: URL?) -> WKNavigation? {
+                other.loadHTMLString(string, baseURL: baseURL)
+            }
+        }
+        let rules = try await SecureWebViewConfiguration.compileRules()
+        let view = SilentWebView(frame: .zero, configuration: SecureWebViewConfiguration.make(rules: rules))
+        await #expect(throws: SingleLoadNavigationDelegate.Failure.timedOut) {
+            try await SingleLoadNavigationDelegate().load("<p>x</p>", in: view, timeout: .real(.milliseconds(300)))
+        }
     }
 
     @Test("a readiness script whose task is cancelled is abandoned at once")
@@ -297,9 +333,10 @@ struct SecureWebViewTests {
         let view = try await webView(secure: true), delegate = SingleLoadNavigationDelegate()
         let script = ScriptStart()
         view.configuration.userContentController.add(script, contentWorld: DocumentReadiness.world, name: ScriptStart.name)
-        try await delegate.load("<p>Waiting</p>", in: view, timeout: patience)
+        try await delegate.load("<p>Waiting</p>", in: view, timeout: patient)
         let neverEnding = "webkit.messageHandlers.\(ScriptStart.name).postMessage(true); await new Promise(() => {}); return 'never'"
-        let task = Task { @MainActor in try await DocumentReadiness.evaluate(neverEnding, in: view, timeout: unreachedTimeout) }
+        let unreached: MainActorTimeLimit = .real(unreachedTimeout)
+        let task = Task { @MainActor in try await DocumentReadiness.evaluate(neverEnding, in: view, timeout: unreached) }
         #expect(await eventually { script.started }, "the script did not start")
         let cancelled = ContinuousClock.now
         task.cancel()
@@ -311,10 +348,10 @@ struct SecureWebViewTests {
     @Test("a readiness script that never finishes times out")
     func timeout() async throws {
         let view = try await webView(secure: true), delegate = SingleLoadNavigationDelegate()
-        try await delegate.load("<p>Slow</p>", in: view, timeout: patience)
+        try await delegate.load("<p>Slow</p>", in: view, timeout: patient)
         let start = ContinuousClock.now
         await #expect(throws: DocumentReadiness.Failure.timedOut) {
-            _ = try await DocumentReadiness.evaluate("await new Promise(() => {}); return 'never'", in: view, timeout: .milliseconds(300))
+            _ = try await DocumentReadiness.evaluate("await new Promise(() => {}); return 'never'", in: view, timeout: .real(.milliseconds(300)))
         }
         #expect(ContinuousClock.now - start < patience, "the script should end at its timeout")
     }
