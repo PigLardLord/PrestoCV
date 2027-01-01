@@ -67,7 +67,7 @@ public final class SingleLoadNavigationDelegate: NSObject, WKNavigationDelegate 
 
     /// Loads `html` with no base URL, so relative URLs resolve to nothing, and returns when that load has finished.
     /// A load that has not finished after `timeout`, or whose task is cancelled, is stopped and fails.
-    public func load(_ html: String, in webView: WKWebView, timeout: Duration) async throws(Failure) {
+    public func load(_ html: String, in webView: WKWebView, timeout: MainActorTimeLimit) async throws(Failure) {
         guard !loadStarted else { throw .alreadyUsed }
         loadStarted = true
         webView.navigationDelegate = self
@@ -79,7 +79,7 @@ public final class SingleLoadNavigationDelegate: NSObject, WKNavigationDelegate 
                 if let outcome { continuation.resume(returning: outcome); return }
                 waiter = continuation
                 timer = Task { @MainActor [weak self, weak webView] in
-                    do { try await Task.sleep(for: timeout) } catch { return }
+                    do { try await timeout.run() } catch { return }
                     self?.stop(webView, .timedOut)
                 }
             }
@@ -146,7 +146,7 @@ public enum DocumentReadiness {
     public static let world = WKContentWorld.world(name: "cv.readiness")
     static let script = "await document.fonts.ready; return document.readyState === 'complete';"
 
-    public static func wait(in webView: WKWebView, timeout: Duration) async throws(Failure) {
+    public static func wait(in webView: WKWebView, timeout: MainActorTimeLimit) async throws(Failure) {
         guard try await evaluate(script, in: webView, timeout: timeout) == "true" else { throw .notReady }
     }
 
@@ -154,13 +154,14 @@ public enum DocumentReadiness {
     /// boolean as "true" or "false", a string as itself, anything else as nil. On timeout or cancellation the result
     /// is abandoned rather than awaited. WebKit cannot cancel a script, so until it settles the pending call keeps its
     /// web view; the readiness script only awaits the fonts, which settle once their loads finish or fail.
-    static func evaluate(_ script: String, in webView: WKWebView, timeout: Duration) async throws(Failure) -> String? {
+    static func evaluate(_ script: String, in webView: WKWebView,
+                         timeout: MainActorTimeLimit) async throws(Failure) -> String? {
         let first = FirstResult<Result<String?, Failure>>()
         let result = await withTaskCancellationHandler {
             await withCheckedContinuation { (continuation: CheckedContinuation<Result<String?, Failure>, Never>) in
                 first.start(continuation)
                 let timer = Task { @MainActor in
-                    do { try await Task.sleep(for: timeout) } catch { return }
+                    do { try await timeout.run() } catch { return }
                     first.resume(.failure(.timedOut))
                 }
                 Task { @MainActor in

@@ -121,14 +121,14 @@ final class ExportSheetUITests: RuntimeIssueFailingTestCase {
 
     @MainActor
     private func changeTheHeadingsToItalian(in app: XCUIApplication) {
-        XCTAssertEqual(app.staticTexts["export.headings"].label, "Headings language", "The card names what it picks")
+        XCTAssertEqual(app.staticTexts["export.headings"].label, "Heading language", "The card names what it picks")
         XCTAssertEqual(
             app.staticTexts["export.headings.notTranslated"].label, "Your text is not translated.",
             "The sheet says the person's own text stays as written")
         let change = app.buttons["export.headings.change"]
         // The system's menu gives its name and the value it shows in one label
         XCTAssertEqual(
-            change.label, "Change headings language, English", "VoiceOver reads what the menu changes, then English")
+            change.label, "Change heading language, English", "VoiceOver reads what the menu changes, then English")
 
         change.tap()
         let italian = app.buttons["Italian"]

@@ -17,7 +17,7 @@ struct BundledDesignsRenderingTests {
     static let pins: [String: String] = [
         "compact@1.0.0": "194bebcbbe7c429857139449f4859f1572f3b27bb2b42a22cdd7fbfe14dbcb13",
         "minimal@1.4.0": "df9fd572c5f921b3a9617d0bdd6677f623417e5e06106c273d75a056bf36cf48",
-        "modern@1.4.0": "d72c04b671e5acedae619d8da03a9e8c7a84e54102ceca845d54eb7cb9e036ba",
+        "modern@1.5.0": "0bff3b369cb74f4416af37c520c526e59c3c327118911b8931b9cebc3319b994",
         "professional@1.4.0": "9bb2525178296c8a475930d22e5785a9f00d4bf37a3477b69c94d5811ee5a36a",
     ]
 

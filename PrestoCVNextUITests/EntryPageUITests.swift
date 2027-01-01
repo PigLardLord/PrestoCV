@@ -248,8 +248,8 @@ final class EntryPageUITests: RuntimeIssueFailingTestCase {
         language.press(forDuration: 1.2)
         let remove = app.buttons["Delete German"]
         XCTAssertTrue(remove.waitForExistence(timeout: 30), "The menu names the row")
-        XCTAssertFalse(app.buttons["Move German Up"].exists, "A single row cannot move")
-        XCTAssertFalse(app.buttons["Move German Down"].exists, "A single row cannot move")
+        XCTAssertFalse(app.buttons["Move German up"].exists, "A single row cannot move")
+        XCTAssertFalse(app.buttons["Move German down"].exists, "A single row cannot move")
         remove.tap()
         XCTAssertTrue(app.staticTexts["Delete “German”?"].waitForExistence(timeout: 30), "The dialog names the row")
         confirmDelete(in: app)

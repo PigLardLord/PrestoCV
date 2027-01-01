@@ -4,10 +4,10 @@ import PrestoCVPresentation
 import SwiftUI
 import Testing
 
-/// The sheet Contact Support opens from the import's alert: which CV it offers to attach, and what the mail or the
+/// The sheet Contact support opens from the import's alert: which CV it offers to attach, and what the mail or the
 /// share then holds. Mail and the share sheet are the app's stand-ins; the system's own stay with the UI tests.
 @MainActor
-@Suite("Contact Support, from an import that failed, sends the CV only when the person says so", .keyboardToItself)
+@Suite("Contact support, from an import that failed, sends the CV only when the person says so", .keyboardToItself)
 struct ImportSupportSheetTests {
     private let line = String(localized: "import.support.line")
     private let attachPDF = String(localized: "import.support.attach.pdf")
@@ -106,7 +106,7 @@ struct ImportSupportSheetTests {
         }
     }
 
-    @Test("At the largest text size the texts, the switch and Write to Support show whole, and the sheet scrolls")
+    @Test("At the largest text size the texts, the switch and Write to support show whole, and the sheet scrolls")
     func theLargestText() async throws {
         try await afterAPDF(mail: "standIn", in: .longFormAtTheLargestText) { page in
             try await page.screen.wait(for: write)

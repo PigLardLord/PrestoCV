@@ -108,7 +108,7 @@ final class ImportLinkedInUITests: RuntimeIssueFailingTestCase {
     @discardableResult
     private func openGuide(in app: XCUIApplication) -> XCUIElement {
         let row = app.linkedInRow
-        app.scrollImport(until: row, named: "Choose LinkedIn’s archive")
+        app.scrollImport(until: row, named: "Choose your LinkedIn archive")
         row.tap()
         XCTAssertTrue(app.buttons["import.linkedin.cancel"].waitForExistence(timeout: 30), "The steps open")
         XCTAssertTrue(app.staticTexts["import.linkedin.step1"].exists, "The first step shows first")

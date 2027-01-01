@@ -436,8 +436,8 @@ struct CVListViewTests {
     @Test("Text that stayed unsaved says why and what to do", arguments: [
         (SaveStatus.failed, "Your latest changes could not be saved. Try again, or open the CV."),
         (.pending, "Your latest changes are not saved. Try again, or open the CV."),
-        (.tooLarge, "Your latest changes are not saved: this CV is too large. Open it to shorten some texts."),
-        (.textTooLong(.summary), "Your latest changes are not saved: a text is too long. Open the CV to shorten it."),
+        (.tooLarge, "Your latest changes are not saved: this CV is too large. Open it to shorten some parts."),
+        (.textTooLong(.summary), "Your latest changes are not saved: the text in one field is too long. Open the CV to shorten it."),
         (.unreadable(.email), "The email address is not saved. Open the CV to correct it."),
         (.unreadable(.phone), "The phone number is not saved. Open the CV to correct it."),
         (.unreadable(.website), "The website address is not saved. Open the CV to correct it."),

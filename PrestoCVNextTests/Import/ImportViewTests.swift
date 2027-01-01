@@ -52,7 +52,7 @@ struct ImportViewTests {
         }
     }
 
-    @Test("Scan Again in the alert of a scan opens the camera, whatever went wrong", arguments: [
+    @Test("Scan again in the alert of a scan opens the camera, whatever went wrong", arguments: [
         ("blank", "Save", ImportProblem.scanEmpty), ("eleven", "Save", .scanTooManyPages),
         ("europass", "Fail", .scanFailed),
     ])

@@ -660,7 +660,8 @@
     "CVRendering",
     "WebKit",
     "UIKit",
-    "Foundation"
+    "Foundation",
+    "Synchronization"
    ],
    "rules": [
     "R1",
@@ -809,6 +810,7 @@
    "allowedImports": [
     "Testing",
     "Foundation",
+    "Synchronization",
     "UIKit",
     "PDFKit",
     "WebKit",
@@ -851,6 +853,7 @@
    "allowedImports": [
     "Testing",
     "Foundation",
+    "Synchronization",
     "WebKit",
     "CVRenderingWebKitSupport",
     "CVRenderingNativeTestSupport"

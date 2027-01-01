@@ -14,7 +14,9 @@ import CVRenderingNativeTestSupport
 @MainActor
 @Suite("#76 · the iOS renderer, checked with PDFKit", .serialized, .timeLimit(.minutes(3)))
 struct IOSPDFRendererTests {
-    func renderer() async throws -> IOSPDFRenderer { IOSPDFRenderer(rules: try await SecureWebViewConfiguration.compileRules()) }
+    func renderer() async throws -> IOSPDFRenderer {
+        IOSPDFRenderer(rules: try await SecureWebViewConfiguration.compileRules(), clock: ContinuousClock())
+    }
 
     @Test("passes the renderer contract: every field, the real page count, truncation and cancellation")
     func contract() async throws {
@@ -90,37 +92,12 @@ struct IOSPDFRendererTests {
         return false
     }
 
-    /// The steps of a render that run on the main actor without a break: laying the pages out, then drawing each page.
-    /// A cancellation from another task lands during one of them and is seen at the next point the engine asks at.
-    nonisolated static let synchronousSteps: [IOSPrintEngine.CancellationPoint] = [.afterLoad, .beforePage(0), .beforePage(1)]
-
-    @Test("a cancellation that arrives while the pages are laid out or drawn, the last page included, ends in a cancellation, never in a PDF",
-          arguments: synchronousSteps)
-    func cancelledDuringASynchronousStep(arrivesAfter point: IOSPrintEngine.CancellationPoint) async throws {
-        let probe = CancellationArriving(after: point)
-        let renderer = IOSPDFRenderer(engine: try await Self.engine(asking: probe))
-        await #expect(throws: CancellationError.self) { _ = try await renderer.render(html: try Self.twoPages(), page: Self.twoPageLimit) }
-        #expect(probe.asked.contains(point), "the render never reached \(point), so the cancellation did not land in its step")
-    }
-
-    @Test("a render whose task is never cancelled draws its pages through the same engine")
-    func notCancelled() async throws {
-        let probe = CancellationArriving(after: nil)
-        let pdf = try await IOSPDFRenderer(engine: try await Self.engine(asking: probe)).render(html: try Self.twoPages(), page: Self.twoPageLimit)
-        #expect(pdf.pageCount == 2 && PDFDocument(data: pdf.data)?.pageCount == 2)
-        #expect(Self.synchronousSteps.allSatisfy { probe.asked.contains($0) }, "asked at \(probe.asked)")
-    }
-
-    static let twoPageLimit = PageSetup(widthPoints: 595, heightPoints: 842, maxPages: 2)
-
-    static func twoPages() throws -> String {
-        try ContractFixture.rendered().html.replacingOccurrences(
-            of: "</main>", with: String(repeating: "<p>Line of a long document.</p>", count: 300) + "</main>")
-    }
-
-    static func engine(asking probe: CancellationArriving) async throws -> IOSPrintEngine {
-        IOSPrintEngine(rules: try await SecureWebViewConfiguration.compileRules(), loadTimeout: .seconds(30),
-                       readinessTimeout: .seconds(10), isCancelled: probe.isCancelled)
+    @Test("a print that does not end within its limit is a typed failure")
+    func printTimesOut() async throws {
+        let rules = try await SecureWebViewConfiguration.compileRules()
+        let renderer = IOSPDFRenderer(rules: rules, clock: ContinuousClock(), printTimeout: .zero)
+        let html = try ContractFixture.rendered().html
+        await #expect(throws: IOSPDFRenderer.Failure.printTimedOut) { _ = try await renderer.render(html: html, page: .a4) }
     }
 
     @Test("a page setup with no page or no printable height is refused", arguments: [
@@ -139,7 +116,8 @@ extension IOSPDFRendererTests {
     /// before its document loads, and those waits overlap. 4 at once took the sweep to about half its time (154 s
     /// instead of 281 s on iOS 26.5); in a probe, 6 at once gained little over 4.
     @MainActor static func checks() async throws -> NativeRendererChecks<IOSPDFRenderer> {
-        NativeRendererChecks(renderer: IOSPDFRenderer(rules: try await SecureWebViewConfiguration.compileRules()), concurrentRenders: 4)
+        let rules = try await SecureWebViewConfiguration.compileRules()
+        return NativeRendererChecks(renderer: IOSPDFRenderer(rules: rules, clock: ContinuousClock()), concurrentRenders: 4)
     }
 
     @MainActor
@@ -243,23 +221,6 @@ extension IOSPDFRendererTests {
     struct StepBudget {
         @Test("real documents use at most 10% of the budget")
         func budget() async throws { try await IOSPDFRendererTests.checks().stepBudget() }
-    }
-}
-
-/// A task cancelled while the step after `after` runs: the engine sees "not cancelled" at `after` and at every point
-/// before it, and "cancelled" at every point after it, as `Task.isCancelled` does once a task is cancelled.
-@MainActor
-final class CancellationArriving {
-    let after: IOSPrintEngine.CancellationPoint?
-    private(set) var asked: [IOSPrintEngine.CancellationPoint] = []
-    private var cancelled = false
-
-    init(after: IOSPrintEngine.CancellationPoint?) { self.after = after }
-
-    func isCancelled(_ point: IOSPrintEngine.CancellationPoint) -> Bool {
-        asked.append(point)
-        defer { if point == after { cancelled = true } }
-        return cancelled
     }
 }
 #endif

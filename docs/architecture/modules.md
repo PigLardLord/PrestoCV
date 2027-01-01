@@ -211,7 +211,7 @@ Standalone and portable. It has no dependency on any PrestoCV package ([ADR 0002
 | `CVRendering` | application | iOS, macOS, Linux ✓, Android ✓ | `CVDocumentModel`, `CVDesignCatalog`, Foundation |
 | `CVBundledHeadings` | outbound adapter + resources | iOS, macOS, Linux ✓, Android ✓ | `CVRendering`, Foundation |
 | `CVRenderingWebKitSupport` | adapter support | iOS, macOS | `CVRendering`, WebKit, Foundation |
-| `CVRenderingIOS` | outbound adapter | iOS | `CVRenderingWebKitSupport`, `CVRendering`, WebKit, UIKit, Foundation |
+| `CVRenderingIOS` | outbound adapter | iOS | `CVRenderingWebKitSupport`, `CVRendering`, WebKit, UIKit, Foundation, Synchronization |
 | `CVRenderingMacOS` | outbound adapter | macOS | `CVRenderingWebKitSupport`, `CVRendering`, WebKit, AppKit, Foundation |
 | `CVRenderingPDFKitInspector` | outbound adapter | iOS, macOS | `CVRendering`, `CVRenderingPDFKitCatching`, PDFKit, AppKit, UIKit, CoreGraphics, Foundation |
 | `CVRenderingPDFKitCatching` | adapter support (Objective-C) | iOS, macOS | PDFKit, Foundation |
@@ -303,6 +303,7 @@ The store also records each design's origin, `bundled` (installed by the catalog
 - `SecureWebViewConfiguration.compileRules()` is called once by the composition root: a block rule per network scheme, plus a block on every subresource type. `make(rules:)` then builds each configuration: JavaScript off for content, non-persistent store, media only on user action.
 - `SingleLoadNavigationDelegate` loads the HTML string with no base URL, reports when that load has finished, and cancels every later navigation.
 - `DocumentReadiness` waits until the document is complete and its fonts are ready. Its script runs in a content world of its own, with a timeout.
+- `MainActorTimeLimit` is the limit of the load and of the readiness wait, on an injected clock. It counts only time in which the main actor could run: a standstill of any length uses up one short step, so a device that was only slow ends with its PDF, and a load that never finishes still fails (#942).
 - Content blockers do not see `data:` URLs on Apple platforms: a test records this. None can enter the document, because the builder emits only http(s) links and the CSS policy has no `url()` (R8).
 - A clicked link, which only happens in the preview, may open a connection to its host before the navigation is cancelled (a WebKit preconnect). Nothing is sent over it. A document's links and a refresh make no connection at all; tests record both.
 - Every file is wrapped in `#if canImport(WebKit)`.
@@ -312,7 +313,7 @@ The store also records each design's origin, `bundled` (installed by the catalog
 
 **`CVRenderingIOS`, `CVRenderingMacOS`**
 - One `PDFRendering` implementation per platform ([ADR 0003](adr/0003-one-pdf-renderer-per-platform.md)). Every file is wrapped in its platform condition.
-- On iOS the web view is never put in a window. A `UIPrintPageRenderer` with a fixed paper and printable area paginates it, and each page is drawn in turn into a `UIGraphicsPDFRenderer` context, with a check for cancellation before each one. No step waits on a print callback, so a stalled print cannot hang the export (#101); the load and the readiness wait have time limits.
+- On iOS the web view is never put in a window. A `UIPrintPageRenderer` with a fixed paper and printable area paginates it, and each page is drawn in turn into a `UIGraphicsPDFRenderer` context, and no page is drawn after a cancellation. Counting and drawing wait for WebKit's page process with no limit of their own, so `PagePrint` does both on a thread of its own, as the web view's print formatter says it allows: the main actor stays free to give WebKit what it asks for, such as a new network process, and a print that passes its limit, or is cancelled, is abandoned (#942). The load and the readiness wait have time limits too.
 
 **`CVRenderingPDFKitInspector`**
 - `PDFLayoutInspecting` on PDFKit, used by the export workflow and by the native contract tests. Every file is wrapped in `#if canImport(PDFKit)`; it imports AppKit on macOS and UIKit on iOS, for the font type.

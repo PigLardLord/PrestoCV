@@ -16,7 +16,7 @@ public final class CorrectionsViewModel {
     /// proposed on it, comes before them all.
     public var items: [CorrectionItem] { cards.here }
 
-    /// "Already decided": the decisions of the visits before, each to open again. Empty on the first visit.
+    /// "Already reviewed": the decisions of the visits before, each to open again. Empty on the first visit.
     public var alreadyDecided: [CorrectionItem] { cards.before }
 
     /// The numbers of the card in the CV, which is not shown when `toDecide` is zero.
@@ -193,7 +193,7 @@ public final class CorrectionsViewModel {
     /// Closes the card in the editor.
     public func closeCard() { isCardClosed = true }
 
-    /// The page is opened: the cards decided before are under "Already decided", and what was open is closed. A field
+    /// The page is opened: the cards decided before are under "Already reviewed", and what was open is closed. A field
     /// with words of theirs stays open with them, on the card of its text.
     public func startVisit() {
         let field = editing, opened = reopened
@@ -364,7 +364,7 @@ public final class CorrectionsViewModel {
         let id: CorrectionItem.ID
         let change: AnswerChange
         let wasCutOff: Bool
-        /// Whether the card was under "Already decided", where it stays.
+        /// Whether the card was under "Already reviewed", where it stays.
         let wasDecided: Bool
         /// `EditorViewModel.reloads` when it was made.
         let reloads: Int

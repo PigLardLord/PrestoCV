@@ -24,13 +24,13 @@ final class CoachChatUITests: RuntimeIssueFailingTestCase {
         XCTAssertTrue(start.waitForExistence(timeout: 30), "The coach is not offered")
         start.tap()
         pickTheFirstLanguage(in: app)
-        let last = app.buttons["Working on my own"].firstMatch
+        let last = app.buttons["Working independently"].firstMatch
         let skip = app.buttons["coach.skip"].firstMatch
         XCTAssertTrue(skip.waitForExistence(timeout: 15), "The chat did not open")
         for _ in 0..<30 where !last.exists { skip.tap() }
         XCTAssertTrue(last.waitForExistence(timeout: 10), "The question on the qualities did not come")
 
-        for name in ["Precision", "Reliability", "Teamwork"] {
+        for name in ["Attention to detail", "Reliability", "Teamwork"] {
             let choice = app.buttons[name].firstMatch
             bring(choice, named: name, in: app)
             choice.tap()
@@ -160,16 +160,17 @@ final class CoachChatUITests: RuntimeIssueFailingTestCase {
         return min(frame.maxY, room.upperBound) - max(frame.minY, room.lowerBound) >= 44
     }
 
-    /// Drags the messages in short steps until the middle of the element lies in their room.
+    /// Drags the messages in short steps until the middle of the element lies in their room, a finger's height from its
+    /// ends: the bar around the field also holds the note above it, which covers the last messages.
     @MainActor
     private func bring(_ element: XCUIElement, named name: String, in app: XCUIApplication) {
         for _ in 0..<20 {
             let room = room(in: app)
             let middle = element.frame.midY
-            if room.contains(middle) { return }
+            if middle - room.lowerBound >= 44, room.upperBound - middle >= 44 { return }
             let from = app.coordinate(withNormalizedOffset: .zero)
                 .withOffset(CGVector(dx: app.frame.width - 12, dy: (room.lowerBound + room.upperBound) / 2))
-            let step: CGFloat = middle > room.upperBound ? -100 : 100
+            let step: CGFloat = room.upperBound - middle < 44 ? -100 : 100
             from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: step)),
                        withVelocity: .slow, thenHoldForDuration: 0.1)
         }

@@ -195,7 +195,7 @@ struct ImportScanTests {
         }
     }
 
-    @Test("Scan Again takes the problem away and opens the camera, with the text kept, and its pages give the draft")
+    @Test("Scan again takes the problem away and opens the camera, with the text kept, and its pages give the draft")
     func scanAgainOpensTheCamera() async {
         let read = ImportValues.outcome(scanned: true)
         let world = ImportWorld(answers: [.failure(ImportFailure.noText), .success(read)])
@@ -217,7 +217,7 @@ struct ImportScanTests {
         #expect(world.importer.scans.withLock { $0 } == [1, 2])
     }
 
-    @Test("Scan Again does nothing for a problem that offers no other scan, or once the screen was let go")
+    @Test("Scan again does nothing for a problem that offers no other scan, or once the screen was let go")
     func scanAgainNeedsAScansProblem() async {
         let world = ImportWorld()
         let model = world.model()

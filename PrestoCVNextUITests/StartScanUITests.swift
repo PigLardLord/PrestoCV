@@ -2,7 +2,7 @@ import XCTest
 
 /// "Scan a CV" among the ways to start (#679): on a device whose camera scans, the New CV sheet of "+" offers it. A tap
 /// closes the sheet and opens the camera over the import screen; Cancel in the camera leaves the import screen,
-/// which offers no scan of its own (#916). When the camera stops, Scan Again in the alert opens it again, and the pages
+/// which offers no scan of its own (#916). When the camera stops, Scan again in the alert opens it again, and the pages
 /// saved open in the editor under the notice of their review. The
 /// row's place, words and size, on the welcome and at the largest text too, are in `StartScanViewTests`.
 ///
@@ -97,9 +97,9 @@ final class StartScanUITests: RuntimeIssueFailingTestCase {
         fail.tap()
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 30), "An alert says that the camera stopped")
-        XCTAssertEqual(alert.label, "Scan Not Saved")
+        XCTAssertEqual(alert.label, "Scan not saved")
         keepScreenshot("alert-scan-again")
-        alert.buttons["Scan Again"].tap()
+        alert.buttons["Scan again"].tap()
         let save = app.buttons["scan.standIn.save"]
         XCTAssertTrue(save.waitForExistence(timeout: 30), "The camera opens again")
         save.tap()
@@ -123,7 +123,7 @@ final class StartScanUITests: RuntimeIssueFailingTestCase {
     @MainActor
     private func checkScanNotice(in app: XCUIApplication) -> XCUIElement {
         let words = "Check every field before you send your CV. It was imported from a scan, so some words may be "
-            + "misread or missing. Text that fits no field was not added; you can copy it."
+            + "misread or missing. Text that does not match any field was not added; you can copy it."
         let notice = app.descendants(matching: .any).matching(identifier: "import.review.notice").firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 30), "The scan opens with its notice")
         // XCUITest also lists each button's title as a text inside the notice, after the words
