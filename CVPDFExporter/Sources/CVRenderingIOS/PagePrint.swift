@@ -42,6 +42,7 @@ final class PagePrint {
                 work.start { self.threadEnded($0) }
             }
         } onCancel: {
+            isAbandoned.raise()   // here and not only on the main actor, which may be busy while pages are drawn
             Task { @MainActor in self.resume(.failure(CancellationError())) }
         }
         timer?.cancel()

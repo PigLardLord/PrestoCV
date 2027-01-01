@@ -2,6 +2,7 @@
 import Testing
 import Foundation
 import UIKit
+import WebKit
 import PDFKit
 import Synchronization
 @testable import CVRenderingIOS
@@ -11,21 +12,27 @@ import CVRenderingNativeTestSupport
 /// Where a print renderer is on the print's thread.
 enum PrintStep: Equatable, Sendable { case count, page(Int) }
 
-/// A gate the print's thread waits at. A wait ends by itself after a few seconds, so that a print on the main thread
+/// A gate the print's thread waits at. A wait ends by itself after half a minute, so that a print on the main thread
 /// fails its test and does not hang it.
 final class ThreadGate: Sendable {
     private let isOpen = Mutex(false)
     func open() { isOpen.withLock { $0 = true } }
     func wait() {
-        let deadline = ContinuousClock.now + .seconds(5)
+        let deadline = ContinuousClock.now + .seconds(30)
         while !isOpen.withLock({ $0 }), ContinuousClock.now < deadline { usleep(1_000) }
     }
 }
 
-/// Two blank pages of A4 with no web view behind them. It tells `reached` every step it is in, on the thread it is in.
+/// Two blank pages of A4 with no web view behind them. It tells `reached` every step it is in, on the thread it is in,
+/// and `ended` when the print has let it go.
 final class TwoPages: UIPrintPageRenderer {
     private let reached: @Sendable (PrintStep) -> Void
-    init(reached: @escaping @Sendable (PrintStep) -> Void) { self.reached = reached }
+    private let ended: @Sendable () -> Void
+    init(reached: @escaping @Sendable (PrintStep) -> Void, ended: @escaping @Sendable () -> Void) {
+        self.reached = reached; self.ended = ended
+    }
+    convenience init(reached: @escaping @Sendable (PrintStep) -> Void) { self.init(reached: reached, ended: {}) }
+    deinit { ended() }
     override var paperRect: CGRect { CGRect(x: 0, y: 0, width: 595, height: 842) }
     override var printableRect: CGRect { paperRect }
     override var numberOfPages: Int { reached(.count); return 2 }
@@ -76,6 +83,56 @@ struct PagePrintTests {
         running.withLock { $0 = task }
         let result = await task.result
         #expect(throws: CancellationError.self) { _ = try result.get() }
+    }
+
+    @Test("a cancelled print that is stuck ends while it is still stuck, and draws no page once it goes on")
+    func cancelledWhileStuck() async throws {
+        let gate = ThreadGate(), steps = Mutex<[PrintStep]>([]), wentOn = Mutex(false)
+        var source: Source? = Source()
+        weak let kept = source
+        let renderer = TwoPages { step in
+            steps.withLock { $0.append(step) }
+            gate.wait()
+            wentOn.withLock { $0 = true }
+        }
+        let print = PagePrint(renderer, maxPages: 2, keeping: [try #require(source)])
+        source = nil
+        let task = Task { try await print.run(timeout: noHurry) }
+        #expect(await eventually { steps.withLock { $0 } == [.count] })
+        task.cancel()
+        let result = await task.result
+        #expect(wentOn.withLock { $0 } == false, "the cancellation waited for the print")
+        #expect(throws: CancellationError.self) { _ = try result.get() }
+        gate.open()
+        #expect(await eventually { kept == nil })
+        #expect(steps.withLock { $0 } == [.count])
+    }
+
+    @Test("no page is drawn after a cancellation, even before the main actor has run", arguments: [
+        (PrintStep.count, [PrintStep.count]), (.page(0), [.count, .page(0)]),
+    ])
+    func cancelledWithABusyMainActor(during step: PrintStep, drawn: [PrintStep]) async throws {
+        let steps = Mutex<[PrintStep]>([]), running = Mutex<Task<PagePrint.Printed, any Error>?>(nil)
+        let isHeld = ThreadGate(), printEnded = ThreadGate()
+        let print = PagePrint(TwoPages(reached: { reached in
+            steps.withLock { $0.append(reached) }
+            guard reached == step else { return }
+            Task { @MainActor in isHeld.open(); printEnded.wait() }
+            isHeld.wait()
+            running.withLock { $0?.cancel() }
+        }, ended: { printEnded.open() }), maxPages: 2, keeping: [])
+        let task = Task { try await print.run(timeout: noHurry) }
+        running.withLock { $0 = task }
+        let result = await task.result
+        #expect(throws: CancellationError.self) { _ = try result.get() }
+        #expect(steps.withLock { $0 } == drawn)
+    }
+
+    @Test("the print formatter of a web view does not require the main thread")
+    func formatterThread() async throws {
+        let rules = try await SecureWebViewConfiguration.compileRules()
+        let view = WKWebView(frame: .zero, configuration: SecureWebViewConfiguration.make(rules: rules))
+        #expect(view.viewPrintFormatter().requiresMainThread == false)
     }
 }
 #endif
