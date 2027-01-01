@@ -39,7 +39,7 @@ func repo(
 func fileName(_ id: CVID) -> String { "\(id.raw.uuidString).cv.json" }
 
 /// A stored CV in schema 1, minimal unless a field is given. `sections` replaces a section's JSON by its key. With
-/// `version: 2` and entries that carry their ids, it is a file of schema 2.
+/// `version: 2` or `3` and entries that carry their ids, it is a file of that schema.
 func fileJSON(id: String = id1.raw.uuidString, revision: String = "1", version: Int = 1,
               personal: String = #"{"fullName":"A","professionalTitle":"","location":"","summary":""}"#,
               sections: [String: String] = [:], extra: String = "") -> String {
@@ -127,11 +127,11 @@ struct FileRepositoryTests {
         let healthy = try await r.create(named("Ada"))
         try Data("{".utf8).write(to: dir.appendingPathComponent(fileName(id2)))
         let newerName = "33333333-3333-3333-3333-333333333333.cv.json"
-        let newer = fileJSON(id: "33333333-3333-3333-3333-333333333333", version: 3)
+        let newer = fileJSON(id: "33333333-3333-3333-3333-333333333333", version: 4)
         try Data(newer.utf8).write(to: dir.appendingPathComponent(newerName))
         let listing = try await r.list()
         #expect(listing.cvs == [healthy])
-        #expect(listing.issues == [.corrupt(file: fileName(id2), reason: "no schemaVersion envelope"), .upgradeRequired(file: newerName, version: 3)])
+        #expect(listing.issues == [.corrupt(file: fileName(id2), reason: "no schemaVersion envelope"), .upgradeRequired(file: newerName, version: 4)])
         #expect(try String(contentsOf: dir.appendingPathComponent(newerName), encoding: .utf8) == newer)
     }
 
@@ -273,7 +273,7 @@ struct FileRepositoryTests {
         try FileManager.default.createDirectory(at: dir.appendingPathComponent("Quarantine"), withIntermediateDirectories: true)
         try Data("{".utf8).write(to: dir.appendingPathComponent("Quarantine/\(name)"))
         try Data("{".utf8).write(to: dir.appendingPathComponent("Quarantine/1~\(name)"))
-        try Data(fileJSON(version: 3).utf8).write(to: dir.appendingPathComponent(name))
+        try Data(fileJSON(version: 4).utf8).write(to: dir.appendingPathComponent(name))
         try await r.erase(id1)
         #expect(!FileManager.default.fileExists(atPath: dir.appendingPathComponent(name).path))
         #expect(try FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("Quarantine").path).isEmpty)

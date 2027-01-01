@@ -9,12 +9,18 @@ import PrestoCVDomain
 /// none, so a CV without projects is written as before, and a file written before them is read as it is. An empty
 /// list and a null are refused, so that each CV has one stored form (ADR 0045, amended).
 ///
+/// Schema 3 is schema 2 in which a language may have no `proficiency` key: the person did not state its level
+/// (ADR 0052). It is written only for a CV that holds such a language, so that a build that knows schema 2 at most
+/// still opens every other CV, and one it cannot read is to it a file of a newer build, never a damaged one.
+///
 /// The envelope stays frozen: `schemaVersion` is a top-level integer, and so is the draft's `version`, which every
 /// later addition to the draft raises. The draft is written in version 2, with the coach's proposals, the records of
 /// confirmed lines and the handled lines (#871); a draft of version 1, as 1.1, 1.1.1 and the test builds before it
 /// wrote, is read and written back as version 2 at the next save.
 struct CVFileV2: Codable, Equatable {
     static let version = 2
+    /// The version written where a language has no level.
+    static let supportedVersion = 3
     typealias Invalid = CVFileV1.Invalid
 
     let schemaVersion: Int
@@ -26,7 +32,7 @@ struct CVFileV2: Codable, Equatable {
     let experiences: [Identified<CVFileV1.ExperienceV1>]
     let education: [Identified<CVFileV1.EducationV1>]
     let skills: [Identified<CVFileV1.SkillV1>]
-    let languages: [Identified<CVFileV1.LanguageV1>]
+    let languages: [Identified<LanguageV3>]
     let certifications: [Identified<CVFileV1.CertificationV1>]
     let profiles: [Identified<CVFileV1.ProfileV1>]
     /// Absent when the CV has no projects; never empty, never null.
@@ -55,6 +61,20 @@ struct CVFileV2: Codable, Equatable {
             try body.encode(to: encoder)
             var container = encoder.container(keyedBy: Key.self)
             try container.encode(id, forKey: .id)
+        }
+    }
+
+    /// A language (`LanguageSkill`), stored as in schema 1; with no level, which schema 3 alone allows, the key is
+    /// absent. A present key must hold a level: a null is not a second form of none, as with `projects`.
+    struct LanguageV3: Codable, Equatable {
+        let language: String, proficiency: String?
+
+        init(language: String, proficiency: String?) { self.language = language; self.proficiency = proficiency }
+
+        init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            language = try c.decode(String.self, forKey: .language)
+            proficiency = try c.contains(.proficiency) ? c.decode(String.self, forKey: .proficiency) : nil
         }
     }
 
@@ -151,7 +171,8 @@ struct CVFileV2: Codable, Equatable {
     // MARK: Coding
 
     /// As the synthesized decoding, but for `projects`: the synthesized one reads a null as an absent key, which would
-    /// give a CV without projects a second stored form. A present key must hold a list, so a null is not a CV file.
+    /// give a CV without projects a second stored form. A present key must hold a list, so a null is not a CV file. Nor
+    /// is a file of schema 2 with a language that has no level: only schema 3 may leave the key out.
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try c.decode(Int.self, forKey: .schemaVersion)
@@ -164,7 +185,11 @@ struct CVFileV2: Codable, Equatable {
         experiences = try c.decode([Identified<CVFileV1.ExperienceV1>].self, forKey: .experiences)
         education = try c.decode([Identified<CVFileV1.EducationV1>].self, forKey: .education)
         skills = try c.decode([Identified<CVFileV1.SkillV1>].self, forKey: .skills)
-        languages = try c.decode([Identified<CVFileV1.LanguageV1>].self, forKey: .languages)
+        languages = try c.decode([Identified<LanguageV3>].self, forKey: .languages)
+        guard schemaVersion != Self.version || languages.allSatisfy({ $0.body.proficiency != nil }) else {
+            throw DecodingError.dataCorruptedError(forKey: .languages, in: c,
+                                                   debugDescription: "a language with no level in schema 2")
+        }
         certifications = try c.decode([Identified<CVFileV1.CertificationV1>].self, forKey: .certifications)
         profiles = try c.decode([Identified<CVFileV1.ProfileV1>].self, forKey: .profiles)
         projects = try c.contains(.projects) ? c.decode([Identified<ProjectV2>].self, forKey: .projects) : nil
@@ -193,7 +218,9 @@ struct CVFileV2: Codable, Equatable {
     /// written (`FileCVRepository.write`).
     init(_ cv: CV, createdAt: Date, updatedAt: Date) {
         typealias V1 = CVFileV1
-        schemaVersion = Self.version; id = cv.id.raw; revision = cv.revision
+        let everyLevelIsGiven = cv.sections.languages.allSatisfy { $0.proficiency != nil }
+        schemaVersion = everyLevelIsGiven ? Self.version : Self.supportedVersion
+        id = cv.id.raw; revision = cv.revision
         self.createdAt = createdAt; self.updatedAt = updatedAt; title = cv.title
         let p = cv.personal
         personal = V1.PersonalV1(fullName: p.fullName, professionalTitle: p.professionalTitle, email: p.email?.value,
@@ -215,7 +242,7 @@ struct CVFileV2: Codable, Equatable {
         }
         skills = s.skills.map { stored($0.id, V1.SkillV1(name: $0.name, level: $0.level?.value)) }
         languages = s.languages.map {
-            stored($0.id, V1.LanguageV1(language: $0.language, proficiency: $0.proficiency.rawValue))
+            stored($0.id, LanguageV3(language: $0.language, proficiency: $0.proficiency?.rawValue))
         }
         certifications = s.certifications.map {
             stored($0.id, V1.CertificationV1(name: $0.name, issuer: $0.issuer, description: $0.description,
@@ -288,15 +315,16 @@ struct CVFileV2: Codable, Equatable {
     // MARK: To the domain
 
     func toDomain() throws(Invalid) -> CV {
-        guard schemaVersion == Self.version else { throw Invalid(reason: "version") }
-        // The values are those of schema 1, checked the same way.
+        guard (Self.version...Self.supportedVersion).contains(schemaVersion) else { throw Invalid(reason: "version") }
+        // The values are those of schema 1, checked the same way; the languages and the projects are read apart.
         let content = try CVFileV1(
             schemaVersion: CVFileV1.version, id: id, revision: revision, createdAt: createdAt, updatedAt: updatedAt,
             title: title, personal: personal, experiences: experiences.map(\.body), education: education.map(\.body),
-            skills: skills.map(\.body), languages: languages.map(\.body), certifications: certifications.map(\.body),
+            skills: skills.map(\.body), languages: [], certifications: certifications.map(\.body),
             profiles: profiles.map(\.body), interests: interests, design: design, language: language, draft: nil
         ).toDomain()
         var sections = content.sections
+        sections.languages = try readLanguages()
         sections.projects = try readProjects()
         var seen = Set<EntryID>()
         try Self.identify(&sections.experiences, by: experiences, seen: &seen)
@@ -329,6 +357,17 @@ struct CVFileV2: Codable, Equatable {
             guard let id = EntryID(stored[index].id) else { throw Invalid(reason: "entry id") }
             guard seen.insert(id).inserted else { throw Invalid(reason: "entry id taken") }
             entries[index].id = id
+        }
+    }
+
+    /// The languages of the file, within the caps of every text and list of the file, each level one the domain knows
+    /// or none. Their ids are given by `identify`.
+    private func readLanguages() throws(Invalid) -> [LanguageSkill] {
+        let bodies = languages.map(\.body)
+        try CVFileV1.checkCaps(texts: bodies.flatMap { [$0.language] + [$0.proficiency].compactMap { $0 } },
+                               counts: [bodies.count])
+        return try bodies.map { stored throws(Invalid) in
+            LanguageSkill(language: stored.language, proficiency: try stored.proficiency.map(CVFileV1.proficiency))
         }
     }
 

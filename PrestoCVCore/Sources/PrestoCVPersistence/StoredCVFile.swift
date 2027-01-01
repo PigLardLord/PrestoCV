@@ -31,19 +31,21 @@ enum StoredCVFile {
         do { schema = try JSONDecoder().decode(Peek.self, from: data).schemaVersion } catch {
             return .corrupt("no schemaVersion envelope")
         }
-        if schema > CVFileV2.version { return .newer(schema) }
+        if schema > CVFileV2.supportedVersion { return .newer(schema) }
         // The draft block has a frozen envelope of its own: a newer integer `version` is a draft from a newer build,
         // which this build must not decode, rewrite or drop (#522).
         struct DraftPeek: Decodable { struct Block: Decodable { let version: Int }; let draft: Block? }
-        let draftVersion = schema == CVFileV2.version
+        let isV2 = schema >= CVFileV2.version
+        let draftVersion = isV2
             ? CVFileV2.DraftV2.supportedVersion : CVFileV1.DraftV1.supportedVersion
         do {
             let peek = try JSONDecoder().decode(DraftPeek.self, from: data)
             if let version = peek.draft?.version, version > draftVersion { return .newer(version) }
         } catch { return .corrupt("no draft version envelope") }
-        // Schema 2 is read as it is; any other is read as schema 1, whose check refuses a version other than its own.
+        // Schemas 2 and 3 are read as they are; any other is read as schema 1, whose check refuses a version
+        // other than its own.
         do {
-            if schema == CVFileV2.version { return .cv(try CVFileV2.decode(data).toDomain()) }
+            if isV2 { return .cv(try CVFileV2.decode(data).toDomain()) }
             return .cv(try CVFileV1.decode(data).toDomain())
         }
         catch let invalid as CVFileV1.Invalid { return .corrupt(invalid.reason) }

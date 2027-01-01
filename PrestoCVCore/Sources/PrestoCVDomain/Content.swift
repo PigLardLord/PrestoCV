@@ -65,8 +65,9 @@ public struct LanguageSkill: Hashable, Sendable {
     /// As `Experience.id`.
     public package(set) var id: EntryID?
     public var language: String { didSet { language = TextRules.singleLine(language) } }
-    public var proficiency: LanguageProficiency
-    public init(id: EntryID? = nil, language: String, proficiency: LanguageProficiency) {
+    /// Nil when the person did not state it: a level is never invented (ADR 0052).
+    public var proficiency: LanguageProficiency?
+    public init(id: EntryID? = nil, language: String, proficiency: LanguageProficiency? = nil) {
         self.id = id
         self.language = TextRules.singleLine(language); self.proficiency = proficiency
     }

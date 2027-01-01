@@ -92,7 +92,7 @@ struct CoachResultMapperTests {
         }
         let levelled = facts.languages.filter { $0.level != nil }
         #expect(cv.sections.languages.map(\.language) == levelled.map(\.name))
-        #expect(cv.sections.languages.map(\.proficiency.rawValue) == levelled.compactMap(\.level?.rawValue))
+        #expect(cv.sections.languages.map(\.proficiency?.rawValue) == levelled.compactMap(\.level?.rawValue))
         for language in cv.sections.languages {
             let id = try #require(language.id)
             answered.formUnion([.entry(.languageName, id), .entry(.languageProficiency, id)])

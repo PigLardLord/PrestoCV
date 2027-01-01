@@ -146,7 +146,7 @@ public actor FileCVRepository: CVRepository, CVStoreMaintenance {
             throw .writeFailed(file: name, cause: FailureCause(error))
         }
         guard data.count <= maxFileBytes else { throw refusing(name, because: "tooLarge") }
-        // Read as `StoredCVFile` reads a file of schema 2, with the reason it would give
+        // Read as `StoredCVFile` reads the file, with the reason it would give
         let readBack: CV
         do { readBack = try CVFileV2.decode(data).toDomain() }
         catch let invalid as CVFileV1.Invalid { throw refusing(name, because: CorruptReason(invalid.reason).token) }

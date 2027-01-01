@@ -47,7 +47,7 @@ struct CVFileV1: Decodable, Equatable {
         let degree: String, school: String, description: String, start: DateV1?, end: DateV1?, current: Bool
     }
     struct SkillV1: Codable, Equatable { let name: String, level: Int? }
-    struct LanguageV1: Codable, Equatable { let language: String, proficiency: String }
+    struct LanguageV1: Decodable, Equatable { let language: String, proficiency: String }
     struct CertificationV1: Codable, Equatable { let name: String, issuer: String, description: String, issued: DateV1?, link: String? }
     struct ProfileV1: Codable, Equatable { let platform: String, link: String }
     struct DesignV1: Codable, Equatable { let design: String, palette: String?, fonts: String? }
@@ -108,8 +108,8 @@ struct CVFileV1: Decodable, Equatable {
             sections.skills.append(Skill(name: s.name, level: level))
         }
         for l in languages {
-            guard let proficiency = LanguageProficiency(rawValue: l.proficiency) else { throw Invalid(reason: "proficiency") }
-            sections.languages.append(LanguageSkill(language: l.language, proficiency: proficiency))
+            sections.languages.append(LanguageSkill(language: l.language,
+                                                    proficiency: try Self.proficiency(l.proficiency)))
         }
         for c in certifications {
             var issued: PartialDate?
@@ -162,6 +162,12 @@ struct CVFileV1: Decodable, Equatable {
         guard let raw else { return nil }
         guard let parsed = make(raw), value(parsed) == raw else { throw Invalid(reason: field) }
         return parsed
+    }
+
+    /// A stored level is one the domain knows. Schemas 2 and 3 read theirs with it too.
+    static func proficiency(_ raw: String) throws(Invalid) -> LanguageProficiency {
+        guard let level = LanguageProficiency(rawValue: raw) else { throw Invalid(reason: "proficiency") }
+        return level
     }
 
     /// `Period.make` is the one period rule; every stored combination is a period, no period, or corrupt. Schema 2

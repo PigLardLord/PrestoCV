@@ -40,7 +40,7 @@ public struct CVToDocumentMapper: Sendable {
         }
         if !skills.isEmpty { result.append(.skills(skills)) }
         let languages = content.languages.compactMap { item in
-            text(item.language).map { LanguageItem(language: $0, level: level(item.proficiency)) }
+            text(item.language).map { LanguageItem(language: $0, level: item.proficiency.map(level)) }
         }
         if !languages.isEmpty { result.append(.languages(languages)) }
         let certifications = content.certifications.compactMap(certification)

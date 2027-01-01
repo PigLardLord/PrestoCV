@@ -64,7 +64,7 @@ xcodebuild test -project PrestoCV.xcodeproj -scheme PrestoCV -destination 'platf
 
 What the app stores, and what a later version must still read:
 
-- **Saved CVs:** one file per CV in `Application Support/PrestoCVNext/Store`, schema 2 (`CVFileV2`, [ADR 0045](docs/architecture/adr/0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md)). A schema 1 file is still read.
+- **Saved CVs:** one file per CV in `Application Support/PrestoCVNext/Store`, schema 2 (`CVFileV2`, [ADR 0045](docs/architecture/adr/0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md)). A CV that holds a language with no level is written in schema 3 ([ADR 0052](docs/architecture/adr/0052-keep-a-language-without-a-level-and-store-such-a-cv-in-schema-3.md)). A schema 1 file is still read.
 - **Version 1.0's files:** `Application Support/PrestoCV/CVs` is a released format ([ADR 0022](docs/architecture/adr/0022-ship-legacy-app-as-v1.md)): the app imports those CVs once (`ImportLegacyStore`). The unsaved edits 1.0 kept in `Application Support/PrestoCV/UnsavedEdits` stay where they are, unread. CVs saved by development builds before 1.0, in `Documents`, are not migrated.
 - **Saving:** the editor saves by itself, a second after the last change, and at once when it is left or the app leaves the foreground (`Autosave`).
 - **The look of a CV:** the design, palette and fonts of its PDF (`DesignChoice`, changed by `LookChange`).

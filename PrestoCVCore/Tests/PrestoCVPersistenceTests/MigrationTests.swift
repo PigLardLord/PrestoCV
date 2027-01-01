@@ -202,12 +202,14 @@ struct MigrationTests {
         #expect(try read(fileJSON(version: 2, sections: sections)) == .failure(.corrupt(reason)))
     }
 
-    @Test("versions 0 and 3 are refused, 3 as upgradeRequired and 0 as corrupt, while 2 is read with its ids")
+    @Test("versions 0 and 4 are refused, 4 as upgradeRequired and 0 as corrupt, while 2 and 3 are read with their ids")
     func otherVersions() throws {
-        #expect(try read(fileJSON(version: 3)) == .failure(.newer(3)))
+        #expect(try read(fileJSON(version: 4)) == .failure(.newer(4)))
         #expect(try read(fileJSON(version: 0)) == .failure(.corrupt("version")))
-        let schema2 = fileJSON(version: 2, sections: ["experiences": "[\(experience("4"))]"])
-        #expect(try read(schema2).map(\.sections.experiences.first?.id) == .success(EntryID(4)))
+        for version in [2, 3] {
+            let file = fileJSON(version: version, sections: ["experiences": "[\(experience("4"))]"])
+            #expect(try read(file).map(\.sections.experiences.first?.id) == .success(EntryID(4)), "schema \(version)")
+        }
     }
 
     // MARK: Projects (#851)

@@ -227,7 +227,15 @@ struct CVToDocumentMapperTests {
         sections.languages = [LanguageSkill(language: "English", proficiency: level)]
         cv.setSections(sections)
         guard case .languages(let items)? = document(cv).sections.first else { Issue.record("no languages section"); return }
-        #expect(items.map(\.level.rawValue) == [level.rawValue])
+        #expect(items.map(\.level?.rawValue) == [level.rawValue])
+    }
+
+    @Test("a language with no level reaches the document with none, and a blank one is not printed (ADR 0052)")
+    func languageWithoutLevel() {
+        let doc = document(cv { $0.languages = [LanguageSkill(language: "English"), LanguageSkill(language: " "),
+                                                LanguageSkill(language: "Italian", proficiency: .native)] })
+        #expect(doc.sections == [.languages([LanguageItem(language: "English"),
+                                              LanguageItem(language: "Italian", level: .native)])])
     }
 
     @Test("a month stays with its year, and an end that is unknown is never 'present'")

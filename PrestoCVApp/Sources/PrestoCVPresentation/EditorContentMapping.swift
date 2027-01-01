@@ -221,7 +221,7 @@ extension LanguageRow: EntryRow {
     }
 
     init(_ entry: LanguageSkill, id: RowID) {
-        self.init(id: id, language: entry.language, proficiency: entry.proficiency.rawValue, entryID: entry.id)
+        self.init(id: id, language: entry.language, proficiency: entry.proficiency?.rawValue ?? "", entryID: entry.id)
     }
 
     /// Nil while the level is not one the domain knows: the entry cannot exist without it.
