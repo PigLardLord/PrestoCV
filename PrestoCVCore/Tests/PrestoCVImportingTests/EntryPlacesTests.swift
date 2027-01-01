@@ -81,6 +81,7 @@ struct EntryPlacesTests {
         ("Nurse at Harbor Clinic, Akron\nOhio", ["place: Akron", "extra: Ohio"]),
         ("Nurse at Harbor Clinic, Akron, Night shifts", ["place: Akron", "extra: Night shifts"]),
         ("Nurse at Harbor Clinic, Akron | Ohio", ["place: Akron", "extra: Ohio"]),
+        ("Nurse at Harbor Clinic, Akron, Ohio | London", ["place: Akron", "place: London", "extra: Ohio"]),
         ("Nurse at Harbor Clinic, Boston, Texas, Ohio", ["place: Boston", "extra: Texas", "extra: Ohio"]),
         ("Nurse at Harbor Clinic, Akron, Ohio, USA, Canada", ["place: Akron", "place: USA, Canada", "extra: Ohio"]),
         ("Nurse at Harbor Clinic, Remote, Akron, Ohio", ["place: Remote, Akron", "extra: Ohio"]),
