@@ -188,6 +188,14 @@ extension IOSPDFRendererTests {
             try await IOSPDFRendererTests.checks().pageBreaks(design: design, body: body)
         }
 
+        /// Avenir's letters are higher than the system font's: in a design with low lines, the line that opens a page
+        /// was printed at the foot of the page before too.
+        @Test("a design in Avenir prints no line twice, wherever the page breaks (#1052)",
+              arguments: ["compact", "minimal", "modern", "professional"])
+        func avenir(design: String) async throws {
+            try await IOSPDFRendererTests.checks().pageBreaks(design: design, fonts: .avenir, body: .longFirstRole)
+        }
+
         /// A title with the most spacing below it the contract allows is never alone at a page's foot, and an entry the
         /// design does not keep whole, or lays out as a grid or a flex column, breaks only between two lines (#638).
         @Test("an imported design at the contract's limits keeps its pages as a bundled one does (#467, #638)",

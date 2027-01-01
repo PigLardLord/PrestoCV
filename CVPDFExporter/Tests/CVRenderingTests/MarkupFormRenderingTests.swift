@@ -146,6 +146,34 @@ struct MarkupFormRenderingTests {
         #expect(spaces.html.contains(#"Poetry</span> <span class="cv-interest">"#) && commas.textNodes == spaces.textNodes)
     }
 
+    // MARK: Line height
+
+    /// What the document prints after the font scheme's own properties.
+    private func raised(_ css: String, _ fonts: FontScheme) throws -> String? {
+        let doc = CVDocument(language: "en", person: Person(name: "Ada"), sections: [])
+        let html = DocumentHTMLBuilder().build(doc, stylesheet: try stylesheet(css), palette: palette, fonts: fonts,
+                                               headings: try headingsCatalog.headings(for: "en"))
+        return html.firstMatch(of: #/\.cv\{line-height:([0-9.]+)!important\}/#).map { String($0.1) }
+    }
+
+    @Test("the document's line height is the larger of the design's and the smallest Avenir needs", arguments: [
+        (".cv{line-height:1.3}", "1.45"), ("main{line-height:1}", "1.45"),
+        ("@media print{.cv-name,.cv{line-height:1.2}}", "1.45"),
+        ("main.cv{line-height:1.2}.cv{line-height:1.6}", "1.6"),
+        (".cv{line-height:1.45}", nil), (".cv{line-height:1.6}", nil), (".cv{line-height:normal}", nil),
+        (".cv{color:var(--color-text)}", nil),
+        (".cv{line-height:1.5}.cv-name{line-height:1.1}", nil)
+    ])
+    func lineHeight(css: String, expected: String?) throws {
+        #expect(try raised(css, .avenir) == expected)
+    }
+
+    @Test("a font scheme that needs no line height leaves the design's",
+          arguments: FontScheme.allCases.filter { $0 != .avenir })
+    func lineHeightOfTheOthers(fonts: FontScheme) throws {
+        #expect(try raised(".cv{line-height:1}", fonts) == nil)
+    }
+
     // MARK: Tones
 
     @Test("the palette's tones are defined only for a design that reads one", arguments: [

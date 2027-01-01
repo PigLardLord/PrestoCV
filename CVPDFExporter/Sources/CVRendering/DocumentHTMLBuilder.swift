@@ -50,6 +50,7 @@ public struct DocumentHTMLBuilder: Sendable {
     /// - The text keeps the design's sizes. On an iPhone, WebKit's text autosizing enlarges the text of a page wider than
     ///   the screen (a 24px title to 30px), and with it on, the iOS print path left titles alone at a page's foot that
     ///   it keeps with their sections once it is off (#467).
+    /// - The document's line height is at least the font scheme's smallest (`lineHeightStyle`).
     /// - Every entry is a block, whatever `display` its design gives it: printed across pages, a flex or grid entry is
     ///   cut through its lines, and its text lost (#638).
     /// - A later entry (not the first of its section) of five descriptions or fewer is kept whole, whatever its design
@@ -77,6 +78,12 @@ public struct DocumentHTMLBuilder: Sendable {
         + "body,.cv{margin-bottom:0!important}.cv{padding-bottom:0!important}"
         + (1...maxDepth(forms.entryHead)).map { ".cv" + String(repeating: ">:last-child", count: $0) }.joined(separator: ",")
         + "{margin-bottom:0!important}"
+    }
+
+    /// The rule that raises the document's line height to what the letters of `fonts` need (#1052). None for a design
+    /// that gives them enough, or for a scheme that needs none.
+    static func lineHeightStyle(_ stylesheet: ValidatedStylesheet, _ fonts: FontScheme) -> String {
+        stylesheet.raisedLineHeight(for: fonts).map { ".cv{line-height:\($0)!important}" } ?? ""
     }
 
     /// The rule of a two-line head: it is kept whole. A stacked head adds nothing.
@@ -169,7 +176,8 @@ public struct DocumentHTMLBuilder: Sendable {
                 .element(.meta, attributes: [(.charset, "utf-8")]),
                 .element(.title, children: [.text(doc.person.name)]),
                 .trustedStyle(Self.baseStyle(for: stylesheet.forms)),
-                .trustedStyle(palette.customProperties + (stylesheet.readsTones ? palette.toneProperties : "") + fonts.customProperties),
+                .trustedStyle(palette.customProperties + (stylesheet.readsTones ? palette.toneProperties : "")
+                              + fonts.customProperties + Self.lineHeightStyle(stylesheet, fonts)),
                 .trustedStyle(stylesheet.css),
             ]),
             .element(.body, children: [body]),

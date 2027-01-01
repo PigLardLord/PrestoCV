@@ -265,6 +265,15 @@ public struct NativeRendererChecks<Renderer: PDFRendering> {
                              fonts: design.manifest.defaultFonts, body: body)
     }
 
+    /// #1052: the same in the font scheme `fonts`, which a person may choose for any design, and with no line twice in
+    /// the PDF's text, not even where a page clips it.
+    public func pageBreaks(design name: String, fonts: FontScheme, body: PageBreakDocument.Body) async throws {
+        let design = try await Self.bundledDesign(name)
+        try await pageBreaks("\(name) in \(fonts.rawValue)", stylesheet: design.stylesheet,
+                             palette: design.manifest.defaultPalette.palette, fonts: fonts, body: body,
+                             allowsClippedCopies: false)
+    }
+
     /// #467: the same for an imported design at the markup contract's limits for a section title, in the contract
     /// fixture's palette and the system fonts.
     public func pageBreaks(imported design: PageBreakDocument.LimitDesign, body: PageBreakDocument.Body) async throws {
@@ -273,7 +282,7 @@ public struct NativeRendererChecks<Renderer: PDFRendering> {
     }
 
     private func pageBreaks(_ name: String, stylesheet: ValidatedStylesheet, palette: Palette, fonts: FontScheme,
-                            body: PageBreakDocument.Body) async throws {
+                            body: PageBreakDocument.Body, allowsClippedCopies: Bool = true) async throws {
         let headings = try HeadingsCatalog(source: BundleHeadingTableSource()).headings(for: "en")
         let renderer = renderer, inspector = inspector
         // Each document prints in a web view of its own, which spends most of its time waiting for WebKit, so a few
@@ -291,8 +300,12 @@ public struct NativeRendererChecks<Renderer: PDFRendering> {
             guard layout.pages.count == pdf.pageCount else {
                 throw NativeCheckFailure.pageCountDiffers(layout: layout.pages.count, rendered: pdf.pageCount)
             }
-            return (lines, PageBreaks.faults(of: document, printedAs: layout, starts: PageBreakDocument.startLines(headings),
-                                             page: PageBreakDocument.page))
+            let copies = allowsClippedCopies ? []
+                : PageBreaks.clippedCopies(in: layout, margin: PageBreakDocument.page.verticalMarginPoints)
+            let starts = PageBreakDocument.startLines(headings)
+            let faults = PageBreaks.faults(of: document, printedAs: layout, starts: starts,
+                                           page: PageBreakDocument.page)
+            return (lines, copies + faults)
         }
         let faults = Dictionary(uniqueKeysWithValues: found.filter { !$0.1.isEmpty })
         guard faults.isEmpty else { throw NativeCheckFailure.pageBreaks(design: name, body: body, faults: faults) }

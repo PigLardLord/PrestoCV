@@ -427,4 +427,19 @@ enum CSSPolicy {
         var parser = CSSParser(t: try CSSTokenizer.tokenize(css))
         return try parser.stylesheet()
     }
+
+    /// The line heights, in numbers and in their order, of the rules of a canonical stylesheet that could style the
+    /// document (`main.cv`).
+    static func documentLineHeights(in css: String) -> [Double] {
+        css.split(separator: "}").flatMap { rule -> [Double] in
+            // The selectors are the last part but one: a rule inside @media starts with the query
+            let parts = rule.split(separator: "{")
+            guard let declarations = parts.last, let selectors = parts.dropLast().last,
+                  selectors.split(separator: ",").contains(where: {
+                      SectionStartLimits.Compound(subjectOf: $0).couldMatch(element: "main", className: "cv")
+                  }) else { return [] }
+            return declarations.split(separator: ";").filter { $0.hasPrefix("line-height:") }
+                .compactMap { Double($0.dropFirst("line-height:".count)) }
+        }
+    }
 }

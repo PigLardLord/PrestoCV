@@ -283,6 +283,14 @@ public struct ValidatedStylesheet: Sendable, Equatable {
     public let forms: MarkupForms
     /// Whether the design reads a tone of the palette, which the builder then defines.
     public var readsTones: Bool { ["tint", "line"].contains { css.contains("var(--color-\($0))") } }
+    /// The line height the document needs in `fonts`, when the design gives it (`main.cv`) a lower one: the larger of
+    /// the scheme's smallest and the design's last. Nil when the design's own stands.
+    public func raisedLineHeight(for fonts: FontScheme) -> Double? {
+        let own = CSSPolicy.documentLineHeights(in: css)
+        guard let smallest = fonts.smallestLineHeight, let last = own.last,
+              own.contains(where: { $0 < smallest }) else { return nil }
+        return max(smallest, last)
+    }
     init(css: String, forms: MarkupForms) { self.css = css; self.forms = forms }
 }
 
@@ -388,6 +396,12 @@ public enum FontScheme: String, Sendable, CaseIterable, Codable {
         }
         return ":root{--font-body:\(stack);--font-heading:\(stack)\(whole)}"
     }
+
+    /// The smallest line height the scheme's letters need, nil when any will do. Avenir Next's are 1.37 times their
+    /// size, and a line lower than that reaches, at the top of a page, into the page before: iOS then prints it there
+    /// too, cut, and the PDF's text holds it twice (#1052). Measured on iPhone and iPad: 1.4 still repeats lines and
+    /// 1.45 repeats none.
+    public var smallestLineHeight: Double? { self == .avenir ? 1.45 : nil }
 
     /// Avenir Next draws pairs such as "tt", "ti" and "fi" as one glyph. PDFKit then gives the page fewer boxes than
     /// letters, and the import reads every word after the pair wrong (#1052): so its letters are printed one by one.
