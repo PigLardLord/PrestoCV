@@ -170,7 +170,7 @@ public final class CoachChatViewModel {
     /// Keeps the answers given.
     @ObservationIgnored private let keeper: CoachSessionKeeper
     /// The choices of the multiple pick asked.
-    private var multiplePick = CoachMultiplePick.none
+    private var multiplePick = CoachMultiplePick.empty
     /// The options of the single choice asked.
     @ObservationIgnored private var options: [Choice] = []
     /// The only name of the trade, while the question asked is what the job is called and its field starts from it.
@@ -301,9 +301,8 @@ public final class CoachChatViewModel {
 
     /// Chooses an item of a multiple pick, or takes it back. One over the most the question takes is not chosen.
     public func toggle(_ pick: CoachPick) {
-        guard picks.contains(where: { $0.id == pick.id }) else { return }
         do {
-            try multiplePick.toggle(pick.id)
+            guard try multiplePick.toggle(pick.id) else { return }
             answerEdited()
             keepAfterThePause()
         } catch {
@@ -741,7 +740,7 @@ public final class CoachChatViewModel {
     private func ask(_ asked: Question, in session: PendingCoachSession) {
         let names = session.session.script.names(for: asked.id)
         options = []
-        multiplePick = .none
+        multiplePick = .empty
         leftUnsent = [:]
         onlyName = CoachQuestion.onlyName(of: asked, names: names)
         text = switch session.session.prefill(for: asked.id) {
