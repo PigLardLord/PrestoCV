@@ -107,6 +107,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "designsOwn": "the end of the accessibility identifier of the look picker's item for the design's own (LookName)",
                 "kept": "the end of the accessibility identifier of the look picker's item for a kept choice (LookName)",
                 "Avenir Next": "the name of a typeface, which LookCard draws a sample in",
+                "com.PigLardLord.prestocv.own-copy": "the kind that marks a copy of this app's on the clipboard (OwnCopy)",
             ],
             valueTypes: [
                 #"coach.progress \(chat.position) \(chat.total)"#:

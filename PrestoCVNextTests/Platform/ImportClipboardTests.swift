@@ -40,6 +40,16 @@ struct ImportClipboardTests {
         }
     }
 
+    @Test("A text the app itself copied, such as an example phrase, is not offered, and can still be pasted")
+    func anOwnCopyIsNotOffered() {
+        withClipboard { clipboard in
+            copy("Preparo gli ordini.", to: clipboard)
+            #expect(clipboard.string == "Preparo gli ordini." && !ImportClipboard.offersImport(clipboard))
+            clipboard.string = "Analyst at Example Engines"
+            #expect(ImportClipboard.offersImport(clipboard), "Another app's copy takes its place")
+        }
+    }
+
     private func withClipboard(_ check: (UIPasteboard) -> Void) {
         let clipboard = UIPasteboard.withUniqueName()
         defer { UIPasteboard.remove(withName: clipboard.name) }
