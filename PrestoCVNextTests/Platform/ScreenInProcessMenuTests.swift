@@ -29,24 +29,41 @@ struct ScreenInProcessMenuTests {
         }
     }
 
-    /// How a fade shows on what holds the button.
+    /// How a fade shows on what holds the button. The last one is run by Core Animation, as on iOS 26: the holder was
+    /// drawn invisible, it is already set opaque, and only what is on the screen is not.
     enum Fade: CaseIterable {
-        case seeThrough, moved, blurred
+        case seeThrough, scaled, blurred, animated
 
         @MainActor
-        func put(on holder: UIView) {
+        func put(on holder: UIView) throws {
             switch self {
             case .seeThrough: holder.alpha = 0.9
-            case .moved: holder.layer.transform = CATransform3DMakeScale(0.9, 0.9, 1)
-            case .blurred: holder.layer.filters = ["blur"]
+            case .scaled: holder.transform = CGAffineTransform(scaleX: 0.9, y: 0.9)
+            case .blurred: holder.layer.filters = [try Self.blur(radius: 1)]
+            case .animated:
+                holder.alpha = 0
+                CATransaction.flush()
+                UIView.animate(withDuration: 1000) { holder.alpha = 1 }
             }
         }
 
+        /// The end of a fade as iOS 26 leaves it: the blur stays, with no radius.
         @MainActor
-        static func end(on holder: UIView) {
+        static func end(on holder: UIView) throws {
             holder.alpha = 1
-            holder.layer.transform = CATransform3DIdentity
-            holder.layer.filters = nil
+            holder.transform = .identity
+            holder.layer.filters = [try blur(radius: 0)]
+            holder.layer.removeAllAnimations()
+        }
+
+        /// The blur the system's bars use, which UIKit does not offer by a type of its own.
+        private static func blur(radius: Double) throws -> NSObject {
+            let filters = try #require(NSClassFromString("CAFilter") as? NSObject.Type)
+            let made = filters.perform(NSSelectorFromString("filterWithName:"), with: "gaussianBlur")
+            let blur = try #require(made?.takeUnretainedValue() as? NSObject)
+            blur.setValue("gaussianBlur", forKey: "name")
+            blur.setValue(radius, forKey: "inputRadius")
+            return blur
         }
     }
 
@@ -57,11 +74,11 @@ struct ScreenInProcessMenuTests {
             try await screen.wait(for: "More")
             let button = try #require(screen.element("More").flatMap(screen.menuControl(of:)))
             let holder = try #require(button.superview)
-            fade.put(on: holder)
+            try fade.put(on: holder)
 
             let choosing = Task { try await screen.choose("Rename", in: "More") }
             try await screen.stays("Nothing is chosen during the fade") { choices.made.isEmpty }
-            Fade.end(on: holder)
+            try Fade.end(on: holder)
             try await choosing.value
             #expect(choices.made == ["Rename"])
         }

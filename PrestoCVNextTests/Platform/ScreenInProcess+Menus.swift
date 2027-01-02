@@ -49,17 +49,25 @@ extension ScreenInProcess {
         }
     }
 
-    /// Whether nothing that holds `control` is still fading: each holder opaque, in its place and without a filter.
+    /// Whether `control` has finished fading in: drawn at its own size, with everything that holds it opaque and sharp.
     /// A bar that has just come back draws its buttons in holders it then takes away, and UIKit ends the process when
-    /// one goes while the menu opens (#1066). It looks up to the view that hosts them: the bar's own views keep a
-    /// filter.
+    /// one goes while the menu opens (#1066).
+    ///
+    /// The whole way up to the window counts, not one holder alone: at rest a bar can keep two scales that undo each
+    /// other, and a blur of radius zero. What is on the screen counts as well as what is set: a fade that Core
+    /// Animation runs sets its last values as it starts.
     private static func isDrawnAtRest(_ control: UIControl) -> Bool {
-        sequence(first: control as UIView, next: \.superview)
-            .prefix { !String(describing: Swift.type(of: $0)).contains("HostingView") }
-            .allSatisfy { holder in
-                holder.alpha == 1 && CATransform3DIsIdentity(holder.layer.transform)
-                    && holder.layer.filters?.isEmpty ?? true
+        let drawn = control.convert(control.bounds, to: nil).size
+        let own = control.bounds.size
+        return abs(drawn.width - own.width) < 0.0001 && abs(drawn.height - own.height) < 0.0001
+            && sequence(first: control.layer, next: \.superlayer).allSatisfy { layer in
+                isOpaqueAndSharp(layer) && layer.presentation().map(isOpaqueAndSharp) ?? true
             }
+    }
+
+    private static func isOpaqueAndSharp(_ layer: CALayer) -> Bool {
+        let blur = layer.value(forKeyPath: "filters.gaussianBlur.inputRadius") as? Double
+        return layer.opacity == 1 && blur ?? 0 == 0
     }
 
     private static func controls(under view: UIView) -> [UIControl] {
