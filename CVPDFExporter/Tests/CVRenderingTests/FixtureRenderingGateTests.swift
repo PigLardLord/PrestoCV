@@ -55,6 +55,15 @@ struct FixtureRenderingGateTests {
         #expect(!first.contains(palette.customProperties))
     }
 
+    /// The fake renderer prints every line at the page's left edge, so the header is whole and nothing stands in the main column.
+    @Test("a design with a side column whose texts are not in their columns does not pass (#469)")
+    func columnsOutOfPlace() async throws {
+        let design = try DesignStoreContract.design(id: "fixture-aside", forms: MarkupForms(layout: .sideColumn([.skills])))
+        let error = await #expect(throws: FixtureRenderingGate.Rejection.self) { try await gate(RecordingRenderer()).verify(design) }
+        guard case .columns(let violations)? = error else { Issue.record("rejected for \(String(describing: error))"); return }
+        #expect(violations.contains { if case .misplaced(let texts) = $0 { texts.contains("Esperienza professionale") && !texts.contains("Ada <Lovelace>") } else { false } })
+    }
+
     @Test("a gate cancelled while it checks a print ends in a cancellation, not in a rejection")
     func cancelledCheck() async throws {
         let gate = try FixtureRenderingGate(renderer: CancellingRenderer(), inspector: MinimalPDFInspector(), fixture: fixture,

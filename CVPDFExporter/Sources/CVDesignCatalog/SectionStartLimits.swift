@@ -2,13 +2,14 @@
 /// the title's last line for the title's bottom padding, bottom border and bottom margin and for the line that follows, and
 /// keeps the title whole; a design that sets more below the title, or lays the title or the start out as anything but a
 /// block, could leave the title alone at the foot of a page. Neither can a section or the document be a flex or grid
-/// container: printed, such a container cuts its lines at a page's end and leaves a start at a page's foot. The check reads
+/// container: printed, such a container cuts its lines at a page's end and leaves a start at a page's foot. So with the
+/// containers of a side column, which the base style makes a table, the form that prints whole (#469). The check reads
 /// the canonical rule, so every spelling of a value counts.
 enum SectionStartLimits {
     static let titleSpacing = "a section title's bottom padding and bottom margin are at most 1em or 12pt each (#467)"
     static let titleDisplay = "a section title stays display: block (#467)"
     static let start = "a section start takes no display other than block and no bottom padding, border or margin (#467)"
-    static let container = "the document and its sections stay display: block, since flex and grid cut lines at a page's end (#467)"
+    static let container = "the document and its sections stay display: block, as its columns do, since flex and grid cut lines at a page's end (#467)"
 
     /// `selectors` and `declarations` are canonical: selectors joined by ",", declarations `name:value` joined by ";".
     static func check(selectors: String, declarations: String) throws(CSSRejection) {
@@ -24,6 +25,8 @@ enum SectionStartLimits {
             for rule in rules { try start(rule.name, rule.values) }
         }
         if subjects.contains(where: { $0.couldMatch(element: "main", className: "cv")
+            || $0.couldMatch(element: "aside", className: "cv-side") || $0.couldMatch(element: "div", className: "cv-main")
+            || $0.couldMatch(element: "div", className: "cv-columns")
             || $0.couldMatch(element: "section", className: "cv-section", attributes: ["data-section"]) }),
            rules.contains(where: { $0.name == "display" && $0.values != ["block"] }) {
             throw CSSRejection(reason: container)

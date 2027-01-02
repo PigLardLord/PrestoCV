@@ -65,6 +65,9 @@ public enum DocumentCompleteness {
     /// Spans that start and end where the PDF text breaks (whitespace or a line end) are tried first, and the search
     /// backtracks when a choice leaves another node without a span ("Ann" + "Anna"). A search that exceeds its step or
     /// work budget, or whose task is cancelled, counts as incomplete: the check fails closed.
+    ///
+    /// When texts are missing, the search runs once more, on what is left of the budgets, with the names that a date
+    /// interrupts put together again (`InterruptedNames`), and counts only if it then finds every text.
     public static func report(in pdfText: String, expected textNodes: [String]) -> CompletenessReport {
         report(in: pdfText, expected: textNodes, stepBudget: stepBudget)
     }
@@ -72,10 +75,22 @@ public enum DocumentCompleteness {
     static func report(
         in pdfText: String, expected textNodes: [String], stepBudget: Int, workBudget: Int = workBudget
     ) -> CompletenessReport {
-        let form = textNodes.contains(where: ReadBackText.isRightToLeft) ? ReadBackText.init(asItIs:) : ReadBackText.init(_:)
-        let read = form(pdfText), expected = textNodes.map(form)
-        var search = CompletenessSearch(in: read, for: expected, stepBudget: stepBudget, workBudget: workBudget)
+        let form = ReadBackText.form(for: textNodes), expected = textNodes.map(form)
+        var budget = WorkBudget(workBudget)
+        let asRead = search(form(pdfText), for: expected, of: textNodes, stepBudget: stepBudget, &budget)
+        guard !asRead.missing.isEmpty, !asRead.budgetExhausted else { return asRead }
+        var names = InterruptedNames(in: pdfText, of: expected, form: form)
+        guard let rejoined = names.rejoined(asRead.missing.map(form), &budget) else { return asRead }
+        var whole = search(form(rejoined), for: expected, of: textNodes, stepBudget: stepBudget - asRead.steps, &budget)
+        whole.steps += asRead.steps
+        return whole.missing.isEmpty ? whole : asRead
+    }
+
+    private static func search(_ read: ReadBackText, for expected: [ReadBackText], of textNodes: [String], stepBudget: Int,
+                               _ budget: inout WorkBudget) -> CompletenessReport {
+        var search = CompletenessSearch(in: read, for: expected, stepBudget: stepBudget, budget: budget)
         let unplaced = search.unplacedTexts()
+        budget = search.budget
         let missing = Set(unplaced).union(textsWithALostSign(in: expected, read: read))
         var seen = Set<String>()
         return CompletenessReport(missing: missing.sorted().map { textNodes[$0] }.filter { seen.insert($0).inserted },

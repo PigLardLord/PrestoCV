@@ -16,18 +16,27 @@ struct HeaderMarkup {
         }
     }
 
-    var html: HTML {
+    var html: HTML { el(.header, "cv-header", [], parts) }
+
+    /// The header's texts as they read: one group, or the name with the title and then the contacts, side by side.
+    var textGroups: [[String]] {
+        switch form {
+        case .stacked: [parts.flatMap(\.textNodes)]
+        case .contactsBeside: parts.map(\.textNodes)
+        }
+    }
+
+    private var parts: [HTML] {
         switch form {
         case .stacked:
-            return el(.header, "cv-header", [], [el(.h1, "cv-name", [], [.text(person.name)])] + title
-                      + contacts { _, text in [.text(text)] })
+            return [el(.h1, "cv-name", [], [.text(person.name)])] + title + contacts { _, text in [.text(text)] }
         case .contactsBeside:
             let contacts = contacts { icon, text in
                 [el(.span, "cv-contact-icon", [], [.icon(icon)]),
                  el(.span, "cv-contact-text", [], [icon == .email ? .breakingAfterAt(text) : .text(text)])]
             }
-            return el(.header, "cv-header", [], [el(.div, "cv-identity", [], [el(.h1, "cv-name", [], nameInTwoParts)] + title)]
-                      + (contacts.isEmpty ? [] : [el(.div, "cv-contacts", [], contacts)]))
+            return [el(.div, "cv-identity", [], [el(.h1, "cv-name", [], nameInTwoParts)] + title)]
+                + (contacts.isEmpty ? [] : [el(.div, "cv-contacts", [], contacts)])
         }
     }
 

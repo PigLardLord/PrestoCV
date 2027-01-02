@@ -182,6 +182,31 @@ extension MacPDFRendererTests {
     }
 
     @MainActor
+    @Suite("#469 · a CV in two columns")
+    struct SideColumn {
+        @Test("each column prints whole and in order, and no job's head is left alone at a page's foot, wherever the pages break")
+        func wholeColumns() async throws { try await MacPDFRendererTests.checks().sideColumns() }
+
+        @Test("under a header taller than a page nothing stands beside, and the PDF holds every text")
+        func tallHeader() async throws { try await MacPDFRendererTests.checks().sideColumnUnderATallHeader() }
+
+        @Test("contacts that wrap beside others in the header are whole")
+        func headerForms() async throws { try await MacPDFRendererTests.checks().sideColumnHeaderForms() }
+
+        @Test("a design with every other form of markup, its contacts beside the name, prints both columns whole, signs included (#1052)")
+        func everyOtherForm() async throws { try await MacPDFRendererTests.checks().sideColumnWithEveryOtherForm() }
+
+        @Test("each line is seen to its ends or the PDF is refused, whatever the borders, paddings and widths")
+        func edges() async throws { try await MacPDFRendererTests.checks().sideColumnsShowTheirLines() }
+
+        @Test("the accents of a column's first line are printed, and a low line that opens the page is not taken for a cut one")
+        func firstLines() async throws { try await MacPDFRendererTests.checks().sideColumnsShowTheirFirstLine() }
+
+        @Test("a box wider than its column paints nothing over the other column, and a text cut there is reported")
+        func paint() async throws { try await MacPDFRendererTests.checks().sideColumnsKeepTheirPaint() }
+    }
+
+    @MainActor
     @Suite("#558 · where the text of the bundled designs lands")
     struct Layout {
         /// Compares each design's layout with the stored reference of this device and system version; with `RECORD_LAYOUTS`
