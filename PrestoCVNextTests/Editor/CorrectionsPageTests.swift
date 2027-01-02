@@ -25,6 +25,14 @@ struct CorrectionsPageTests {
         return cv
     }
 
+    /// The same with the text to correct in a job at each of `companies`.
+    private static func cv(at companies: [String]) -> SeededCV {
+        let jobs = companies.map { storeman.dropFirst().dropLast().replacing("Venn Logistica", with: $0) }
+        var cv = cv
+        cv.sections["experiences"] = "[" + jobs.joined(separator: ",") + "]"
+        return cv
+    }
+
     private let intro = String(localized: "corrections.intro")
     private let card = String(localized: "corrections.card.title \(1)")
     private var job: String { String(localized: "editor.section.experience") + " · Venn Logistica" }
@@ -123,11 +131,10 @@ struct CorrectionsPageTests {
     func anotherField() async throws {
         // Jobs enough for the last one's card to be more than a screen under the sentence cut off, which comes first
         let companies = ["Venn Logistica", "Prova Trasporti", "Esempio Depositi", "Campione Magazzini"]
-        let jobs = companies.map { Self.storeman.dropFirst().dropLast().replacing("Venn Logistica", with: $0) }
-        var cv = Self.cv
-        cv.sections["experiences"] = "[" + jobs.joined(separator: ",") + "]"
         let last = String(localized: "editor.section.experience") + " · " + companies[3]
-        try await ShellInProcess.show([cv], arguments: Self.arguments, in: ScreenShape(height: 700)) { app in
+        try await ShellInProcess.show(
+            [Self.cv(at: companies)], arguments: Self.arguments, in: ScreenShape(height: 700)
+        ) { app in
             _ = try await app.openFirst()
             let corrections = try #require(app.shell.corrections)
             try await app.screen.wait("The texts are read") { corrections.status == .toDecide(5) }
@@ -147,6 +154,30 @@ struct CorrectionsPageTests {
                 app.screen.hasTheCursor(field) && app.screen.text(in: field) == words && app.screen.isInSight(field)
             }
             #expect(corrections.editing?.isCompleting == true, "The other field did not open")
+        }
+    }
+
+    @Test("Cards that leave the page together with a tap to open another field do not take the open one out of sight")
+    func cardsLeaveWithTheTap() async throws {
+        let companies = ["Venn Logistica", "Prova Trasporti", "Esempio Depositi", "Campione Magazzini"]
+        let last = String(localized: "editor.section.experience") + " · " + companies[3]
+        try await ShellInProcess.show([Self.cv(at: companies)], arguments: Self.arguments, in: .longForm) { app in
+            let editor = try await app.openFirst()
+            let corrections = try #require(app.shell.corrections)
+            try await app.screen.wait("The texts are read") { corrections.status == .toDecide(5) }
+            corrections.open()
+            try await app.screen.tap(exactly: button("corrections.edit", last))
+            let field = String(localized: "corrections.proposed"), words = "Preparo ordini."
+            try await app.screen.wait("The field opens") { app.screen.hasTheCursor(field) }
+            try app.screen.type(words, into: field)
+            try await app.screen.wait("The words are typed") { corrections.editing?.words == words }
+            try await app.screen.tap(exactly: button("corrections.edit", job))
+            // Before the screen is drawn again: the open card was the fifth and is now the second
+            for index in 0..<3 { editor.content.experiences[index].description = "" }
+            try await app.screen.wait("The field is on the screen, with the cursor and the words") {
+                corrections.items.count == 2 && app.screen.hasTheCursor(field)
+                    && app.screen.text(in: field) == words && app.screen.isInSight(field)
+            }
         }
     }
 
