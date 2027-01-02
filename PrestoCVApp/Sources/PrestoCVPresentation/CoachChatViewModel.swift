@@ -117,12 +117,11 @@ public final class CoachChatViewModel {
     public private(set) var given: CoachReply?
     /// What the change does to the answers already given. The change waits for the person's word: `changeAnyway()` or
     /// `cancelChange()`. Nil while none waits.
-    public private(set) var notice: CoachChangeNotice?
+    public var notice: CoachChangeNotice? { changeWarning.notice }
     /// How many answers the change would leave out of the CV; nil when it leaves none.
     var leavesOut: Int? { notice.flatMap { $0.leavesOut > 0 ? $0.leavesOut : nil } }
     /// Which of the chat's notices that is, so that another change that says the same is said again.
-    public var warning: Int? { notice == nil ? nil : warnings }
-    private var warnings = 0
+    public var warning: Int? { changeWarning.number }
 
     /// What the bar's field holds.
     public var text = "" {
@@ -181,8 +180,8 @@ public final class CoachChatViewModel {
     @ObservationIgnored private var fieldStart = ""
     /// The texts taken up again in the question asked that were half written in another language than the CV's.
     @ObservationIgnored private var leftUnsent: [String: DocumentLanguage] = [:]
-    /// The session with the change that waits for the person's word (`notice`).
-    @ObservationIgnored private var proposed: PendingCoachSession?
+    /// What a change does to the answers given, and the change that waits for the person's word.
+    @ObservationIgnored private let changeWarning = CoachChangeWarning()
     /// What the chat waits for from the trades, for the tests.
     var translating: Task<Void, Never>? { lookup.translating }
     var reading: Task<Void, Never>? { lookup.reading }
@@ -413,8 +412,8 @@ public final class CoachChatViewModel {
 
     /// Takes the change that does something to other answers (`notice`), once the person was told.
     public func changeAnyway() {
-        guard let proposed else { return }
-        if status == .asking { take(proposed) } else { takeOver(proposed) }
+        guard let next = changeWarning.held else { return }
+        if status == .asking { take(next) } else { takeOver(next) }
     }
 
     /// Makes the CV again, when it could not be made.
@@ -558,29 +557,9 @@ public final class CoachChatViewModel {
         propose(next, over: pending)
     }
 
-    /// Takes the questions of another trade or language, or tells first what they do to the answers. A change of
-    /// language does not tell a name picked for the job as left out, the trade's or that of who lacks a qualification
-    /// it needs, when the job is asked again: among the names the trade has in the new language, or in words under a
-    /// line that says the name before (`questionFootnote`).
+    /// Takes the questions of another trade or language, or tells first what they do to the answers.
     private func propose(_ next: PendingCoachSession, over pending: PendingCoachSession) {
-        let changesLanguage = next.language != pending.language
-        let asksTheJob = changesLanguage && next.session.answer(for: .roleForm) == nil
-        let left = pending.session.history.count {
-            guard case .answered(let answer) = $0.outcome,
-                  next.session.answer(for: $0.question.id) == nil else { return false }
-            if asksTheJob, [.roleForm, .roleWithout].contains($0.question.id), case .choice = answer { return false }
-            return true
-        }
-        let staying = changesLanguage ? Self.staying(in: next) : []
-        guard left == 0, staying.isEmpty else { return tell(next, leavesOut: left, staying: staying) }
-        takeOver(next)
-    }
-
-    /// The answers of `session` left in another language than its CV's, the language of the most first.
-    private static func staying(in session: PendingCoachSession) -> [CoachChangeNotice.Left] {
-        Dictionary(grouping: session.answersLeft.values, by: { $0 })
-            .map { CoachChangeNotice.Left(language: ExportLanguage(language: $0.key), count: $0.value.count) }
-            .sorted { ($1.count, $0.language.tag) < ($0.count, $1.language.tag) }
+        if !changeWarning.holds(next, withOtherQuestionsThan: pending) { takeOver(next) }
     }
 
     /// Whether `start` gives the questions the chat already asks. A session taken up again knows its trade by its id,
@@ -631,12 +610,7 @@ public final class CoachChatViewModel {
         guard status == .asking, let pending else { return }
         do {
             let next = try coach.applying(event, to: knowingWhatIsLeft(pending))
-            let left = Self.answers(of: pending, leftOutBy: next)
-            guard left == 0 else {
-                problem = nil
-                return tell(next, leavesOut: left, staying: [])
-            }
-            take(next)
+            if changeWarning.holds(next, withAnAnswerChangedFrom: pending) { problem = nil } else { take(next) }
         } catch {
             problem = if case .invalid(let reason) = error { CoachProblem(reason) } else { .notTaken }
         }
@@ -649,13 +623,6 @@ public final class CoachChatViewModel {
         } catch {
             problem = .notTaken
         }
-    }
-
-    private func tell(_ next: PendingCoachSession, leavesOut: Int, staying: [CoachChangeNotice.Left]) {
-        proposed = next
-        notice = CoachChangeNotice(
-            leavesOut: leavesOut, staying: staying, language: ExportLanguage(language: next.language))
-        warnings += 1
     }
 
     private func take(_ next: PendingCoachSession) {
@@ -674,19 +641,10 @@ public final class CoachChatViewModel {
         if let held { keeper.update(to: held) }
     }
 
-    /// The answers given in `before` whose questions `after` no longer asks. The session hides them and brings them
-    /// back with their questions, but neither the CV nor a chat taken up again has them. A question skipped is no
-    /// answer.
-    private static func answers(of before: PendingCoachSession, leftOutBy after: PendingCoachSession) -> Int {
-        let asked = Set(after.session.path.map(\.id))
-        return before.session.history.count { $0.outcome != .skipped && !asked.contains($0.question.id) }
-    }
-
     /// The person changed what they are about to send: what was said of it no longer holds.
     private func answerEdited() {
         problem = nil
-        notice = nil
-        proposed = nil
+        changeWarning.letGo()
         lookup.stopLooking()
     }
 

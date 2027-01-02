@@ -7,7 +7,8 @@ import CVBundledDesigns
 /// installed design does, and they style the classes the renderer emits.
 @Suite("The bundled designs follow the current markup contract (#3)")
 struct BundledDesignsTests {
-    static let ids = ["compact", "minimal", "modern", "professional"]
+    /// The files of the package, by name. The first four designs have their file's name for an identifier.
+    static let names = ["compact", "line", "minimal", "modern", "professional"]
     /// The classes every design must style: without them a design prints as a plain page (the symptom of #3), or a
     /// skill's level as plain text inside its chip (#619).
     static let keyClasses = ["cv", "cv-header", "cv-name", "cv-title", "cv-contact", "cv-section", "cv-section-title",
@@ -17,19 +18,28 @@ struct BundledDesignsTests {
         try await BundleDesignSource().bundledPackages().map { ($0.name, try DesignPackageValidator().validate($0.data)) }
     }
 
-    @Test("the package ships professional, compact, modern and minimal, and each passes the validator")
+    @Test("the package ships professional, compact, line, modern and minimal, and each passes the validator")
     func validates() async throws {
         let packages = try await BundleDesignSource().bundledPackages()
-        #expect(packages.map(\.name) == Self.ids)
+        #expect(packages.map(\.name) == Self.names)
         for package in packages {
             do { _ = try DesignPackageValidator().validate(package.data) } catch { Issue.record("\(package.name): \(error.violations)") }
         }
     }
 
-    @Test("a manifest names its file, targets the current contract and carries a MAJOR.MINOR.PATCH version")
+    /// A CV keeps the identifier of its design, so a design that changed it would leave those CVs without theirs.
+    @Test("a design after the first four has a UUID for an identifier, which never changes (#1052)")
+    func lineIdentifier() async throws {
+        let line = try #require(try await Self.designs().first { $0.name == "line" }).design
+        #expect(line.manifest.id == "e1e7abef-7f76-418a-92db-c3da1de91f02")
+    }
+
+    @Test("a manifest names its file or holds a UUID, targets the current contract and carries a MAJOR.MINOR.PATCH version")
     func manifests() async throws {
         for (name, design) in try await Self.designs() {
-            #expect(design.manifest.id == name && design.manifest.markupContract == MarkupContract.version)
+            let isUUID = UUID(uuidString: design.manifest.id) != nil && design.manifest.id == design.manifest.id.lowercased()
+            #expect(design.manifest.id == name || isUUID, "\(name): \(design.manifest.id)")
+            #expect(design.manifest.markupContract == MarkupContract.version)
             #expect(design.manifest.version.text.fullyMatches(#"\d+\.\d+\.\d+"#), "\(name): version \(design.manifest.version.text)")
             #expect(!design.manifest.name.isEmpty && !design.manifest.description.isEmpty)
         }
@@ -44,12 +54,27 @@ struct BundledDesignsTests {
         }
     }
 
-    @Test("a design paints the document with the palette's background and text colour, so no palette can print unreadable text")
+    /// The designs whose page stays white paper: they take a palette's tint and lines, and every palette is checked to be
+    /// readable on white (`Palette`).
+    static let onWhitePaper: Set = ["line"]
+
+    @Test("a design prints the palette's text colour on its background or on white paper, so no palette prints unreadable text")
     func paintsWithThePalette() async throws {
         for (name, design) in try await Self.designs() {
             let rule = try #require(Self.declarations(of: ".cv", in: design.stylesheet.css), "\(name) has no rule for .cv")
-            #expect(rule.contains("background-color:var(--color-background)") && rule.contains("color:var(--color-text)"), "\(name): \(rule)")
+            #expect(rule.contains("color:var(--color-text)"), "\(name): \(rule)")
+            let paintsItsPage = rule.contains("background-color:var(--color-background)")
+            #expect(paintsItsPage != Self.onWhitePaper.contains(name), "\(name): \(rule)")
         }
+    }
+
+    @Test("the line design sets no text under 10 points (#1052)")
+    func lineKeepsItsTextLarge() async throws {
+        let css = try #require(try await Self.designs().first { $0.name == "line" }).design.stylesheet.css
+        let sizes = css.components(separatedBy: "font-size:").dropFirst().map { $0.prefix { $0 != ";" && $0 != "}" } }
+        let points = sizes.compactMap { $0.hasSuffix("pt") ? Double($0.dropLast(2)) : nil }
+        #expect(points.count == sizes.count, "every size is in points")
+        #expect(points.min() == 10)
     }
 
     @Test("each bundled design carries its preview, a PNG the validator has checked")

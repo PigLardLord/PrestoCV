@@ -12,7 +12,8 @@ import CVDesignCatalog
 public struct FixtureRenderingGate: DesignRenderingGate {
     /// `outsidePage` and `glyphTooSmall` name the text of the lines at fault, in page order; a line whose glyph height
     /// the inspector cannot read counts as too small.
-    public enum Rejection: Error, Equatable { case truncated, missing([String]), unreadablePDF, outsidePage([String]), glyphTooSmall([String]) }
+    public enum Rejection: Error, Equatable { case truncated, missing([String]), unreadablePDF, outsidePage([String]), glyphTooSmall([String]),
+                                                 columns([ColumnViolation]) }
     let renderer: any PDFRendering, inspector: any PDFLayoutInspecting, fixture: CVDocument, headings: Headings
 
     public init(renderer: any PDFRendering, inspector: any PDFLayoutInspecting, fixture: CVDocument, headings: Headings) {
@@ -31,6 +32,9 @@ public struct FixtureRenderingGate: DesignRenderingGate {
             try Task.checkCancellation()   // a cancelled check names a text, and rejects no design
             guard missing.isEmpty else { throw Rejection.missing(missing) }
             try Self.check(GeometricCompleteness.violations(in: layout, minimumGlyphHeight: GeometricCompleteness.minimumGlyphHeight))
+            let columns = ColumnCompleteness.violations(in: layout, of: doc, page: .a4)
+            try Task.checkCancellation()   // nor does a cancelled check of the columns
+            guard columns.isEmpty else { throw Rejection.columns(columns) }
         }
     }
 

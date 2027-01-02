@@ -6,7 +6,8 @@ import Foundation
 /// A PDF keeps glyphs, and a reader works the characters out from them. So a character may come back as another one the
 /// font draws with the same glyph (工 as the radical ⼯, ▸ as ‣, é as one character or two), an invisible one does not
 /// come back, and an emoji, or "▪" in some fonts, is a picture with no text at all. The form undoes the first two, and
-/// takes the signs out to be counted.
+/// takes the signs out to be counted. A design's capitals are the font's, and some letters have none of their own ("Weiß"
+/// prints as "WEISS"), so the form takes a text through its capitals.
 struct ReadBackText {
     /// What is left to compare, cut at each sign: the words after a picture may come back on another line than those
     /// before it. Lower case, one character for all those a font may draw alike; whitespace is kept.
@@ -29,15 +30,26 @@ struct ReadBackText {
         }
         self.signs = signs
         self.stretches = stretches.map {
-            $0.precomposedStringWithCompatibilityMapping.lowercased().unicodeScalars.compactMap(Self.compared)
+            Self.inOneCase($0.precomposedStringWithCompatibilityMapping).precomposedStringWithCanonicalMapping
+                .unicodeScalars.compactMap(Self.compared)
         }
     }
 
-    /// The text in lower case and nothing else: what a document with words written from right to left is compared by.
+    /// The text in one case and nothing else: what a document with words written from right to left is compared by.
     init(asItIs text: String) {
-        stretches = [Array(text.lowercased().unicodeScalars)]
+        stretches = [Array(Self.inOneCase(text).unicodeScalars)]
         signs = [:]
     }
+
+    /// The form that a document of `texts` and the text of its PDF are compared in: one for all of them.
+    static func form(for texts: [String]) -> (String) -> ReadBackText {
+        texts.contains(where: isRightToLeft) ? { ReadBackText(asItIs: $0) } : { ReadBackText($0) }
+    }
+
+    /// The words of each stretch.
+    var words: [[ArraySlice<Unicode.Scalar>]] { stretches.map { $0.split(whereSeparator: \.properties.isWhitespace) } }
+
+    private static func inOneCase(_ text: String) -> String { text.uppercased().lowercased() }
 
     /// Whether `text` has a letter of a script written from right to left.
     static func isRightToLeft(_ text: String) -> Bool {

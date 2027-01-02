@@ -90,20 +90,20 @@ struct DesignManifestTests {
     @Test("a manifest that names no entry head has the stacked one, in the manifest and in the stylesheet")
     func noEntryHead() throws {
         let design = try DesignPackageValidator().validate(designData(".cv{}"))
-        #expect(design.manifest.entryHead == .stacked && design.stylesheet.entryHead == .stacked)
+        #expect(design.manifest.forms.entryHead == .stacked && design.stylesheet.forms.entryHead == .stacked)
     }
 
     @Test("a manifest's entry head reaches the manifest and the stylesheet, which never part", arguments: EntryHead.allCases)
     func entryHead(form: EntryHead) throws {
         let design = try DesignPackageValidator().validate(designData(".cv{}", manifestExtra: ["entryHead": form.rawValue]))
-        #expect(design.manifest.entryHead == form && design.stylesheet.entryHead == form)
+        #expect(design.manifest.forms.entryHead == form && design.stylesheet.forms.entryHead == form)
     }
 
     @Test("an unknown entry head is reported by its name",
           arguments: ["", "twolines", "TwoLines", "twoLines ", "inline", "sidebar"])
     func unknownEntryHead(form: String) {
-        #expect(violations(of: designData(".cv{}", manifestExtra: ["entryHead": form])) == [.unknownEntryHead(form)])
-        #expect(DesignPackageViolation.unknownEntryHead("inline").description == #"unknown entry head "inline""#)
+        #expect(violations(of: designData(".cv{}", manifestExtra: ["entryHead": form])) == [.unknownForm("entryHead", form)])
+        #expect(DesignPackageViolation.unknownForm("entryHead", "inline").description == #"unknown entryHead "inline""#)
     }
 
     @Test("an entry head that is not a string is a malformed manifest", arguments: ["2", "null", #"["twoLines"]"#, "true"])
@@ -122,10 +122,85 @@ struct DesignManifestTests {
         #expect(written?["entryHead"] == nil && written?.count == 7)
         #expect(try JSONDecoder().decode(DesignManifest.self, from: JSONEncoder().encode(stacked)) == stacked)
         var twoLines = stacked
-        twoLines.entryHead = .twoLines
+        twoLines.forms.entryHead = .twoLines
         let data = try JSONEncoder().encode(twoLines)
         #expect((try JSONSerialization.jsonObject(with: data) as? [String: Any])?["entryHead"] as? String == "twoLines")
         #expect(try JSONDecoder().decode(DesignManifest.self, from: data) == twoLines)
+    }
+
+    // MARK: The layout (#469)
+
+    @Test("a manifest's layout and side sections reach the manifest and the stylesheet, and one that names none has one column",
+          arguments: [
+              (nil, nil, .single), ("single", nil, .single), ("sideColumn", [], .sideColumn([])),
+              ("sideColumn", ["languages", "skills"], .sideColumn([.skills, .languages])),
+              ("sideColumn", ["interests", "profiles", "certifications", "languages", "skills"], .sideColumn(Set(SideSection.allCases))),
+          ] as [(String?, [String]?, PageLayout)])
+    func layout(name: String?, kinds: [String]?, layout: PageLayout) throws {
+        var keys: [String: Any] = [:]
+        keys["layout"] = name; keys["sideSections"] = kinds
+        let design = try DesignPackageValidator().validate(designData(".cv{}", manifestExtra: keys))
+        #expect(design.manifest.forms.layout == layout && design.stylesheet.forms.layout == layout)
+    }
+
+    @Test("an unknown layout is reported by its name, and one that is not a string is a malformed manifest")
+    func unknownLayout() throws {
+        for layout in ["", "sidecolumn", "sideColumn ", "sidebar", "twoLines"] {
+            #expect(violations(of: designData(".cv{}", manifestExtra: ["layout": layout])) == [.unknownForm("layout", layout)])
+        }
+        for json in ["2", "null", #"["sideColumn"]"#, "true"] {
+            let data = designData(".cv{}", manifestExtra: ["layout": try fragment(json)])
+            #expect(violations(of: data) == [.malformed("manifest")], "\(json)")
+        }
+    }
+
+    @Test("the side sections are kinds a narrow column can hold, each named once, and come with the side column alone", arguments: [
+        ("sideColumn", ["skills", "hobbies"], .unknownSideSection("hobbies")), ("sideColumn", ["Skills"], .unknownSideSection("Skills")),
+        ("sideColumn", ["summary"], .unknownSideSection("summary")), ("sideColumn", ["experience"], .unknownSideSection("experience")),
+        ("sideColumn", ["education"], .unknownSideSection("education")), ("sideColumn", ["contacts"], .unknownSideSection("contacts")),
+        ("sideColumn", ["skills", "languages", "skills"], .repeatedSideSection("skills")),
+        ("sideColumn", nil, .noSideSections), ("single", [], .sideSectionsWithoutSideColumn), (nil, ["skills"], .sideSectionsWithoutSideColumn),
+    ] as [(String?, [String]?, DesignPackageViolation)])
+    func sideSections(layout: String?, kinds: [String]?, violation: DesignPackageViolation) throws {
+        var keys: [String: Any] = [:]
+        keys["layout"] = layout; keys["sideSections"] = kinds
+        #expect(violations(of: designData(".cv{}", manifestExtra: keys)) == [violation])
+        var manifest = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(Self.manifest(.single))) as? [String: Any])
+        manifest.merge(keys) { $1 }
+        let stored = try JSONSerialization.data(withJSONObject: manifest)
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(DesignManifest.self, from: stored) }
+    }
+
+    @Test("side sections that are no list of strings make a malformed manifest, and a refusal says why")
+    func malformedSideSections() throws {
+        for json in ["null", #""skills""#, "[1]", "[null]", #"{"skills":true}"#] {
+            let data = designData(".cv{}", manifestExtra: ["layout": "sideColumn", "sideSections": try fragment(json)])
+            #expect(violations(of: data) == [.malformed("manifest")], "\(json)")
+        }
+        #expect(DesignPackageViolation.unknownSideSection("hobbies").description == #"unknown side section "hobbies""#)
+        #expect(DesignPackageViolation.unknownSideSection("experience").description
+            == #"a section too long for the side column: "experience""#)
+    }
+
+    private static func manifest(_ layout: PageLayout) throws -> DesignManifest {
+        var manifest = DesignManifest(id: "a", name: "A", version: try #require(DesignVersion("1.0.0")), description: "",
+                                      defaultPalette: .ink, defaultFonts: .system)
+        manifest.forms.layout = layout
+        return manifest
+    }
+
+    @Test("the manifest writes one column as no key; a side column round-trips with its sections")
+    func layoutCoding() throws {
+        func written(_ layout: PageLayout) throws -> [String: Any] {
+            try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(Self.manifest(layout))) as? [String: Any])
+        }
+        #expect(try written(.single).keys.filter { ["layout", "sideSections"].contains($0) }.isEmpty)
+        for kinds: Set<SideSection> in [[], [.interests, .skills]] {
+            let keys = try written(.sideColumn(kinds)), manifest = try Self.manifest(.sideColumn(kinds))
+            #expect(keys["layout"] as? String == "sideColumn")
+            #expect(keys["sideSections"] as? [String] == (kinds.isEmpty ? [] : ["skills", "interests"]))
+            #expect(try JSONDecoder().decode(DesignManifest.self, from: JSONEncoder().encode(manifest)) == manifest)
+        }
     }
 
     // MARK: Violations do not echo a package at length

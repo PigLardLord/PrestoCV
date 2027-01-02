@@ -763,6 +763,7 @@ screen that uses it.
 | `RowText` | A sentence in a row of its own where a control would be, such as "The log is empty." on the support page. | It is as tall as the row it stands for, so the form keeps its rhythm. | `PrestoCVNext/Features/Settings/SupportView.swift` |
 | `SampleColour` | A colour of a palette, as its red, green and blue from 0 to 1: content of the CV, drawn as the PDF prints it. | — | `PrestoCVNext/Features/Export/LookPicker.swift` |
 | `SampleTypeface` | The face of a font scheme's sample. | — | `PrestoCVNext/Features/Export/LookPicker.swift` |
+| `SampleTypeface.avenir` | Avenir Next, which every system the app runs on holds. | — | `PrestoCVNext/Features/Export/LookPicker.swift` |
 | `SampleTypeface.rounded` | A rounded face. | — | `PrestoCVNext/Features/Export/LookPicker.swift` |
 | `SampleTypeface.serif` | A face with serifs. | — | `PrestoCVNext/Features/Export/LookPicker.swift` |
 | `SampleTypeface.system` | The system's face. | — | `PrestoCVNext/Features/Export/LookPicker.swift` |

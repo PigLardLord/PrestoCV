@@ -32,6 +32,15 @@ extension URL {
         try JSONSerialization.data(withJSONObject: root, options: [.sortedKeys]).write(to: self, options: .atomic)
     }
 
+    /// Makes this index one of schema `version`, which has the same entries.
+    func rewriteSchemaVersion(_ version: Int) throws {
+        guard var root = try JSONSerialization.jsonObject(with: Data(contentsOf: self)) as? [String: Any] else {
+            Issue.record("the index is not an index"); return
+        }
+        root["schemaVersion"] = version
+        try JSONSerialization.data(withJSONObject: root, options: [.sortedKeys]).write(to: self, options: .atomic)
+    }
+
     /// Takes the origin out of the entries of this store's index for `ids` (all of them if nil): the designs then have no recorded origin.
     func removeOrigins(of ids: Set<String>? = nil) throws {
         try index.rewriteIndexEntries { entry in
@@ -55,7 +64,7 @@ private func quoted(_ text: String) -> String { "\"" + text + "\"" }
 /// Index files the store refuses, with the error it reports. Built step by step: a long literal array is slow to type-check.
 private let badIndexes: [(String, FileDesignStoreError)] = {
     var cases: [(String, FileDesignStoreError)] = []
-    cases.append((#"{"schemaVersion":3,"designs":[],"themes":[]}"#, .indexFromNewerVersion(3)))
+    cases.append((#"{"schemaVersion":4,"designs":[],"themes":[]}"#, .indexFromNewerVersion(4)))
     cases.append(("not JSON", .indexCorrupt("no schema version")))
     cases.append((index(schemaVersion: 1), .indexCorrupt("schema version 1")))
     cases.append((index(schemaVersion: 0), .indexCorrupt("schema version 0")))
@@ -222,12 +231,32 @@ struct FileDesignStoreTests {
         }
     }
 
+    /// A released app wrote schema 2. Its designs stay as they are, and a write beside them makes the index schema 3.
+    @Test("a schema 2 index is read as it is, and the next write makes it schema 3 (#1052)")
+    func releasedIndex() async throws {
+        try await inTemporaryStore { dir in
+            let store = FileDesignStore(directory: dir)
+            let clean = try DesignStoreContract.design(id: "clean")
+            // What no released app knew: a new palette, and the other forms of markup with a side column (#469).
+            let line = try DesignStoreContract.design(id: "line", defaultPalette: .bordeaux, forms: DesignStoreContract.everyOtherForm)
+            _ = try await store.saveIfNewer(clean)
+            try dir.index.rewriteSchemaVersion(2)
+            let file = try Data(contentsOf: dir.file("clean"))
+            #expect(try await store.installedOrigins() == ["clean": .bundled])
+            #expect(try await store.design(id: "clean") == clean)
+            #expect(try await store.saveIfNewer(line) == .installed)
+            #expect(try await store.installedDesigns() == [clean.manifest, line.manifest])
+            #expect(try Data(contentsOf: dir.file("clean")) == file)
+            #expect(try String(contentsOf: dir.index, encoding: .utf8).contains(#""schemaVersion":3"#))
+        }
+    }
+
     @Test("the index version follows the identifiers the index holds: bump it when a palette or font scheme is added")
     func indexVersionFollowsIdentifiers() {
         let message: Comment = "an index written with a new palette or font scheme cannot be read by an older app: bump the index version when these change"
-        #expect(FileDesignStore.indexVersion == 2, message)
-        #expect(NamedPalette.allCases.map(\.rawValue) == ["ink", "slate", "ocean", "plum"], message)
-        #expect(FontScheme.allCases.map(\.rawValue) == ["system", "serif", "rounded"], message)
+        #expect(FileDesignStore.indexVersion == 3, message)
+        #expect(NamedPalette.allCases.map(\.rawValue) == ["ink", "slate", "ocean", "plum", "bordeaux"], message)
+        #expect(FontScheme.allCases.map(\.rawValue) == ["system", "serif", "rounded", "avenir"], message)
     }
 
     @Test("an index that is a symbolic link is not followed")

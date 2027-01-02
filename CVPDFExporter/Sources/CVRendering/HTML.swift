@@ -1,6 +1,8 @@
+import Foundation
+
 /// Typed HTML (ADR 0011): tag and attribute names are closed enums, text and attribute values are
 /// always escaped, raw HTML is not representable.
-enum Tag: String { case html, head, meta, title, body, main, header, section, div, article, h1, h2, h3, p, span, a }
+enum Tag: String { case html, head, meta, title, body, main, header, aside, section, div, article, h1, h2, h3, p, span, a }
 enum Attr: String { case lang, charset, `class`, href, dataSection = "data-section", dataRating = "data-rating", dataSchema = "data-schema" }
 
 indirect enum HTML: Sendable {
@@ -15,6 +17,14 @@ indirect enum HTML: Sendable {
     /// A middle dot between spaces, which joins two parts of one line, such as an entry's organisation and place in a
     /// two-line head (#644). It is not a text node either.
     case middleDot
+    /// An email address, which a narrow column breaks after its "@" before it breaks a word. One text node.
+    case breakingAfterAt(String)
+    /// A comma and a space between two entries of a list (#1052). It is not a text node.
+    case comma
+    /// The sign before a line of a list. It is not a text node.
+    case bullet
+    /// One of the builder's own drawings. It holds no text.
+    case icon(ContactIcon)
     /// Only built by the builder from a ValidatedStylesheet, a Palette or a FontScheme.
     case trustedStyle(String)
 
@@ -24,6 +34,10 @@ indirect enum HTML: Sendable {
         case .separator: return " "
         case .noBreakSpace: return "&nbsp;"
         case .middleDot: return " \u{00B7} "
+        case .breakingAfterAt(let t): return Self.escape(t).replacingOccurrences(of: "@", with: "@<wbr>")
+        case .comma: return ", "
+        case .bullet: return "\u{2022}"
+        case .icon(let icon): return icon.svg
         case .trustedStyle(let css):
             // Defence in depth: validated CSS cannot contain "<"; if it ever did, emit nothing.
             return css.unicodeScalars.contains("<") ? "<style></style>" : "<style>" + css + "</style>"
@@ -37,8 +51,8 @@ indirect enum HTML: Sendable {
     /// The text a reader sees, one entry per text node, in document order.
     var textNodes: [String] {
         switch self {
-        case .text(let t): return [t]
-        case .separator, .noBreakSpace, .middleDot, .trustedStyle: return []
+        case .text(let t), .breakingAfterAt(let t): return [t]
+        case .separator, .noBreakSpace, .middleDot, .comma, .bullet, .icon, .trustedStyle: return []
         case let .element(_, _, children): return children.flatMap(\.textNodes)
         }
     }

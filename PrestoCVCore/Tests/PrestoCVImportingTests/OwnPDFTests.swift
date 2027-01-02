@@ -8,7 +8,7 @@ import Testing
 @Suite("Importing the app's own PDFs")
 struct OwnPDFTests {
 
-    private static let designs = ["compact", "minimal", "modern", "professional"]
+    private static let designs = ["compact", "line", "minimal", "modern", "professional"]
     private static let languages = ["de", "en", "es", "fr", "it", "pt"]
 
     private static func expected(_ language: String) throws -> Corpus.Expected {
