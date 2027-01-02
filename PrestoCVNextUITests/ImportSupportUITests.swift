@@ -1,7 +1,7 @@
 import XCTest
 
-/// Contact Support from a failed import (#680): where the app may be at fault, the alert has Contact Support beside
-/// OK. It opens a sheet with the line about the support file and a switch that attaches the CV, off. Write to Support
+/// Contact support from a failed import (#680): where the app may be at fault, the alert has Contact support beside
+/// OK. It opens a sheet with the line about the support file and a switch that attaches the CV, off. Write to support
 /// opens the mail, whose stand-in lists each attachment. The mail with the CV, also after one that failed, the sheet
 /// after a scan and the sheet at the largest text size are tested in process (`ImportSupportSheetTests`). The system's
 /// composer runs in another process, so the device's answer about Mail is given (`-PrestoCVNextMail`) and the composer
@@ -20,7 +20,7 @@ final class ImportSupportUITests: RuntimeIssueFailingTestCase {
 
     // MARK: The sheet and the mail
 
-    /// The sheet opens from the alert's button on this system, the switch is off, and Write to Support gives the mail the
+    /// The sheet opens from the alert's button on this system, the switch is off, and Write to support gives the mail the
     /// support file only.
     @MainActor
     func testTheSheetOpensWithTheSwitchOffAndTheMailHasTheSupportFileOnly() {
@@ -71,13 +71,13 @@ final class ImportSupportUITests: RuntimeIssueFailingTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [on], timeout: 30), .completed, "The switch is on")
     }
 
-    /// Contact Support in the alert, and the sheet that follows.
+    /// Contact support in the alert, and the sheet that follows.
     @MainActor
     private func openSheet(in app: XCUIApplication) {
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 60), "The import failed")
-        XCTAssertTrue(alert.buttons["OK"].exists, "OK stays beside Contact Support")
-        alert.buttons["Contact Support"].tap()
+        XCTAssertTrue(alert.buttons["OK"].exists, "OK stays beside Contact support")
+        alert.buttons["Contact support"].tap()
         XCTAssertTrue(app.buttons["import.support.cancel"].waitForExistence(timeout: 30), "The sheet opens")
     }
 

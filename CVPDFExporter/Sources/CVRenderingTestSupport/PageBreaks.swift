@@ -25,6 +25,9 @@ public enum PageBreakFault: Sendable, Equatable {
     /// A line lies wholly in the page's top or bottom margin, where the page is clipped, and the neighbouring page does not
     /// print it in its place: no page shows it.
     case hidden(page: Int, text: String)
+    /// A line lies wholly in the page's margin, where the page is clipped, and the neighbouring page prints it: no page
+    /// shows it there, but the PDF's text holds it twice.
+    case clippedCopy(page: Int, text: String)
     /// The document's text nodes that the PDF's text lacks (`DocumentCompleteness`).
     case missing([String])
     /// Expected text nodes that the visible lines print more often than the document holds them: duplicated content.
@@ -95,6 +98,15 @@ public enum PageBreaks {
               let top = shownLines(on: page + 1, of: layout, margin: margin).max(by: { $0.box.maxY < $1.box.maxY }),
               startKeys.contains(key(top.text)) else { return [] }
         return [.startMoved(page: page, line: top.text, emptyFoot: emptyFoot)]
+    }
+
+    /// The lines the PDF's text holds twice, since a page's margin has a clipped copy of a line its neighbour prints
+    /// (#1052). `faults` lets them pass: on paper nothing shows.
+    public static func clippedCopies(in layout: PDFLayout, margin: Double) -> [PageBreakFault] {
+        layout.lines.filter {
+            let box = layout.pages[$0.pageIndex]
+            return inMargin($0, of: box, margin: margin) && printedElsewhere($0, from: box, in: layout, margin: margin)
+        }.map { .clippedCopy(page: $0.pageIndex, text: $0.text) }
     }
 
     /// The lines `page` shows: those not wholly in its top or bottom margin.
@@ -217,7 +229,7 @@ public enum PageBreaks {
         return count
     }
 
-    /// A text as `DocumentCompleteness` compares it: lower case, without whitespace.
+    /// A text in lower case, without whitespace: enough for the plain words of the texts these checks print.
     private static func key(_ text: String) -> String {
         String(String.UnicodeScalarView(text.lowercased().unicodeScalars.filter { !$0.properties.isWhitespace }))
     }

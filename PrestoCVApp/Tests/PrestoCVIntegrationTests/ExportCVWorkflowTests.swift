@@ -109,8 +109,36 @@ private func language(_ tag: String) -> DocumentLanguage {
 
 private func text(of outcome: ExportOutcome) -> String { MinimalPDFInspector().text(of: outcome.pdf) ?? "" }
 
+/// Prints like the fake renderer, and cancels its task once it has: the next step is the check of the print.
+private struct PrintedThenCancelledRenderer: PDFRendering {
+    func render(html: String, page: PageSetup) async throws -> RenderedPDF {
+        let pdf = try await FakePDFRenderer().render(html: html, page: page)
+        withUnsafeCurrentTask { $0?.cancel() }
+        return pdf
+    }
+}
+
+/// Gives its layout once it has cancelled its task: the next steps are the checks of the layout.
+private struct LayoutThenCancelledInspector: PDFLayoutInspecting {
+    let fixed: PDFLayout
+    func pageCount(of data: Data) -> Int? { MinimalPDFInspector().pageCount(of: data) }
+    func text(of data: Data) -> String? { MinimalPDFInspector().text(of: data) }
+    func layout(of data: Data) -> PDFLayout? {
+        withUnsafeCurrentTask { $0?.cancel() }
+        return fixed
+    }
+}
+
 @Suite("Export CV workflow")
 struct ExportCVWorkflowTests {
+    @Test("an export cancelled while its print is checked ends in a cancellation, not in a failure")
+    func cancelledCheck() async throws {
+        let export = try workflow(renderer: PrintedThenCancelledRenderer())
+        await #expect(throws: CancellationError.self) {
+            _ = try await Task { try await export.export(Fixtures.fullCV(), language: language("it")) }.value
+        }
+    }
+
     @Test("a full CV exports to a complete PDF that holds every field of the document")
     func exportsEveryField() async throws {
         let outcome = try await workflow().export(Fixtures.fullCV(), language: language("it"))
@@ -337,7 +365,7 @@ struct ExportCVWorkflowTests {
 
     @Test("with a side column, a text out of its column is missing, a cut line is not visible, and a whole PDF passes (#469)")
     func sideColumn() async throws {
-        let sheet = try DesignStoreContract.design(id: "fixture-aside", layout: .sideColumn([.skills, .languages])).stylesheet
+        let sheet = try DesignStoreContract.design(id: "fixture-aside", forms: MarkupForms(layout: .sideColumn([.skills, .languages]))).stylesheet
         let cv = Fixtures.fullCV(), italian = language("it")
         let printed = DocumentHTMLBuilder().render(CVToDocumentMapper().map(cv, language: italian), stylesheet: sheet, palette: ContractFixture.palette,
                                                    headings: try HeadingsCatalog(source: BundleHeadingTableSource()).headings(for: "it"))
@@ -350,11 +378,13 @@ struct ExportCVWorkflowTests {
         func export(_ lines: [PDFTextLine]) async throws -> ExportOutcome {
             try await workflow(inspector: FixedLayoutInspector(fixed: layout(lines)), stylesheet: sheet).export(cv, language: italian)
         }
-        let header = lines(columns.header, x: 20), top = 790 - Double(columns.header.count) * 11
+        let header = lines(columns.header.flatMap(\.self), x: 20), top = 790 - Double(header.count) * 11
         let side = lines(columns.side, x: 20, from: top), main = lines(columns.main, x: 220, from: top)
         #expect(try await export(header + side + main).truncated == false)
         await #expect(throws: ExportFailure.incomplete(missing: 1)) { try await export(header + side.dropLast() + main) }
         await #expect(throws: ExportFailure.incomplete(missing: 1)) { try await export(header.dropLast() + side + main) }
+        let cancelled = try workflow(inspector: LayoutThenCancelledInspector(fixed: layout(header + side + main)), stylesheet: sheet)
+        await #expect(throws: CancellationError.self) { _ = try await Task { try await cancelled.export(cv, language: italian) }.value }
         var cut = header + side + main
         cut[0].box.y = 793          // the page's top margin starts at 799
         await #expect(throws: ExportFailure.textNotVisible(lines: 1)) { try await export(cut) }

@@ -149,6 +149,24 @@ struct ReadyLinesPageTests {
         }
     }
 
+    @Test("After a no the skill that names the qualification is said with the answer, until it goes")
+    func skillToCheck() async throws {
+        let card = String(localized: "readyLines.card.title.uncounted")
+        let given = String(localized: "readyLines.answer.no")
+        let warning = String(localized: "readyLines.answer.skillToCheck \("Attestato OSS")")
+        let cv = SeededCV.foreman(holding: [
+            "experiences": "[\(Self.foreman)]", "skills": #"[{"name":"Attestato OSS"}]"#,
+        ])
+        try await open(cv, bank: "asks", card: card) { app, editor in
+            try app.screen.tap(String(localized: "coach.no"))
+            try await app.screen.wait("The answer is read with the skill") {
+                app.screen.value(of: given) == warning
+            }
+            editor.content.skills.removeAll()
+            try await app.screen.wait("The answer stands alone") { app.screen.value(of: given)?.isEmpty != false }
+        }
+    }
+
     @Test("After a no with no close trade the More menu leads to the answer, and a yes brings the phrases")
     func answerAlone() async throws {
         let title = String(localized: "readyLines.title"), more = String(localized: "editor.menu.more")

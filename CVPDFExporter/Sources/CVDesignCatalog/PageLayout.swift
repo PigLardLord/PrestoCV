@@ -1,5 +1,5 @@
-/// Where the builder puts the sections, which a design's manifest chooses (`layout`, `sideSections`) and
-/// its CSS is written for (#469, ADR 0050). The design never places a box itself: the builder's base style owns the
+/// Where the builder puts the sections, which a design's manifest chooses (`layout`, `sideSections`) and its CSS is
+/// written for (#469, ADR 0050). The design never places a box itself: the builder's base style owns the
 /// columns.
 public enum PageLayout: Sendable, Equatable {
     /// One column: every section in the document's order. Every design that names no layout.
@@ -40,7 +40,7 @@ public enum PageLayout: Sendable, Equatable {
             }
             return (.sideColumn(kinds), [])
         case let other:
-            return (nil, [.unknownLayout(other)])
+            return (nil, [.unknownForm(MarkupForms.CodingKeys.layout.rawValue, other)])
         }
     }
 }

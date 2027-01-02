@@ -29,6 +29,8 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "readyLines.source.noc",
                 "readyLines.source.nationalCareers", "readyLines.source.prestoCV", "readyLines.credit.onet",
                 "readyLines.credit.rome", "readyLines.credit.noc",
+                // The name of a typeface
+                "fonts.avenir",
             ],
             // German writes "Website" and "Link" as English does, Italian and Portuguese "Link", and French "Description" and
             // "Certification". German also names the website a CV of the released app lost "Website".
@@ -41,6 +43,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             sameInSomeLanguages: [
                 "coach.no": ["es", "es-ES", "it"],
                 "editor.chip.name": ["de"],
+                "editor.field.email": ["it"], "legacyImport.detail.email": ["it"],
                 "editor.field.website": ["de"], "editor.field.link": ["de", "it", "pt", "pt-PT"],
                 "editor.field.description": ["fr"],
                 "editor.field.certification": ["fr"], "editor.section.certifications": ["fr"],
@@ -69,7 +72,9 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
             properNamesOfKey: [
                 // The licence categories and the country whose rules a qualification follows keep their capital
                 "coach.flag.cqc": ["C"],
+                "coach.flag.dm37-requirements": ["Italie"],
                 "coach.flag.nido-qualification": ["Italia", "Italie", "Itália"],
+                "coach.flag.technical-manager": ["Italie"],
                 // The answer given, as its button writes it
                 "readyLines.answer.no": ["No", "Non", "Não"],
                 "readyLines.answer.yes": ["Sí", "Oui", "Sì", "Sim"],
@@ -101,6 +106,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "native": "the code of a language level, which ProficiencyPicker words (R13)",
                 "designsOwn": "the end of the accessibility identifier of the look picker's item for the design's own (LookName)",
                 "kept": "the end of the accessibility identifier of the look picker's item for a kept choice (LookName)",
+                "Avenir Next": "the name of a typeface, which LookCard draws a sample in",
             ],
             valueTypes: [
                 #"coach.progress \(chat.position) \(chat.total)"#:
@@ -202,6 +208,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                     ["%@", "%@"], "WordChange holds words"),
                 #"corrections.action \(String(localized: title)) \(item.place.words)"#: ValueTypes(
                     ["%@", "%@"], "a button's words and the text's place, two Strings"),
+                #"readyLines.answer.skillToCheck \(skill)"#: ValueTypes(["%@"], "ReadyLinesAnswer's skill is a String"),
                 #"readyLines.answer.toCheck \(toCheck)"#: ValueTypes(["%lld"], "ReadyLinesAnswer's toCheck is an Int"),
                 #"readyLines.card.title \(offered)"#: ValueTypes(["%lld"], "ReadyLinesCard's offered is an Int"),
                 #"readyLines.card.inTheCV \(taken)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),

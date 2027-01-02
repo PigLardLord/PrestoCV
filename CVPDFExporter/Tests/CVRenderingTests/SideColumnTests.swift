@@ -10,8 +10,8 @@ struct SectionPlacementTests {
     private let person = Person(name: "Ada Example", professionalTitle: "Engineer", email: "ada@example.com",
                                 phone: "000 000 0000", location: "Roma")
     private func placement(_ sections: [Section], beside kinds: Set<SideSection> = Set(SideSection.allCases),
-                           person: Person? = nil) -> SectionPlacement {
-        SectionPlacement(of: CVDocument(language: "en", person: person ?? self.person, sections: sections), beside: kinds)
+                           person: Person? = nil, under header: HeaderForm = .stacked) -> SectionPlacement {
+        SectionPlacement(of: CVDocument(language: "en", person: person ?? self.person, sections: sections), beside: kinds, under: header)
     }
     private func skills(_ count: Int, _ name: String = "Skill") -> Section { .skills((0..<count).map { _ in SkillItem(name: name) }) }
 
@@ -73,6 +73,20 @@ struct SectionPlacementTests {
         #expect(room(Person(name: "Ada", email: long, phone: "000", location: "Roma", website: long)) == 29)
     }
 
+    /// 5 lines of space and 2 for the name leave 35, less a section's title of 3.
+    @Test("contacts beside the name are counted one under the other, in lines of 25 characters (#1052)")
+    func contactsBeside() {
+        func room(_ person: Person) -> Int {
+            (1...42).last { !placement([skills($0)], person: person, under: .contactsBeside).side.isEmpty } ?? 0
+        }
+        func text(_ count: Int) -> String { String(repeating: "a", count: count) }
+        #expect(room(Person(name: "Ada", email: "")) == 32)
+        #expect(room(person) == 28)
+        #expect(room(Person(name: "Ada", professionalTitle: text(25), email: text(25))) == 30)
+        #expect(room(Person(name: "Ada", professionalTitle: text(26), email: text(26))) == 28)
+        #expect(room(Person(name: "Ada", email: text(900))) == 0)
+    }
+
     /// 1,900 characters of title are 38 lines: with the 8 of space, name and contacts the header is taller than the page.
     @Test("under a header that fills the first page or passes it, nothing stands beside", arguments: [1_650, 1_700, 1_900, 20_000])
     func tallHeader(characters: Int) {
@@ -96,7 +110,7 @@ struct SectionPlacementTests {
 struct SideColumnTests {
     private func rendered(_ doc: CVDocument = fixture, head: EntryHead = .stacked,
                           layout: PageLayout = .sideColumn(Set(SideSection.allCases))) throws -> RenderedDocument {
-        DocumentHTMLBuilder().render(doc, stylesheet: try stylesheet(entryHead: head, layout: layout), palette: palette,
+        DocumentHTMLBuilder().render(doc, stylesheet: try stylesheet(forms: MarkupForms(entryHead: head, layout: layout)), palette: palette,
                                      headings: try headingsCatalog.headings(for: "it"))
     }
 
@@ -117,8 +131,8 @@ struct SideColumnTests {
         let places = order.compactMap { columns.textNodes.firstIndex(of: $0) }
         #expect(places.count == order.count && places == places.sorted())
         let printed = try #require(columns.columns)
-        #expect(printed.header + printed.side + printed.main == columns.textNodes)
-        #expect(printed.header == ["Ada <Lovelace>", "Engineer", "ada@example.com", "+39 06 1234567", "Roma", "https://ada.example"])
+        #expect(printed.header.flatMap(\.self) + printed.side + printed.main == columns.textNodes)
+        #expect(printed.header == [["Ada <Lovelace>", "Engineer", "ada@example.com", "+39 06 1234567", "Roma", "https://ada.example"]])
         #expect(printed.side.first == "Competenze" && printed.main.first == "Profilo professionale")
         #expect(try rendered(layout: .single).columns == nil)
         let html = columns.html

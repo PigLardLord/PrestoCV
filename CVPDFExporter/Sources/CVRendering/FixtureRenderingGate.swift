@@ -29,9 +29,11 @@ public struct FixtureRenderingGate: DesignRenderingGate {
             guard !pdf.truncated else { throw Rejection.truncated }
             guard let text = inspector.text(of: pdf.data), let layout = inspector.layout(of: pdf.data) else { throw Rejection.unreadablePDF }
             let missing = DocumentCompleteness.missing(in: text, expected: doc.textNodes)
+            try Task.checkCancellation()   // a cancelled check names a text, and rejects no design
             guard missing.isEmpty else { throw Rejection.missing(missing) }
             try Self.check(GeometricCompleteness.violations(in: layout, minimumGlyphHeight: GeometricCompleteness.minimumGlyphHeight))
             let columns = ColumnCompleteness.violations(in: layout, of: doc, page: .a4)
+            try Task.checkCancellation()   // nor does a cancelled check of the columns
             guard columns.isEmpty else { throw Rejection.columns(columns) }
         }
     }

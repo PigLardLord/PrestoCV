@@ -13,12 +13,14 @@ public struct Headings: Sendable, Equatable {
 public struct RenderedDocument: Sendable, Equatable {
     public let html: String
     public let textNodes: [String]
-    /// The same texts part by part, each from top to bottom: the header, then the two columns under it. Nil where the
-    /// document has no side column.
+    /// The same texts part by part: the header, then the two columns under it. Nil where the document has no side column.
     public let columns: Columns?
 
     public struct Columns: Sendable, Equatable {
-        public let header: [String], side: [String], main: [String]
+        /// The header's texts, one group for each of its parts that stand side by side; a header whose texts follow each
+        /// other is one group. Each group, and each column, reads from top to bottom.
+        public let header: [[String]]
+        public let side: [String], main: [String]
     }
 
     init(html: String, textNodes: [String], columns: Columns? = nil) {
@@ -61,6 +63,7 @@ public struct DocumentHTMLBuilder: Sendable {
     /// - The text keeps the design's sizes. On an iPhone, WebKit's text autosizing enlarges the text of a page wider than
     ///   the screen (a 24px title to 30px), and with it on, the iOS print path left titles alone at a page's foot that
     ///   it keeps with their sections once it is off (#467).
+    /// - The document's line height is at least the font scheme's smallest (`lineHeightStyle`).
     /// - Every entry is a block, whatever `display` its design gives it: printed across pages, a flex or grid entry is
     ///   cut through its lines, and its text lost (#638).
     /// - A later entry (not the first of its section) of five descriptions or fewer is kept whole, whatever its design
@@ -73,7 +76,7 @@ public struct DocumentHTMLBuilder: Sendable {
     /// - A two-line entry head (#644) is kept whole: its title and dates never sit on another page than its
     ///   organisation and place. A stacked head has no such rule, so the designs that keep it print as before.
     /// - A side column's containers are laid out here alone (`ColumnStyle`, #469). One column has no such rule.
-    static func baseStyle(for head: EntryHead, layout: PageLayout) -> String {
+    static func baseStyle(for forms: MarkupForms) -> String {
         "html{-webkit-text-size-adjust:none!important}a{overflow-wrap:anywhere}"
         + ".cv-section-start{break-inside:avoid!important}.cv-section-start>*{break-inside:auto!important}"
         + ".cv-section-start:has(>.cv-entry>.cv-entry-description){break-inside:auto!important}"
@@ -84,10 +87,18 @@ public struct DocumentHTMLBuilder: Sendable {
         + ".cv-section-title{break-after:auto!important}.cv-section-title~*,.cv-section-title~* *{break-before:auto!important}"
         + ".cv-section-start:has(>.cv-section-title:only-child){break-after:auto!important}"
         + ".cv-section-start:has(>.cv-section-title:only-child)+*{break-before:auto!important}"
-        + PageBreakStyle.entryStyle + PageBreakStyle.splitStyle(layout) + headStyle(head) + columnStyle(layout)
+        + PageBreakStyle.entryStyle + PageBreakStyle.splitStyle(forms.layout) + headStyle(forms.entryHead)
+        + HeaderMarkup.style(for: forms.header) + titleStyle(forms.sectionTitle)
+        + DescriptionMarkup.style(for: forms.descriptions) + columnStyle(forms.layout)
         + "body,.cv{margin-bottom:0!important}.cv{padding-bottom:0!important}"
-        + (1...maxDepth(head, layout: layout)).map { ".cv" + String(repeating: ">:last-child", count: $0) }.joined(separator: ",")
+        + (1...maxDepth(forms)).map { ".cv" + String(repeating: ">:last-child", count: $0) }.joined(separator: ",")
         + "{margin-bottom:0!important}"
+    }
+
+    /// The rule that raises the document's line height to what the letters of `fonts` need (#1052). None for a design
+    /// that gives them enough, or for a scheme that needs none.
+    static func lineHeightStyle(_ stylesheet: ValidatedStylesheet, _ fonts: FontScheme) -> String {
+        stylesheet.raisedLineHeight(for: fonts).map { ".cv{line-height:\($0)!important}" } ?? ""
     }
 
     /// The rule of a two-line head: it is kept whole. A stacked head adds nothing.
@@ -98,11 +109,20 @@ public struct DocumentHTMLBuilder: Sendable {
         }
     }
 
+    /// The rule of a marked section title: its words are a box as wide as they are, whose own bottom border lies on the
+    /// line under the title. The 1px the title's reserve keeps would part the two, so the box reaches past it.
+    static func titleStyle(_ form: SectionTitleForm) -> String {
+        switch form {
+        case .plain: ""
+        case .marked: ".cv-section-title-text{display:inline-block;margin-bottom:-1.5px}"
+        }
+    }
+
     /// The rules of a side column. Its entries are stacked whatever the design's head, so it is as deep as a stacked one.
     static func columnStyle(_ layout: PageLayout) -> String {
         switch layout {
         case .single: ""
-        case .sideColumn: ColumnStyle.rules(sectionDepth: maxDepth(.stacked, layout: .single))
+        case .sideColumn: ColumnStyle.rules(sectionDepth: maxDepth(MarkupForms()))
         }
     }
 
@@ -110,24 +130,25 @@ public struct DocumentHTMLBuilder: Sendable {
     /// (`p.cv-language > span` is as deep); a two-line head adds the head and its line around the title, the dates, the
     /// organisation and the place, and a side column its containers. The builder tests measure it on a document with every
     /// kind of section, in each form.
-    static func maxDepth(_ head: EntryHead, layout: PageLayout) -> Int {
-        let section = switch head {
+    static func maxDepth(_ forms: MarkupForms) -> Int {
+        let section = switch forms.entryHead {
         case .stacked: 4
         case .twoLines: 6
         }
-        return section + (layout == .single ? 0 : ColumnStyle.depth)
+        return section + (forms.layout == .single ? 0 : ColumnStyle.depth)
     }
 
     public func render(_ doc: CVDocument, stylesheet: ValidatedStylesheet, palette: Palette,
                        fonts: FontScheme = .system, headings: Headings) -> RenderedDocument {
-        let (content, columns) = content(doc, stylesheet: stylesheet, headings: headings)
+        let (content, columns) = content(doc, forms: stylesheet.forms, headings: headings)
         let body = el(.main, "cv", [(.dataSchema, "\(doc.schemaVersion)")], content)
         let tree = HTML.element(.html, attributes: [(.lang, Self.languageTag(doc.language))], children: [
             .element(.head, children: [
                 .element(.meta, attributes: [(.charset, "utf-8")]),
                 .element(.title, children: [.text(doc.person.name)]),
-                .trustedStyle(Self.baseStyle(for: stylesheet.entryHead, layout: stylesheet.layout)),
-                .trustedStyle(palette.customProperties + fonts.customProperties),
+                .trustedStyle(Self.baseStyle(for: stylesheet.forms)),
+                .trustedStyle(palette.customProperties + (stylesheet.readsTones ? palette.toneProperties : "")
+                              + fonts.customProperties + Self.lineHeightStyle(stylesheet, fonts)),
                 .trustedStyle(stylesheet.css),
             ]),
             .element(.body, children: [body]),
@@ -139,52 +160,54 @@ public struct DocumentHTMLBuilder: Sendable {
     /// column holds the sections `SectionPlacement` puts there; with none it is left out. An entry there has a stacked head
     /// whatever form the design has: with a name and its year on one line, a name that wraps is read back with the year in
     /// its middle (#469).
-    private func content(_ doc: CVDocument, stylesheet: ValidatedStylesheet,
+    private func content(_ doc: CVDocument, forms: MarkupForms,
                          headings: Headings) -> (elements: [HTML], columns: RenderedDocument.Columns?) {
-        let header = header(doc.person)
-        switch stylesheet.layout {
+        let markup = HeaderMarkup(person: doc.person, form: forms.header), header = markup.html
+        switch forms.layout {
         case .single:
-            let sections = doc.sections.compactMap { section($0, headings, head: stylesheet.entryHead, keepsStarts: false) }
+            let sections = doc.sections.compactMap { section($0, headings, forms: forms, keepsStarts: false) }
             return ([header] + sections, nil)
         case .sideColumn(let kinds):
-            let placement = SectionPlacement(of: doc, beside: kinds)
-            let side = placement.side.compactMap { section($0, headings, head: .stacked, keepsStarts: true) }
-            let main = placement.main.compactMap { section($0, headings, head: stylesheet.entryHead, keepsStarts: true) }
+            let placement = SectionPlacement(of: doc, beside: kinds, under: forms.header)
+            var stacked = forms
+            stacked.entryHead = .stacked
+            let side = placement.side.compactMap { section($0, headings, forms: stacked, keepsStarts: true) }
+            let main = placement.main.compactMap { section($0, headings, forms: forms, keepsStarts: true) }
             if side.isEmpty && main.isEmpty { return ([header], nil) }
             let cells = (side.isEmpty ? [] : [el(.aside, "cv-side", [], side)]) + [el(.div, "cv-main", [], main)]
-            let columns = RenderedDocument.Columns(header: header.textNodes, side: side.flatMap(\.textNodes),
+            let columns = RenderedDocument.Columns(header: markup.textGroups, side: side.flatMap(\.textNodes),
                                                    main: main.flatMap(\.textNodes))
             return ([header, el(.div, "cv-columns", [], cells)], side.isEmpty ? nil : columns)
         }
     }
 
-    private func header(_ p: Person) -> HTML {
-        let website = p.website.flatMap(WebLink.init).map { [el(.a, "cv-website", [(.href, $0.url)], [.text($0.url)])] } ?? []
-        return el(.header, "cv-header", [], [el(.h1, "cv-name", [], [.text(p.name)])] + line(p.professionalTitle, "cv-title")
-            + line(p.email, "cv-contact") + line(p.phone, "cv-phone") + line(p.location, "cv-location") + website)
-    }
-
-    private func line(_ value: String?, _ cls: String) -> [HTML] {
-        guard let value, !value.isEmpty else { return [] }
-        return [el(.p, cls, [], [.text(value)])]
-    }
-
     /// `keepsStarts`: a long entry's head and first two descriptions are one element, which the base style keeps whole.
-    private func section(_ s: Section, _ h: Headings, head form: EntryHead, keepsStarts: Bool) -> HTML? {
+    private func section(_ s: Section, _ h: Headings, forms: MarkupForms, keepsStarts: Bool) -> HTML? {
         /// A section starts with `div.cv-section-start`, its title and `start`, which the base style keeps together (#467);
         /// `rest` follows it. A section with no entry is left out.
         func wrap(_ kind: String, _ title: String, _ items: [HTML], start: [HTML], rest: [HTML]) -> HTML? {
             items.isEmpty ? nil : el(.section, "cv-section", [(.dataSection, kind)],
-                                     [el(.div, "cv-section-start", [], [el(.h2, "cv-section-title", [], [.text(title)])] + start)] + rest)
+                                     [el(.div, "cv-section-start", [], [heading(title)] + start)] + rest)
+        }
+        func heading(_ title: String) -> HTML {
+            switch forms.sectionTitle {
+            case .plain: el(.h2, "cv-section-title", [], [.text(title)])
+            case .marked: el(.h2, "cv-section-title", [], [el(.span, "cv-section-title-text", [], [.text(title)])])
+            }
         }
         func blocks(_ kind: String, _ title: String, _ items: [HTML]) -> HTML? {
             wrap(kind, title, items, start: Array(items.prefix(1)), rest: Array(items.dropFirst()))
         }
         /// Inline entries (skills, profiles, interests) share their lines, so their start is the title alone and the
-        /// entries follow it, separated by one space: a block of them could be longer than a page.
-        func inline(_ kind: String, _ title: String, _ items: [HTML]) -> HTML? {
+        /// entries follow it, separated by one space or by a comma: a block of them could be longer than a page.
+        func inline(_ kind: String, _ title: String, _ items: [HTML], between: HTML = .separator) -> HTML? {
             wrap(kind, title, items, start: [],
-                 rest: items.enumerated().flatMap { $0.offset == 0 ? [$0.element] : [.separator, $0.element] })
+                 rest: items.enumerated().flatMap { $0.offset == 0 ? [$0.element] : [between, $0.element] })
+        }
+        /// What stands between two skills or two interests. Profiles hold an address each, so a space parts them.
+        let listSeparator: HTML = switch forms.inlineLists {
+        case .spaced: .separator
+        case .commas: .comma
         }
         func date(_ d: DocumentDate) -> String {
             guard let m = d.month else { return "\(d.year)" }
@@ -204,11 +227,12 @@ public struct DocumentHTMLBuilder: Sendable {
             guard let v = value, !v.isEmpty else { return [] }
             return [el(tag, cls, [], [.text(v)])]
         }
-        /// An entry: its head, its descriptions, then its link. A long one may hold its head and first descriptions in
-        /// `div.cv-entry-start`.
-        func entry(title: String, subtitle: String, location: String? = nil, period: [HTML], descriptions: [HTML],
+        /// An entry: its head, its descriptions in the design's form, then its link. A long one may hold its head and first
+        /// descriptions in `div.cv-entry-start`.
+        func entry(title: String, subtitle: String, location: String? = nil, period: [HTML], description: String?,
                    link: [HTML] = []) -> HTML {
             let head = head(title, subtitle, location, period)
+            let descriptions = DescriptionMarkup(lines: lines(description), form: forms.descriptions).html
             guard keepsStarts, descriptions.count >= PageBreakStyle.longEntryDescriptions else {
                 return el(.article, "cv-entry", [], head + descriptions + link)
             }
@@ -220,7 +244,7 @@ public struct DocumentHTMLBuilder: Sendable {
         /// organisation and the place, joined by a middle dot, in `p.cv-entry-subtitle-line`. A part with no value is left
         /// out, its dot too, and so is a line with no part. Either way the markup is in reading order.
         func head(_ title: String, _ subtitle: String, _ location: String?, _ period: [HTML]) -> [HTML] {
-            switch form {
+            switch forms.entryHead {
             case .stacked:
                 return optional(.h3, "cv-entry-title", title) + optional(.p, "cv-entry-subtitle", subtitle)
                     + optional(.p, "cv-entry-location", location) + period
@@ -235,30 +259,28 @@ public struct DocumentHTMLBuilder: Sendable {
         }
         /// The person's line breaks reach the page as paragraphs: one `<p>` per non-blank line (#21). A blank line adds
         /// nothing, since the paragraphs are already apart.
-        func paragraphs(_ cls: String, _ value: String?) -> [HTML] {
-            (value ?? "").split(separator: "\n", omittingEmptySubsequences: true)
-                .filter { !$0.allSatisfy(\.isWhitespace) }
-                .map { el(.p, cls, [], [.text(String($0))]) }
+        func lines(_ value: String?) -> [String] {
+            (value ?? "").split(separator: "\n", omittingEmptySubsequences: true).filter { !$0.allSatisfy(\.isWhitespace) }.map(String.init)
         }
         switch s {
         case .summary(let text):
-            return blocks("summary", h.summary, paragraphs("cv-summary", text))
+            return blocks("summary", h.summary, lines(text).map { el(.p, "cv-summary", [], [.text($0)]) })
         case .experience(let items):
             return blocks("experience", h.experience, items.map { i in
                 entry(title: i.role, subtitle: i.company, location: i.location, period: period(i.period),
-                      descriptions: paragraphs("cv-entry-description", i.description))
+                      description: i.description)
             })
         case .education(let items):
             return blocks("education", h.education, items.map { i in
                 entry(title: i.degree, subtitle: i.school, period: period(i.period),
-                      descriptions: paragraphs("cv-entry-description", i.description))
+                      description: i.description)
             })
         case .skills(let items):
             return inline("skills", h.skills, items.map { i in
                 // A rated skill prints its level as text, "4/5", which a reader, a copy and a CV parser keep (#619).
                 let level = i.rating.map { [HTML.noBreakSpace, el(.span, "cv-skill-level", [], [.text("\($0)/\(SkillItem.ratings.upperBound)")])] } ?? []
                 return el(.span, "cv-skill", i.rating.map { [(.dataRating, "\($0)")] } ?? [], [.text(i.name)] + level)
-            })
+            }, between: listSeparator)
         case .languages(let items):
             return blocks("languages", h.languages, items.map { i in
                 el(.p, "cv-language", [], [.text(i.language + " "), el(.span, "cv-language-level", [], [.text(h.levelName(i.level))])])
@@ -267,8 +289,7 @@ public struct DocumentHTMLBuilder: Sendable {
             return blocks("certifications", h.certifications, items.map { i in
                 let link = i.url.flatMap(WebLink.init).map { [el(.a, "cv-entry-link", [(.href, $0.url)], [.text($0.url)])] } ?? []
                 let year = i.year.map { [el(.p, "cv-entry-period", [], [.text("\($0)")])] } ?? []
-                return entry(title: i.name, subtitle: i.issuer, period: year,
-                             descriptions: paragraphs("cv-entry-description", i.description), link: link)
+                return entry(title: i.name, subtitle: i.issuer, period: year, description: i.description, link: link)
             })
         case .profiles(let links):
             return inline("profiles", h.profiles, links.compactMap { l in
@@ -277,7 +298,7 @@ public struct DocumentHTMLBuilder: Sendable {
                                                                  el(.span, "cv-profile-url", [], [.text(link.url)])])
             })
         case .interests(let items):
-            return inline("interests", h.interests, items.map { el(.span, "cv-interest", [], [.text($0)]) })
+            return inline("interests", h.interests, items.map { el(.span, "cv-interest", [], [.text($0)]) }, between: listSeparator)
         }
     }
 }

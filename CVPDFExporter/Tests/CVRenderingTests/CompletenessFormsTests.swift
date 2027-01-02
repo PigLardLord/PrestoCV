@@ -47,4 +47,24 @@ struct CompletenessInterruptedNameTests {
     func lost(pdf: String, nodes: [String]) {
         #expect(!DocumentCompleteness.missing(in: pdf, expected: nodes).isEmpty)
     }
+
+    /// Both sides are in the one form of the check (ADR 0051): a reader gives back other characters for some of the words.
+    @Test("a name with a sign, or read back as other characters, is there too", arguments: [
+        ("Corso 工 notturno", "Corso\n2008\n⼯ notturno\nEnte"),
+        ("✔ Corso di notte", "\u{FFFC} Corso\n2008\ndi notte\nEnte"),
+        ("Corso Straßenbau notturno", "CORSO\n2008\nSTRASSENBAU NOTTURNO\nEnte"),
+    ])
+    func otherCharacters(name: String, pdf: String) {
+        #expect(DocumentCompleteness.missing(in: pdf, expected: [name, "2008", "Ente"]) == [])
+        let lost = pdf.replacing("\u{FFFC} ", with: "").replacing("notturno", with: "").replacing("NOTTURNO", with: "")
+        #expect(DocumentCompleteness.missing(in: lost, expected: [name, "2008", "Ente"]) == [name])
+    }
+
+    @Test("the second search has only what the first one left of the budgets")
+    func budget() {
+        let nodes = ["S040 Safety course", "2008", "Board"], pdf = "S040 Safety\n2008\ncourse\nBoard"
+        let whole = DocumentCompleteness.report(in: pdf, expected: nodes)
+        #expect(whole.missing == [] && whole.steps > 0)
+        #expect(!DocumentCompleteness.report(in: pdf, expected: nodes, stepBudget: whole.steps - 1).missing.isEmpty)
+    }
 }

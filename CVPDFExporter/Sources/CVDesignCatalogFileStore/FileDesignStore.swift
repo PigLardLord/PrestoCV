@@ -96,10 +96,10 @@ public actor FileDesignStore: DesignStore {
     private static func writeAtomically(_ data: Data, to url: URL) throws { try data.write(to: url, options: .atomic) }
 
     /// The index's schema version. An index written with a new palette, font scheme or origin cannot be read by an older
-    /// app: bump the index version when these change. Schema 2 is new with the origin in each entry, and no device has a
-    /// schema 2 store from before (no released app built a `FileDesignStore`), so the origin record needs no migration:
-    /// an entry with no `origin` is read as having none recorded, and the store never writes one.
-    static let indexVersion = 2
+    /// app: bump the index version when these change. Schema 3 (#1052) is schema 2 with one more palette and one more font
+    /// scheme, so a schema 2 index, which released apps wrote, is read as it is, and the next write makes it schema 3.
+    /// An entry with no `origin` is read as having none recorded, and the store never writes one.
+    static let indexVersion = 3, oldestReadableIndexVersion = 2
     static let maxIndexBytes = 1024 * 1024, maxGeneration = Int(Int32.max)
     private var designsDirectory: URL { directory.appendingPathComponent("Designs", isDirectory: true) }
     private var indexFile: URL { directory.appendingPathComponent("index.json") }
@@ -361,7 +361,7 @@ public actor FileDesignStore: DesignStore {
         do { version = try JSONDecoder().decode(Envelope.self, from: data).schemaVersion } catch { throw .indexCorrupt("no schema version") }
         // Schema 1 has no migration: it was only ever written by tests, since no app built a FileDesignStore before this version.
         guard version <= Self.indexVersion else { throw .indexFromNewerVersion(version) }
-        guard version == Self.indexVersion else { throw .indexCorrupt("schema version \(version)") }
+        guard version >= Self.oldestReadableIndexVersion else { throw .indexCorrupt("schema version \(version)") }
         let index: IndexV2
         do { index = try JSONDecoder().decode(IndexV2.self, from: data) } catch { throw .indexCorrupt("not an index") }
         let ids = index.designs.map(\.manifest.id)

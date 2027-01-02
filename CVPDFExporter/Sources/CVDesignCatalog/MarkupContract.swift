@@ -10,10 +10,9 @@
 ///
 /// An entry's head has the form the design's manifest names (`EntryHead`): stacked, or on two lines in
 /// `div.cv-entry-head`, whose classes only a design that chooses that form meets (#644). They are additive, so the
-/// version stays.
-///
-/// The layout is the manifest's too (`PageLayout`): with a side column the short sections are in `aside.cv-side` and
-/// the others in `div.cv-main`, both in `div.cv-columns` under the header, whose classes only such a design meets (#469).
+/// version stays. So are the classes of the other forms a manifest may name (`MarkupForms`, #1052), and those of a side
+/// column: the short sections are in `aside.cv-side` and the others in `div.cv-main`, both in `div.cv-columns` under the
+/// header (`PageLayout`, #469).
 public enum MarkupContract {
     /// Bumped on any change a design could depend on; designs declare the version they target. Version 2 added
     /// `div.cv-section-start`, which changed the nesting (#467).
@@ -21,8 +20,9 @@ public enum MarkupContract {
     public static let elements: Set<String> = ["main", "header", "aside", "section", "div", "article", "h1", "h2", "h3", "p", "span", "a"]
     public static let classes: Set<String> = [
         "cv", "cv-header", "cv-name", "cv-title", "cv-contact", "cv-phone", "cv-location", "cv-website",
-        "cv-section", "cv-section-start", "cv-section-title", "cv-summary",
-        "cv-entry", "cv-entry-title", "cv-entry-subtitle", "cv-entry-location", "cv-entry-period", "cv-entry-description", "cv-entry-link",
+        "cv-identity", "cv-name-first", "cv-name-rest", "cv-contacts", "cv-contact-icon", "cv-contact-text",
+        "cv-section", "cv-section-start", "cv-section-title", "cv-section-title-text", "cv-summary",
+        "cv-entry", "cv-entry-title", "cv-entry-subtitle", "cv-entry-location", "cv-entry-period", "cv-entry-description", "cv-entry-item", "cv-entry-bullet", "cv-entry-link",
         "cv-entry-head", "cv-entry-title-line", "cv-entry-subtitle-line",
         "cv-columns", "cv-side", "cv-main", "cv-entry-start",
         "cv-skill", "cv-skill-level", "cv-language", "cv-language-level", "cv-profile", "cv-profile-platform", "cv-profile-url", "cv-interest",

@@ -28,6 +28,15 @@ actor RecordingRenderer: PDFRendering {
     }
 }
 
+/// Prints like the fake renderer, and cancels its task once it has: the next step is the check of the print.
+private struct CancellingRenderer: PDFRendering {
+    func render(html: String, page: PageSetup) async throws -> RenderedPDF {
+        let pdf = try await FakePDFRenderer().render(html: html, page: page)
+        withUnsafeCurrentTask { $0?.cancel() }
+        return pdf
+    }
+}
+
 @Suite("the rendering gate proves a design under the palette and every font scheme it can be used with (#125)")
 struct FixtureRenderingGateTests {
     private func gate(_ renderer: RecordingRenderer) throws -> FixtureRenderingGate {
@@ -49,10 +58,18 @@ struct FixtureRenderingGateTests {
     /// The fake renderer prints every line at the page's left edge, so the header is whole and nothing stands in the main column.
     @Test("a design with a side column whose texts are not in their columns does not pass (#469)")
     func columnsOutOfPlace() async throws {
-        let design = try DesignStoreContract.design(id: "fixture-aside", layout: .sideColumn([.skills]))
+        let design = try DesignStoreContract.design(id: "fixture-aside", forms: MarkupForms(layout: .sideColumn([.skills])))
         let error = await #expect(throws: FixtureRenderingGate.Rejection.self) { try await gate(RecordingRenderer()).verify(design) }
         guard case .columns(let violations)? = error else { Issue.record("rejected for \(String(describing: error))"); return }
         #expect(violations.contains { if case .misplaced(let texts) = $0 { texts.contains("Esperienza professionale") && !texts.contains("Ada <Lovelace>") } else { false } })
+    }
+
+    @Test("a gate cancelled while it checks a print ends in a cancellation, not in a rejection")
+    func cancelledCheck() async throws {
+        let gate = try FixtureRenderingGate(renderer: CancellingRenderer(), inspector: MinimalPDFInspector(), fixture: fixture,
+                                            headings: headingsCatalog.headings(for: "it"))
+        let design = try DesignStoreContract.design(id: "clean", defaultPalette: .plum, defaultFonts: .system)
+        await #expect(throws: CancellationError.self) { try await Task { try await gate.verify(design) }.value }
     }
 
     @Test("a design is rendered once under each font scheme, always with its own palette")

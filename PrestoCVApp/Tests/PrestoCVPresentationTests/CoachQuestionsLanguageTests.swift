@@ -1,3 +1,4 @@
+import PrestoCVCoreTestSupport
 @testable import PrestoCVPresentation
 import PrestoCVWorkflowPorts
 import Testing
@@ -24,7 +25,7 @@ struct CoachQuestionsLanguageTests {
                 case "en": TradesFake([CoachQuestionsLanguageTests.warehouse("Warehouse worker")])
                 default: TradesFake([])
                 }
-            }, words: { "\($1.tag)<\($0)>" }, ready: {})
+            }, words: { "\($1.tag)<\($0)>" }, ready: {}, clock: ManualClock(), pause: .seconds(1))
     }
 
     private static func warehouse(_ name: String, gendered: GenderedName? = nil) -> TradeEntry {

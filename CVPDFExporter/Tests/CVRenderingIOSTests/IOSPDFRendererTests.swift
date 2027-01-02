@@ -130,11 +130,11 @@ extension IOSPDFRendererTests {
         func inlineEntries(design: SeparationDesign) async throws { try await IOSPDFRendererTests.checks().inlineEntriesStayApart(design: design) }
 
         @Test("#619 · every bundled design prints a rated skill's level as n/5 after its name, and no level after an unrated skill",
-              arguments: ["compact", "minimal", "modern", "professional"])
+              arguments: ["compact", "line", "minimal", "modern", "professional"])
         func skillLevels(design: String) async throws { try await IOSPDFRendererTests.checks().skillLevelsPrinted(design: design) }
 
         @Test("#644 · every bundled design's PDF reads each entry head in its form's order, a two-line head on two lines",
-              arguments: ["compact", "minimal", "modern", "professional"])
+              arguments: ["compact", "line", "minimal", "modern", "professional"])
         func entryHeads(design: String) async throws {
             try await IOSPDFRendererTests.checks().entryHeadsRead(design: design)
         }
@@ -171,7 +171,7 @@ extension IOSPDFRendererTests {
         func fixture() async throws { try await IOSPDFRendererTests.checks().fixtureGeometry() }
 
         @Test("#562 · every line of a bundled design is sized from the page's content, as PDFKit's fonts size it",
-              arguments: ["compact", "minimal", "modern", "professional"])
+              arguments: ["compact", "line", "minimal", "modern", "professional"])
         func glyphHeights(design: String) async throws {
             let pdf = try await IOSPDFRendererTests.checks().glyphHeightsAgreeWithPDFKit(design: design)
             let reading = try #require(PDFKitInspector().reading(of: pdf))
@@ -183,9 +183,26 @@ extension IOSPDFRendererTests {
     @Suite("#467 · page breaks of the bundled designs and of imported designs at the contract's limits")
     struct PageBreakChecks {
         @Test("no section's start at a page's foot or moved whole off a half-empty page, no blank page, no cut line and no lost text, wherever the page breaks",
-              arguments: ["compact", "minimal", "modern", "professional"], PageBreakDocument.Body.allCases)
+              arguments: ["compact", "line", "minimal", "modern", "professional"], PageBreakDocument.Body.allCases)
         func bundled(design: String, body: PageBreakDocument.Body) async throws {
             try await IOSPDFRendererTests.checks().pageBreaks(design: design, body: body)
+        }
+
+        /// Avenir's letters are higher than the system font's: in a design with low lines, the line that opens a page
+        /// was printed at the foot of the page before too.
+        @Test("a design in Avenir prints no line twice, wherever the page breaks (#1052)",
+              arguments: ["compact", "line", "minimal", "modern", "professional"])
+        func avenir(design: String) async throws {
+            try await IOSPDFRendererTests.checks().pageBreaks(design: design, fonts: .avenir, body: .longFirstRole)
+        }
+
+        /// A head's own line height may be lower than Avenir's letters: the name, the title and the contacts open the
+        /// first page, which has no page before it, and a section's title and a job's title are kept whole, so only
+        /// their first line can open a page, with the room the design leaves above it.
+        @Test("a design in Avenir prints no line twice when its name, titles and contacts wrap (#1052)",
+              arguments: ["compact", "line", "minimal", "modern", "professional"])
+        func wrappedHeads(design: String) async throws {
+            try await IOSPDFRendererTests.checks().wrappedHeadsPrintOnce(design: design, fonts: .avenir)
         }
 
         /// A title with the most spacing below it the contract allows is never alone at a page's foot, and an entry the
@@ -209,6 +226,9 @@ extension IOSPDFRendererTests {
         @Test("contacts that wrap beside others in the header are whole")
         func headerForms() async throws { try await IOSPDFRendererTests.checks().sideColumnHeaderForms() }
 
+        @Test("a design with every other form of markup, its contacts beside the name, prints both columns whole, signs included (#1052)")
+        func everyOtherForm() async throws { try await IOSPDFRendererTests.checks().sideColumnWithEveryOtherForm() }
+
         @Test("a box wider than its column paints nothing over the other column, and a text cut there is reported")
         func paint() async throws { try await IOSPDFRendererTests.checks().sideColumnsKeepTheirPaint() }
     }
@@ -220,7 +240,7 @@ extension IOSPDFRendererTests {
         /// set it writes the layout there instead and fails, so a recording run never passes (the commands are in
         /// `LayoutReferenceStore`).
         @Test("every line of each bundled design lands where the layout reference of this device and system version has it",
-              arguments: ["compact", "minimal", "modern", "professional"], LayoutDocument.allCases)
+              arguments: ["compact", "line", "minimal", "modern", "professional"], LayoutDocument.allCases)
         func bundled(design: String, document: LayoutDocument) async throws {
             let checks = try await IOSPDFRendererTests.checks()
             if let folder = LayoutRecording.folder {

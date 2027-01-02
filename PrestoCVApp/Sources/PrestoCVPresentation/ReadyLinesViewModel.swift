@@ -212,7 +212,8 @@ public final class ReadyLinesViewModel {
         }
     }
 
-    /// The answers on the qualifications, each with how many lines in the CV ask for one the person lacks.
+    /// The answers on the qualifications, each with how many lines in the CV ask for one the person lacks, and the
+    /// skill that still names it.
     public var answers: [ReadyLinesAnswer] {
         guard case .lines = status else { return [] }
         let taken = lines.filter { if case .taken = $0.standing { true } else { false } }.map(\.proposal.line.id)
@@ -220,7 +221,7 @@ public final class ReadyLinesViewModel {
             let lacking = lines(lackedBy: answer)
             return ReadyLinesAnswer(
                 id: answer.qualification, holds: answer.holds, isRequired: answer.isRequired,
-                toCheck: taken.count(where: lacking.contains))
+                toCheck: taken.count(where: lacking.contains), skillToCheck: answer.skillToCheck(in: editor.content))
         }
     }
 

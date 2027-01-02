@@ -28,17 +28,17 @@ struct ImportNoticeWordsTests {
     @Test("The notice of a CV names neither a text nor a PDF, which the person may not have given")
     func theNoticeNamesNoSource() {
         #expect(Self.text(of: ReviewNoticeKind.checkAndCopy.words, in: "en")
-            == "Check every field before you send it. Text that fits no field was not added; you can copy it.")
+            == "Check every field before you send your CV. Text that does not match any field was not added; you can copy it.")
         #expect(Self.text(of: ReviewNoticeKind.checkOnly.words, in: "en")
-            == "Check every field before you send it.")
+            == "Check every field before you send your CV.")
         #expect(Self.text(of: ReviewNoticeKind.scanCheckOnly.title, in: "en") == "Imported from your CV")
     }
 
     @Test("The rows of the import say what they take, and where it is read", arguments: [
         ("import.button", "Import"), ("import.text.title", "Your CV as text"),
         ("import.pdf.button", "Choose a PDF"),
-        ("import.linkedin.button", "Choose LinkedIn’s archive"),
-        ("import.pdf.footer", "A PDF of your CV, with text or scanned, or LinkedIn’s data archive."),
+        ("import.linkedin.button", "Choose your LinkedIn archive"),
+        ("import.pdf.footer", "A PDF of your CV, with text or scanned, or your LinkedIn data archive."),
         ("import.privacy", "Your CV is read on this device. It is not sent anywhere."),
     ])
     func theRowsOfTheImport(key: String, words: String) {
@@ -53,9 +53,9 @@ struct ImportNoticeWordsTests {
         ("import.review.checkTitle", "Values to check"), ("import.review.notImportedTitle", "Not imported"),
         ("import.review.reason.order", "Role and employer were told apart by their order: swap them if needed."),
         ("import.review.reason.levelNotCEFR",
-         "The level is not a CEFR level, so the language was not added. Add it with a CEFR level."),
+         "The level is not one from A1 to C2, so the language was not added. Add it with a level from A1 to C2."),
         ("import.review.copy", "Copy"), ("import.review.copied", "Copied"),
-        ("import.review.notImportedFooter", "This text fits no field of the CV. Copy what you need into the editor."),
+        ("import.review.notImportedFooter", "This text does not match any field of the CV. Copy what you need into your CV."),
         ("import.done", "Done"),
     ])
     func theWordsOfTheReview(key: String, words: String) {

@@ -52,6 +52,7 @@ public struct ReadyLinesWorkflow: ReadyLinesOffering {
             lines.append(proposal)
             sources[proposal.line.id] = ReadyLineSource(line)
         }
+        let names = files.qualificationNames
         var asked: [String] = []
         for qualification in [picked.needs, offer.missing].compactMap(\.self) + picked.qualifications
         where !asked.contains(qualification) { asked.append(qualification) }
@@ -75,7 +76,8 @@ public struct ReadyLinesWorkflow: ReadyLinesOffering {
                 guard kinds.flags[qualification] == .legalQualification else { return nil }
                 return told[qualification].map {
                     QualificationAnswer(
-                        qualification: qualification, holds: $0, isRequired: qualification == picked.needs)
+                        qualification: qualification, holds: $0, isRequired: qualification == picked.needs,
+                        name: names[qualification])
                 }
             },
             unanswered: offersNone ? [] : offer.trade.qualifications.filter(isToAsk),

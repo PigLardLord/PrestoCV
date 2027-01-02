@@ -1,3 +1,4 @@
+import PrestoCVCoreTestSupport
 import PrestoCVDomain
 @testable import PrestoCVPresentation
 import PrestoCVWorkflowPorts
@@ -66,7 +67,8 @@ struct CoachLinesRefreshTests {
         let english = CoachLanguage(language: .preferred(["en"]), country: "GB")
         let chat = CoachChatViewModel(
             coach: coach, language: english.language, languages: [english, italian],
-            makeTrades: { [trades = coach.trades] _ in trades }, words: { key, _ in key }, ready: {})
+            makeTrades: { [trades = coach.trades] _ in trades }, words: { key, _ in key }, ready: {},
+            clock: ManualClock(), pause: .seconds(1))
         await coach.refreshGate.close()
         await chat.load()
         #expect(asked.isEmpty, "The language is not chosen yet")

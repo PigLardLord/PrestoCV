@@ -486,18 +486,36 @@ struct SyncBundledDesignsTests {
         }
     }
 
-    @Test("the real bundle installs all four designs, each rendered once, and a second sync changes nothing")
+    @Test("the real bundle installs all five designs, each rendered once, and a second sync changes nothing")
     func realBundle() async throws {
         let store = InMemoryDesignStore(), gate = FakeRenderingGate()
         let sync = SyncBundledDesigns(source: BundleDesignSource(), gate: gate, store: store)
+        let ids = try await BundledDesignsTests.designs().map(\.design.manifest.id)
         let first = try await sync()
-        #expect(first.installed == ["compact", "minimal", "modern", "professional"])
+        #expect(first.installed == ids)
         #expect(first.rejected.isEmpty && first.upgraded.isEmpty && first.unchanged.isEmpty && first.notRendered.isEmpty && first.failed.isEmpty)
-        #expect(try await store.installedDesigns().map(\.id) == ["compact", "minimal", "modern", "professional"])
-        #expect(await gate.verified.count == 4)
+        #expect(try await store.installedDesigns().map(\.id) == ids)
+        #expect(await gate.verified.count == 5)
         let second = try await sync()
-        #expect(second.unchanged == ["compact", "minimal", "modern", "professional"] && second.installed.isEmpty)
-        #expect(await gate.verified.count == 4)
+        #expect(second.unchanged == ids && second.installed.isEmpty)
+        #expect(await gate.verified.count == 5)
+    }
+
+    /// What a person who updates the app has: the designs of the version before, installed from its bundle.
+    @Test("an update that adds the line design installs it alone, and leaves the designs already there as they are (#1052)")
+    func updateAddsLine() async throws {
+        let packages = try await BundleDesignSource().bundledPackages()
+        let store = InMemoryDesignStore(), gate = FakeRenderingGate()
+        let before = packages.filter { $0.name != "line" }
+        let line = try #require(try await BundledDesignsTests.designs().first { $0.name == "line" }).design.manifest.id
+        let released = FixedBundledSource(packages: before)
+        _ = try await SyncBundledDesigns(source: released, gate: FakeRenderingGate(), store: store)()
+        let installed = try await store.installedDesigns()
+        let report = try await SyncBundledDesigns(source: BundleDesignSource(), gate: gate, store: store)()
+        #expect(report.installed == [line] && report.unchanged == before.map(\.name))
+        #expect(await gate.verified.count == 1)
+        #expect(try await store.installedDesigns().filter { $0.id != line } == installed)
+        #expect(try await store.installedOrigins()[line] == .bundled)
     }
 }
 
@@ -664,7 +682,7 @@ struct InstallDesignTests {
     @Test("the identifiers of the designs that ship with the app are reserved")
     func realBundleReservesItsIdentifiers() async throws {
         let install = InstallDesign(source: BundleDesignSource(), gate: FakeRenderingGate(), store: InMemoryDesignStore())
-        for id in ["compact", "minimal", "modern", "professional"] {
+        for id in try await BundledDesignsTests.designs().map(\.design.manifest.id) {
             await #expect(throws: DesignCatalogError.bundledIdentifier(id)) { _ = try await install(DesignStoreContract.package(id: id)) }
         }
     }

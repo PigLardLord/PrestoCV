@@ -1,0 +1,172 @@
+{
+  "certifications": [
+    {
+      "description": "Comprova a capacidade de conceber e implementar sistemas escaláveis, de alta disponibilidade e tolerantes a falhas numa cloud pública.",
+      "issued": {
+        "year": 2021
+      },
+      "issuer": "Academia Nuvem Alfazema",
+      "link": "https://example.org/certification/cloud-architect",
+      "name": "Certificação em Arquitetura de Soluções Cloud"
+    },
+    {
+      "description": "Demonstra competências na configuração, instalação e gestão de clusters de contentores.",
+      "issued": {
+        "year": 2020
+      },
+      "issuer": "Fundação Orquestração Livre",
+      "link": "https://example.org/certification/container-admin",
+      "name": "Certificação em Administração de Plataformas de Contentores"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Mestrado em Engenharia Informática",
+      "description": "Especialização em sistemas distribuídos e aprendizagem automática. Projeto sobre a otimização da orquestração de contentores em ambientes cloud.",
+      "school": "Universidade de Vale Sereno",
+      "start": {
+        "year": 2015
+      }
+    },
+    {
+      "current": false,
+      "degree": "Licenciatura em Engenharia Informática",
+      "description": "Foco em arquitetura de software e padrões de desenho. Concluída com distinção. Coordenei o projeto final, um sistema de notificações do campus.",
+      "school": "Instituto Politécnico de Vale Tojeiro",
+      "start": {
+        "year": 2012
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Entrelaço Software S.A.",
+      "current": true,
+      "description": "Liderei o desenvolvimento de uma plataforma de microsserviços usada por mais de 1 milhão de pessoas. • Concebi e implementei um sistema orientado a eventos que processa mais de 100 mil eventos por segundo • Reduzi a latência em 40% com estratégias de cache e otimização da base de dados • Fui mentor de 5 programadores juniores e defini normas de código comuns às equipas",
+      "location": "Lisboa",
+      "role": "Engenheiro de Software Sénior",
+      "start": {
+        "month": 3,
+        "year": 2020
+      }
+    },
+    {
+      "company": "Cagarra Dados Lda.",
+      "current": false,
+      "description": "Desenvolvimento de pipelines de dados para uma plataforma de análise financeira. • Criei uma solução de streaming em tempo real com ferramentas open source de processamento contínuo e por lotes • Elevei para 99,9% a taxa de registos válidos com mecanismos de validação • Trabalhei com a equipa de produto em metodologias ágeis e acelerámos as entregas em 30%",
+      "end": {
+        "month": 2,
+        "year": 2020
+      },
+      "location": "Porto",
+      "role": "Engenheiro de Software",
+      "start": {
+        "month": 6,
+        "year": 2017
+      }
+    },
+    {
+      "company": "Rebento Digital Lda.",
+      "current": false,
+      "description": "Desenvolvimento full stack do MVP de um produto SaaS. • Implementei APIs REST com Node.js e Express • Desenvolvi interfaces responsivas com React e Redux • Participei em revisões de código e contribuí para a documentação técnica",
+      "end": {
+        "month": 5,
+        "year": 2017
+      },
+      "location": "Braga",
+      "role": "Programador Júnior (a tempo parcial durante o mestrado)",
+      "start": {
+        "month": 1,
+        "year": 2016
+      }
+    }
+  ],
+  "id": "F795BAEA-90AF-5526-8E5D-35BD723EFAA2",
+  "interests": [
+    "Contribuições open source",
+    "Blogue de tecnologia",
+    "BTT",
+    "Fotografia"
+  ],
+  "language": "pt",
+  "languages": [
+    {
+      "language": "Português",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglês",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "tiago.lousada@example.com",
+    "fullName": "Tiago Bettencourt Lousada",
+    "location": "Lisboa",
+    "professionalTitle": "Engenheiro de Software Sénior",
+    "summary": "Engenheiro de software com mais de 10 anos de experiência em sistemas distribuídos escaláveis e aplicações nativas da cloud. Especializado em arquitetura de microsserviços, práticas de DevOps e liderança de equipas de engenharia. Dou muita importância ao código limpo, ao desenho de sistemas e à mentoria de programadores mais novos.",
+    "website": "https://example.com/tiago-lousada"
+  },
+  "profiles": [
+    {
+      "link": "https://example.com/code/tiago-lousada",
+      "platform": "GitHub"
+    },
+    {
+      "link": "https://example.com/in/tiago-lousada",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.com/tiago-lousada",
+      "platform": "Portefólio"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "JavaScript"
+    },
+    {
+      "level": 5,
+      "name": "Python"
+    },
+    {
+      "level": 4,
+      "name": "React"
+    },
+    {
+      "level": 5,
+      "name": "Node.js"
+    },
+    {
+      "level": 4,
+      "name": "Arquitetura cloud"
+    },
+    {
+      "level": 4,
+      "name": "Docker"
+    },
+    {
+      "level": 3,
+      "name": "Orquestração de contentores"
+    },
+    {
+      "level": 5,
+      "name": "SQL"
+    },
+    {
+      "level": 4,
+      "name": "MongoDB"
+    },
+    {
+      "level": 5,
+      "name": "Desenho de sistemas"
+    }
+  ],
+  "title": "Engenheiro de Software Sénior - cloud e sistemas distribuídos",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

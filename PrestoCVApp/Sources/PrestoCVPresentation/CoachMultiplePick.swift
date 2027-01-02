@@ -17,11 +17,13 @@ struct CoachMultiplePick {
     }
 
     /// Of a question that is no multiple pick.
-    static let none = CoachMultiplePick(options: [], most: nil, given: [], names: nil)
+    static let empty = CoachMultiplePick(options: [], most: nil, given: [], names: nil)
 
     private(set) var items: [CoachPick]
     private let options: [Choice]
     private let most: Int?
+    /// The person's own words in the answer given.
+    private let given: [String]
 
     /// The options, those of the answer `given` chosen, then the person's own words in it.
     init(options: [Choice], most: Int?, given: [Pick], names: TradeNames?) {
@@ -35,6 +37,7 @@ struct CoachMultiplePick {
             case .ownWords(let words): own.append(words)
             }
         }
+        self.given = own
         items = options.enumerated().map {
             CoachPick(id: $0.offset, text: CoachText($0.element, names: names), isChosen: chosen.contains($0.element))
         } + own.enumerated().map {
@@ -47,18 +50,32 @@ struct CoachMultiplePick {
     /// The items the person added.
     var own: [CoachPick] { Array(items.dropFirst(options.count)) }
 
-    /// Chooses an item, or takes it back. One over the most is not chosen.
-    mutating func toggle(_ id: Int) throws(Full) {
-        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+    /// The words the person added and chose since the answer given.
+    var added: [String] {
+        own.filter(\.isChosen).compactMap { if case .words(let words) = $0.text { words } else { nil } }
+            .filter { !given.contains($0) }
+    }
+
+    /// Chooses an item, or takes it back, and says whether there is such an item. One over the most is not chosen.
+    @discardableResult
+    mutating func toggle(_ id: Int) throws(Full) -> Bool {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return false }
         let item = items[index]
         if !item.isChosen { try checkRoom() }
         items[index] = CoachPick(id: item.id, text: item.text, isChosen: !item.isChosen)
+        return true
     }
 
     /// Adds words of the person's own, chosen.
     mutating func add(_ words: String) throws(Full) {
         try checkRoom()
-        items.append(CoachPick(id: items.count, text: .words(words), isChosen: true))
+        takeUp(added: [words])
+    }
+
+    /// Adds again the words added before the chat was closed, chosen also over the most: sending them says so then, and
+    /// none is lost.
+    mutating func takeUp(added: [String]) {
+        for words in added { items.append(CoachPick(id: items.count, text: .words(words), isChosen: true)) }
     }
 
     /// Chooses again what was chosen in `left`, the items of the same question before the person left it, and takes its

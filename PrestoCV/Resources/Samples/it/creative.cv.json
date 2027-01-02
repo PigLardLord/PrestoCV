@@ -1,0 +1,181 @@
+{
+  "certifications": [
+    {
+      "description": "Certificazione avanzata sui principi di usabilità ed esperienza utente.",
+      "issued": {
+        "year": 2022
+      },
+      "issuer": "Gruppo Usabilità Felcevalle",
+      "link": "https://example.org/training/usability",
+      "name": "Certificazione Usability Practitioner"
+    },
+    {
+      "description": "Percorso completo su processo e metodi dello UX design.",
+      "issued": {
+        "year": 2019
+      },
+      "issuer": "Achillea Learning",
+      "link": "https://example.org/certificates/ux-design",
+      "name": "Certificato professionale in UX Design"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Diploma accademico di II livello in Design grafico",
+      "description": "Indirizzo in interaction design e motion graphics. Tesi-progetto sul design inclusivo per l'accessibilità.",
+      "school": "Accademia di Design Velaria",
+      "start": {
+        "year": 2014
+      }
+    },
+    {
+      "current": false,
+      "degree": "Diploma accademico di I livello in Comunicazione visiva",
+      "description": "Indirizzo in tipografia e user experience. Voto: 110 e lode. Ho coordinato il gruppo di design del progetto finale.",
+      "school": "Istituto d'Arte e Design Corallina",
+      "start": {
+        "year": 2011
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Agenzia Piegaviva",
+      "current": true,
+      "description": "Guido il design di una piattaforma fintech usata da oltre 2 milioni di clienti. • Ho creato un design system adottato da più di 15 team di prodotto • Ho aumentato il coinvolgimento degli utenti del 35% con ottimizzazioni UX e test A/B • Coordino 4 designer e ho introdotto un processo di revisione del design",
+      "location": "Milano",
+      "role": "Senior UX/UI Designer",
+      "start": {
+        "month": 4,
+        "year": 2021
+      }
+    },
+    {
+      "company": "Ondamestra Interactive S.r.l.",
+      "current": false,
+      "description": "Design di una piattaforma tecnologica per il monitoraggio ambientale. • Ho seguito tutto il processo, dalla ricerca con gli utenti al rilascio • Prototipi interattivi che hanno migliorato del 50% l'allineamento tra gli stakeholder • Ho lavorato a stretto contatto con gli sviluppatori per garantire fattibilità e qualità",
+      "end": {
+        "month": 3,
+        "year": 2021
+      },
+      "location": "Torino",
+      "role": "Product Designer",
+      "start": {
+        "month": 8,
+        "year": 2018
+      }
+    },
+    {
+      "company": "Studio Zafferino",
+      "current": false,
+      "description": "Materiali visivi e impaginati per campagne di marketing. • Identità visive per oltre 20 clienti di settori diversi • Wireframe e prototipi per applicazioni mobile e web • Partecipazione ai test con gli utenti e revisione dei progetti in base ai riscontri",
+      "end": {
+        "month": 7,
+        "year": 2018
+      },
+      "location": "Bologna",
+      "role": "Junior Designer",
+      "start": {
+        "month": 6,
+        "year": 2016
+      }
+    }
+  ],
+  "id": "AEA5BF4F-3199-596B-A2EC-45C90139417D",
+  "interests": [
+    "Tipografia",
+    "Arte digitale",
+    "Fotografia",
+    "Viaggi",
+    "Design sostenibile"
+  ],
+  "language": "it",
+  "languages": [
+    {
+      "language": "Italiano",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglese",
+      "proficiency": "c1"
+    },
+    {
+      "language": "Francese",
+      "proficiency": "a2"
+    }
+  ],
+  "personal": {
+    "email": "giulia.serravento@example.com",
+    "fullName": "Giulia Serravento",
+    "location": "Torino",
+    "professionalTitle": "Senior UX/UI Designer",
+    "summary": "Designer con oltre 10 anni di esperienza in prodotti digitali intuitivi per startup e multinazionali. Mi occupo di progettazione centrata sulle persone, design system ed esperienze multipiattaforma. Tengo molto all'accessibilità e a interfacce belle e funzionali che risolvono problemi veri.",
+    "website": "https://giulia-serravento.example.com"
+  },
+  "profiles": [
+    {
+      "link": "https://giulia-serravento.example.com",
+      "platform": "Portfolio"
+    },
+    {
+      "link": "https://example.com/shots/giulia-serravento",
+      "platform": "Galleria di design"
+    },
+    {
+      "link": "https://example.com/in/giulia-serravento",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.com/gallery/giulia-serravento",
+      "platform": "Galleria progetti"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Strumenti di interface design"
+    },
+    {
+      "level": 5,
+      "name": "Software di grafica"
+    },
+    {
+      "level": 4,
+      "name": "Illustrazione vettoriale"
+    },
+    {
+      "level": 5,
+      "name": "Prototipazione"
+    },
+    {
+      "level": 4,
+      "name": "Ricerca con gli utenti"
+    },
+    {
+      "level": 5,
+      "name": "Design system"
+    },
+    {
+      "level": 4,
+      "name": "Accessibilità"
+    },
+    {
+      "level": 3,
+      "name": "Illustrazione"
+    },
+    {
+      "level": 3,
+      "name": "Motion design"
+    },
+    {
+      "level": 5,
+      "name": "Identità di marca"
+    }
+  ],
+  "title": "Senior UX/UI Designer - prodotti digitali e design system",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

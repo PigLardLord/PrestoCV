@@ -17,7 +17,7 @@ public enum CoachReminderOutcome: Hashable, Sendable {
     case notDeleted
 }
 
-/// The notice "You left the questions halfway" (#719), over the list and among the ways to start. It shows while a
+/// The notice "You left the questions unfinished" (#719), over the list and among the ways to start. It shows while a
 /// session of the coach is kept that has something left to give. When to read is the shell's, which knows the chat
 /// (`ShellNavigationModel.readReminder()`).
 @MainActor

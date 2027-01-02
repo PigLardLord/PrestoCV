@@ -6,7 +6,7 @@ struct ColumnCompletenessTests {
     private static let page = PDFBox(x: 0, y: 0, width: 595, height: 842)
     private let document = RenderedDocument(
         html: "", textNodes: [],
-        columns: .init(header: ["Ada Example", "Engineer", "ada@example.com", "000 000 0000"],
+        columns: .init(header: [["Ada Example", "Engineer", "ada@example.com", "000 000 0000"]],
                        side: ["Skills", "Swift", "Git", "Safety course for night work", "2008"],
                        main: ["Experience", "Engineer", "03/2019 – Present", "Writes compilers"])
     )
@@ -37,14 +37,14 @@ struct ColumnCompletenessTests {
 
     @Test("a name that wraps beside its dates is in its place")
     func wrappedName() {
-        let document = RenderedDocument(html: "", textNodes: [], columns: .init(header: ["Ada"], side: ["Git"], main: ["Chief Engineer", "2008", "Text"]))
+        let document = RenderedDocument(html: "", textNodes: [], columns: .init(header: [["Ada"]], side: ["Git"], main: ["Chief Engineer", "2008", "Text"]))
         let lines = [line("Ada", 24, 780), line("Git", 24, 700), line("Chief", 220, 700), line("2008", 480, 700.5, height: 10), line("Engineer", 220, 686), line("Text", 220, 672)]
         #expect(violations(lines, of: document) == [])
     }
 
     /// The document of one header text, `side` in the side column and one text in the main one.
     private func beside(_ side: [String]) -> RenderedDocument {
-        RenderedDocument(html: "", textNodes: [], columns: .init(header: ["Ada"], side: side, main: ["Text"]))
+        RenderedDocument(html: "", textNodes: [], columns: .init(header: [["Ada"]], side: side, main: ["Text"]))
     }
 
     @Test("a name made of the words of two others, with a third between them, leaves those whole")
@@ -58,7 +58,7 @@ struct ColumnCompletenessTests {
 
     @Test("a name that wraps in the middle of a word beside another text is whole, and a text stands for no other")
     func wrappedWord() {
-        let document = RenderedDocument(html: "", textNodes: [], columns: .init(header: ["Ada"], side: ["Git"], main: ["night-shift", "2008", "Text"]))
+        let document = RenderedDocument(html: "", textNodes: [], columns: .init(header: [["Ada"]], side: ["Git"], main: ["night-shift", "2008", "Text"]))
         let lines = [line("Ada", 24, 780), line("Git", 24, 700), line("night-", 220, 700), line("2008", 480, 700), line("shift", 220, 686), line("Text", 220, 672)]
         #expect(violations(lines, of: document) == [])
         // The rest of the name stands under its date, goes on as another word, or is lost.
@@ -72,7 +72,7 @@ struct ColumnCompletenessTests {
     }
 
     private func headed(_ header: [String]) -> RenderedDocument {
-        RenderedDocument(html: "", textNodes: [], columns: .init(header: header, side: ["Git"], main: ["Text"]))
+        RenderedDocument(html: "", textNodes: [], columns: .init(header: [header], side: ["Git"], main: ["Text"]))
     }
     private var columns: [PDFTextLine] { [line("Git", 24, 600), line("Text", 220, 600)] }
 

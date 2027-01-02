@@ -127,7 +127,7 @@ struct ReadyLinesPageView: View {
                 Section {
                     ForEach(lines.answers) { answer in
                         AnswerRow(
-                            answer.words, question: answer.questionWords, warning: answer.warning,
+                            answer.words, question: answer.questionWords, warnings: answer.warnings,
                             action: NoticeAction(
                                 "readyLines.answer.change", actionIdentifier: "readyLines.answer.change",
                                 label: "readyLines.answer.change.label"

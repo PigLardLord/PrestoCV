@@ -195,10 +195,10 @@ struct ShellViewTests {
     @Test(
         "The first run reads in the language of the person",
         arguments: [
-            ("en", "Paste or import a CV", "From a PDF or a copied text"),
-            ("es", "Pega o importa un CV", "Desde un PDF o un texto copiado"),
+            ("en", "Paste or import a CV", "From a PDF or copied text"),
+            ("es", "Pegar o importar un CV", "Desde un PDF o un texto copiado"),
             ("fr", "Coller ou importer un CV", "À partir d’un PDF ou d’un texte copié"),
-            ("de", "Lebenslauf einfügen oder importieren", "Aus einer PDF oder einem kopierten Text"),
+            ("de", "Lebenslauf einfügen oder importieren", "Aus einem PDF oder einem kopierten Text"),
             ("it", "Incolla o importa un CV", "Da un PDF o da un testo copiato"),
             ("pt", "Colar ou importar um CV", "De um PDF ou de um texto copiado"),
             ("es-ES", "Pegar o importar un CV", "Desde un PDF o un texto copiado"),

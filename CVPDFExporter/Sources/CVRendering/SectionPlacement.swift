@@ -24,9 +24,11 @@ struct SectionPlacement: Equatable {
     /// The characters on a line of the name, and on one of the title and the contacts, where the header starts at the main
     /// column's edge. The contacts follow each other with the space of a few characters between them.
     static let nameCharacters = 16, headerCharacters = 50, contactGap = 4
+    /// The same where the contacts stand beside the name: half a line for each of the two.
+    static let halfHeaderCharacters = 25
 
-    init(of document: CVDocument, beside kinds: Set<SideSection>) {
-        let free = Self.pageLines - Self.headerLines(document.person)
+    init(of document: CVDocument, beside kinds: Set<SideSection>, under header: HeaderForm) {
+        let free = Self.pageLines - Self.headerLines(document.person, header)
         var taken = 0
         let places = document.sections.enumerated().compactMap { index, section in
             Self.kind(of: section).flatMap { kinds.contains($0) ? (index: index, lines: Self.titleLines + Self.lines(of: section)) : nil }
@@ -38,11 +40,18 @@ struct SectionPlacement: Equatable {
         main = document.sections.indices.filter { !places.contains($0) }.map { document.sections[$0] }
     }
 
-    private static func headerLines(_ person: Person) -> Int {
+    /// Contacts beside the name are counted under it, a line or more each: where they do not fit beside it, they wrap there.
+    private static func headerLines(_ person: Person, _ form: HeaderForm) -> Int {
         let contacts = [person.email, person.phone, person.location, person.website].compactMap(\.self).filter { !$0.isEmpty }
-        return headerSpace + nameLines * nameRows(person.name)
-            + lines(person.professionalTitle, of: headerCharacters)
-            + lines(contacts.reduce(0) { $0 + $1.count + contactGap }, of: headerCharacters)
+        let name = headerSpace + nameLines * nameRows(person.name)
+        switch form {
+        case .stacked:
+            return name + lines(person.professionalTitle, of: headerCharacters)
+                + lines(contacts.reduce(0) { $0 + $1.count + contactGap }, of: headerCharacters)
+        case .contactsBeside:
+            return name + lines(person.professionalTitle, of: halfHeaderCharacters)
+                + contacts.reduce(0) { $0 + lines($1, of: halfHeaderCharacters) }
+        }
     }
 
     /// The lines of the name. In so large a type few words fit on one, so it is measured word by word.

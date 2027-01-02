@@ -8,17 +8,19 @@ import CVBundledHeadings
 
 let cleanCSS = ".cv-name{color:var(--color-primary)}.cv-entry-title{font-weight:600}.cv-section-title{text-transform:uppercase}"
 
-func designData(_ css: String, id: String = "clean", entryHead: EntryHead = .stacked, layout: PageLayout = .single) -> Data {
+func designData(_ css: String, id: String = "clean", entryHead: EntryHead = .stacked) -> Data {
     var manifest: [String: Any] = ["id": id, "name": "Clean", "version": "1.0.0", "description": "", "defaultPalette": "ink",
                                    "defaultFonts": "system", "markupContract": MarkupContract.version]
     if entryHead != .stacked { manifest["entryHead"] = entryHead.rawValue }
-    if let sideSections = layout.sideSections { manifest["layout"] = layout.name; manifest["sideSections"] = sideSections }
     return try! JSONSerialization.data(withJSONObject: ["manifest": manifest, "cssContent": css])   // test fixture only
 }
 
-func stylesheet(_ css: String = cleanCSS, entryHead: EntryHead = .stacked,
-                layout: PageLayout = .single) throws -> ValidatedStylesheet {
-    try DesignPackageValidator().validate(designData(css, entryHead: entryHead, layout: layout)).stylesheet
+func stylesheet(_ css: String = cleanCSS, entryHead: EntryHead = .stacked) throws -> ValidatedStylesheet {
+    try DesignPackageValidator().validate(designData(css, entryHead: entryHead)).stylesheet
+}
+
+func stylesheet(_ css: String = cleanCSS, forms: MarkupForms) throws -> ValidatedStylesheet {
+    try DesignStoreContract.design(id: "clean", css: css, forms: forms).stylesheet
 }
 
 let palette = Palette(primary: HexColor("#1F3A5F")!, text: HexColor("#111111")!, background: HexColor("#FFFFFF")!)!
@@ -173,7 +175,7 @@ struct BuilderTests {
     }
 
     @Test("a document in each new language prints its own headings, period end and native level (#81)",
-          arguments: [("de", "Berufserfahrung", "Heute", "Muttersprache"), ("es", "Experiencia laboral", "Actualidad", "Lengua materna"),
+          arguments: [("de", "Berufserfahrung", "heute", "Muttersprache"), ("es", "Experiencia laboral", "Actualidad", "Lengua materna"),
                       ("fr", "Expérience professionnelle", "Aujourd’hui", "Langue maternelle"), ("pt", "Experiência profissional", "Presente", "Língua materna")])
     func newLanguages(tag: String, experience: String, present: String, native: String) throws {
         let doc = CVDocument(language: tag, person: fixture.person, sections: fixture.sections)
@@ -431,9 +433,8 @@ struct BuilderTests {
 /// one line and the organisation and the place on the next, and its markup is in that order, which is the PDF's text.
 @Suite("#644 · entry heads")
 struct EntryHeadTests {
-    func built(_ doc: CVDocument = fixture, _ head: EntryHead = .stacked, language: String = "it",
-               layout: PageLayout = .single) throws -> String {
-        DocumentHTMLBuilder().build(doc, stylesheet: try stylesheet(entryHead: head, layout: layout), palette: palette,
+    func built(_ doc: CVDocument = fixture, _ head: EntryHead = .stacked, language: String = "it") throws -> String {
+        DocumentHTMLBuilder().build(doc, stylesheet: try stylesheet(entryHead: head), palette: palette,
                                     headings: try headingsCatalog.headings(for: language))
     }
 
@@ -522,27 +523,26 @@ struct EntryHeadTests {
 
     /// The contract's classes are the page's (`MarkupContractPageTests`), so this holds the page to what the builder
     /// prints: the fixture has every kind of section and every field.
-    @Test("the builder prints only the contract's classes and elements, and the forms and layouts together print every one of them")
+    @Test("the builder prints only the contract's classes and elements, and the first and the other forms print every one")
     func classesAreTheContracts() throws {
         var document = fixture
-        document.sections.append(.experience([ExperienceItem(role: "Long", company: "Firm", description: "1\n2\n3\n4\n5\n6")]))
-        func printed(_ head: EntryHead, _ layout: PageLayout = .single) throws -> (classes: Set<String>, elements: Set<String>) {
-            let html = try built(document, head, layout: layout)
+        document.sections.append(.experience([ExperienceItem(role: "Clerk", company: "Mill", description: "1\n2\n3\n4\n5\n6")]))
+        func printed(_ forms: MarkupForms) throws -> (classes: Set<String>, elements: Set<String>) {
+            let html = DocumentHTMLBuilder().build(document, stylesheet: try stylesheet(forms: forms), palette: palette,
+                                                   headings: try headingsCatalog.headings(for: "it"))
+            // The builder's own drawings, and the place where an email may break, are not for a design to select
             let body = html[(try #require(html.range(of: "<main"))).lowerBound...]
+                .replacing(#/<svg .*?</svg>|<wbr>/#, with: "")
             return (Set(body.matches(of: #/class="([^"]*)"/#).flatMap { $0.1.split(separator: " ").map(String.init) }),
                     Set(body.matches(of: #/<([a-z0-9]+)/#).map { String($0.1) }))
         }
-        let stacked = try printed(.stacked), twoLines = try printed(.twoLines)
-        let columns = try printed(.twoLines, .sideColumn(Set(SideSection.allCases)))
-        let columnClasses: Set<String> = ["cv-columns", "cv-side", "cv-main", "cv-entry-start"]
-        let headClasses: Set<String> = ["cv-entry-head", "cv-entry-title-line", "cv-entry-subtitle-line"]
+        let first = try printed(MarkupForms()), other = try printed(DesignStoreContract.everyOtherForm)
         let contract = MarkupContract.classes
-        #expect(stacked.classes.isSubset(of: contract) && twoLines.classes.isSubset(of: contract))
-        #expect(stacked.classes.union(columns.classes) == contract)
-        #expect(twoLines.classes == columns.classes.subtracting(columnClasses))
-        #expect(stacked.classes.isDisjoint(with: headClasses) && twoLines.classes.isSuperset(of: headClasses))
-        #expect(stacked.elements.union(columns.elements) == MarkupContract.elements)
-        #expect(twoLines.elements == MarkupContract.elements.subtracting(["aside"]))
+        let added = contract.filter { $0.hasPrefix("cv-entry-head") || $0.hasSuffix("-line") }
+        #expect(first.classes.isSubset(of: contract) && other.classes.isSubset(of: contract))
+        #expect(first.classes.union(other.classes) == contract)
+        #expect(added.count == 3 && first.classes.isDisjoint(with: added) && other.classes.isSuperset(of: added))
+        #expect(first.elements.union(other.elements) == MarkupContract.elements)
     }
 }
 

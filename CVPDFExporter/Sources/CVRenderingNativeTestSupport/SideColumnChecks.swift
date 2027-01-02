@@ -45,6 +45,32 @@ extension NativeRendererChecks {
         }
     }
 
+    /// A design that names every other form of markup too, with the contacts beside the name (#1052), and a CV whose side column
+    /// has signs the system draws as pictures: every part is whole and in order, in every font scheme and whether the name
+    /// and the contacts take one line each or wrap.
+    public func sideColumnWithEveryOtherForm() async throws {
+        let design = try SideColumnDocument.designInEveryOtherForm()
+        let short = Person(name: "Alex Example", professionalTitle: "Warehouse manager", email: "warehouse@example.org",
+                           phone: "+49 30 0000000", location: "Berlin", website: "https://example.org")
+        let long = Person(name: "Maximiliana Konstantina Example-Family", professionalTitle: "Manager of warehouses and of their night work",
+                          email: "maximiliana-konstantina.example-family@warehouse-example.org", phone: "+49 30 0000000",
+                          location: "Frankfurt an der Oder, near the old harbour and the station",
+                          website: "https://portfolio.example.org/maximiliana/konstantina/work")
+        var faults: [String] = []
+        for person in [short, long] {
+            for fonts in FontScheme.allCases {
+                let (document, layout, _) = try await printedFile(SideColumnDocument.documentWithSigns(of: person), design: design, fonts: fonts)
+                guard let columns = document.columns, columns.side.contains("🎯") else {
+                    throw NativeCheckFailure.sideColumnCase("\(person.name), \(fonts)", faults: ["the signs are not in a side column"])
+                }
+                let found = ColumnCompleteness.violations(in: layout, of: document, page: PageBreakDocument.page).map { "\($0)" }
+                    + GeometricCompleteness.violations(in: layout, minimumGlyphHeight: GeometricCompleteness.minimumGlyphHeight).map { "\($0)" }
+                faults += found.map { "\(person.name), \(fonts): \($0)" }
+            }
+        }
+        guard faults.isEmpty else { throw NativeCheckFailure.sideColumnCase("every other form", faults: faults) }
+    }
+
     /// A box wider than its column paints nothing over the other one, on either side, and a text in it that the column cuts
     /// is reported.
     public func sideColumnsKeepTheirPaint() async throws {
@@ -105,9 +131,14 @@ extension NativeRendererChecks {
     private func printedFile(_ document: CVDocument, css: String,
                              head: EntryHead) async throws -> (document: RenderedDocument, layout: PDFLayout, pdf: Data) {
         let design = try SideColumnDocument.design(adding: css, head: head)
+        return try await printedFile(document, design: design, fonts: design.manifest.defaultFonts)
+    }
+
+    private func printedFile(_ document: CVDocument, design: ValidatedDesign,
+                             fonts: FontScheme) async throws -> (document: RenderedDocument, layout: PDFLayout, pdf: Data) {
         let headings = try HeadingsCatalog(source: BundleHeadingTableSource()).headings(for: document.language)
         let rendered = DocumentHTMLBuilder().render(document, stylesheet: design.stylesheet, palette: design.manifest.defaultPalette.palette,
-                                                    fonts: design.manifest.defaultFonts, headings: headings)
+                                                    fonts: fonts, headings: headings)
         let pdf = try await renderer.render(html: rendered.html, page: PageBreakDocument.page)
         guard !pdf.truncated, let layout = inspector.layout(of: pdf.data) else { throw NativeCheckFailure.unreadablePDF }
         try Self.complete(inspector.text(of: pdf.data) ?? "", rendered.textNodes)

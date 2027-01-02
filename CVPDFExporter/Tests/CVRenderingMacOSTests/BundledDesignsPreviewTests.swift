@@ -28,7 +28,7 @@ struct BundledDesignsPreviewTests {
                                         inspector: PDFKitInspector(), fixture: ContractFixture.document,
                                         headings: headings)
         let packages = try await BundleDesignSource().bundledPackages()
-        #expect(packages.count == 4)
+        #expect(packages.count == 5)
         for package in packages {
             do { try await gate.verify(try DesignPackageValidator().validate(package.data)) } catch { Issue.record("\(package.name): \(error)") }
         }

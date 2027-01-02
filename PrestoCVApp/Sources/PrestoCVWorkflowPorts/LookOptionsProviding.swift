@@ -69,6 +69,7 @@ public enum LookTypeface: Hashable, Sendable {
     case system
     case serif
     case rounded
+    case avenir
 }
 
 /// The palette and fonts a design sets a CV in when the CV keeps none of its own, by their ids.

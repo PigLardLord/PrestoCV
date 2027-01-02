@@ -24,6 +24,12 @@ public enum FieldEntry: Hashable, Sendable {
         }
     }
 
+    /// What a field of several lines keeps when its return key ends the entry, as in a chat: the breaks of a pasted
+    /// text.
+    init(ofLines new: String, after old: String) {
+        self = Self.isReturnKey(new, after: old) ? .returnKey(next: nil) : .text(new)
+    }
+
     /// Whether `new` is `old` with one line break more, in place of the text between a start and an end of it, maybe
     /// none. "\r\n" is one character, so it counts once.
     private static func isReturnKey(_ new: String, after old: String) -> Bool {

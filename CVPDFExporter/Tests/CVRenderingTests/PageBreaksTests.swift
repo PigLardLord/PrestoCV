@@ -197,6 +197,8 @@ struct PageBreaksTests {
             Self.line("Skill 9 with a long name", page: 2, y: 760),
         ])
         #expect(Self.faults(layout).isEmpty)
+        #expect(PageBreaks.clippedCopies(in: layout, margin: PageSetup.a4.verticalMarginPoints)
+            == [.clippedCopy(page: 0, text: "Experience"), .clippedCopy(page: 2, text: "Skill 8 with a long name")])
     }
 
     @Test("a line wholly in a margin that no neighbouring page prints in its place is hidden, and a page that shows no line is blank")

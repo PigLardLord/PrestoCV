@@ -7,7 +7,7 @@ import Testing
 @Suite("Importing a job without dates from the app's own PDFs")
 struct OwnPDFUndatedJobTests {
 
-    private static let designs = ["compact", "minimal", "modern", "professional"]
+    private static let designs = ["compact", "line", "minimal", "modern", "professional"]
     private static let languages = ["de", "en", "es", "fr", "it", "pt"]
 
     /// The job of an expected CV: role, employer, place, and how many details.
@@ -21,11 +21,12 @@ struct OwnPDFUndatedJobTests {
         try await ImportCV(pdfReader: ScriptedPDFReader(layout: .pages(pages)), limits: .standard).importPDF(Data([1]))
     }
 
-    /// The recorded layout without the dates of `jobs`: their line goes and the page closes up, or, in Compact, their
-    /// place beside the job's title stays empty.
+    /// The recorded layout without the dates of `jobs`: their line goes and the page closes up, or, in Compact and Line,
+    /// their place beside the job's title stays empty.
     private static func pages(_ name: String, withoutDatesOf jobs: Set<Int>) throws -> [ExtractedPage] {
         var pages = try Corpus.pages(at: "own-pdfs/\(name).layout.json")
-        let isSmall = { (word: ExtractedWord) in word.fontSize < 10 }
+        // Line prints its dates at the size of its text, and the others smaller
+        let isSmall = { (word: ExtractedWord) in word.fontSize < (name.hasSuffix("-line") ? 11 : 10) }
         let dashes = pages[0].words.filter { isSmall($0) && $0.text == "–" }
         for job in jobs.sorted(by: >) {
             let dash = try #require(job < dashes.count ? dashes[job] : nil)
@@ -124,6 +125,14 @@ struct OwnPDFUndatedJobTests {
         for rows in [otherTitles, noSmallLine, aSizeOfItsOwn] {
             #expect(try await Self.jobs(rows).count == 1)
         }
+    }
+
+    @Test("A page drawn with a title a point over its text is read by its dates, one in Line's sizes by its titles (#1052)",
+          arguments: [(13, 12, 1), (14, 13, 1), (10.8, 10, 2), (11.53, 10.68, 2)])
+    func titlesNearLines(title: Double, text: Double, count: Int) async throws {
+        let rows = Self.twoJobs.map { ($0.text, $0.size == 11 ? title : text, $0.bold) as Row }
+
+        #expect(try await Self.jobs(rows).count == count)
     }
 
     @Test("An employer drawn as the role under it, with the dates below both, is no job of its own")

@@ -1,0 +1,177 @@
+{
+  "certifications": [
+    {
+      "description": "Curso de atualização em emergência médica, no âmbito da formação contínua.",
+      "issued": {
+        "year": 2018
+      },
+      "issuer": "Colégio Alvorada de Medicina de Emergência",
+      "link": "https://example.org/boards/emergency-medicine",
+      "name": "Formação Avançada em Emergência Médica"
+    },
+    {
+      "description": "Certificação avançada em abordagem do traumatizado e protocolos de emergência.",
+      "issued": {
+        "year": 2017
+      },
+      "issuer": "Sociedade Camélia de Cirurgia do Trauma",
+      "link": "https://example.org/courses/trauma-care",
+      "name": "Suporte Avançado de Trauma"
+    },
+    {
+      "description": "Formadora certificada em cursos de suporte básico de vida para profissionais de saúde.",
+      "issued": {
+        "year": 2019
+      },
+      "issuer": "Fundação Coração Rosmaninho",
+      "link": "https://example.org/courses/life-support",
+      "name": "Formadora de Suporte Básico de Vida"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Mestrado Integrado em Medicina",
+      "description": "Concluído com média de 17 valores. Inscrita no quadro de honra da faculdade. Trabalho de investigação sobre protocolos de emergência cardíaca.",
+      "school": "Faculdade de Medicina de Monte Alecrim",
+      "start": {
+        "year": 2009
+      }
+    },
+    {
+      "current": false,
+      "degree": "Licenciatura em Biologia",
+      "description": "Foco em biologia molecular. Concluída com distinção. Capitã da equipa universitária de natação.",
+      "school": "Universidade de Porto Madressilva",
+      "start": {
+        "year": 2006
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Hospital de Santa Aldonça",
+      "current": true,
+      "description": "Chefio equipas num serviço de urgência polivalente com mais de 90 mil episódios por ano. • Participo na formação de mais de 20 internos por ano • Implementei um protocolo de sépsis que reduziu a mortalidade em 25% • Lidero projetos de melhoria da qualidade e comissões de segurança hospitalar",
+      "location": "Porto",
+      "role": "Médica Assistente de Medicina Interna, Serviço de Urgência",
+      "start": {
+        "month": 1,
+        "year": 2022
+      }
+    },
+    {
+      "company": "Centro Hospitalar do Vale do Açafrão",
+      "current": false,
+      "description": "Internato de formação especializada em Medicina Interna, com forte componente de urgência e cuidados intensivos. • Estágios em cardiologia, trauma, pediatria e toxicologia • Primeira resposta em situações de multivítimas e em simulacros de catástrofe • Publiquei investigação sobre indicadores de eficiência do serviço de urgência",
+      "end": {
+        "month": 12,
+        "year": 2021
+      },
+      "location": "Viseu",
+      "role": "Médica Interna de Medicina Interna",
+      "start": {
+        "month": 1,
+        "year": 2016
+      }
+    },
+    {
+      "company": "Faculdade de Medicina de Monte Alecrim",
+      "current": false,
+      "description": "Concluí o curso com distinção. • Estágios clínicos em cirurgia, medicina interna e psiquiatria • Assistente de investigação na área da emergência médica • Voluntária em centros de saúde que apoiam populações carenciadas",
+      "end": {
+        "month": 5,
+        "year": 2015
+      },
+      "location": "Coimbra",
+      "role": "Estudante de Medicina",
+      "start": {
+        "month": 8,
+        "year": 2011
+      }
+    }
+  ],
+  "id": "D3FDCF50-0656-52FA-A901-F415A11ECD10",
+  "interests": [
+    "Formação médica",
+    "Saúde global",
+    "Maratonas",
+    "Cozinha",
+    "Missões médicas voluntárias"
+  ],
+  "language": "pt",
+  "languages": [
+    {
+      "language": "Português",
+      "proficiency": "native"
+    },
+    {
+      "language": "Espanhol",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "ines.monteiro@example.org",
+    "fullName": "Inês Carvalhal Monteiro",
+    "location": "Porto",
+    "professionalTitle": "Médica Assistente de Medicina Interna",
+    "summary": "Médica internista com mais de 10 anos de experiência em serviços de urgência de grande afluência. Domino os procedimentos de emergência, a gestão de crises e a formação médica. Estou empenhada na segurança do doente, na melhoria da qualidade e na formação da próxima geração de médicos de urgência."
+  },
+  "profiles": [
+    {
+      "link": "https://example.org/in/ines-monteiro",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.org/society/ines-monteiro",
+      "platform": "Sociedade científica"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Medicina de urgência e emergência"
+    },
+    {
+      "level": 5,
+      "name": "Abordagem do traumatizado"
+    },
+    {
+      "level": 5,
+      "name": "Suporte avançado de vida cardiovascular"
+    },
+    {
+      "level": 5,
+      "name": "Emergência pediátrica"
+    },
+    {
+      "level": 4,
+      "name": "Formação médica"
+    },
+    {
+      "level": 5,
+      "name": "Gestão de crises"
+    },
+    {
+      "level": 4,
+      "name": "Processo clínico eletrónico"
+    },
+    {
+      "level": 4,
+      "name": "Melhoria da qualidade"
+    },
+    {
+      "level": 4,
+      "name": "Investigação"
+    },
+    {
+      "level": 4,
+      "name": "Liderança"
+    }
+  ],
+  "title": "Médica Assistente de Medicina Interna - urgência e trauma",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

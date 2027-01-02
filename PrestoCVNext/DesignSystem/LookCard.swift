@@ -29,6 +29,8 @@ enum SampleTypeface {
     case serif
     /// A rounded face
     case rounded
+    /// Avenir Next, which every system the app runs on holds
+    case avenir
 }
 
 /// One choice of the look of the PDF (#699): its sample, its name under it, and a ring with a tick when it is the one
@@ -187,15 +189,16 @@ struct LookCard: View {
     /// The letters, or a symbol, in the face of a font scheme, at a size that follows the person's text size
     private func inLetters(of face: SampleTypeface, _ content: some View) -> some View {
         content
-            .font(.system(size: letterSize, weight: .semibold, design: Self.design(of: face)))
+            .font(Self.font(of: face, size: letterSize))
             .frame(minWidth: Swatch.diameter, minHeight: Swatch.diameter)
     }
 
-    private static func design(of face: SampleTypeface) -> Font.Design {
+    private static func font(of face: SampleTypeface, size: CGFloat) -> Font {
         switch face {
-        case .system: .default
-        case .serif: .serif
-        case .rounded: .rounded
+        case .system: .system(size: size, weight: .semibold)
+        case .serif: .system(size: size, weight: .semibold, design: .serif)
+        case .rounded: .system(size: size, weight: .semibold, design: .rounded)
+        case .avenir: .custom("Avenir Next", fixedSize: size).weight(.semibold)
         }
     }
 }

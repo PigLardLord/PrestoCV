@@ -32,6 +32,7 @@ public struct LookChoice: Hashable, Sendable {
         case system
         case serif
         case rounded
+        case avenir
     }
 }
 
@@ -131,6 +132,7 @@ extension LookChoice.Typeface {
         case .system: self = .system
         case .serif: self = .serif
         case .rounded: self = .rounded
+        case .avenir: self = .avenir
         }
     }
 }

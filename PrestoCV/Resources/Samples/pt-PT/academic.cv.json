@@ -1,0 +1,181 @@
+{
+  "certifications": [
+    {
+      "description": "Certificação em conceção, construção e colocação em produção de modelos de aprendizagem automática.",
+      "issued": {
+        "year": 2021
+      },
+      "issuer": "Academia Nuvem Alfazema",
+      "link": "https://example.org/certification/machine-learning-engineer",
+      "name": "Certificação em Engenharia de Machine Learning"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Doutoramento em Informática",
+      "description": "Tese: «Algoritmos escaláveis para aprendizagem automática multimodal». Orientação: Prof.ª Doutora Leonor Abrantes. Prémio de melhor tese.",
+      "school": "Instituto Superior Tecnológico de Monte Alvor",
+      "start": {
+        "year": 2009
+      }
+    },
+    {
+      "current": false,
+      "degree": "Mestrado em Inteligência Artificial",
+      "description": "Especialização em aprendizagem automática e redes neuronais. Dissertação sobre aplicações de aprendizagem por reforço.",
+      "school": "Universidade de Ribeira Alta",
+      "start": {
+        "year": 2007
+      }
+    },
+    {
+      "current": false,
+      "degree": "Licenciatura em Engenharia Informática",
+      "description": "Concluída com média de 18 valores e formação complementar em Matemática. Projeto final sobre teoria da complexidade computacional.",
+      "school": "Universidade do Vale da Urze",
+      "start": {
+        "year": 2004
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Departamento de Informática da Universidade de Vale Sereno",
+      "current": true,
+      "description": "Coordeno um grupo de investigação em aprendizagem automática aplicada à saúde. • Obtive 900 mil euros de financiamento em concursos de duas agências nacionais • Orientei 8 doutorandos e 15 mestrandos até à conclusão • Publiquei mais de 25 artigos nas principais conferências de IA com revisão por pares",
+      "location": "Coimbra",
+      "role": "Professor Associado",
+      "start": {
+        "month": 8,
+        "year": 2019
+      }
+    },
+    {
+      "company": "Universidade da Serra da Giesta",
+      "current": false,
+      "description": "Criei uma linha de investigação em aprendizagem profunda e visão por computador. • Recebi um prémio para jovens investigadores (150 mil euros) por investigação inovadora • Lecionei unidades curriculares de IA e aprendizagem automática em licenciaturas e mestrados • Estabeleci colaborações interdisciplinares com a faculdade de medicina e os departamentos de engenharia",
+      "end": {
+        "month": 7,
+        "year": 2019
+      },
+      "location": "Braga",
+      "role": "Professor Auxiliar",
+      "start": {
+        "month": 9,
+        "year": 2015
+      }
+    },
+    {
+      "company": "Laboratório Pintassilgo",
+      "current": false,
+      "description": "Investigação avançada em processamento de linguagem natural e modelos estatísticos de linguagem. • Fui coautor de 12 artigos durante o pós-doutoramento • Desenvolvi algoritmos de sumarização de texto usados em produtos do laboratório • Colaborei com investigadores de empresas em aplicações práticas de IA",
+      "end": {
+        "month": 8,
+        "year": 2015
+      },
+      "location": "Aveiro",
+      "role": "Investigador de Pós-Doutoramento",
+      "start": {
+        "month": 6,
+        "year": 2013
+      }
+    }
+  ],
+  "id": "5767E580-F4CB-5F8E-8D87-FB22F9E050F3",
+  "interests": [
+    "Ética na IA",
+    "Ciência aberta",
+    "Comunicação de ciência",
+    "Música clássica",
+    "Caminhadas"
+  ],
+  "language": "pt",
+  "languages": [
+    {
+      "language": "Português",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglês",
+      "proficiency": "c1"
+    },
+    {
+      "language": "Alemão",
+      "proficiency": "a2"
+    }
+  ],
+  "personal": {
+    "email": "rui.valente@example.org",
+    "fullName": "Rui Sarmento Valente",
+    "location": "Coimbra",
+    "professionalTitle": "Professor Associado de Informática",
+    "summary": "Professor associado com mais de 13 anos de investigação e ensino na área da inteligência artificial. Tenho mais de 50 publicações com revisão por pares em conferências e revistas de referência e fui investigador responsável por projetos no valor de cerca de 1 milhão de euros. Dedico-me a orientar estudantes de pós-graduação e a fazer avançar a área com investigação inovadora.",
+    "website": "https://example.org/rui-valente"
+  },
+  "profiles": [
+    {
+      "link": "https://example.org/scholar/rui-valente",
+      "platform": "Publicações"
+    },
+    {
+      "link": "https://example.org/rui-valente",
+      "platform": "Página académica"
+    },
+    {
+      "link": "https://example.org/in/rui-valente",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.org/researcher/0000-0000-0000-0000",
+      "platform": "ORCID"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Aprendizagem automática"
+    },
+    {
+      "level": 5,
+      "name": "Python"
+    },
+    {
+      "level": 5,
+      "name": "Metodologia de investigação"
+    },
+    {
+      "level": 5,
+      "name": "Análise estatística"
+    },
+    {
+      "level": 5,
+      "name": "Escrita científica"
+    },
+    {
+      "level": 4,
+      "name": "Candidaturas a financiamento"
+    },
+    {
+      "level": 5,
+      "name": "TensorFlow/PyTorch"
+    },
+    {
+      "level": 4,
+      "name": "Ciência de dados"
+    },
+    {
+      "level": 4,
+      "name": "Comunicação em público"
+    },
+    {
+      "level": 5,
+      "name": "Docência"
+    }
+  ],
+  "title": "Professor Associado de Informática - Inteligência Artificial",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

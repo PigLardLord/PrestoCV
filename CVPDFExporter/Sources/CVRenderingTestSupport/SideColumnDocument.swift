@@ -30,7 +30,7 @@ public enum SideColumnDocument {
             .cv-entry-description{margin:2pt 0 0}
             .cv-summary{margin:0 0 3pt}
             .cv-skill{display:block;margin:0 0 3pt}
-            """, defaultFonts: .serif, entryHead: head, layout: .sideColumn(Set(SideSection.allCases)))
+            """, defaultFonts: .serif, forms: MarkupForms(entryHead: head, layout: .sideColumn(Set(SideSection.allCases))))
     }
 
     /// A plain design in two columns with the rules of `css` after its own.
@@ -47,12 +47,51 @@ public enum SideColumnDocument {
             .cv-entry-title{font-size:10.5pt;margin:0}
             .cv-entry-description{margin:2pt 0 0}
             .cv-skill{display:block;margin:0 0 3pt}
-            """ + css, entryHead: head, layout: .sideColumn(Set(SideSection.allCases)))
+            """ + css, forms: MarkupForms(entryHead: head, layout: .sideColumn(Set(SideSection.allCases))))
+    }
+
+    /// A design that names every other form of markup beside its side column, with the header of the bundled design Line: the
+    /// contacts beside the name (#1052).
+    public static func designInEveryOtherForm() throws -> ValidatedDesign {
+        var forms = DesignStoreContract.everyOtherForm
+        forms.layout = .sideColumn(Set(SideSection.allCases))
+        return try DesignStoreContract.design(id: "fixture-aside-forms", css: """
+            .cv{font-family:var(--font-body);font-size:10pt;line-height:1.5}
+            .cv-side{padding:0 15pt 0 24pt}
+            .cv-main{padding:0 34pt 0 20pt}
+            .cv-header{display:flex;justify-content:space-between;align-items:flex-start;column-gap:20pt;padding:0 34pt 0 24pt;margin-bottom:18pt}
+            .cv-identity{flex:1}
+            .cv-name{font-family:var(--font-heading);font-size:27.5pt;line-height:1.15;font-kerning:none;margin:0}
+            .cv-name-first{font-weight:400}
+            .cv-name-rest{font-weight:600}
+            .cv-title{font-size:12.5pt;font-weight:600;line-height:1.35;margin:3pt 0 0}
+            .cv-contacts{max-width:48%}
+            .cv-contact,.cv-phone,.cv-location,.cv-website{display:flex;align-items:flex-start;column-gap:7pt;line-height:1.35;margin:3pt 0 0}
+            .cv-contact-icon{margin-top:1.5pt}
+            .cv-section{margin-bottom:15.7pt}
+            .cv-section-title{font-size:11.5pt;line-height:1.2;border-bottom:0.75pt solid var(--color-primary);margin:0 0 8.7pt}
+            .cv-section-title-text{border-bottom:3pt solid var(--color-primary);padding-bottom:5pt}
+            .cv-entry{margin:0 0 8.7pt}
+            .cv-entry-title-line{display:flex;justify-content:space-between;align-items:baseline;column-gap:12pt}
+            .cv-entry-title{font-size:10.8pt;line-height:1.4;margin:0;flex:1}
+            .cv-entry-period,.cv-entry-subtitle,.cv-entry-subtitle-line,.cv-language,.cv-summary{margin:0}
+            .cv-entry-description{margin:1pt 0 0}
+            """, forms: forms)
     }
 
     /// The document with the header of `person`.
     public static func document(of person: Person) -> CVDocument {
         CVDocument(language: document.language, person: person, sections: document.sections)
+    }
+
+    /// The same under the header of `person`, with skills whose signs the system may draw as pictures (#1041).
+    public static func documentWithSigns(of person: Person) -> CVDocument {
+        var document = document(of: person)
+        document.sections = document.sections.map { section in
+            guard case .skills(let items) = section else { return section }
+            return .skills(["🎯", "✔ Welding", "▪ Forklift ✅ and crane", "▸ Stock"].map { SkillItem(name: $0) } + items)
+        }
+        return document
     }
 
     public static let document = CVDocument(
@@ -90,5 +129,13 @@ public enum SideColumnDocument {
         let words = ["planned", "checked", "loads", "drivers", "routes", "orders", "night", "stock", "forms", "crew", "safety", "week",
                      "returns", "scanned", "and", "the", "with", "for"]
         return "M\(job)0\(number) " + (0..<22).map { words[($0 * 7 + number * 3 + job) % words.count] }.joined(separator: " ")
+    }
+}
+
+extension MarkupForms {
+    /// The first form of each but the entry's head and the layout.
+    public init(entryHead: EntryHead = .stacked, layout: PageLayout) {
+        self.init()
+        self.entryHead = entryHead; self.layout = layout
     }
 }

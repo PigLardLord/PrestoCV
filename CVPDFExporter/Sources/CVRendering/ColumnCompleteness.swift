@@ -18,17 +18,30 @@ public enum ColumnCompleteness {
     static let marginTolerance = 2.0
 
     public static func violations(in layout: PDFLayout, of document: RenderedDocument, page: PageSetup) -> [ColumnViolation] {
+        violations(in: layout, of: document, page: page, workBudget: DocumentCompleteness.workBudget)
+    }
+
+    /// A check that gives up, at its budget or because its task is cancelled, calls the texts it has not found misplaced.
+    static func violations(in layout: PDFLayout, of document: RenderedDocument, page: PageSetup,
+                           workBudget: Int) -> [ColumnViolation] {
         guard let columns = document.columns else { return [] }
+        var budget = WorkBudget(workBudget)
+        let form = ReadBackText.form(for: columns.header.flatMap(\.self) + columns.side + columns.main)
+        func expected(_ texts: [String]) -> [PlacedTexts.Expected] { texts.map { PlacedTexts.Expected($0, form: form) } }
         let lines = layout.lines.filter { layout.pages.indices.contains($0.pageIndex) && isShown($0, on: layout.pages[$0.pageIndex], page) }
         let cut = lines.filter { isCut($0, on: layout.pages[$0.pageIndex], page) }.map { ColumnViolation.cut(page: $0.pageIndex, text: $0.text) }
-        let (lost, under) = split(PlacedTexts.rows(of: lines), after: columns.header)
-        let side = under.filter { isBeside($0, on: layout.pages[$0.pageIndex]) }
-        let main = under.filter { !isBeside($0, on: layout.pages[$0.pageIndex]) }
-        let misplaced = lost + PlacedTexts.misplaced(columns.side, in: side) + PlacedTexts.misplaced(columns.main, in: main)
+        let overlaps = overlaps(in: lines, &budget)
+        let rows = PlacedTexts.rows(of: lines.map { PlacedTexts.Line($0, form: form) })
+        let (lost, under) = split(rows, after: columns.header.map(expected), &budget)
+        let side = under.filter { isBeside($0.line, on: layout.pages[$0.line.pageIndex]) }
+        let main = under.filter { !isBeside($0.line, on: layout.pages[$0.line.pageIndex]) }
+        let misplaced = lost + PlacedTexts.misplaced([expected(columns.side)], in: side, &budget)
+            + PlacedTexts.misplaced([expected(columns.main)], in: main, &budget)
         // Without the whole header, its own lines are among these.
-        let past = !lost.isEmpty ? [] : side.filter { $0.box.maxX > sideEdge(of: layout.pages[$0.pageIndex]) + marginTolerance }
+        let past = !lost.isEmpty ? [] : side.map(\.line)
+            .filter { $0.box.maxX > sideEdge(of: layout.pages[$0.pageIndex]) + marginTolerance }
             .map { ColumnViolation.pastColumn(page: $0.pageIndex, text: $0.text) }
-        return cut + past + overlaps(in: lines) + (misplaced.isEmpty ? [] : [.misplaced(misplaced)])
+        return cut + past + overlaps + (misplaced.isEmpty ? [] : [.misplaced(misplaced)])
     }
 
     /// The print paths also paint the first line of a page, clipped, into the margin of its neighbour: a line wholly in a
@@ -45,13 +58,15 @@ public enum ColumnCompleteness {
     /// The header ends with the first row of the first page that completes its texts: a line of a column above that row, or
     /// in it, is not in its column. Where the page does not hold them all, `lost` names those, and every line counts as
     /// under the header.
-    private static func split(_ rows: [[PDFTextLine]],
-                              after header: [String]) -> (lost: [String], under: [PDFTextLine]) {
-        let first = rows.prefix { $0[0].pageIndex == 0 }
-        guard let end = first.indices.first(where: { PlacedTexts.misplaced(header, in: first[...$0].flatMap(\.self)).isEmpty }) else {
-            return (PlacedTexts.misplaced(header, in: first.flatMap(\.self)), rows.flatMap(\.self))
+    private static func split(_ rows: [[PlacedTexts.Line]], after header: [[PlacedTexts.Expected]],
+                              _ budget: inout WorkBudget) -> (lost: [String], under: [PlacedTexts.Line]) {
+        let first = rows.prefix { $0[0].line.pageIndex == 0 }
+        for end in first.indices where !budget.isExhausted {
+            if PlacedTexts.misplaced(header, in: first[...end].flatMap(\.self), &budget).isEmpty {
+                return ([], rows[(end + 1)...].flatMap(\.self))
+            }
         }
-        return ([], rows[(end + 1)...].flatMap(\.self))
+        return (PlacedTexts.misplaced(header, in: first.flatMap(\.self), &budget), rows.flatMap(\.self))
     }
 
     private static func isBeside(_ line: PDFTextLine, on box: PDFBox) -> Bool {
@@ -61,11 +76,14 @@ public enum ColumnCompleteness {
     /// Where the side column ends and the main one starts. The main one ends with the page (`GeometricCompleteness`).
     private static func sideEdge(of box: PDFBox) -> Double { box.x + box.width * Double(ColumnStyle.sidePercent) / 100 }
 
-    private static func overlaps(in lines: [PDFTextLine]) -> [ColumnViolation] {
-        lines.indices.flatMap { first in
-            lines[(first + 1)...].filter { $0.pageIndex == lines[first].pageIndex && overlap(lines[first].box, $0.box) }
+    private static func overlaps(in lines: [PDFTextLine], _ budget: inout WorkBudget) -> [ColumnViolation] {
+        var found: [ColumnViolation] = []
+        for first in lines.indices where !budget.isExhausted {
+            budget.spend(lines.count - first)
+            found += lines[(first + 1)...].filter { $0.pageIndex == lines[first].pageIndex && overlap(lines[first].box, $0.box) }
                 .map { .overlap(page: $0.pageIndex, text: lines[first].text, other: $0.text) }
         }
+        return found
     }
 
     private static func overlap(_ a: PDFBox, _ b: PDFBox) -> Bool {

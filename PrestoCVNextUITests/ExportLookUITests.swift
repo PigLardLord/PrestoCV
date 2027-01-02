@@ -87,6 +87,7 @@ final class ExportLookUITests: RuntimeIssueFailingTestCase {
         for design in ["professional", "compact", "minimal", "modern"] {
             XCTAssertTrue(app.buttons["look.all.design.\(design)"].exists, "The page shows \(design)")
         }
+        XCTAssertTrue(app.buttons["Line"].exists, "The page shows Line by its name: its identifier is no word")
         XCTAssertTrue(app.buttons["look.all.design.modern"].isSelected, "The design in use is chosen on the page")
         keepScreenshot("All the designs", of: app)
 
@@ -209,6 +210,7 @@ final class ExportLookUITests: RuntimeIssueFailingTestCase {
         for design in ["professional", "compact", "minimal", "modern"] {
             XCTAssertTrue(app.buttons["look.design.\(design)"].exists, "\(design) passes the check and joins the picker")
         }
+        XCTAssertTrue(app.buttons["Line"].exists, "Line passes the check and joins the picker")
     }
 
     @MainActor
