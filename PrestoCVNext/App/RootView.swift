@@ -103,6 +103,7 @@ private final class ShellModels: ObservableObject {
             fileNamePattern: { language in ExportTitlePattern.pattern(in: language) },
             coachWords: { key, language in CoachCVWords.text(for: key, in: language) },
             languageComesBefore: { LanguageName.comesBefore($0.tag, $1.tag, in: .current) },
+            clipboard: SystemClipboard(),
             // The import's own Contact support screen, over the same file, mail and address as Settings (#680)
             support: { factory.makeSupport(subject: subject) }
         )
@@ -171,13 +172,14 @@ private struct OpenedFileDelivery: ViewModifier {
     }
 }
 
-/// Puts the text of a Debug build launched with `-PrestoCVNextPasteboard` on the clipboard as the app's own copy, once
-/// the shell shows; the fixture decides, the view gives it the app's copy to the clipboard.
+/// Puts the text of a Debug build launched with `-PrestoCVNextPasteboard` on the clipboard once the shell shows,
+/// without the mark of the app's own copies, so that the import offers it; the fixture decides, the view gives it the
+/// copy.
 private struct PasteboardFixtureFill: ViewModifier {
     let fixture: PasteboardFixture?
 
     func body(content: Content) -> some View {
-        content.onAppear { fixture?.fill(through: copyToPasteboard) }
+        content.onAppear { fixture?.fill(through: copyToPasteboardAsAnotherApp) }
     }
 }
 #endif

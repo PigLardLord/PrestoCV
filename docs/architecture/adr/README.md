@@ -50,5 +50,6 @@ Status is one of **Proposed**, **Accepted**, **Superseded by NNNN**, **Rejected*
 | [0049](0049-let-a-cloud-model-propose-the-profile-when-the-person-asks.md) | Let a cloud model propose the profile, when the person asks | Accepted |
 | [0050](0050-print-a-cv-in-two-columns-when-its-design-asks-for-a-side-column.md) | Print a CV in two columns when its design asks for a side column | Accepted |
 | [0051](0051-compare-a-pdf-with-what-can-be-read-back-from-it.md) | Compare a PDF with what can be read back from it | Accepted |
+| [0053](0053-let-the-trade-phrases-guide-the-writing-instead-of-entering-the-cv.md) | Let the trade phrases guide the writing instead of entering the CV | Accepted (by the owner, 2027-01-02) |
 
 New ADRs copy [template.md](template.md).

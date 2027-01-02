@@ -52,6 +52,8 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "corrections.title": ["fr"], "design.compact": ["fr"], "design.minimal": ["de"],
                 "design.modern": ["de"], "fonts.system": ["de"],
                 "import.error.ok": ["de", "fr", "it", "pt", "pt-PT"],
+                // A phrase quoted under the words before it: Portuguese has the quotation marks of English
+                "readyLines.answer.toCheck.phrase %@ %@": ["pt", "pt-PT"],
                 // Two credits after each other: French puts a no-break space before the semicolon
                 "readyLines.credits.next %@ %@": ["de", "es", "es-ES", "it", "pt", "pt-PT"],
                 "legacyImport.detail.website": ["de"], "notice.tone.info": ["de", "fr"], "notice.tone.problem": ["de"],
@@ -107,6 +109,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "designsOwn": "the end of the accessibility identifier of the look picker's item for the design's own (LookName)",
                 "kept": "the end of the accessibility identifier of the look picker's item for a kept choice (LookName)",
                 "Avenir Next": "the name of a typeface, which LookCard draws a sample in",
+                "com.PigLardLord.prestocv.own-copy": "the kind that marks a copy of this app's on the clipboard (OwnCopy)",
             ],
             valueTypes: [
                 #"coach.progress \(chat.position) \(chat.total)"#:
@@ -209,14 +212,13 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"corrections.action \(String(localized: title)) \(item.place.words)"#: ValueTypes(
                     ["%@", "%@"], "a button's words and the text's place, two Strings"),
                 #"readyLines.answer.skillToCheck \(skill)"#: ValueTypes(["%@"], "ReadyLinesAnswer's skill is a String"),
-                #"readyLines.answer.toCheck \(toCheck)"#: ValueTypes(["%lld"], "ReadyLinesAnswer's toCheck is an Int"),
-                #"readyLines.card.title \(offered)"#: ValueTypes(["%lld"], "ReadyLinesCard's offered is an Int"),
-                #"readyLines.card.inTheCV \(taken)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),
+                #"readyLines.answer.toCheck \(toCheck.count)"#: ValueTypes(["%lld"], "an array's count is an Int"),
+                #"readyLines.answer.toCheck.phrase \(String(localized: words)) \(line)"#: ValueTypes(
+                    ["%@", "%@"], "the words so far, looked up, and a line of the CV, a String"),
                 #"readyLines.inTheCV \(count)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),
                 #"readyLines.waiting \(count)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),
                 #"readyLines.both \(taken) \(waiting)"#: ValueTypes(["%@", "%@"], "two texts already looked up"),
                 #"readyLines.source.translated \(name)"#: ValueTypes(["%@"], "the database's name, looked up"),
-                #"readyLines.alreadyIn \(name)"#: ValueTypes(["%@"], "the job's name in the editor, a String"),
                 #"readyLines.credits.next \($0) \($1)"#: ValueTypes(["%@", "%@"], "two credits, looked up"),
                 #"readyLines.credits \(all)"#: ValueTypes(["%@"], "the credits as one String"),
                 #"readyLines.closeTrade \(heading.trade)"#: ValueTypes(["%@"], "ReadyLinesHeading's trade is a String"),
@@ -224,7 +226,8 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                     ValueTypes(["%lld", "%lld"], "ReadyLinesSection's counts are Ints"),
                 #"readyLines.section.taken.spoken \(taken) \(total)"#:
                     ValueTypes(["%lld", "%lld"], "ReadyLinesSection's counts are Ints"),
-                #"readyLines.more \(section.more)"#: ValueTypes(["%lld"], "ReadyLinesSection's more is an Int"),
+                #"readyLines.more \(skills.more)"#: ValueTypes(["%lld"], "ReadyLinesSection's more is an Int"),
+                #"readyLines.more \(list.more)"#: ValueTypes(["%lld"], "ExampleList's more is an Int"),
                 #"readyLines.export.waiting \(waiting)"#: ValueTypes(["%lld"], "how many lines wait, an Int"),
                 #"legacyImport.failed.notSaved \(line.count)"#: ValueTypes(["%lld"], "NotImportedCount's count is an Int"),
             ],

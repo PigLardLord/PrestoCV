@@ -65,7 +65,8 @@ struct CoachCompositionTests {
         let shell = screens.makeShell(
             list: screens.makeCVList(untitled: "", barUntitled: "", barNewCV: "", numbered: { title, _ in title }),
             firstRun: firstRun, copyTitle: { $0 }, fileNamePattern: { _ in "CV %@" }, coachWords: { key, _ in key },
-            languageComesBefore: { $0.tag < $1.tag }, support: supportStub)
+            languageComesBefore: { $0.tag < $1.tag },
+            clipboard: NoClipboard(), support: supportStub)
         #expect(shell.open(.stored(CVReference(identity: cv.id.raw))) == .left)
         await shell.editor?.load()
         let corrections = try #require(shell.corrections)
@@ -133,7 +134,7 @@ struct CoachCompositionTests {
         let shell = composition.screens.makeShell(
             list: list, firstRun: composition.screens.makeFirstRun(), copyTitle: { $0 },
             fileNamePattern: { _ in "CV %@" }, coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
-            support: supportStub)
+            clipboard: NoClipboard(), support: supportStub)
         #expect(shell.open(.stored(CVReference(identity: cv.id.raw))) == .left)
         let editor = try #require(shell.editor), profile = try #require(shell.proposedProfile)
         await editor.load()

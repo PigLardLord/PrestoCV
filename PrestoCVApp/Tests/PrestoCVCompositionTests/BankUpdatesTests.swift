@@ -142,7 +142,8 @@ struct BankUpdatesTests {
         return screens.makeShell(
             list: screens.makeCVList(untitled: "", barUntitled: "", barNewCV: "", numbered: { title, _ in title }),
             firstRun: screens.makeFirstRun(), copyTitle: { $0 }, fileNamePattern: { _ in "%@" },
-            coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag }, support: supportStub)
+            coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
+            clipboard: NoClipboard(), support: supportStub)
     }
 
     /// The search of a new chat in the first language offered, the app's, once it has read the bank.

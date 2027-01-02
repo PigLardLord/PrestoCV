@@ -19,6 +19,8 @@ struct SeededCV {
     var look: [String: String] = ["design": "modern", "palette": "ocean", "fonts": "serif"]
     /// The rows of each section as JSON arrays, as the file writes them; the sections left out are empty.
     var sections: [String: String] = [:]
+    /// Whether it holds a phrase of the profile that version 1.2 let the person tick, and that waits for its years.
+    var hasAPhraseToComplete = false
 
     static let foreman = SeededCV(id: "6B1F6C1E-1B8C-4C1B-9D55-1F3B2C8B7A01", title: "Site Foreman")
     static let surveyor = SeededCV(
@@ -45,7 +47,7 @@ struct SeededCV {
     /// Its file, as the store writes it.
     func file() throws -> String {
         var cv: [String: Any] = [
-            "schemaVersion": 1, "id": id, "revision": 1, "createdAt": "2026-01-01T00:00:00Z",
+            "schemaVersion": hasAPhraseToComplete ? 2 : 1, "id": id, "revision": 1, "createdAt": "2026-01-01T00:00:00Z",
             "updatedAt": "2026-01-0\(savedOn)T00:00:00Z", "title": title, "design": look,
         ]
         if let language { cv["language"] = language }
@@ -54,8 +56,32 @@ struct SeededCV {
         if !phone.isEmpty { personal["phone"] = phone }
         cv["personal"] = personal
         let all = ["experiences", "education", "skills", "languages", "certifications", "profiles", "interests"]
+        var number = 0
         for section in all {
-            cv[section] = try JSONSerialization.jsonObject(with: Data((sections[section] ?? "[]").utf8))
+            let rows = try JSONSerialization.jsonObject(with: Data((sections[section] ?? "[]").utf8))
+            guard hasAPhraseToComplete, var numbered = rows as? [[String: Any]] else {
+                cv[section] = rows
+                continue
+            }
+            // A file with phrases to complete gives each row a number
+            for index in numbered.indices {
+                number += 1
+                numbered[index]["id"] = number
+            }
+            cv[section] = numbered
+        }
+        if hasAPhraseToComplete {
+            cv["draft"] = [
+                "version": 2, "origins": [String](), "notPlaced": [String](), "records": [String](),
+                "handled": [String](),
+                "proposals": [[
+                    "line": "years", "source": "prestocv", "form": String(repeating: "a", count: 64),
+                    "place": "summary", "label": "trade", "state": "open",
+                    "pieces": [
+                        ["slot": "years", "one": "anno", "other": "anni"], ["text": " di esperienza nei magazzini."],
+                    ],
+                ] as [String: Any]],
+            ] as [String: Any]
         }
         return String(decoding: try JSONSerialization.data(withJSONObject: cv, options: .sortedKeys), as: UTF8.self)
     }

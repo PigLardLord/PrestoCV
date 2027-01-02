@@ -55,11 +55,6 @@ private func shown(_ lines: [ReadyLine]) -> [String] {
     }
 }
 
-private func counts(_ lines: [ReadyLine]) -> [Int] {
-    let counts = ReadyLineCounts(lines)
-    return [counts.offered, counts.taken, counts.waiting]
-}
-
 private func expectSavable(_ cv: CV, sourceLocation: SourceLocation = #_sourceLocation) {
     #expect(cv.saveCheck() == .ok, sourceLocation: sourceLocation)
 }
@@ -74,11 +69,10 @@ struct ReadyLinesTests {
         let bank = try Bank(for: cv)
         let lines = cv.readyLines(offered: bank.all)
         #expect(shown(lines) == ["d1 open", "p1 gap", "k1 open"])
-        #expect(counts(lines) == [3, 0, 0], "a gap nobody chose is not left undone")
         #expect(cv.draft == nil)
     }
 
-    @Test("a line keeps its place in the list as it is ticked, unticked and removed, and the counts follow")
+    @Test("a line keeps its place in the list as it is ticked, unticked and removed")
     func standings() throws {
         var cv = written()
         let bank = try Bank(for: cv)
@@ -88,7 +82,6 @@ struct ReadyLinesTests {
         try cv.remove(line: lineID("d1"))
         let lines = cv.readyLines(offered: bank.all)
         #expect(shown(lines) == ["d1 removed", "p1 gap", "k1 taken: Gestione delle scorte"])
-        #expect(counts(lines) == [2, 1, 0])
         try cv.unconfirm(line: lineID("k1"))
         try cv.restore(line: lineID("d1"))
         #expect(shown(cv.readyLines(offered: bank.all)) == ["d1 open", "p1 gap", "k1 open"])
@@ -107,17 +100,17 @@ struct ReadyLinesTests {
             == ["k1 open", "p1 waiting", "d1 taken: Preparazione dei pasti."])
     }
 
-    @Test("a line with a gap the person chose waits for its value, and is counted until it has one or they let it go")
+    @Test("a line with a gap the person chose waits for its value, until it has one or they let it go")
     func chosen() throws {
         var cv = written()
         let bank = try Bank(for: cv)
         try cv.keep(bank.gapped)
         #expect(shown(cv.readyLines(offered: bank.all)) == ["d1 open", "p1 waiting", "k1 open"])
-        #expect(counts(cv.readyLines(offered: bank.all)) == [3, 0, 1])
         try cv.fillGap("years", inLine: lineID("p1"), with: "4")
-        #expect(counts(cv.readyLines(offered: bank.all)) == [3, 0, 1], "one gap of two is left")
+        #expect(shown(cv.readyLines(offered: bank.all)) == ["d1 open", "p1 waiting", "k1 open"],
+                "one gap of two is left")
         try cv.fillGap("meals", inLine: lineID("p1"), with: "cento persone")
-        #expect(counts(cv.readyLines(offered: bank.all)) == [3, 0, 0])
+        #expect(shown(cv.readyLines(offered: bank.all)) == ["d1 open", "p1 open", "k1 open"])
         try cv.letGo(line: lineID("p1"))
         #expect(shown(cv.readyLines(offered: bank.all)) == ["d1 open", "p1 gap", "k1 open"])
         #expect(cv == written())
@@ -409,28 +402,6 @@ struct ReadyLinesTests {
         try cv.undo(change)
         #expect(cv.sections.skills.map(\.level) == [nil, SkillLevel(4)])
         #expect(shown(cv.readyLines(offered: [bank.skill])) == ["k1 open"])
-    }
-
-    // MARK: The job of the duties
-
-    @Test("the latest job is one still running, else the one that ended last, else the first")
-    func latestJob() throws {
-        func latest(_ periods: [Period?]) -> Int? {
-            let jobs = periods.map { Experience(role: "Cuoca", company: "", period: $0) }
-            let cv = CV(id: id1, sections: CVSections(experiences: jobs))
-            return cv.sections.experiences.firstIndex { $0.id == cv.sections.latestJob }
-        }
-        func period(_ start: Int, _ end: PeriodEnd) throws -> Period {
-            let date = try #require(PartialDate(year: start))
-            return try #require(Period(start: date, end: end))
-        }
-        let old = try period(2010, .date(try #require(PartialDate(year: 2015))))
-        let recent = try period(2008, .date(try #require(PartialDate(year: 2020))))
-        #expect(latest([old, recent, nil]) == 1)
-        #expect(latest([old, try period(2009, .current), recent]) == 1)
-        #expect(latest([old, try period(2018, .unknown)]) == 1)
-        #expect(latest([nil, nil]) == 0)
-        #expect(latest([]) == nil)
     }
 
     // MARK: The editor's copy

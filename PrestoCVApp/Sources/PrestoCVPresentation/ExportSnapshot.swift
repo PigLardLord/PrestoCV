@@ -13,7 +13,7 @@ public struct ExportSnapshot: Sendable {
     init(cv: CV, offered: [LineProposal]? = nil, corrections: CorrectionsRead? = nil) {
         self.cv = cv
         self.corrections = corrections?.counts(in: cv) ?? CorrectionCounts(corrections: 0, cutOffs: 0)
-        linesWaiting = offered.map { ReadyLineCounts(cv.readyLines(offered: $0)).waiting }
+        linesWaiting = offered.map { cv.readyLines(offered: $0).count { $0.standing == .waiting } }
             ?? cv.openProposals.waitingForAnswer
     }
 }

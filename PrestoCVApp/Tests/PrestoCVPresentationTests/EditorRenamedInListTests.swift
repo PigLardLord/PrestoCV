@@ -70,7 +70,7 @@ struct EditorRenamedInListTests {
         let world = Browsing(editing: page.world.editing)
         let list = await world.loadedList()
         world.openEditors.all = [page.editor]
-        await page.page.tick(try page.id("d1"))
+        await page.page.tick(try page.id("k1"))
         let ticked = page.standings
 
         await list.rename(world.reference(page.stored), to: "Platform")
@@ -79,7 +79,7 @@ struct EditorRenamedInListTests {
         let kept = try await page.inStore()
         #expect(kept.title == "Platform")
         #expect(kept.draft == page.editor.shownCV?.draft)
-        #expect(kept.sections.latestJobDescription?.contains("Preparazione dei pasti.") == true)
+        #expect(kept.sections.skills.map(\.name) == ["HACCP", "Gestione delle scorte"])
     }
 
     @Test("a write the rename overtook is made again under the new name, and leaving the editor waits for it")
@@ -227,8 +227,4 @@ struct EditorRenamedInListTests {
         await list.rename(world.reference(other), to: "Platform")
         #expect(editor.content.title == "Backend")
     }
-}
-
-private extension CVSections {
-    var latestJobDescription: String? { experiences.first { $0.id == latestJob }?.description }
 }

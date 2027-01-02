@@ -18,19 +18,22 @@ extension View {
 }
 
 /// What the clipboard holds for the import. It reads only the kinds of the clipboard's items, never what they hold, so
-/// the system shows no paste prompt and no notice of a paste.
+/// the system shows no paste prompt and no notice of a paste. A text this app copied (`OwnCopy`), such as an example
+/// phrase, is no CV to import.
 enum ImportClipboard {
     #if os(iOS)
-    /// Whether the clipboard holds a text or a PDF.
+    /// Whether the clipboard holds a text or a PDF that another app put there.
     @MainActor
     static func offersImport(_ pasteboard: UIPasteboard) -> Bool {
-        pasteboard.hasStrings || pasteboard.contains(pasteboardTypes: [UTType.pdf.identifier])
+        guard !pasteboard.contains(pasteboardTypes: [OwnCopy.kind]) else { return false }
+        return pasteboard.hasStrings || pasteboard.contains(pasteboardTypes: [UTType.pdf.identifier])
     }
     #elseif os(macOS)
-    /// Whether the clipboard holds a text or a PDF.
+    /// Whether the clipboard holds a text or a PDF that another app put there.
     @MainActor
     static func offersImport(_ pasteboard: NSPasteboard) -> Bool {
-        pasteboard.availableType(from: [.string, .pdf]) != nil
+        guard pasteboard.availableType(from: [NSPasteboard.PasteboardType(OwnCopy.kind)]) == nil else { return false }
+        return pasteboard.availableType(from: [.string, .pdf]) != nil
     }
     #endif
 }

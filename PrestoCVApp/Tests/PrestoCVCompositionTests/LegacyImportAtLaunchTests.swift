@@ -90,7 +90,7 @@ struct LegacyImportAtLaunchTests {
             list: screens.makeCVList(untitled: "Untitled", barUntitled: "Untitled", barNewCV: "New", numbered: { title, number in "\(title) (\(number))" }),
             firstRun: firstRun, copyTitle: { "Copy of \($0)" }, fileNamePattern: { _ in "CV %@" },
             coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
-            support: supportStub
+            clipboard: NoClipboard(), support: supportStub
         )
 
         #expect(try await Self.stored(composition) == [Self.good, Self.dropped])

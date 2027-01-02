@@ -178,12 +178,14 @@ public final class ScreenFactory {
     ///     goes into the CV in the CV's (R13, #968).
     ///   - languageComesBefore: Whether the name of a language comes before another's in the app's language, for the
     ///     languages the coach asks about (R13, #968).
+    ///   - clipboard: The system's clipboard, where the example phrases the person copies go (#1070).
     ///   - support: Makes the Contact support screen the import's sheet is over, as Settings makes its own (#680).
     public func makeShell(
         list: CVListViewModel, firstRun: FirstRunViewModel, copyTitle: @escaping @MainActor (String) -> String,
         fileNamePattern: @escaping @Sendable (ExportLanguage) -> String,
         coachWords: @escaping @Sendable (String, ExportLanguage) -> String,
         languageComesBefore: @escaping @MainActor (ExportLanguage, ExportLanguage) -> Bool,
+        clipboard: any TextCopying,
         support: @escaping @MainActor () -> SupportViewModel
     ) -> ShellNavigationModel {
         ShellNavigationModel(makeEditor: { [weak list, weak firstRun] start, shellTold in
@@ -218,7 +220,8 @@ public final class ScreenFactory {
         }, makePreview: { sheet in
             LivePreviewViewModel(sheet: sheet, clock: self.editorClock, pause: Self.previewPause)
         }, makeReadyLines: { editor in
-            ReadyLinesViewModel(editor: editor, offering: self.readyLines)
+            ReadyLinesViewModel(editor: editor, offering: self.readyLines,
+                                examples: PhraseExamplesViewModel(editor: editor, clipboard: clipboard))
         }, makeCorrections: { editor in
             CorrectionsViewModel(editor: editor, correcting: self.corrections, languages: self.languages,
                                  languageDetector: self.languageDetector)

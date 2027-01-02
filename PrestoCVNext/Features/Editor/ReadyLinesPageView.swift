@@ -1,17 +1,18 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The page of the phrases for the person's trade (#720): the person ticks what is true of them, and it goes in the CV
-/// at once. The phrases stand by the section of the CV they go in, a few first and then all; those written for the bank
-/// come before those of the public databases, which say where they come from. A phrase with a gap opens its field, and
-/// goes in the CV once the field is filled. With more than one job a menu says which one takes the duties; with none,
-/// the page asks for one. Where the law asks for a qualification, the page asks that question alone. Undo, in the bar,
-/// takes back the last change. Once a qualification is answered, here or in the coach, the answer stands at the top
-/// with the button that asks again. The bar says where the save stands, then how many phrases are in the CV; on a wide
-/// screen, where the page stands beside the CV's page, it also keeps Export.
+/// The page of the phrases for the person's trade (#720, #1070). The skills are ticked: the person ticks what is true
+/// of them, and it goes in the CV at once; those written for the bank come before those of the public databases, which
+/// say where they come from. The phrases of the profile and of the jobs are examples: a tap copies one, and the CV does
+/// not change. Each stands by the section of the CV it is for, a few first and then all. A phrase ticked before they
+/// were examples, whose value was never written, stands at the top, where the person completes it or lets it go. Where
+/// the law asks for a qualification, the page asks that question alone. Undo, in the bar, takes back the last change.
+/// Once a qualification is answered, here or in the coach, the answer stands at the top with the button that asks
+/// again. The bar says where the save stands, then how many are in the CV; on a wide screen, where the page stands
+/// beside the CV's page, it also keeps Export.
 ///
-/// The button that puts a phrase in the CV goes away once it did, and so does Undo: VoiceOver goes to the phrase then,
-/// or after Undo to the title when the phrase is not on the screen.
+/// A phrase to complete goes away once it is in the CV or let go, and Undo once it is used: VoiceOver goes to the next
+/// phrase that waits, or after Undo to the line that changed, else to the title.
 struct ReadyLinesPageView: View {
     let lines: ReadyLinesViewModel
     let editor: EditorViewModel
@@ -22,12 +23,17 @@ struct ReadyLinesPageView: View {
     @FocusState private var focus: ReadyLinesFocus?
     @AccessibilityFocusState private var spoken: ReadyLinesFocus?
     @AccessibilityFocusState private var titleIsRead: Bool
-    /// Where VoiceOver goes once the keyboard is away: the field Done closed, or the phrase just put in the CV.
+    /// Where VoiceOver goes once the keyboard is away: the field Done closed, or where it goes as a phrase to complete
+    /// goes away.
     @State private var afterDone = AfterDone<ReadyLinesFocus>()
     @State private var onScreen = PhrasesOnScreen()
 
     private var pageFocus: FieldFocus<ReadyLinesFocus> {
         FieldFocus(keyboard: $focus, voiceOver: $spoken)
+    }
+
+    private var doneFields: ReadyLinesDoneFields {
+        ReadyLinesDoneFields(typing: focus, focus: pageFocus, titleIsRead: $titleIsRead)
     }
 
     var body: some View {
@@ -72,24 +78,23 @@ struct ReadyLinesPageView: View {
     private func undo() {
         Task {
             let changed = await lines.undo()
-            switch lines.spot(afterUndoing: changed, onScreen: onScreen.lines) {
-            case .line(let line): spoken = .line(line)
-            case .title: titleIsRead = true
-            }
+            doneFields.speak(ReadyLinesFocus(lines.spot(afterUndoing: changed, onScreen: onScreen.lines)))
         }
     }
 
-    /// Puts the phrase in the CV and VoiceOver on it. With the keyboard up, VoiceOver goes once the keyboard is away,
-    /// as after Done: before, the system would move it again.
-    private func putIn(_ line: ReadyLineID) {
+    /// Changes the phrase to complete, which then goes away, and puts VoiceOver on what comes next; on the phrase when
+    /// it did not change. With the keyboard up, VoiceOver goes once the keyboard is away, as after Done: before, the
+    /// system would move it again.
+    private func complete(_ line: ReadyLineID, by change: @escaping @MainActor () async -> Void) {
+        let next = ReadyLinesFocus(lines.spot(afterCompleting: line))
         let isTyping = focus != nil
         if isTyping {
-            afterDone.done(leaving: .line(line))
+            afterDone.done(leaving: next)
             focus = nil
         }
         Task {
-            await lines.putIn(line)
-            if !isTyping { spoken = .line(line) }
+            await change()
+            if !isTyping { doneFields.speak(lines.problem?.line == line ? .line(line) : next) }
         }
     }
 
@@ -136,21 +141,67 @@ struct ReadyLinesPageView: View {
                     }
                 }
             }
-            if !lines.sections.isEmpty || !lines.answers.isEmpty {
+            if saysWhoseTheyAre {
                 Section {} footer: {
                     ReadyLinesIntro(lines: lines)
                 }
             }
-            ForEach(lines.sections) { section in
-                ReadyLinesSectionView(
-                    lines: lines, section: section, focus: pageFocus, onScreen: onScreen, putIn: putIn,
-                    isLast: section.id == lines.sections.last?.id
-                )
+            if !lines.toComplete.isEmpty {
+                Section {
+                    ForEach(lines.toComplete) { row in
+                        ReadyLineRowView(
+                            lines: lines, row: row, focus: pageFocus, onScreen: onScreen,
+                            tap: { complete(row.id) { await lines.tap(row.id) } },
+                            putIn: { complete(row.id) { await lines.putIn(row.id) } })
+                    }
+                } header: {
+                    SectionHeader("readyLines.toComplete.title")
+                } footer: {
+                    Text(
+                        lines.toComplete.count == 1
+                            ? "readyLines.toComplete.footer" : "readyLines.toComplete.footer.several")
+                }
+            }
+            if let skills = lines.skills {
+                SkillsToTick(lines: lines, skills: skills, focus: pageFocus, onScreen: onScreen)
+            }
+            exampleSection(.profile, in: .summary)
+            exampleSection(.duties, in: .experiences)
+            if !lines.hasNoLines {
+                Section {} footer: {
+                    ReadyLinesCredits(lines: lines)
+                }
             }
         }
         .formStyle(.grouped)
         .readableScrollContent()
-        .doneAboveTheKeyboard("editor.done", focus: DoneFields(typing: focus, in: pageFocus), afterDone: $afterDone)
+        .doneAboveTheKeyboard("editor.done", focus: doneFields, afterDone: $afterDone)
+    }
+
+    /// Whether the top of the page says whose phrases they are, or that there is none beside an answer.
+    private var saysWhoseTheyAre: Bool {
+        if lines.hasNoLines { return !lines.answers.isEmpty }
+        if case .lines(let heading) = lines.status { return heading.isCloseTrade }
+        return false
+    }
+
+    /// The example phrases of one section of the CV, under the header of that section in the editor; the last ones say
+    /// what to do with them.
+    @ViewBuilder
+    private func exampleSection(
+        _ place: PhraseExamplesViewModel.Place, in section: EditorFormSection
+    ) -> some View {
+        if lines.examples.list(in: place) != nil {
+            Section {
+                PhraseExampleRows(examples: lines.examples, place: place)
+            } header: {
+                section.header(count: nil)
+            } footer: {
+                if place == .duties || lines.examples.list(in: .duties) == nil {
+                    Text("readyLines.examples.footer.page")
+                }
+            }
+        }
     }
 }
 
@@ -160,6 +211,36 @@ enum ReadyLinesFocus: Hashable {
     case field(line: ReadyLineID, token: String)
     /// The phrase itself: VoiceOver's focus alone
     case line(ReadyLineID)
+    /// The page's title, in the bar: VoiceOver's focus alone
+    case title
+
+    init(_ spot: ReadyLinesSpot) {
+        self = switch spot {
+        case .line(let line): .line(line)
+        case .title: .title
+        }
+    }
+}
+
+/// The fields of the page as Done works on them: VoiceOver may go to the title, which is in the bar and has a focus of
+/// its own.
+@MainActor
+private struct ReadyLinesDoneFields: DoneFocus {
+    let typing: ReadyLinesFocus?
+    let focus: FieldFocus<ReadyLinesFocus>
+    let titleIsRead: AccessibilityFocusState<Bool>.Binding
+
+    func putKeyboardAway() {
+        focus.keyboard.wrappedValue = nil
+    }
+
+    func speak(_ place: ReadyLinesFocus) {
+        if place == .title {
+            titleIsRead.wrappedValue = true
+        } else {
+            focus.voiceOver.wrappedValue = place
+        }
+    }
 }
 
 /// The phrases whose rows the form holds on the screen now. No view is drawn again when they change: they are read when
@@ -233,7 +314,7 @@ private struct QualificationSection: View {
     }
 }
 
-/// What to do with the phrases, and whose they are when the person said they lack the qualification of their trade.
+/// Whose phrases they are when the person said they lack the qualification of their trade, or that there is none.
 private struct ReadyLinesIntro: View {
     let lines: ReadyLinesViewModel
 
@@ -246,19 +327,10 @@ private struct ReadyLinesIntro: View {
             if lines.hasNoLines {
                 WholeWordsText("readyLines.empty.title")
                 WholeWordsText("readyLines.empty.message")
-            } else {
-                WholeWordsText(intro)
-                    .accessibilityIdentifier("readyLines.intro")
             }
         }
         .font(.detail)
         .foregroundStyle(.secondary)
-    }
-
-    /// To tick what is true, and to read again what no one wrote for the bank.
-    private var intro: LocalizedStringResource {
-        if lines.hasCuratedLines { return "readyLines.intro" }
-        return lines.hasMachineTranslations ? "readyLines.intro.translated" : "readyLines.intro.open"
     }
 }
 
@@ -268,7 +340,7 @@ private struct ReadyLinesCredits: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.tight) {
-            if lines.hasCuratedLines {
+            if lines.hasCuratedLines || !lines.examples.isEmpty {
                 WholeWordsText("readyLines.credits.own")
             }
             if let credits {
@@ -288,123 +360,76 @@ private struct ReadyLinesCredits: View {
     }
 }
 
-/// The phrases that go in one section of the CV, under the header of that section in the editor with how many are
-/// taken: the job they go in, those written for the bank, those of the public databases, and the row that shows all.
-private struct ReadyLinesSectionView: View {
+/// The skills to tick, under the header of the skills in the editor with how many are taken: those written for the
+/// bank, those of the public databases, and the row that shows all.
+private struct SkillsToTick: View {
     let lines: ReadyLinesViewModel
-    let section: ReadyLinesSection
+    let skills: ReadyLinesSection
     let focus: FieldFocus<ReadyLinesFocus>
     let onScreen: PhrasesOnScreen
-    let putIn: (ReadyLineID) -> Void
-    /// The last one says where the phrases come from, under it.
-    let isLast: Bool
 
     var body: some View {
         Section {
-            if section.id == .experience {
-                jobRows
-            }
-            rows(section.curated)
-            if section.headsTheOpenLines {
+            rows(skills.curated)
+            if skills.headsTheOpenLines {
                 WholeWordsText("readyLines.openLines")
                     .font(.groupLabel)
                     .foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
             }
-            rows(section.open)
-            if section.more > 0 {
-                MoreRow("readyLines.more \(section.more)") { lines.showAll(section.id) }
-                    .accessibilityIdentifier("readyLines.more.\(section.id)")
+            rows(skills.open)
+            if skills.more > 0 {
+                MoreRow("readyLines.more \(skills.more)") { lines.showAllSkills() }
+                    .accessibilityIdentifier("readyLines.more.skills")
             }
         } header: {
-            section.id.formSection.header(taken: section.inTheCV, of: section.total)
-                .accessibilityIdentifier("readyLines.header.\(section.id)")
+            EditorFormSection.skills.header(taken: skills.inTheCV, of: skills.total)
+                .accessibilityIdentifier("readyLines.header.skills")
         } footer: {
-            if isLast {
-                ReadyLinesCredits(lines: lines)
-            }
+            Text(intro)
+                .accessibilityIdentifier("readyLines.intro")
         }
     }
 
     private func rows(_ rows: [ReadyLineRow]) -> some View {
-        ReadyLineRows(lines: lines, rows: rows, focus: focus, onScreen: onScreen, putIn: putIn)
-    }
-
-    @ViewBuilder
-    private var jobRows: some View {
-        if lines.needsAJob {
-            WholeWordsText("readyLines.needsAJob")
-                .foregroundStyle(.secondary)
-            ActionRow("readyLines.addJob", sign: .add) { lines.addJob() }
-                .accessibilityIdentifier("readyLines.addJob")
-        } else if lines.asksForTheJob {
-            ValueMenu("readyLines.job", selection: job, form: .quietValue) {
-                ForEach(lines.jobs) { job in
-                    Text(verbatim: job.words).tag(Optional(job.id))
-                }
-            }
-            .accessibilityIdentifier("readyLines.job")
+        ForEach(rows) { row in
+            ReadyLineRowView(
+                lines: lines, row: row, focus: focus, onScreen: onScreen,
+                tap: { Task { await lines.tap(row.id) } })
         }
     }
 
-    /// The job the duties go in.
-    private var job: Binding<RowID?> {
-        Binding {
-            lines.job
-        } set: { row in
-            if let row { Task { await lines.pickJob(row) } }
-        }
+    /// To tick what is true, and to read again what no one wrote for the bank.
+    private var intro: LocalizedStringResource {
+        if lines.hasCuratedLines { return "readyLines.intro" }
+        return lines.hasMachineTranslations ? "readyLines.intro.translated" : "readyLines.intro.open"
     }
 }
 
-/// Some phrases of a section: skills as chips, together in one row, and any other phrase in a row of its own, as a
-/// skill with a gap, which needs its field.
-private struct ReadyLineRows: View {
+/// A skill to tick, or a phrase to complete with its fields under it.
+private struct ReadyLineRowView: View {
     let lines: ReadyLinesViewModel
-    let rows: [ReadyLineRow]
+    let row: ReadyLineRow
     let focus: FieldFocus<ReadyLinesFocus>
     let onScreen: PhrasesOnScreen
-    let putIn: (ReadyLineID) -> Void
+    let tap: () -> Void
+    /// Puts a phrase to complete in the CV; nil for a skill, which needs no value.
+    var putIn: (() -> Void)?
 
     var body: some View {
-        let chips = rows.filter(\.showsAsAChip)
-        if !chips.isEmpty {
-            FlowLayout {
-                ForEach(chips) { row in
-                    QuickPick(verbatim: row.spoken, isChosen: row.standing == .inTheCV, ground: .row) { tap(row) }
-                        .accessibilityValue(Text(verbatim: row.spokenStanding(otherJob: nil)))
-                        .accessibilityFocused(focus.voiceOver, equals: .line(row.id))
-                        .accessibilityIdentifier("readyLines.skill")
-                        .modifier(ToldOnScreen(line: row.id, onScreen: onScreen))
-                }
+        ProposalRow(
+            row.parts, mark: row.mark, notes: row.notes, label: row.spoken, value: row.spokenStanding,
+            voiceOver: focus.voiceOver, as: .line(row.id), actionIdentifier: "readyLines.line", action: tap
+        ) {
+            if let putIn {
+                ReadyLineFields(lines: lines, row: row, focus: focus, putIn: putIn)
             }
-            // The line under the chips starts where the words of the row under it start, not at the first chip's words
-            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
-            if let problem = lines.problem, chips.contains(where: { $0.id == problem.line }) {
+            if let problem = lines.problem, problem.line == row.id {
                 FieldNote(problem.words)
             }
         }
-        ForEach(rows.filter { !$0.showsAsAChip }) { row in
-            let otherJob = lines.otherJob(of: row)
-            ProposalRow(
-                row.parts, mark: row.mark, notes: row.notes(otherJob: otherJob), label: row.spoken,
-                value: row.spokenStanding(otherJob: otherJob), voiceOver: focus.voiceOver, as: .line(row.id),
-                actionIdentifier: "readyLines.line", action: { tap(row) }
-            ) {
-                if row.standing == .waitsForValue {
-                    ReadyLineFields(lines: lines, row: row, focus: focus) { putIn(row.id) }
-                }
-                if let problem = lines.problem, problem.line == row.id {
-                    FieldNote(problem.words)
-                }
-            }
-            .id(row.id)
-            .modifier(ToldOnScreen(line: row.id, onScreen: onScreen))
-        }
-    }
-
-    private func tap(_ row: ReadyLineRow) {
-        Task { await lines.tap(row.id) }
+        .id(row.id)
+        .modifier(ToldOnScreen(line: row.id, onScreen: onScreen))
     }
 }
 

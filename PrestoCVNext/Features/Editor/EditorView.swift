@@ -68,13 +68,14 @@ struct EditorView: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("shell.detail.opened")
             .task { await editor.load() }
-            // Read once the CV is open, and again when its duties have another job to go in
+            // Read once the CV is open, and again when it has another language
             .task(id: readyLines?.occasion) { await readyLines?.load() }
             // The same for the corrections, and once a page over the form closes with a text just written
             .task(id: corrections?.occasion) { await corrections?.load() }
             .task(id: proposedProfile?.occasion) { await proposedProfile?.load() }
             // A narrow screen opens a job, a study and the like on a page of its own
             .onNarrowScreen { editor.layoutChanged(isNarrow: $0) }
+            .tellsCopies(of: readyLines?.examples)
             .announce(editor.announcement, sentences: { $0.sentences(in: locale) }) { editor.announcementWasTold($0) }
     }
 
@@ -147,7 +148,7 @@ struct EditorView: View {
                     ReadyLinesCardSection(lines: readyLines)
                 }
                 SummarySection(editor: editor, proposedProfile: proposedProfile, focus: detailFieldFocus)
-                ExperienceSection(editor: editor, focus: rowFieldFocus)
+                ExperienceSection(editor: editor, examples: readyLines?.examples, focus: rowFieldFocus)
                 EducationSection(editor: editor, focus: rowFieldFocus)
                 SkillsSection(editor: editor, focus: rowFieldFocus)
                 LanguagesSection(editor: editor, focus: rowFieldFocus)
@@ -247,7 +248,7 @@ struct EditorView: View {
                 switch page {
                 // Rename opens it with the focus in the title field, which takes it once it is on screen (DetailsSection)
                 case .details: DetailsPage(editor: editor)
-                case .entry(let entry): EntryPage(editor: editor, entry: entry)
+                case .entry(let entry): EntryPage(editor: editor, entry: entry, examples: readyLines?.examples)
                 case .readyLines:
                     if let readyLines {
                         ReadyLinesPageView(lines: readyLines, editor: editor, export: export, share: share)

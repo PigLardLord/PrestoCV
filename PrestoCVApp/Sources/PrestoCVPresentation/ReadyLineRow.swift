@@ -63,10 +63,9 @@ public struct ReadyLineRow: Hashable, Sendable, Identifiable {
     public var hasGap: Bool { pieces.contains { if case .gap = $0 { true } else { false } } }
 }
 
-/// The numbers of the card of the ready lines.
+/// The numbers of the page's bar.
 public struct ReadyLinesCount: Hashable, Sendable {
-    /// The lines of the list, those in the CV included.
-    public let offered: Int
+    /// The skills ticked.
     public let inTheCV: Int
     /// The lines the person chose that wait for a value.
     public let waiting: Int
@@ -92,8 +91,6 @@ public struct ReadyLinesHeading: Hashable, Sendable {
     public let isInAnotherLanguage: Bool
     /// The qualifications that may be asked too, by their tokens: a yes can offer more lines.
     public let unanswered: [String]
-    /// Whether the trade has duties that wait for the CV's first job.
-    public let needsAJob: Bool
 }
 
 /// What the person answered on a qualification of their trade, here or in the coach (#720).
@@ -103,8 +100,9 @@ public struct ReadyLinesAnswer: Hashable, Sendable, Identifiable {
     public let holds: Bool
     /// Whether the law asks it for the trade itself, and not only for some of its lines.
     public let isRequired: Bool
-    /// How many lines in the CV ask for this qualification, which the person said they lack.
-    public let toCheck: Int
+    /// The lines in the CV, as it has them, that ask for this qualification, which the person said they lack. The page
+    /// lists no phrase of the profile or of a job, so the warning quotes them.
+    public let toCheck: [String]
     /// The skill of the CV, as it is written there, that names this qualification, which the person said they lack.
     public let skillToCheck: String?
 
@@ -207,8 +205,9 @@ private extension ReadyLineRow.Piece {
 }
 
 extension ReadyLinesCount {
-    init(_ counts: ReadyLineCounts) {
-        self.init(offered: counts.offered, inTheCV: counts.taken, waiting: counts.waiting)
+    init(_ rows: [ReadyLineRow]) {
+        self.init(inTheCV: rows.count { $0.standing == .inTheCV },
+                  waiting: rows.count { $0.standing == .waitsForValue })
     }
 }
 

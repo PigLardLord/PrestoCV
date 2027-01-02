@@ -23,33 +23,27 @@ private final class TextsStub: ProfileTextsReading {
     }
 }
 
-/// An invented bank: a mason with a line on the years and one more, and a porter with no line on the years.
-private struct BankStub: PhraseBankReading {
+/// The profile lines a CV made with version 1.2 has from the bank, which were ticked there: a mason's, with one on the
+/// years, and a porter's, with none on them.
+private enum TickedLines {
     static let trades = ["mason", "porter"]
-    let file: NamedBankFile
 
-    init() throws {
-        file = NamedBankFile(file: try .decoded(from: Data(Self.json.utf8)),
-                             hash: try #require(FormHash(String(repeating: "a", count: 64))))
+    static func of(_ trade: String, years: Int?) throws -> [LineProposal] {
+        guard trade == "mason" else {
+            return [try line("it.loads", [.text("Movimentazione dei carichi in sicurezza.")])]
+        }
+        let walls = try line("it.walls", [.text("Pratica in tutte le fasi di un muro.")])
+        guard let years, years > 0 else { return [walls] }
+        let slot = LineSlot.counted("years", one: "anno", other: "anni")
+        return [try line("it.years", [.answer(slot, String(years)), .text(" nei cantieri.")]), walls]
     }
 
-    func namedFiles(of market: Market) async -> [NamedBankFile] { [file] }
-
-    static let json = """
-        {"schema": 1, "market": "it-IT", "part": "curated", "minimumBuild": 1,
-         "trades": [
-          {"id": "mason", "names": {"shown": "Muratore", "aliases": []}, "occupations": [],
-           "qualifications": [], "lines": ["it.years", "it.walls"]},
-          {"id": "porter", "names": {"shown": "Facchino", "aliases": []}, "occupations": [],
-           "qualifications": [], "lines": ["it.loads"]}],
-         "lines": [
-          {"id": "it.years", "section": "profile", "texts": ["{years|anno|anni} nei cantieri."],
-           "source": "prestocv"},
-          {"id": "it.walls", "section": "profile", "texts": ["Pratica in tutte le fasi di un muro."],
-           "source": "prestocv"},
-          {"id": "it.loads", "section": "profile", "texts": ["Movimentazione dei carichi in sicurezza."],
-           "source": "prestocv"}]}
-        """
+    private static func line(_ id: String, _ pieces: [ProposalPiece]) throws -> LineProposal {
+        let id = try #require(LineID(id)), line = try #require(TradeLine(id: id, source: "prestocv"))
+        let hash = try #require(FormHash(String(repeating: "a", count: 64)))
+        return try #require(LineProposal(
+            line: line, form: hash, place: .summary, pieces: pieces, label: .typicalOfTheTrade))
+    }
 }
 
 @Suite("#993 · the profile composed for a CV of the coach")
@@ -71,15 +65,12 @@ struct ComposedProfileWorkflowTests {
         ComposedProfileWorkflow(records: records, texts: texts)
     }
 
-    /// The CV of a person of `trade` who ticked every profile line of the bank that has no gap.
+    /// The CV of a person of `trade` who ticked every profile line of the bank that has no gap, with version 1.2.
     private func ticked(_ trade: String, years: Int?) async throws -> (cv: CV, lines: [String]) {
         var cv = CV(id: id, personal: PersonalDetails(fullName: "Ada", summary: Self.words),
                     sections: CVSections(skills: [Skill(name: "Affidabilità"), Skill(name: "Pazienza")]))
         try await keepRecord(trade, years: years)
-        let bank = ReadyLinesWorkflow(bank: try BankStub(), records: records, kinds: .standard)
-        guard case .lines(let offer) = await bank.offer(for: id, in: nil, job: nil, qualifications: [:])
-        else { return (cv, []) }
-        let lines = offer.lines.filter { !$0.hasEmptyGap }
+        let lines = try TickedLines.of(trade, years: years)
         for line in lines {
             try cv.keep(line)
             try cv.confirm(line: line.line.id)
@@ -88,7 +79,7 @@ struct ComposedProfileWorkflowTests {
     }
 
     @Test("for each trade, with any years, every sentence is a line, an answer or a fixed text of the app",
-          arguments: BankStub.trades, [nil, 0, 1, 12] as [Int?])
+          arguments: TickedLines.trades, [nil, 0, 1, 12] as [Int?])
     func onlyKnownWords(trade: String, years: Int?) async throws {
         let (cv, lines) = try await ticked(trade, years: years)
         let profile = try #require(await workflow().composer(for: cv)?.profile(of: cv))

@@ -1,8 +1,9 @@
 import PrestoCVPresentation
 import SwiftUI
 
-/// The card under the person's own in the editor (#720): how many phrases there are for their trade and how far they
-/// are with them. A tap opens the page of the phrases, and the X puts the card away; the menu then leads to the page.
+/// The card under the person's own in the editor (#720): that there are phrases to copy and skills to tick for their
+/// trade, or skills alone. A tap opens the page of the phrases, and the X puts the card away; the menu then leads to
+/// the page.
 struct ReadyLinesCardSection: View {
     let lines: ReadyLinesViewModel
 

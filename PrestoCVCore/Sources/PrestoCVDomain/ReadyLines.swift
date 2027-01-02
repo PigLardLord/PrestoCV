@@ -109,30 +109,6 @@ private extension ReadyLine {
     }
 }
 
-/// How many ready lines there are, for the card and the notice of the export.
-public struct ReadyLineCounts: Hashable, Sendable {
-    /// The lines of the list, those in the CV included.
-    public let offered: Int
-    public let taken: Int
-    /// The lines the person chose that wait for a value. A line they never chose is an offer, not something left
-    /// undone.
-    public let waiting: Int
-
-    public init(_ lines: [ReadyLine]) {
-        var taken = 0, waiting = 0, removed = 0
-        for line in lines {
-            switch line.standing {
-            case .offered: break
-            case .waiting: waiting += 1
-            case .taken: taken += 1
-            case .removed: removed += 1
-            }
-        }
-        self.taken = taken; self.waiting = waiting
-        offered = lines.count - removed
-    }
-}
-
 private extension LineProposal {
     /// Whether the line has a slot, so that the person may have begun it.
     var hasSlot: Bool { pieces.contains { $0.slot != nil } }
@@ -206,25 +182,5 @@ extension CV {
             proposals: block.proposals.filter { $0.line.id != id }, records: block.records.filter { $0.line.id != id },
             handled: handled ? others + [id] : others)
         draft = settled.isEmpty ? nil : settled
-    }
-}
-
-// MARK: - The job the duties go to
-
-extension CVSections {
-    /// The latest job: one still running, else the one that ended last, by its start when its end is not known; the
-    /// first of those that tie. With no dates, the first.
-    public var latestJob: EntryID? {
-        func rank(_ period: Period?) -> (Int, Int, Int) {
-            guard let period else { return (0, 0, 0) }
-            return switch period.end {
-            case .current: (2, period.start.year, period.start.month ?? 0)
-            case .date(let end): (1, end.year, end.month ?? 0)
-            case .unknown: (1, period.start.year, period.start.month ?? 0)
-            }
-        }
-        var latest: Experience?
-        for job in experiences where latest.map({ rank($0.period) < rank(job.period) }) ?? true { latest = job }
-        return latest?.id
     }
 }

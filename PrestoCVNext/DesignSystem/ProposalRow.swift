@@ -146,7 +146,7 @@ private struct GapRenderer: TextRenderer {
             MiniButton("readyLines.putIn", emphasis: .preferred) {}
         }
         ProposalRow(
-            [.words("Tagliare i tessuti.")], mark: .taken, notes: ["ESCO", "Già in: Sarta · Atelier Po"],
+            [.words("Tagliare i tessuti.")], mark: .taken, notes: ["ESCO"],
             label: "a", value: "b", voiceOver: $voiceOver, as: "b", actionIdentifier: "b", action: {}
         ) {}
     }
