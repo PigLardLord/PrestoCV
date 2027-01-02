@@ -21,7 +21,7 @@ struct PageBreaksTests {
     func largestEmptyFootCoversTheReserve() {
         let spacing = MarkupContract.titleBottomSpacing.pt, border = MarkupContract.borderWidth.pt
         let largestTitleFont = CSSValue.fontSize.pt.upperBound, lineHeight = 1.2
-        let moved = Double(DocumentHTMLBuilder.descriptionReservePoints) + 2 * spacing + border
+        let moved = Double(PageBreakStyle.descriptionReservePoints) + 2 * spacing + border
             + largestTitleFont * lineHeight
         let page = PageSetup.a4, between = page.heightPoints - 2 * page.verticalMarginPoints
         #expect(moved <= PageBreaks.largestEmptyFoot * between)
@@ -30,7 +30,7 @@ struct PageBreaksTests {
     @Test("the empty foot the check allows covers the reserve that moves a later long entry's head")
     func largestEmptyFootCoversTheEntryReserve() {
         let largestTitleFont = CSSValue.fontSize.pt.upperBound, lineHeight = 1.2
-        let moved = Double(DocumentHTMLBuilder.entryHeadReservePoints) + largestTitleFont * lineHeight
+        let moved = Double(PageBreakStyle.entryHeadReservePoints) + largestTitleFont * lineHeight
         let page = PageSetup.a4, between = page.heightPoints - 2 * page.verticalMarginPoints
         #expect(moved <= PageBreaks.largestEmptyFoot * between)
     }

@@ -344,8 +344,8 @@ struct BuilderTests {
     func baseStyleSplitsLongEntries() throws {
         let html = DocumentHTMLBuilder().build(fixture, stylesheet: try stylesheet(), palette: palette, headings: try headingsCatalog.headings(for: "it"))
         let base = try #require(html.firstMatch(of: #/<style>([^<]*)</style>/#)?.1)
-        let constants: [Int] = [DocumentHTMLBuilder.longEntryDescriptions, DocumentHTMLBuilder.entryHeadReservePoints,
-                                DocumentHTMLBuilder.entryTailReservePoints]
+        let constants: [Int] = [PageBreakStyle.longEntryDescriptions, PageBreakStyle.entryHeadReservePoints,
+                                PageBreakStyle.entryTailReservePoints]
         #expect(constants == [6, 170, 60])
         let d = ".cv-entry-description"
         let long = ".cv-entry:has(>\(d)+\(d)+\(d)+\(d)+\(d)+\(d))", later = ".cv-section-start~\(long)"
@@ -526,7 +526,7 @@ struct EntryHeadTests {
     @Test("the builder prints only the contract's classes and elements, and the first and the other forms print every one")
     func classesAreTheContracts() throws {
         var document = fixture
-        document.sections.append(.experience([ExperienceItem(role: "Clerk", company: "Mill", description: "One\nTwo")]))
+        document.sections.append(.experience([ExperienceItem(role: "Clerk", company: "Mill", description: "1\n2\n3\n4\n5\n6")]))
         func printed(_ forms: MarkupForms) throws -> (classes: Set<String>, elements: Set<String>) {
             let html = DocumentHTMLBuilder().build(document, stylesheet: try stylesheet(forms: forms), palette: palette,
                                                    headings: try headingsCatalog.headings(for: "it"))

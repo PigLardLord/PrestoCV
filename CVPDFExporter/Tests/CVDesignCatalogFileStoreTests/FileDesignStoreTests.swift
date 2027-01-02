@@ -236,7 +236,9 @@ struct FileDesignStoreTests {
     func releasedIndex() async throws {
         try await inTemporaryStore { dir in
             let store = FileDesignStore(directory: dir)
-            let clean = try DesignStoreContract.design(id: "clean"), line = try DesignStoreContract.design(id: "line", defaultPalette: .bordeaux)
+            let clean = try DesignStoreContract.design(id: "clean")
+            // What no released app knew: a new palette, and the other forms of markup with a side column (#469).
+            let line = try DesignStoreContract.design(id: "line", defaultPalette: .bordeaux, forms: DesignStoreContract.everyOtherForm)
             _ = try await store.saveIfNewer(clean)
             try dir.index.rewriteSchemaVersion(2)
             let file = try Data(contentsOf: dir.file("clean"))

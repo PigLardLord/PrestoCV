@@ -7,7 +7,7 @@ public struct DesignManifest: Codable, Sendable, Equatable {
     public var defaultPalette: NamedPalette, defaultFonts: FontScheme
     /// Version of the markup contract the design's CSS was written for (ADR 0011).
     public var markupContract: Int
-    /// The forms of markup the design's CSS was written for (#644, #1052).
+    /// The forms of markup the design's CSS was written for (#644, #1052, #469).
     public var forms: MarkupForms
     public init(id: String, name: String, version: DesignVersion, description: String, defaultPalette: NamedPalette, defaultFonts: FontScheme,
                 markupContract: Int = MarkupContract.version, forms: MarkupForms = MarkupForms()) {
@@ -67,7 +67,9 @@ public struct DesignManifest: Codable, Sendable, Equatable {
 
 public enum DesignPackageViolation: Equatable, Sendable, CustomStringConvertible {
     case tooLarge(Int), malformed(String), unknownKeys([String]), containsHTML, invalidID(String), invalidName, invalidVersion(String),
-         invalidDescription, unknownPalette(String), unknownFontScheme(String), unknownForm(String, String), unsupportedContract(Int),
+         invalidDescription, unknownPalette(String), unknownFontScheme(String), unknownForm(String, String),
+         unknownSideSection(String), repeatedSideSection(String), noSideSections, sideSectionsWithoutSideColumn,
+         unsupportedContract(Int),
          css(String), invalidPreview(String)
     public var description: String {
         switch self {
@@ -82,6 +84,12 @@ public enum DesignPackageViolation: Equatable, Sendable, CustomStringConvertible
         case .unknownPalette(let id): "unknown palette \(Self.excerpt(id))"
         case .unknownFontScheme(let id): "unknown font scheme \(Self.excerpt(id))"
         case .unknownForm(let key, let form): "unknown \(key) \(Self.excerpt(form))"
+        case .unknownSideSection(let kind) where MarkupContract.sectionKinds.contains(kind):
+            "a section too long for the side column: \(Self.excerpt(kind))"
+        case .unknownSideSection(let kind): "unknown side section \(Self.excerpt(kind))"
+        case .repeatedSideSection(let kind): "side section named twice: \(Self.excerpt(kind))"
+        case .noSideSections: "a side column without the sections it holds (sideSections)"
+        case .sideSectionsWithoutSideColumn: "side sections without a side column"
         case .unsupportedContract(let v): "unsupported markup contract \(v)"
         case .css(let reason): "stylesheet rejected: \(reason)"
         case .invalidPreview(let r): "invalid preview: \(r)"
@@ -117,7 +125,7 @@ public struct ValidatedDesign: Sendable, Equatable {
 
 /// Anti-corruption layer for design packages (R8). Works on the raw bytes: size first, then a strict
 /// decode (unknown keys and any `htmlContent` key are rejected), then id, name, version, description, default palette
-/// and font scheme, entry head, contract, CSS and preview.
+/// and font scheme, forms of markup, contract, CSS and preview.
 public struct DesignPackageValidator: Sendable {
     public var maxBytes: Int, maxPreviewBytes: Int
     public init(maxBytes: Int = 512 * 1024, maxPreviewBytes: Int = 256 * 1024) { self.maxBytes = maxBytes; self.maxPreviewBytes = maxPreviewBytes }
@@ -165,7 +173,7 @@ public struct DesignPackageValidator: Sendable {
         let raw: RawManifest
         do { raw = try JSONDecoder().decode(RawManifest.self, from: JSONSerialization.data(withJSONObject: manifestObject)) }
         catch { throw DesignPackageRejected(violations: violations + [.malformed("manifest")]) }
-        guard let (forms, unknownForms) = MarkupForms.read(from: manifestObject) else {
+        guard let (forms, formViolations) = MarkupForms.read(from: manifestObject) else {
             throw DesignPackageRejected(violations: violations + [.malformed("manifest")])
         }
         guard let css = object["cssContent"] as? String else { throw DesignPackageRejected(violations: violations + [.malformed("cssContent")]) }
@@ -178,7 +186,7 @@ public struct DesignPackageValidator: Sendable {
         if palette == nil { violations.append(.unknownPalette(raw.defaultPalette)) }
         let fonts = FontScheme(rawValue: raw.defaultFonts)
         if fonts == nil { violations.append(.unknownFontScheme(raw.defaultFonts)) }
-        violations += unknownForms
+        violations += formViolations
         if raw.markupContract != MarkupContract.version { violations.append(.unsupportedContract(raw.markupContract)) }
         var stylesheet: ValidatedStylesheet?
         do throws(CSSRejection) {

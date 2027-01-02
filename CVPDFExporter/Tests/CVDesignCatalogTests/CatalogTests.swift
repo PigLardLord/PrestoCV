@@ -251,6 +251,8 @@ struct SectionStartLimitTests {
         ".cv{display:flex;flex-direction:column;gap:3pt}", "main{display:grid;gap:3pt}", "section{display:flex;gap:3pt}",
         ".cv-section{display:grid;gap:3pt}", "[data-section=\"skills\"]{display:flex;flex-wrap:wrap;column-gap:3pt}",
         ".cv>.cv-section:last-child{display:inline-block}", "section.cv-section[data-section=\"interests\"]{display:grid;column-gap:3pt}",
+        // The columns (#469): the builder lays them out.
+        ".cv-columns{display:flex;gap:3pt}", ".cv-side{display:inline-block}", ".cv-main{display:grid;gap:3pt}", "aside{display:inline}",
     ])
     func containers(css: String) {
         #expect(reason(css)?.hasPrefix("the document and its sections stay display: block") == true, "\(css): \(reason(css) ?? "accepted")")
@@ -270,6 +272,11 @@ struct SectionStartLimitTests {
         ".cv-header{display:flex;flex-wrap:wrap;gap:3pt}", "[data-section=\"skills\"] .cv-skill{display:inline-block}",
         // A forced break inside a section start, or right after it, is ignored by the base style rather than refused.
         ".cv-section-title{break-after:page}", ".cv-entry{break-before:page}", ".cv-section{break-before:page}",
+        // What a design sets on the columns (#469).
+        ".cv-side{padding:0 16pt 0 24pt;background-color:var(--color-background)}", "aside .cv-skill{display:block}",
+        ".cv-main{padding-left:20pt;border-left:1pt solid var(--color-primary)}",
+        // A header that starts at the main column's text, 224pt from the page's edge: an em is the header's own.
+        ".cv-header{font-size:28pt;margin-left:4em;padding-left:4em}.cv-name{font-size:33pt}.cv-title,.cv-contact{font-size:10pt}",
     ] + PageBreakDocument.LimitDesign.allCases.map(\.css)) // and the native page-break checks' designs at the limits
     func accepted(css: String) { #expect(reason(css) == nil, "\(css): \(reason(css) ?? "")") }
 }

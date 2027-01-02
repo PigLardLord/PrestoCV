@@ -33,6 +33,10 @@ public enum NativeCheckFailure: Error, Equatable {
     case pageBreaks(design: String, body: PageBreakDocument.Body, faults: [Int: [PageBreakFault]])
     /// A design's page-break document of `summaryLines` profile lines needed more pages than `PageBreakDocument.page` keeps.
     case pageBreakDocumentTruncated(design: String, summaryLines: Int, requiredPages: Int)
+    /// The faults of the PDFs in two columns, by the points the main column's text starts below the header (#469).
+    case sideColumn(head: EntryHead, faults: [Int: [String]])
+    /// What a PDF in two columns of one case of `SideColumnChecks` got wrong (#469).
+    case sideColumnCase(String, faults: [String])
     /// The lines of a design's PDF whose glyph height the inspector gives otherwise than PDFKit's font attributes, each
     /// as its page, its text, the inspector's height and PDFKit's.
     case glyphHeightsDiffer(design: String, lines: [String])
@@ -90,8 +94,8 @@ public enum AnnotationDestinations {
 /// tests call them one line each, so a check cannot differ between the platforms.
 @MainActor
 public struct NativeRendererChecks<Renderer: PDFRendering> {
-    private let renderer: Renderer
-    private let inspector = PDFKitInspector()
+    let renderer: Renderer
+    let inspector = PDFKitInspector()
     /// How many documents of a page-break sweep print at once (#557).
     private let concurrentRenders: Int
 
@@ -346,6 +350,35 @@ public struct NativeRendererChecks<Renderer: PDFRendering> {
         guard all.isEmpty else { throw NativeCheckFailure.pageBreaks(design: name, body: body, faults: all) }
     }
 
+    // MARK: Two columns
+
+    /// #469: a CV in two columns prints whole wherever its pages break: each column holds its own texts in the document's
+    /// order, no line is cut or covered, and no job's head or section's title is the last line of the main column on a page.
+    public func sideColumns() async throws {
+        for head in EntryHead.allCases {
+            let found = try await BoundedConcurrency.map(SideColumnDocument.topPaddings, width: concurrentRenders) { padding in
+                (padding, try await sideColumnFaults(head: head, topPadding: padding))
+            }
+            let faults = Dictionary(uniqueKeysWithValues: found.filter { !$0.1.isEmpty })
+            guard faults.isEmpty else { throw NativeCheckFailure.sideColumn(head: head, faults: faults) }
+        }
+    }
+
+    private func sideColumnFaults(head: EntryHead, topPadding: Int) async throws -> [String] {
+        let headings = try HeadingsCatalog(source: BundleHeadingTableSource()).headings(for: "en")
+        let design = try SideColumnDocument.design(head: head, topPadding: topPadding), page = PageBreakDocument.page
+        let document = DocumentHTMLBuilder().render(SideColumnDocument.document, stylesheet: design.stylesheet,
+                                                    palette: design.manifest.defaultPalette.palette,
+                                                    fonts: design.manifest.defaultFonts, headings: headings)
+        let pdf = try await renderer.render(html: document.html, page: page)
+        guard !pdf.truncated, let layout = inspector.layout(of: pdf.data) else { throw NativeCheckFailure.unreadablePDF }
+        try Self.complete(inspector.text(of: pdf.data) ?? "", document.textNodes)
+        let main = PDFLayout(pages: layout.pages, lines: layout.lines.filter { $0.box.x > page.widthPoints / 3 })
+        let alone = PageBreaks.faults(in: main, starts: SideColumnDocument.startLines(headings, head: head),
+                                      margin: page.verticalMarginPoints).filter { if case .startSplit = $0 { true } else { false } }
+        return ColumnCompleteness.violations(in: layout, of: document, page: page).map { "\($0)" } + alone.map { "\($0)" }
+    }
+
     // MARK: Layout
 
     /// #558: the layout of the bundled design `name` in `document`, in the design's default palette and fonts, as this
@@ -461,7 +494,7 @@ public struct NativeRendererChecks<Renderer: PDFRendering> {
         return html.replacingOccurrences(of: marker, with: replacement)
     }
 
-    private static func complete(_ text: String, _ nodes: [String]) throws {
+    static func complete(_ text: String, _ nodes: [String]) throws {
         let missing = DocumentCompleteness.missing(in: text, expected: nodes)
         guard missing.isEmpty else { throw NativeCheckFailure.incomplete(missing: missing) }
     }

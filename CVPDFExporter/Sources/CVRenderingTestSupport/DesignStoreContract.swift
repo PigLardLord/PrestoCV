@@ -58,7 +58,7 @@ public enum DesignStoreContract {
         try check(await store.installedOrigins() == ["clean": .imported], "a saved design is recorded as imported")
         try await store.save(bold)
         try check(await store.design(id: "bold") == bold && bold.stylesheet.forms == everyOtherForm,
-                  "a saved design comes back with the forms its manifest names (#644, #1052)")
+                  "a saved design comes back with the forms its manifest names (#644, #1052, #469)")
         try check(await store.installedDesigns() == [bold.manifest, clean.manifest], "designs are listed by id")
         try await store.save(cleanV2)
         try check(await store.design(id: "clean") == cleanV2, "saving an id again replaces the design")
@@ -133,7 +133,7 @@ public enum DesignStoreContract {
     public static var everyOtherForm: MarkupForms {
         var forms = MarkupForms()
         forms.entryHead = .twoLines; forms.header = .contactsBeside; forms.sectionTitle = .marked
-        forms.descriptions = .bulleted; forms.inlineLists = .commas
+        forms.descriptions = .bulleted; forms.inlineLists = .commas; forms.layout = .sideColumn([.skills, .languages])
         return forms
     }
 

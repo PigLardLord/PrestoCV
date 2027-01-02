@@ -15,10 +15,10 @@ struct CompletenessSearch {
     }
 
     private(set) var steps = 0
+    private(set) var budget: WorkBudget
     /// Whether the search gave up: at a budget, or because its task was cancelled.
-    private(set) var isExhausted = false
-    private let stepBudget: Int, workBudget: Int
-    private var work = 0, nextLook = 0
+    var isExhausted: Bool { budget.isExhausted || steps > stepBudget }
+    private let stepBudget: Int
 
     /// The PDF's text without whitespace, and for each position whether a break precedes or follows it.
     private var pdf: [Unicode.Scalar] = [], startsAfterBreak: [Bool] = [], endsBeforeBreak: [Bool] = []
@@ -28,8 +28,8 @@ struct CompletenessSearch {
     private var nodes: [Node] = []
     private var claimed: [Bool] = [], chosen: [Int] = []
 
-    init(in read: ReadBackText, for expected: [ReadBackText], stepBudget: Int, workBudget: Int) {
-        self.stepBudget = stepBudget; self.workBudget = workBudget
+    init(in read: ReadBackText, for expected: [ReadBackText], stepBudget: Int, budget: WorkBudget) {
+        self.stepBudget = stepBudget; self.budget = budget
         texts = expected.map { text in
             text.stretches.map { $0.filter { !$0.properties.isWhitespace } }.filter { !$0.isEmpty }
         }
@@ -60,16 +60,6 @@ struct CompletenessSearch {
         return [nodes.last?.text ?? texts.firstIndex { !$0.isEmpty } ?? 0]   // gave up: fail closed
     }
 
-    /// Counts work, and gives up when there is too much of it or the task is cancelled.
-    private mutating func spend(_ amount: Int) {
-        work += amount
-        if work > workBudget { isExhausted = true }
-        if work >= nextLook {
-            nextLook = work + 10_000
-            if Task.isCancelled { isExhausted = true }
-        }
-    }
-
     // MARK: - The places of each text
 
     private mutating func findNodes() {
@@ -93,7 +83,7 @@ struct CompletenessSearch {
                 let ranked = starts.map { start in
                     (start, (startsAfterBreak[start] ? 0 : 1) + (endsBeforeBreak[start + needle.count - 1] ? 0 : 1))
                 }
-                spend(starts.count)
+                budget.spend(starts.count)
                 nodes.append(Node(text: index, part: part, needle: needle, cutText: isCut ? first[text] : nil, starts: starts,
                                   byRank: ranked.sorted { ($0.1, $0.0) < ($1.1, $1.0) }.map(\.0)))
             }
@@ -118,7 +108,7 @@ struct CompletenessSearch {
             var length = 1
             while length < needle.count, pdf[start + length] == needle[length] { length += 1 }
             if length == needle.count { starts.append(start) }
-            spend(length)
+            budget.spend(length)
             if isExhausted { return [] }
         }
         found[needle] = starts
@@ -139,7 +129,7 @@ struct CompletenessSearch {
     private func isFree(_ start: Int, _ length: Int) -> Bool { !claimed[start] && !claimed[start + length - 1] }
 
     private mutating func mark(_ start: Int, _ length: Int, _ value: Bool) {
-        spend(length)
+        budget.spend(length)
         for index in start..<start + length { claimed[index] = value }
     }
 
@@ -152,7 +142,7 @@ struct CompletenessSearch {
                 return false
             }
         }
-        spend(nodes.count)
+        budget.spend(nodes.count)
         return true
     }
 
@@ -169,7 +159,7 @@ struct CompletenessSearch {
             for start in nodes[j].starts where start > floor && start >= lastEnd && isFree(start, length) {
                 disjoint += 1; lastEnd = start + length
             }
-            spend(nodes[j].starts.count + end - j + 1)
+            budget.spend(nodes[j].starts.count + end - j + 1)
             if isExhausted || disjoint < end - j + 1 { return false }
             j = end + 1
         }
@@ -181,7 +171,6 @@ struct CompletenessSearch {
     private mutating func place(_ k: Int) -> Bool {
         if k == nodes.count { return true }
         steps += 1
-        if steps > stepBudget { isExhausted = true }
         if isExhausted { return false }
         let length = nodes[k].needle.count
         let floor = k > 0 && nodes[k].group == nodes[k - 1].group ? chosen[k - 1] : -1
