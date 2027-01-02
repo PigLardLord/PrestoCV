@@ -75,7 +75,9 @@ final class InventedReadyLines: ReadyLinesOffering {
         _ skills: [Skill], _ phrases: [PhraseExample], trade: String, holds: Bool? = nil
     ) -> ReadyLinesOffer {
         let reserved: Set<String> = holds == false ? [needsTheQualification] : []
-        let offered = skills.filter { !reserved.contains($0.id) }.compactMap { skill in skill.proposal.map { (proposal: $0, source: skill.source) } }
+        let offered = skills.filter { !reserved.contains($0.id) }.compactMap { skill in
+            skill.proposal.map { (proposal: $0, source: skill.source) }
+        }
         return .lines(OfferedLines(
             trade: trade, isCloseTrade: holds == false && !skills.isEmpty, isInAnotherLanguage: false,
             answered: holds.map {

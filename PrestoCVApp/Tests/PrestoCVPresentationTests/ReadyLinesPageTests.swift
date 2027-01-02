@@ -223,7 +223,8 @@ struct ReadyLinesPageTests {
         await page.page.tick(try page.id("k2"))
         await page.page.answer("haccp", holds: false)
         #expect(page.page.answers == [
-            ReadyLinesAnswer(id: "haccp", holds: false, isRequired: true, toCheck: ["Gestione delle scorte"], skillToCheck: nil),
+            ReadyLinesAnswer(
+                id: "haccp", holds: false, isRequired: true, toCheck: ["Gestione delle scorte"], skillToCheck: nil),
         ])
         #expect(page.skills.contains("Gestione delle scorte"))
         #expect(page.page.undoable == nil, "a new answer takes the place of the undo before it")

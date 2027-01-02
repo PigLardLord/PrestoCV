@@ -107,7 +107,8 @@ struct ReadyLinesTests {
         try cv.keep(bank.gapped)
         #expect(shown(cv.readyLines(offered: bank.all)) == ["d1 open", "p1 waiting", "k1 open"])
         try cv.fillGap("years", inLine: lineID("p1"), with: "4")
-        #expect(shown(cv.readyLines(offered: bank.all)) == ["d1 open", "p1 waiting", "k1 open"], "one gap of two is left")
+        #expect(shown(cv.readyLines(offered: bank.all)) == ["d1 open", "p1 waiting", "k1 open"],
+                "one gap of two is left")
         try cv.fillGap("meals", inLine: lineID("p1"), with: "cento persone")
         #expect(shown(cv.readyLines(offered: bank.all)) == ["d1 open", "p1 open", "k1 open"])
         try cv.letGo(line: lineID("p1"))
