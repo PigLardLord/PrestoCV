@@ -35904,6 +35904,59 @@
         }
       }
     },
+    "readyLines.answer.toCheck.phrase %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\n„%2$@“"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\n“%2$@”"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\n«%2$@»"
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\n«%2$@»"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\n« %2$@ »"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\n«%2$@»"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\n“%2$@”"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@\n“%2$@”"
+          }
+        }
+      }
+    },
     "readyLines.answer.yes" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -37088,13 +37141,13 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca una frase para copiarla, pégala en la descripción y cámbiala con lo que haces tú."
+            "value" : "Toca una frase para copiarla, pégala en la descripción y cámbiala para que cuente lo que haces tú."
           }
         },
         "es-ES" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toca una frase para copiarla, pégala en la descripción y cámbiala con lo que haces tú."
+            "value" : "Toca una frase para copiarla, pégala en la descripción y cámbiala para que cuente lo que haces tú."
           }
         },
         "fr" : {
@@ -37129,7 +37182,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippen Sie auf einen Satz, um ihn zu kopieren. Fügen Sie ihn in Ihr Kurzprofil oder in eine Stelle ein und ändern Sie ihn."
+            "value" : "Tippen Sie auf einen Satz, um ihn zu kopieren. Fügen Sie ihn in Ihr Kurzprofil oder in die Beschreibung einer Stelle ein und ändern Sie ihn."
           }
         },
         "en" : {
@@ -39166,6 +39219,59 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tinha marcado esta frase. Complete-a ou toque no círculo para a remover."
+          }
+        }
+      }
+    },
+    "readyLines.toComplete.footer.several" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Sätze haben Sie angehakt. Ergänzen Sie sie, oder tippen Sie auf den Kreis vor einem Satz, um ihn zu entfernen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You selected them. Complete them, or tap the circle of a phrase to remove it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las marcaste tú. Complétalas, o toca el círculo de una frase para quitarla."
+          }
+        },
+        "es-ES" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las habías marcado tú. Complétalas, o toca el círculo de una frase para quitarla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous les aviez cochées. Complétez-les, ou touchez le cercle d’une phrase pour la retirer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le avevi spuntate tu. Completale, oppure tocca il cerchio di una frase per toglierla."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você marcou estas frases. Complete-as ou toque no círculo de uma frase para removê-la."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinha marcado estas frases. Complete-as ou toque no círculo de uma frase para a remover."
           }
         }
       }

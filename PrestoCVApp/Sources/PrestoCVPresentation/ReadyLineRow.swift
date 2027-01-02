@@ -100,8 +100,9 @@ public struct ReadyLinesAnswer: Hashable, Sendable, Identifiable {
     public let holds: Bool
     /// Whether the law asks it for the trade itself, and not only for some of its lines.
     public let isRequired: Bool
-    /// How many lines in the CV ask for this qualification, which the person said they lack.
-    public let toCheck: Int
+    /// The lines in the CV, as it has them, that ask for this qualification, which the person said they lack. The page
+    /// lists no phrase of the profile or of a job, so the warning quotes them.
+    public let toCheck: [String]
     /// The skill of the CV, as it is written there, that names this qualification, which the person said they lack.
     public let skillToCheck: String?
 

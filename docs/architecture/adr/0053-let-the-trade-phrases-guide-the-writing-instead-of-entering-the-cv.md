@@ -1,6 +1,6 @@
 # 0053. Let the trade phrases guide the writing instead of entering the CV
 
-- **Status:** Proposed
+- **Status:** Accepted (by the owner, 2027-01-02)
 - **Date:** 2027-01-02
 - **Related:** [ADR 0047](0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md) (changed by this one for the profile and the jobs' descriptions), [ADR 0048](0048-update-the-phrase-bank-from-our-own-site.md), [ADR 0045](0045-give-every-entry-of-a-cv-an-id-and-store-it-in-schema-2.md), issues #720, #1070
 

@@ -14,7 +14,7 @@ func useEveryPublicMember(of page: ReadyLinesViewModel, job: RowID) async {
     }
     for answer: ReadyLinesAnswer in page.answers + [page.reopened].compactMap(\.self) {
         let _: [String] = [answer.id, answer.question]
-        let _: (Bool, Bool, Int) = (answer.holds, answer.isRequired, answer.toCheck)
+        let _: (Bool, Bool, [String]) = (answer.holds, answer.isRequired, answer.toCheck)
         page.reopen(answer)
     }
     let count: ReadyLinesCount = page.count

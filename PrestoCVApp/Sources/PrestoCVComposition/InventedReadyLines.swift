@@ -22,6 +22,8 @@ final class InventedReadyLines: ReadyLinesOffering {
     }
 
     static let qualification = "oss-qualification"
+    /// The skill that asks for it, "Imballaggio"
+    private static let needsTheQualification = "c-k2"
 
     let bank: Bank
     /// The answers given on each CV's page, while the app is open: nothing is written.
@@ -72,7 +74,8 @@ final class InventedReadyLines: ReadyLinesOffering {
     private static func lines(
         _ skills: [Skill], _ phrases: [PhraseExample], trade: String, holds: Bool? = nil
     ) -> ReadyLinesOffer {
-        let offered = skills.compactMap { skill in skill.proposal.map { (proposal: $0, source: skill.source) } }
+        let reserved: Set<String> = holds == false ? [needsTheQualification] : []
+        let offered = skills.filter { !reserved.contains($0.id) }.compactMap { skill in skill.proposal.map { (proposal: $0, source: skill.source) } }
         return .lines(OfferedLines(
             trade: trade, isCloseTrade: holds == false && !skills.isEmpty, isInAnotherLanguage: false,
             answered: holds.map {
@@ -81,7 +84,7 @@ final class InventedReadyLines: ReadyLinesOffering {
             unanswered: [], skills: offered.map(\.proposal),
             sources: Dictionary(
                 offered.map { ($0.proposal.line.id, $0.source) }, uniquingKeysWith: { first, _ in first }),
-            examples: phrases, reserved: [:]))
+            examples: phrases, reserved: [qualification: Set(reserved.compactMap(LineID.init))]))
     }
 
     private static let own = ReadyLineSource(origin: .prestoCV, isCurated: true, isMachineTranslated: false)

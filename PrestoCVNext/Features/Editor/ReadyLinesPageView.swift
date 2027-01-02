@@ -157,7 +157,9 @@ struct ReadyLinesPageView: View {
                 } header: {
                     SectionHeader("readyLines.toComplete.title")
                 } footer: {
-                    Text("readyLines.toComplete.footer")
+                    Text(
+                        lines.toComplete.count == 1
+                            ? "readyLines.toComplete.footer" : "readyLines.toComplete.footer.several")
                 }
             }
             if let skills = lines.skills {

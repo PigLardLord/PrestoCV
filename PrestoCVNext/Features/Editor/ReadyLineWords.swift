@@ -10,10 +10,18 @@ extension ReadyLinesAnswer {
     /// The coach's own question it answers.
     var questionWords: LocalizedStringResource { LocalizedStringResource(String.LocalizationValue(question)) }
 
-    /// That lines in the CV ask for the qualification the person lacks, and that a skill names it; none for neither.
+    /// That lines in the CV ask for the qualification the person lacks, with each of them on a line of its own, and
+    /// that a skill names it; none for neither.
     var warnings: [LocalizedStringResource] {
-        [toCheck > 0 ? "readyLines.answer.toCheck \(toCheck)" : nil,
+        [linesToCheck,
          skillToCheck.map { skill in "readyLines.answer.skillToCheck \(skill)" }].compactMap(\.self)
+    }
+
+    private var linesToCheck: LocalizedStringResource? {
+        guard !toCheck.isEmpty else { return nil }
+        return toCheck.reduce("readyLines.answer.toCheck \(toCheck.count)") { words, line in
+            "readyLines.answer.toCheck.phrase \(String(localized: words)) \(line)"
+        }
     }
 }
 

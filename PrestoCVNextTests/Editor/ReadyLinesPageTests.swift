@@ -222,6 +222,25 @@ struct ReadyLinesPageTests {
         }
     }
 
+    @Test("After a no the warning on the answer quotes what in the CV asks for the qualification")
+    func lineToCheck() async throws {
+        let given = String(localized: "readyLines.answer.no"), no = String(localized: "coach.no")
+        try await open(Self.oneJob, bank: "asks") { app, _ in
+            try app.screen.tap(String(localized: "coach.yes"))
+            try await app.screen.wait(for: skill)
+            try app.screen.tap(skill)
+            try await app.screen.wait("The skill is taken") { stands(skill, taken, on: app.screen) }
+            try await app.screen.tap(exactly: Self.change)
+            try await app.screen.wait(for: no)
+            try app.screen.tap(no)
+            let warning = String(localized: "readyLines.answer.toCheck \(1)")
+            try await app.screen.wait("The warning has the skill under its words") {
+                app.screen.value(of: given) == String(
+                    localized: "readyLines.answer.toCheck.phrase \(warning) \(skill)")
+            }
+        }
+    }
+
     @Test("After a no with no close trade the More menu leads to the answer, and a yes brings the phrases")
     func answerAlone() async throws {
         let title = String(localized: "readyLines.title"), more = String(localized: "editor.menu.more")

@@ -189,7 +189,7 @@ struct ReadyLinesPageTests {
         let page = try await page(told: false)
         let answer = try #require(page.page.answers.first)
         #expect(page.page.answers == [
-            ReadyLinesAnswer(id: "haccp", holds: false, isRequired: true, toCheck: 0, skillToCheck: nil),
+            ReadyLinesAnswer(id: "haccp", holds: false, isRequired: true, toCheck: [], skillToCheck: nil),
         ])
         #expect(answer.question == "coach.flag.haccp")
         page.page.open()
@@ -223,29 +223,49 @@ struct ReadyLinesPageTests {
         await page.page.tick(try page.id("k2"))
         await page.page.answer("haccp", holds: false)
         #expect(page.page.answers == [
-            ReadyLinesAnswer(id: "haccp", holds: false, isRequired: true, toCheck: 1, skillToCheck: nil),
+            ReadyLinesAnswer(id: "haccp", holds: false, isRequired: true, toCheck: ["Gestione delle scorte"], skillToCheck: nil),
         ])
         #expect(page.skills.contains("Gestione delle scorte"))
         #expect(page.page.undoable == nil, "a new answer takes the place of the undo before it")
         await page.page.answer("haccp", holds: true)
         #expect(page.page.answers == [
-            ReadyLinesAnswer(id: "haccp", holds: true, isRequired: true, toCheck: 0, skillToCheck: nil),
+            ReadyLinesAnswer(id: "haccp", holds: true, isRequired: true, toCheck: [], skillToCheck: nil),
         ])
         await page.page.answer("haccp", holds: false)
         await page.page.untick(try page.id("k1"))
-        #expect(page.page.answers.map(\.toCheck) == [0])
+        #expect(page.page.answers.map(\.toCheck.count) == [0])
     }
 
-    @Test("a phrase ticked before that asks for what the person lacks is counted to check, and not listed")
-    func phraseToCheck() async throws {
-        let page = try await Page(ticked: [CookLines.sentence])
+    /// A page whose CV has the phrase of the profile and the duty ticked with version 1.2, both of which ask for the
+    /// food course the person lacks.
+    private func pageWithPhrasesToCheck(_ reserved: [String]) async throws -> Page {
+        let page = try await Page(ticked: [CookLines.sentence]) { [CookLines.duty(job: $0)] }
+        await page.page.tick(try page.id("d1"))
         page.bank.offers { _ in
             CookLines.offer(answered: [
                 QualificationAnswer(qualification: "haccp", holds: false, isRequired: true, name: nil)],
-                            reserved: Set(["p3"].compactMap(LineID.init)))
+                            reserved: Set(reserved.compactMap(LineID.init)))
         }
         await page.page.load()
-        #expect(page.page.answers.map(\.toCheck) == [1])
+        return page
+    }
+
+    @Test("a phrase ticked before that asks for what the person lacks is quoted in the warning, as the CV has it",
+          arguments: [
+              (["p3"], ["Cucina di casa."]), (["d1"], ["Preparazione dei pasti."]),
+              (["p3", "d1"], ["Cucina di casa.", "Preparazione dei pasti."]), ([], []),
+          ])
+    func phrasesToCheck(reserved: [String], quoted: [String]) async throws {
+        #expect(try await pageWithPhrasesToCheck(reserved).page.answers.map(\.toCheck) == [quoted])
+    }
+
+    @Test("a phrase the person has since changed is their own text, and is not in the warning")
+    func changedPhraseToCheck() async throws {
+        let page = try await pageWithPhrasesToCheck(["p3", "d1"])
+        page.editor.content.summary = "Cucina di casa, da sempre."
+        #expect(page.page.answers.map(\.toCheck) == [["Preparazione dei pasti."]])
+        page.editor.content.summary = "Cucina di casa."
+        #expect(page.page.answers.map(\.toCheck) == [["Cucina di casa.", "Preparazione dei pasti."]])
     }
 
     @Test("after a no the skill that names the qualification is told as the CV has it, until it changes or goes")
@@ -256,7 +276,7 @@ struct ReadyLinesPageTests {
 
         await page.page.answer("haccp", holds: false)
         #expect(page.page.answers.map(\.skillToCheck) == ["attestato haccp"])
-        #expect(page.page.answers.map(\.toCheck) == [0], "It stands alone, with no phrase to check")
+        #expect(page.page.answers.map(\.toCheck.count) == [0], "It stands alone, with no phrase to check")
         #expect(page.editor.content.skills.count == 1, "The app removes nothing by itself")
 
         page.editor.content.skills[0].name = "Attestato HACCP scaduto"
@@ -278,7 +298,7 @@ struct ReadyLinesPageTests {
         await page.page.tick(try page.id("k8"))
         #expect(shown(of: page) == ["k1", "k2", "k3", "k4"], "a tick moves nothing")
         await page.page.answer("haccp", holds: false)
-        #expect(page.page.answers.map(\.toCheck) == [1])
+        #expect(page.page.answers.map(\.toCheck.count) == [1])
         #expect(shown(of: page) == ["k8", "k1", "k2", "k3"])
         #expect(page.page.skills?.curated.first?.standing == .inTheCV)
         #expect(page.page.skills?.more == 5 && page.page.skills?.total == 9)
@@ -290,7 +310,7 @@ struct ReadyLinesPageTests {
         let page = try await page(told: true, reserving: reserved, among: CookLines.many(8))
         for line in reserved.reversed() { await page.page.tick(try page.id(line)) }
         await page.page.answer("haccp", holds: false)
-        #expect(page.page.answers.map(\.toCheck) == [5])
+        #expect(page.page.answers.map(\.toCheck.count) == [5])
         #expect(shown(of: page) == reserved && page.page.skills?.more == 3)
         await page.page.untick(try page.id("k4"))
         #expect(shown(of: page) == ["k2", "k5", "k6", "k7"] && page.page.skills?.more == 3)
@@ -547,7 +567,7 @@ struct ReadyLinesPageTests {
         #expect(page.bank.asked.last?.language == "en")
         #expect(page.page.card == nil && page.page.isInTheMenu)
         #expect(page.standings == [.waitsForValue, .inTheCV])
-        #expect(page.page.answers.map(\.toCheck) == [1])
+        #expect(page.page.answers.map(\.toCheck.count) == [1])
         await page.page.fill("years", of: try page.id("p1"), with: "4")
         await page.page.tick(try page.id("p1"))
         #expect(page.standings == [.inTheCV] && page.page.count.waiting == 0)

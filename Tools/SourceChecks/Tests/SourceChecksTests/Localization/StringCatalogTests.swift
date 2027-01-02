@@ -52,6 +52,8 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "corrections.title": ["fr"], "design.compact": ["fr"], "design.minimal": ["de"],
                 "design.modern": ["de"], "fonts.system": ["de"],
                 "import.error.ok": ["de", "fr", "it", "pt", "pt-PT"],
+                // A phrase quoted under the words before it: Portuguese has the quotation marks of English
+                "readyLines.answer.toCheck.phrase %@ %@": ["pt", "pt-PT"],
                 // Two credits after each other: French puts a no-break space before the semicolon
                 "readyLines.credits.next %@ %@": ["de", "es", "es-ES", "it", "pt", "pt-PT"],
                 "legacyImport.detail.website": ["de"], "notice.tone.info": ["de", "fr"], "notice.tone.problem": ["de"],
@@ -210,7 +212,9 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 #"corrections.action \(String(localized: title)) \(item.place.words)"#: ValueTypes(
                     ["%@", "%@"], "a button's words and the text's place, two Strings"),
                 #"readyLines.answer.skillToCheck \(skill)"#: ValueTypes(["%@"], "ReadyLinesAnswer's skill is a String"),
-                #"readyLines.answer.toCheck \(toCheck)"#: ValueTypes(["%lld"], "ReadyLinesAnswer's toCheck is an Int"),
+                #"readyLines.answer.toCheck \(toCheck.count)"#: ValueTypes(["%lld"], "an array's count is an Int"),
+                #"readyLines.answer.toCheck.phrase \(String(localized: words)) \(line)"#: ValueTypes(
+                    ["%@", "%@"], "the words so far, looked up, and a line of the CV, a String"),
                 #"readyLines.inTheCV \(count)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),
                 #"readyLines.waiting \(count)"#: ValueTypes(["%lld"], "ReadyLinesProgress holds an Int"),
                 #"readyLines.both \(taken) \(waiting)"#: ValueTypes(["%@", "%@"], "two texts already looked up"),

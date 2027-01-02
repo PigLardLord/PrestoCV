@@ -109,30 +109,6 @@ private extension ReadyLine {
     }
 }
 
-/// How many ready lines there are, for the card and the notice of the export.
-public struct ReadyLineCounts: Hashable, Sendable {
-    /// The lines of the list, those in the CV included.
-    public let offered: Int
-    public let taken: Int
-    /// The lines the person chose that wait for a value. A line they never chose is an offer, not something left
-    /// undone.
-    public let waiting: Int
-
-    public init(_ lines: [ReadyLine]) {
-        var taken = 0, waiting = 0, removed = 0
-        for line in lines {
-            switch line.standing {
-            case .offered: break
-            case .waiting: waiting += 1
-            case .taken: taken += 1
-            case .removed: removed += 1
-            }
-        }
-        self.taken = taken; self.waiting = waiting
-        offered = lines.count - removed
-    }
-}
-
 private extension LineProposal {
     /// Whether the line has a slot, so that the person may have begun it.
     var hasSlot: Bool { pieces.contains { $0.slot != nil } }
