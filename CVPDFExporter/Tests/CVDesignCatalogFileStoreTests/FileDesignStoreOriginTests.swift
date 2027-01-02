@@ -397,7 +397,7 @@ struct FileDesignStoreOriginTests {
     @Test("the index's version follows the origins it holds: bump it when an origin is added")
     func indexVersionFollowsOrigins() {
         let message: Comment = "an index written with a new origin cannot be read by an older app: bump the index version when an origin is added"
-        #expect(FileDesignStore.indexVersion == 2, message)
+        #expect(FileDesignStore.indexVersion == 3, message)
         #expect(DesignOrigin.allCases.map { "\($0)" } == ["bundled", "imported"], message)
     }
 }

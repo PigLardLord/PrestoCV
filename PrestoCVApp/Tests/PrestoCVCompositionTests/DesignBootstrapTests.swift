@@ -13,9 +13,9 @@ import Testing
 /// packages, no rendering, and a clock that moves one step per read.
 @Suite("The design bootstrap")
 struct DesignBootstrapTests {
-    private static let bundled = ["compact", "minimal", "modern", "professional"]
+    private static let bundled = ["compact", CatalogLookOptions.lineDesign, "minimal", "modern", "professional"]
     /// The designs as the app offers them: the default design first, then the others by identifier
-    private static let offered = ["professional", "compact", "minimal", "modern"]
+    private static let offered = ["professional", "compact", CatalogLookOptions.lineDesign, "minimal", "modern"]
     private static let step = Duration.milliseconds(5)
 
     private static func bootstrap(
@@ -157,7 +157,7 @@ struct DesignBootstrapTests {
         ))
 
         #expect(designs.status == .unavailable)
-        #expect(designs.designs.map(\.manifest.id) == ["compact", "minimal", "modern"])
+        #expect(designs.designs.map(\.manifest.id) == ["compact", CatalogLookOptions.lineDesign, "minimal", "modern"])
         #expect(logger.entry("designs.unavailable")?.value("failure") == .token("designStoreUnavailable"))
     }
 
@@ -175,7 +175,7 @@ struct DesignBootstrapTests {
         #expect(await interrupted.verified == Self.offered)
         #expect(logger.entry("designs.interrupted")?.level == .info)
         #expect(logger.entry("designs.unavailable") == nil)
-        #expect(before.map(\.manifest.id) == ["compact", "minimal", "professional"])
+        #expect(before.map(\.manifest.id) == ["compact", CatalogLookOptions.lineDesign, "minimal", "professional"])
         #expect(await next.verified == ["modern"])
         #expect(designs.designs.map(\.manifest.id) == Self.offered)
     }
@@ -216,7 +216,7 @@ struct DesignBootstrapTests {
         ))
 
         #expect(designs.status == .ready)
-        #expect(designs.designs.map(\.manifest.id) == ["professional", "compact", "minimal"])
+        #expect(designs.designs.map(\.manifest.id) == ["professional", "compact", CatalogLookOptions.lineDesign, "minimal"])
         let unreadable = try #require(logger.entry("designs.unreadable"))
         #expect(unreadable.level == .notice)
         #expect(unreadable.category == .designs)
@@ -231,12 +231,12 @@ struct DesignBootstrapTests {
 
         let designs = await bootstrap.installed()
 
-        #expect(designs.map(\.manifest.id) == ["compact", "minimal", "professional"])
+        #expect(designs.map(\.manifest.id) == ["compact", CatalogLookOptions.lineDesign, "minimal", "professional"])
         #expect(logger.entry("designs.unreadable")?.value("leftOut") == .count(1))
     }
 
     @Test("A bundled design whose package is damaged in the store is written again by the check and offered, default or not",
-          arguments: [["professional"], ["modern"], ["compact", "minimal", "modern", "professional"]])
+          arguments: [["professional"], ["modern"], ["compact", CatalogLookOptions.lineDesign, "minimal", "modern", "professional"]])
     func damagedBundledDesignIsRepaired(damaged: Set<String>) async throws {
         let shipped = try await BundleDesignSource().bundledPackages().map { try DesignPackageValidator().validate($0.data) }
         let store = SpyDesignStore(installed: shipped, origins: Dictionary(uniqueKeysWithValues: Self.bundled.map { ($0, .bundled) }), unreadable: damaged)
@@ -276,13 +276,13 @@ struct DesignBootstrapTests {
         let told = await Self.told(by: bootstrap)
 
         #expect(told == [Told(id: "professional", held: true), Told(id: "compact", held: true),
-                         Told(id: "minimal", held: true), Told(id: "modern", held: false)])
+                         Told(id: CatalogLookOptions.lineDesign, held: true), Told(id: "minimal", held: true), Told(id: "modern", held: false)])
         let synced = logger.entry("designs.synced")
         #expect(synced?.level == .notice)
         #expect(synced?.value("notRendered") == .count(1))
         #expect(synced?.value("installed") == .count(Self.bundled.count - 1))
         let designs = await Self.outcome(of: Self.bootstrap(store: InMemoryDesignStore(), gate: FakeRenderingGate(refusing: ["modern"])))
-        #expect(designs.designs.map(\.manifest.id) == ["professional", "compact", "minimal"])
+        #expect(designs.designs.map(\.manifest.id) == ["professional", "compact", CatalogLookOptions.lineDesign, "minimal"])
     }
 
     @Test("A package the validator rejects is left out, and the others are offered")
@@ -307,7 +307,7 @@ struct DesignBootstrapTests {
         ))
 
         #expect(designs.status == .unavailable)
-        #expect(designs.designs.map(\.manifest.id) == ["compact", "minimal", "modern"])
+        #expect(designs.designs.map(\.manifest.id) == ["compact", CatalogLookOptions.lineDesign, "minimal", "modern"])
         #expect(logger.entry("designs.unavailable")?.value("failure") == .token("bundledDesignsUnavailable"))
     }
 

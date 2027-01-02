@@ -86,8 +86,9 @@ struct CatalogLookOptionsTests {
         let options = await lookOptions(try installed())
 
         #expect(options.designs.map(\.nameCode) == ["design.professional", "design.minimal", "design.modern"])
-        #expect(options.palettes.map(\.nameCode) == ["palette.ink", "palette.slate", "palette.ocean", "palette.plum"])
-        #expect(options.fontSchemes.map(\.nameCode) == ["fonts.system", "fonts.serif", "fonts.rounded"])
+        #expect(options.palettes.map(\.nameCode) == ["palette.ink", "palette.slate", "palette.ocean", "palette.plum",
+                                                    "palette.bordeaux"])
+        #expect(options.fontSchemes.map(\.nameCode) == ["fonts.system", "fonts.serif", "fonts.rounded", "fonts.avenir"])
     }
 
     // MARK: - What a picker draws each choice with
@@ -119,7 +120,8 @@ struct CatalogLookOptionsTests {
             .colors(primary: color(0x00, 0x00, 0x00), background: color(0xFF, 0xFF, 0xFF)),
             .colors(primary: color(0x2C, 0x3E, 0x50), background: color(0xFF, 0xFF, 0xFF)),
             .colors(primary: color(0x1E, 0x40, 0xAF), background: color(0xE0, 0xE7, 0xFF)),
-            .colors(primary: color(0x6B, 0x46, 0xC1), background: color(0xFE, 0xF3, 0xC7))
+            .colors(primary: color(0x6B, 0x46, 0xC1), background: color(0xFE, 0xF3, 0xC7)),
+            .colors(primary: color(0x7A, 0x24, 0x38), background: color(0xFF, 0xFF, 0xFF))
         ])
     }
 
@@ -127,6 +129,7 @@ struct CatalogLookOptionsTests {
     func fontSchemesShowTheirTypeface() async throws {
         let options = await lookOptions(try installed())
 
-        #expect(options.fontSchemes.map(\.sample) == [.typeface(.system), .typeface(.serif), .typeface(.rounded)])
+        #expect(options.fontSchemes.map(\.sample) == [.typeface(.system), .typeface(.serif), .typeface(.rounded),
+                                                       .typeface(.avenir)])
     }
 }

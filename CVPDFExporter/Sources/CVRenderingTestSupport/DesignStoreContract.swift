@@ -47,7 +47,7 @@ public enum DesignStoreContract {
         func check(_ holds: Bool, _ rule: String) throws(DesignStoreContractFailure) {
             if !holds { throw DesignStoreContractFailure(description: rule) }
         }
-        let clean = try design(id: "clean", preview: true), bold = try design(id: "bold", entryHead: .twoLines)
+        let clean = try design(id: "clean", preview: true), bold = try design(id: "bold", forms: everyOtherForm)
         let cleanV2 = try design(id: "clean", version: "2.0.0", css: ".cv-entry-title{font-weight:600}")
 
         try check(await store.installedDesigns().isEmpty, "an empty store lists no designs")
@@ -57,8 +57,8 @@ public enum DesignStoreContract {
         try check(await store.design(id: "clean") == clean, "a saved design comes back unchanged, preview included")
         try check(await store.installedOrigins() == ["clean": .imported], "a saved design is recorded as imported")
         try await store.save(bold)
-        try check(await store.design(id: "bold") == bold && bold.stylesheet.entryHead == .twoLines,
-                  "a saved design comes back with the entry head its manifest names (#644)")
+        try check(await store.design(id: "bold") == bold && bold.stylesheet.forms == everyOtherForm,
+                  "a saved design comes back with the forms its manifest names (#644, #1052)")
         try check(await store.installedDesigns() == [bold.manifest, clean.manifest], "designs are listed by id")
         try await store.save(cleanV2)
         try check(await store.design(id: "clean") == cleanV2, "saving an id again replaces the design")
@@ -129,24 +129,33 @@ public enum DesignStoreContract {
         try check(await store.installedOrigins()["mine"] == .imported, "a design that is not replaced stays imported")
     }
 
+    /// Forms that are none of the first ones, so a store that drops one is found.
+    public static var everyOtherForm: MarkupForms {
+        var forms = MarkupForms()
+        forms.entryHead = .twoLines; forms.header = .contactsBeside; forms.sectionTitle = .marked
+        forms.descriptions = .bulleted; forms.inlineLists = .commas
+        return forms
+    }
+
     /// A design as the validator accepts it; `preview` adds a PNG preview, which is stored too.
     public static func design(id: String, version: String = "1.0.0", css: String = ".cv-name{color:var(--color-primary)}",
                               preview: Bool = false, defaultPalette: NamedPalette = .ink, defaultFonts: FontScheme = .system,
-                              entryHead: EntryHead = .stacked) throws -> ValidatedDesign {
+                              forms: MarkupForms = MarkupForms()) throws -> ValidatedDesign {
         try DesignPackageValidator().validate(package(id: id, version: version, css: css, preview: preview,
                                                       defaultPalette: defaultPalette, defaultFonts: defaultFonts,
-                                                      entryHead: entryHead))
+                                                      forms: forms))
     }
 
-    /// The raw bytes of a design package, valid unless the arguments make it invalid. A stacked entry head is written as
-    /// no key, as the bundled designs that keep it write it.
+    /// The raw bytes of a design package, valid unless the arguments make it invalid. The first form of each
+    /// markup is written as no key, as the bundled designs that keep it write it.
     public static func package(id: String, version: String = "1.0.0", css: String = ".cv-name{color:var(--color-primary)}",
                                preview: Bool = false, defaultPalette: NamedPalette = .ink, defaultFonts: FontScheme = .system,
-                               entryHead: EntryHead = .stacked) throws -> Data {
+                               forms: MarkupForms = MarkupForms()) throws -> Data {
         var manifest: [String: Any] = ["id": id, "name": id, "version": version, "description": "",
                                        "defaultPalette": defaultPalette.rawValue, "defaultFonts": defaultFonts.rawValue,
                                        "markupContract": MarkupContract.version]
-        if entryHead != .stacked { manifest["entryHead"] = entryHead.rawValue }
+        let named = try JSONSerialization.jsonObject(with: JSONEncoder().encode(forms)) as? [String: Any]
+        manifest.merge(named ?? [:]) { $1 }
         var object: [String: Any] = ["manifest": manifest, "cssContent": css]
         if preview { object["previewImageBase64"] = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x2A]).base64EncodedString() }
         return try JSONSerialization.data(withJSONObject: object)

@@ -29,6 +29,8 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "readyLines.source.noc",
                 "readyLines.source.nationalCareers", "readyLines.source.prestoCV", "readyLines.credit.onet",
                 "readyLines.credit.rome", "readyLines.credit.noc",
+                // The name of a typeface
+                "fonts.avenir",
             ],
             // German writes "Website" and "Link" as English does, Italian and Portuguese "Link", and French "Description" and
             // "Certification". German also names the website a CV of the released app lost "Website".
@@ -104,6 +106,7 @@ struct CatalogUnderCheck: Sendable, CustomTestStringConvertible {
                 "native": "the code of a language level, which ProficiencyPicker words (R13)",
                 "designsOwn": "the end of the accessibility identifier of the look picker's item for the design's own (LookName)",
                 "kept": "the end of the accessibility identifier of the look picker's item for a kept choice (LookName)",
+                "Avenir Next": "the name of a typeface, which LookCard draws a sample in",
             ],
             valueTypes: [
                 #"coach.progress \(chat.position) \(chat.total)"#:

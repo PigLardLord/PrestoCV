@@ -35,8 +35,7 @@ public struct CVRowLook: Hashable, Sendable {
     public let background: LookChoice.RGB
 }
 
-/// How a design lays out the top of its page, drawn small in the list: one case for each bundled design, and a plain
-/// page for any other.
+/// How a design lays out the top of its page, drawn small in the list. A design with no case here gets a plain page.
 public enum CVPageSketch: Hashable, Sendable {
     /// The name at the leading side in the primary colour, a grey line under it, then a rule.
     case professional

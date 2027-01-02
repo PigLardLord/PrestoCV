@@ -683,6 +683,26 @@ struct LineOwnTextTests {
         #expect(Coverage.lost(result).isEmpty, "\(Coverage.describe(Coverage.lost(result)))")
     }
 
+    @Test("In a PDF, two rows of contacts beside a name in large letters stay two rows (#1052)")
+    func contactsBesideALargeName() async throws {
+        let result = try await importedPDF { sketch in
+            sketch.put("Anna Weber", x: 70, y: 30, size: 30, bold: true)
+            sketch.put("anna.weber@example.com", x: 420.2, y: 33, size: 10)
+            // Starts left of the address over it, by the ink of its first letter
+            sketch.put("+44 7700 900123", x: 420, y: 48, size: 10)
+            sketch.put("Nurse", x: 70, y: 70, size: 13, bold: true)
+            sketch.put("12 Mill Lane, Leeds", x: 420, y: 66, size: 10)
+            sketch.put("Profile", x: 70, y: 100, size: 12, bold: true)
+            sketch.put("Eleven years of nursing in wards and homes, from the first visit to the last report of the day.", x: 70, y: 120, size: 10)
+        }
+        #expect(result.cv.person.name?.value == "Anna Weber")
+        #expect(result.cv.person.title?.value == "Nurse")
+        #expect(result.cv.person.email?.value.value == "anna.weber@example.com")
+        #expect(result.cv.person.phone?.value.value == "+44 7700 900123")
+        #expect(result.cv.person.location?.value == "12 Mill Lane, Leeds")
+        #expect(result.unplaced.isEmpty, "\(result.unplaced.map(\.text))")
+    }
+
     static let periodsBesideStudies = [
         BesideTheRows(heading: "Education",
                       rows: ["BSc Nursing, Leipzig University", "Diploma in Care, Northgate College",

@@ -82,7 +82,7 @@ read by `ContractTableTests` in `PrestoCVImportingTests` and, for the PDFs, by t
   VisionTextRecognizerTests/record`, which fails on purpose once it wrote them. Record them again when a system update
   changes what Vision reads, and review the change like code.
 - The archives are made by `python3 Tools/ImportFixtures/archives.py`; change their text there, and the test with it.
-- The layouts of `own-pdfs/` were recorded once on a Mac, in December 2026, and are kept as they are: they stand for the
+- The layouts of `own-pdfs/` were recorded once on a Mac, in December 2026 (Line's in January 2027), and are kept as they are: they stand for the
   PDFs people already have. `OwnPDFRoundTripTests` in `PrestoCVApp` prints and imports with the designs of today; a new
   bundled design adds its case there.
 - **Rows are never removed or weakened.** A defect found adds a fixture that fails, before its fix.

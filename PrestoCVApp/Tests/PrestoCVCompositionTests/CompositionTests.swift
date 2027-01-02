@@ -158,7 +158,7 @@ struct CompositionTests {
     }
 
     /// The designs a PDF can be made with, as the app offers them: the default design first, then the others by identifier
-    private static let offered = ["professional", "compact", "minimal", "modern"]
+    private static let offered = ["professional", "compact", CatalogLookOptions.lineDesign, "minimal", "modern"]
 
     @Test("It builds ready over an empty folder, and the repository it holds reads and writes there")
     func readyOverAnEmptyFolder() async throws {
@@ -305,7 +305,7 @@ struct CompositionTests {
             paths, compileRules: Self.counting(CompileCounter()), makeGate: GateMaker(next).make
         ))))
 
-        #expect(interrupted.designs.map(\.manifest.id) == ["professional", "compact", "minimal"])
+        #expect(interrupted.designs.map(\.manifest.id) == ["professional", "compact", CatalogLookOptions.lineDesign, "minimal"])
         #expect(await next.verified == ["modern"])
         #expect(again.designs.map(\.manifest.id) == Self.offered)
     }
@@ -321,7 +321,7 @@ struct CompositionTests {
         ))))
 
         #expect(designs.status == .ready)
-        #expect(designs.designs.map(\.manifest.id) == ["professional", "compact", "minimal"])
+        #expect(designs.designs.map(\.manifest.id) == ["professional", "compact", CatalogLookOptions.lineDesign, "minimal"])
     }
 
     @Test("Rules that cannot be compiled give a failed state with a code, and no store folder is left half made")

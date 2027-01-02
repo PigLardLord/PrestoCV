@@ -73,6 +73,38 @@ public enum PageBreakDocument {
                           sections: [profile] + sections(body, summaryLines: summaryLines))
     }
 
+    /// `document` with a name, a title, contacts, jobs and employers too long for one line in any design (#1052). The
+    /// duties keep their words. The jobs have no dates: in a two-line head PDFKit read them among the lines of titles
+    /// this long, so a title counted as missing, and with a text missing no repeat is looked for.
+    public static func wrappingHeads(_ document: CVDocument) -> CVDocument {
+        var long = document
+        long.person.name = "Alexandra Maximiliane Example and Sample of the Long Names Who Needs More Lines Than One"
+        long.person.professionalTitle = "Software developer" + tail
+        long.person.email = "alexandra.maximiliane.example.and.sample@a-long-name-of-a-company-and-of-its-town.example.org"
+        long.person.location = "Berlin" + tail
+        long.sections = document.sections.map { section in
+            guard case .experience(let jobs) = section else { return section }
+            return .experience(jobs.map { job in
+                var job = job
+                job.role += tail
+                job.company += tail
+                job.period = nil
+                return job
+            })
+        }
+        return long
+    }
+
+    /// `headings` with a title of the jobs too long for one line in any design.
+    public static func wrappingTitles(_ headings: Headings) -> Headings {
+        var long = headings
+        long.experience += tail
+        return long
+    }
+
+    private static let tail = " with a second part that says much more about the same thing, so that no design"
+        + " has the room to print the whole of it on a single line of the page"
+
     /// The lines that must never end a page: the titles, and the heads of the roles.
     public static func startLines(_ headings: Headings) -> [String] {
         [headings.summary, headings.experience, headings.skills, "Senior developer", "Example GmbH", "Berlin",

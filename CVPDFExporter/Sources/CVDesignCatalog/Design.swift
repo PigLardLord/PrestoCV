@@ -7,20 +7,20 @@ public struct DesignManifest: Codable, Sendable, Equatable {
     public var defaultPalette: NamedPalette, defaultFonts: FontScheme
     /// Version of the markup contract the design's CSS was written for (ADR 0011).
     public var markupContract: Int
-    /// The form of an entry's head the design's CSS was written for (#644): `stacked` unless the manifest names another.
-    public var entryHead: EntryHead
+    /// The forms of markup the design's CSS was written for (#644, #1052).
+    public var forms: MarkupForms
     public init(id: String, name: String, version: DesignVersion, description: String, defaultPalette: NamedPalette, defaultFonts: FontScheme,
-                markupContract: Int = MarkupContract.version, entryHead: EntryHead = .stacked) {
+                markupContract: Int = MarkupContract.version, forms: MarkupForms = MarkupForms()) {
         self.id = id; self.name = name; self.version = version; self.description = description
         self.defaultPalette = defaultPalette; self.defaultFonts = defaultFonts; self.markupContract = markupContract
-        self.entryHead = entryHead
+        self.forms = forms
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, version, description, defaultPalette, defaultFonts, markupContract, entryHead
+        case id, name, version, description, defaultPalette, defaultFonts, markupContract
     }
 
-    /// A manifest that names no entry head has the stacked one, the only form before the key existed.
+    /// The forms are keys of the manifest itself, beside the others.
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(id: try c.decode(String.self, forKey: .id), name: try c.decode(String.self, forKey: .name),
@@ -29,16 +29,15 @@ public struct DesignManifest: Codable, Sendable, Equatable {
                   defaultPalette: try c.decode(NamedPalette.self, forKey: .defaultPalette),
                   defaultFonts: try c.decode(FontScheme.self, forKey: .defaultFonts),
                   markupContract: try c.decode(Int.self, forKey: .markupContract),
-                  entryHead: try c.decodeIfPresent(EntryHead.self, forKey: .entryHead) ?? .stacked)
+                  forms: try MarkupForms(from: decoder))
     }
 
-    /// The stacked head is written as no key, so a design stored before the key existed is written as it was.
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(id, forKey: .id); try c.encode(name, forKey: .name); try c.encode(version, forKey: .version)
         try c.encode(description, forKey: .description); try c.encode(defaultPalette, forKey: .defaultPalette)
         try c.encode(defaultFonts, forKey: .defaultFonts); try c.encode(markupContract, forKey: .markupContract)
-        if entryHead != .stacked { try c.encode(entryHead, forKey: .entryHead) }
+        try forms.encode(to: encoder)
     }
     /// The one rule for design identifiers: lowercase ASCII letters, digits and hyphens, 1–64 characters. Stores use it
     /// before touching storage, so an identifier can never name a path.
@@ -68,7 +67,7 @@ public struct DesignManifest: Codable, Sendable, Equatable {
 
 public enum DesignPackageViolation: Equatable, Sendable, CustomStringConvertible {
     case tooLarge(Int), malformed(String), unknownKeys([String]), containsHTML, invalidID(String), invalidName, invalidVersion(String),
-         invalidDescription, unknownPalette(String), unknownFontScheme(String), unknownEntryHead(String), unsupportedContract(Int),
+         invalidDescription, unknownPalette(String), unknownFontScheme(String), unknownForm(String, String), unsupportedContract(Int),
          css(String), invalidPreview(String)
     public var description: String {
         switch self {
@@ -82,7 +81,7 @@ public enum DesignPackageViolation: Equatable, Sendable, CustomStringConvertible
         case .invalidDescription: "invalid description"
         case .unknownPalette(let id): "unknown palette \(Self.excerpt(id))"
         case .unknownFontScheme(let id): "unknown font scheme \(Self.excerpt(id))"
-        case .unknownEntryHead(let form): "unknown entry head \(Self.excerpt(form))"
+        case .unknownForm(let key, let form): "unknown \(key) \(Self.excerpt(form))"
         case .unsupportedContract(let v): "unsupported markup contract \(v)"
         case .css(let reason): "stylesheet rejected: \(reason)"
         case .invalidPreview(let r): "invalid preview: \(r)"
@@ -124,8 +123,8 @@ public struct DesignPackageValidator: Sendable {
     public init(maxBytes: Int = 512 * 1024, maxPreviewBytes: Int = 256 * 1024) { self.maxBytes = maxBytes; self.maxPreviewBytes = maxPreviewBytes }
 
     static let packageKeys: Set<String> = ["manifest", "cssContent", "previewImageBase64"]
-    static let manifestKeys: Set<String> = ["id", "name", "version", "description", "defaultPalette", "defaultFonts", "markupContract",
-                                            "entryHead", "author", "price"]
+    static let manifestKeys = Set(["id", "name", "version", "description", "defaultPalette", "defaultFonts", "markupContract",
+                                   "author", "price"] + MarkupForms.CodingKeys.allCases.map(\.rawValue))
 
     /// The manifest as the package writes it. The version and the identifiers of the defaults stay strings until the
     /// catalog has checked them, so a violation can name the text.
@@ -133,8 +132,6 @@ public struct DesignPackageValidator: Sendable {
         let id: String, name: String, version: String, description: String
         let defaultPalette: String, defaultFonts: String
         let markupContract: Int
-        /// Optional: a manifest that names none has the stacked head.
-        let entryHead: String?
     }
 
     /// What a package claims as its identifier, read without validating the rest of it. The catalog reserves with it the
@@ -168,8 +165,7 @@ public struct DesignPackageValidator: Sendable {
         let raw: RawManifest
         do { raw = try JSONDecoder().decode(RawManifest.self, from: JSONSerialization.data(withJSONObject: manifestObject)) }
         catch { throw DesignPackageRejected(violations: violations + [.malformed("manifest")]) }
-        // An optional key is absent or a string: an explicit null names no form, so it is as malformed as a number.
-        if manifestObject.keys.contains("entryHead"), raw.entryHead == nil {
+        guard let (forms, unknownForms) = MarkupForms.read(from: manifestObject) else {
             throw DesignPackageRejected(violations: violations + [.malformed("manifest")])
         }
         guard let css = object["cssContent"] as? String else { throw DesignPackageRejected(violations: violations + [.malformed("cssContent")]) }
@@ -182,12 +178,11 @@ public struct DesignPackageValidator: Sendable {
         if palette == nil { violations.append(.unknownPalette(raw.defaultPalette)) }
         let fonts = FontScheme(rawValue: raw.defaultFonts)
         if fonts == nil { violations.append(.unknownFontScheme(raw.defaultFonts)) }
-        let entryHead = raw.entryHead.map { EntryHead(rawValue: $0) } ?? .stacked
-        if entryHead == nil, let named = raw.entryHead { violations.append(.unknownEntryHead(named)) }
+        violations += unknownForms
         if raw.markupContract != MarkupContract.version { violations.append(.unsupportedContract(raw.markupContract)) }
         var stylesheet: ValidatedStylesheet?
         do throws(CSSRejection) {
-            stylesheet = ValidatedStylesheet(css: try CSSPolicy.canonical(css), entryHead: entryHead ?? .stacked)
+            stylesheet = ValidatedStylesheet(css: try CSSPolicy.canonical(css), forms: forms)
         } catch { violations.append(.css(error.reason)) }
         var preview: Data?
         if let base64 = object["previewImageBase64"] {
@@ -195,12 +190,12 @@ public struct DesignPackageValidator: Sendable {
                png.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) { preview = png }
             else { violations.append(.invalidPreview("not a PNG within \(maxPreviewBytes) bytes")) }
         }
-        guard violations.isEmpty, let version, let palette, let fonts, let entryHead, let stylesheet else {
+        guard violations.isEmpty, let version, let palette, let fonts, let stylesheet else {
             throw DesignPackageRejected(violations: violations)
         }
         let manifest = DesignManifest(id: raw.id, name: raw.name, version: version, description: raw.description,
                                       defaultPalette: palette, defaultFonts: fonts, markupContract: raw.markupContract,
-                                      entryHead: entryHead)
+                                      forms: forms)
         return ValidatedDesign(manifest: manifest, stylesheet: stylesheet, previewPNG: preview)
     }
 }
@@ -280,13 +275,27 @@ public protocol BundledDesignSource: Sendable {
     func bundledPackages() async throws -> [(name: String, data: Data)]
 }
 
-/// A design's CSS once the policy accepted it, with the form of entry head it was written for, which the builder emits:
+/// A design's CSS once the policy accepted it, with the forms of markup it was written for, which the builder emits:
 /// the two never part. Only the validator can create one (internal init), so rendering cannot receive unvalidated CSS:
 /// R8 enforced by the type system.
 public struct ValidatedStylesheet: Sendable, Equatable {
     public let css: String
-    public let entryHead: EntryHead
-    init(css: String, entryHead: EntryHead) { self.css = css; self.entryHead = entryHead }
+    public let forms: MarkupForms
+    /// Whether the design reads a tone of the palette, which the builder then defines.
+    public var readsTones: Bool { ["tint", "line"].contains { css.contains("var(--color-\($0))") } }
+    /// The line height the document needs in `fonts`, when the design gives it (`main.cv`) a lower one: the larger of
+    /// the scheme's smallest and the design's last. Nil when the design's own stands.
+    ///
+    /// The last rule is taken for the one that wins: a selector's weight and the medium of an `@media` are not weighed.
+    /// Where a heavier rule stands earlier the result may differ from the design's own height, but it is never lower
+    /// than the letters need, so what is printed stays readable.
+    public func raisedLineHeight(for fonts: FontScheme) -> Double? {
+        let own = CSSPolicy.documentLineHeights(in: css)
+        guard let smallest = fonts.smallestLineHeight, let last = own.last,
+              own.contains(where: { $0 < smallest }) else { return nil }
+        return max(smallest, last)
+    }
+    init(css: String, forms: MarkupForms) { self.css = css; self.forms = forms }
 }
 
 /// How the builder lays out the head of an experience, education or certification entry, which a design's manifest
@@ -332,52 +341,75 @@ public struct HexColor: Sendable, Equatable {
 }
 
 /// Only readable palettes exist: text and primary each on background ≥ 4.5:1, the WCAG level for ordinary text.
-/// Designs can colour text of any size with either variable (a 9pt date or link in primary), so both need it.
+/// Designs can colour text of any size with either variable (a 9pt date or link in primary), so both need it, and on the
+/// tint too, which may lie under text. A line carries no text, so it has no such rule.
 public struct Palette: Sendable, Equatable {
     public let primary: HexColor, text: HexColor, background: HexColor
-    public init?(primary: HexColor, text: HexColor, background: HexColor) {
-        guard text.contrast(with: background) >= 4.5, primary.contrast(with: background) >= 4.5 else { return nil }
-        self.primary = primary; self.text = text; self.background = background
+    /// Two pale tones for a design that asks for them (#1052): a ground under text, such as a box, and a thin line.
+    public let tint: HexColor, line: HexColor
+    /// A palette that names no tones has its background for the tint and its primary colour for the line.
+    public init?(primary: HexColor, text: HexColor, background: HexColor, tint: HexColor? = nil, line: HexColor? = nil) {
+        let grounds = [background, tint ?? background]
+        guard grounds.allSatisfy({ text.contrast(with: $0) >= 4.5 && primary.contrast(with: $0) >= 4.5 }) else { return nil }
+        self.init(known: primary, text: text, background: background, tint: tint ?? background, line: line ?? primary)
     }
+
     /// A palette written in the source, known to pass the contrast rule. Only `NamedPalette` uses it, and its tests
     /// build every case again through the checked initialiser.
-    fileprivate init(known primary: HexColor, text: HexColor, background: HexColor) {
-        self.primary = primary; self.text = text; self.background = background
+    fileprivate init(known primary: HexColor, text: HexColor, background: HexColor, tint: HexColor, line: HexColor) {
+        self.primary = primary; self.text = text; self.background = background; self.tint = tint; self.line = line
     }
+
     public var customProperties: String {
         ":root{--color-primary:\(primary.value);--color-text:\(text.value);--color-background:\(background.value)}"
     }
+
+    /// The tones, which the builder defines only for a design that reads one (`ValidatedStylesheet.readsTones`).
+    public var toneProperties: String { ":root{--color-tint:\(tint.value);--color-line:\(line.value)}" }
 }
 
 /// The palettes a design choice can name: a closed set, named after colours and never after a design. The raw value is
 /// the identifier a `DesignChoice` stores. Each one passes the `Palette` contrast rule.
 public enum NamedPalette: String, Sendable, CaseIterable, Codable {
-    case ink, slate, ocean, plum
+    case ink, slate, ocean, plum, bordeaux
     public var palette: Palette {
         switch self {
-        case .ink: Self.palette("#000000", text: "#000000", background: "#FFFFFF")
-        case .slate: Self.palette("#2C3E50", text: "#2C3E50", background: "#FFFFFF")
-        case .ocean: Self.palette("#1E40AF", text: "#1F2937", background: "#E0E7FF")
-        case .plum: Self.palette("#6B46C1", text: "#1F2937", background: "#FEF3C7")
+        case .ink: Self.palette("#000000", text: "#000000", background: "#FFFFFF", tint: "#F2F2F2", line: "#BFBFBF")
+        case .slate: Self.palette("#2C3E50", text: "#2C3E50", background: "#FFFFFF", tint: "#EDF0F3", line: "#BDC5CD")
+        case .ocean: Self.palette("#1E40AF", text: "#1F2937", background: "#E0E7FF", tint: "#E0E7FF", line: "#B4C0E4")
+        case .plum: Self.palette("#6B46C1", text: "#1F2937", background: "#FEF3C7", tint: "#FEF3C7", line: "#CDBFEA")
+        case .bordeaux: Self.palette("#7A2438", text: "#2B2729", background: "#FFFFFF", tint: "#F7EFF0", line: "#CDBFC2")
         }
     }
-    private static func palette(_ primary: String, text: String, background: String) -> Palette {
-        Palette(known: HexColor(known: primary), text: HexColor(known: text), background: HexColor(known: background))
+    private static func palette(_ primary: String, text: String, background: String, tint: String, line: String) -> Palette {
+        Palette(known: HexColor(known: primary), text: HexColor(known: text), background: HexColor(known: background),
+                tint: HexColor(known: tint), line: HexColor(known: line))
     }
 }
 
 /// Font stacks are a closed set of system families; designs refer to them only through variables. The raw value is
 /// the identifier a `DesignChoice` stores.
 public enum FontScheme: String, Sendable, CaseIterable, Codable {
-    case system, serif, rounded
+    case system, serif, rounded, avenir
     public var customProperties: String {
         let stack = switch self {
         case .system: "-apple-system,system-ui,Helvetica,Arial,sans-serif"
         case .serif: "Georgia,'Times New Roman',serif"
         case .rounded: "ui-rounded,-apple-system,system-ui,sans-serif"
+        case .avenir: "'Avenir Next',-apple-system,system-ui,sans-serif"
         }
-        return ":root{--font-body:\(stack);--font-heading:\(stack)}"
+        return ":root{--font-body:\(stack);--font-heading:\(stack)\(whole)}"
     }
+
+    /// The smallest line height the scheme's letters need, nil when any will do. Avenir Next's are 1.37 times their
+    /// size, and a line lower than that reaches, at the top of a page, into the page before: iOS then prints it there
+    /// too, cut, and the PDF's text holds it twice (#1052). Measured on iPhone and iPad: 1.4 still repeats lines and
+    /// 1.45 repeats none.
+    public var smallestLineHeight: Double? { self == .avenir ? 1.45 : nil }
+
+    /// Avenir Next draws pairs such as "tt", "ti" and "fi" as one glyph. PDFKit then gives the page fewer boxes than
+    /// letters, and the import reads every word after the pair wrong (#1052): so its letters are printed one by one.
+    private var whole: String { self == .avenir ? ";font-variant-ligatures:none" : "" }
 }
 
 extension String {
