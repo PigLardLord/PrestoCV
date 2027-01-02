@@ -51,12 +51,13 @@ public enum SideColumnDocument {
     }
 
     /// A design that names every other form of markup beside its side column, with the header of the bundled design Line: the
-    /// contacts beside the name (#1052).
+    /// contacts beside the name, and its space above them (#1052). Without that space `ColumnCompleteness` calls a name in
+    /// Avenir cut: its glyph box stands 3 pt over a line this low, and the check allows 2.
     public static func designInEveryOtherForm() throws -> ValidatedDesign {
         var forms = DesignStoreContract.everyOtherForm
         forms.layout = .sideColumn(Set(SideSection.allCases))
         return try DesignStoreContract.design(id: "fixture-aside-forms", css: """
-            .cv{font-family:var(--font-body);font-size:10pt;line-height:1.5}
+            .cv{font-family:var(--font-body);font-size:10pt;line-height:1.5;padding:6pt 0 0}
             .cv-side{padding:0 15pt 0 24pt}
             .cv-main{padding:0 34pt 0 20pt}
             .cv-header{display:flex;justify-content:space-between;align-items:flex-start;column-gap:20pt;padding:0 34pt 0 24pt;margin-bottom:18pt}
