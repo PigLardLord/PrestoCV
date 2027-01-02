@@ -19,6 +19,8 @@ struct CorrectionsPageView: View {
     @AccessibilityFocusState private var titleIsRead: Bool
     /// Where VoiceOver goes once the keyboard is away: the field Done closed, or the card after the one just decided.
     @State private var afterDone = AfterDone<CorrectionsFocus>()
+    /// How many times a tap asked for another field while one was open: each leads back to the open one.
+    @State private var askedForAnother = 0
 
     private var pageFocus: FieldFocus<CorrectionsFocus> {
         FieldFocus(keyboard: $focus, voiceOver: $spoken)
@@ -90,7 +92,11 @@ struct CorrectionsPageView: View {
             .readableScrollContent()
         case .cards(let saysAllDecided):
             ScrollViewReader { scroll in
-                form(saysAllDecided: saysAllDecided) { showField(in: scroll) }
+                form(saysAllDecided: saysAllDecided)
+                    // Not in the tap itself: the list would take the place of the card from before the update that
+                    // follows, and a card that leaves in that update puts the place past its end, which ends the app
+                    // on iOS 26 (#1072)
+                    .onChange(of: askedForAnother) { showField(in: scroll) }
             }
         }
     }
@@ -103,7 +109,7 @@ struct CorrectionsPageView: View {
         if field.isTextGone { spoken = .card(field.item.id) } else { focus = .field }
     }
 
-    private func form(saysAllDecided: Bool, showField: @escaping () -> Void) -> some View {
+    private func form(saysAllDecided: Bool) -> some View {
         Form {
             SaveStatusInForm(isBrief: corrections.barLine.isBrief) {
                 WholeWordsText(corrections.barLine.words)
@@ -123,11 +129,11 @@ struct CorrectionsPageView: View {
                 }
             }
             ForEach(corrections.items) { item in
-                Section { row(item, showField) }
+                Section { row(item) }
             }
             if !corrections.alreadyDecided.isEmpty {
                 Section {
-                    ForEach(corrections.alreadyDecided) { row($0, showField) }
+                    ForEach(corrections.alreadyDecided) { row($0) }
                 } header: {
                     SectionHeader("corrections.decided.header")
                 }
@@ -145,8 +151,8 @@ struct CorrectionsPageView: View {
         .doneAboveTheKeyboard("editor.done", focus: DoneFields(typing: focus, in: pageFocus), afterDone: $afterDone)
     }
 
-    private func row(_ item: CorrectionItem, _ showField: @escaping () -> Void) -> some View {
-        CorrectionRow(corrections: corrections, item: item, focus: pageFocus, showField: showField)
+    private func row(_ item: CorrectionItem) -> some View {
+        CorrectionRow(corrections: corrections, item: item, focus: pageFocus) { askedForAnother += 1 }
     }
 }
 
@@ -184,8 +190,8 @@ private struct CorrectionRow: View {
     @Bindable var corrections: CorrectionsViewModel
     let item: CorrectionItem
     let focus: FieldFocus<CorrectionsFocus>
-    /// Leads to the field open on another card.
-    let showField: () -> Void
+    /// A tap asked for this card's field while the one of another card holds words.
+    let fieldRefused: () -> Void
 
     var body: some View {
         if corrections.editing?.item.id == item.id {
@@ -310,7 +316,7 @@ private struct CorrectionRow: View {
     }
 
     private func startEditing() {
-        if !corrections.startEditing(item) { showField() }
+        if !corrections.startEditing(item) { fieldRefused() }
     }
 
     /// What the open field holds.
