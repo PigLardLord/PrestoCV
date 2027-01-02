@@ -4,7 +4,8 @@ import CVRendering
 import CVBundledHeadings
 
 /// A CV of several pages with the links that are hard to place (#390): one that wraps, one that begins another, one that
-/// occurs twice, and a web address the summary names as well.
+/// occurs twice, and a web address the summary names as well, with
+/// punctuation around it.
 public enum LinkDocument {
     public static let site = "https://marta.example", repeated = "https://courses.example/a(1)/b"
     public static let long = "https://verify.example.org/certificates/2026/advanced-warehouse-logistics-and-safety/"
@@ -16,7 +17,7 @@ public enum LinkDocument {
         language: "en",
         person: Person(name: "Marta Kowalska", professionalTitle: "Warehouse lead", email: "marta@example.org", website: site),
         sections: [
-            .summary("Fifteen years in warehouses. More at \(site) and on paper."),
+            .summary("Fifteen years in warehouses. More at \(site), and on paper (see \(site))."),
             .experience((1...4).map { ExperienceItem(role: "Warehouse clerk \($0)", company: "Company \($0)", description: duties) }),
             .certifications([
                 CertificationItem(name: "Forklift", issuer: "Courses", year: 2020, url: repeated),

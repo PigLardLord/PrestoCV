@@ -80,6 +80,44 @@ struct LinkTextSearchTests {
         #expect(Self.found(Self.links(["https://a.example", "https://b.example"]), in: [page]) == ["https://b.example": [["0:https://b.example"]]])
     }
 
+    @Test("the pieces of a link join over the end of a line or a page, and never over a space inside a line", arguments: [
+        ("https://bank.example\n.evil.example", true), ("https://bank.example \n .evil.example", true),
+        ("https://bank.example\u{2028}.evil.example", true), ("https://bank.example\r\n.evil.example", true),
+        ("https://bank.example .evil.example", false), ("https://bank.example\u{A0}.evil.example", false),
+        ("https://bank.example\t.evil.example", false),
+    ])
+    func spaceInsideALine(page: String, isFound: Bool) {
+        let links = Self.links(["https://bank.example.evil.example"])
+        #expect(Self.found(links, in: [page]).isEmpty == !isFound)
+        #expect(Self.found(links, in: ["https://bank.example", ".evil.example"]).count == 1)
+    }
+
+    @Test("punctuation that closes or opens around an address is not part of it", arguments: [
+        "Portfolio: https://ann.example.", "See https://ann.example, then call", "https://ann.example; https://b.example",
+        "Seen (https://ann.example).", "«https://ann.example»", "[https://ann.example]:", "\"https://ann.example\"", "“https://ann.example”",
+    ])
+    func punctuation(text: String) {
+        let url = "https://ann.example", links = Self.links([url], text: text)
+        #expect(Self.found(links, in: [text + "\n" + url]) == [url: [["0:\(url)"], ["0:\(url)"]]])
+        #expect(Self.found(links, in: [text.replacing("ann.example", with: "ann.\nexample") + "\n" + url])[url]?.count == 2)
+    }
+
+    @Test("punctuation with more of an address after it still makes another address", arguments: [
+        "https://ann.example.evil.example", "https://ann.example:8080", "https://ann.example).evil.example", "https://ann.example...x",
+        "x(https://ann.example)", "https://ann.example/", "https://ann.example?",
+    ])
+    func punctuationInsideAnAddress(text: String) {
+        #expect(Self.found(Self.links(["https://ann.example"], text: text), in: [text + "\nhttps://ann.example"]).isEmpty)
+    }
+
+    @Test("a link whose destination ends in punctuation is not taken for the one without it")
+    func destinationWithPunctuation() {
+        let short = "https://a.example/x", long = "https://a.example/x."
+        let links = Self.links([short, long])
+        #expect(Self.found(links, in: ["\(long)\n\(short)"]) == [long: [["0:\(long)"]], short: [["0:\(short)"]]])
+        #expect(Self.found(links, in: ["\(short) .\n\(short)"]).isEmpty, "the longer one is not found, so either line may be its")
+    }
+
     @Test("no page and no link give nothing")
     func nothing() {
         #expect(LinkTextSearch.find(Self.links(["https://a.example"]), in: []).isEmpty)

@@ -50,8 +50,8 @@ extension IOSPDFRendererTests {
 
         static func check(_ html: String) async throws {
             let links = try links(in: try await printed(html, finding: PDFKitLinkFinder()))
-            // The summary names the site too.
-            let expected = Dictionary(grouping: LinkDocument.destinations + [LinkDocument.site], by: \.self).mapValues { $0.joined() }
+            // The summary names the site too, twice.
+            let expected = Dictionary(grouping: LinkDocument.destinations + [LinkDocument.site, LinkDocument.site], by: \.self).mapValues { $0.joined() }
             #expect(Dictionary(grouping: links, by: \.destination).mapValues { $0.map(\.words).joined() } == expected)
             #expect(links.count(where: { $0.destination == LinkDocument.long }) > 1, "the long link should wrap")
         }
