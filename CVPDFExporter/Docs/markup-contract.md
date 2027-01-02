@@ -86,7 +86,7 @@ html[lang]
 
 **Links print their destination.** Every link's destination is printed as text, exactly as its `href`.
 - Whether a PDF keeps clickable link annotations depends on the platform's PDF path. The printed text is what completeness checks ([R8](../../docs/architecture/rules.md#r8-untrusted-input-enters-through-one-validating-boundary)), so a PDF that keeps a link's label but loses its destination fails.
-- The macOS renderer keeps one link annotation per link, and its tests check that the destinations match the `href`s. The iOS renderer keeps none, and its test fails if that changes (`the annotations match the builder's hrefs, or the platform keeps none, as recorded`, #78).
+- Both renderers' PDFs have clickable links, and the tests of each check that the destinations match the `href`s (#78). On macOS the whole link is clickable, a profile's platform too. On iOS the printed destination is, and only where its place in the PDF is certain (#390).
 - The builder's own base style sets `a { overflow-wrap: anywhere }`, so a long destination wraps instead of running off the page. Designs cannot set `overflow-wrap`.
 
 ### Headers

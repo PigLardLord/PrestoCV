@@ -6,7 +6,7 @@ import CVRenderingWebKitSupport
 
 /// The iOS PDF renderer (ADR 0003). The HTML is loaded into a secure web view (R8) and paginated by the print system
 /// at the page size, so the design's page-break rules apply. A document longer than the page limit keeps its first
-/// pages and reports how many it needed.
+/// pages and reports how many it needed. A link opens from its destination's text, where `linkFinder` finds it (#390).
 public struct IOSPDFRenderer: PDFRendering {
     public enum Failure: Error, Equatable, Sendable {
         case invalidPageSetup, nothingToPrint, printTimedOut, unreadableOutput
@@ -16,9 +16,9 @@ public struct IOSPDFRenderer: PDFRendering {
 
     /// `rules` is the list the composition root compiled once (R4); `clock` measures the limits of each step.
     @MainActor
-    public init(rules: WKContentRuleList, clock: any Clock<Duration>, loadTimeout: Duration = .seconds(30),
+    public init(rules: WKContentRuleList, linkFinder: any PrintedLinkFinding, clock: any Clock<Duration>, loadTimeout: Duration = .seconds(30),
                 readinessTimeout: Duration = .seconds(10), printTimeout: Duration = .seconds(60)) {
-        engine = IOSPrintEngine(rules: rules, loadTimeout: MainActorTimeLimit(loadTimeout, clock: clock),
+        engine = IOSPrintEngine(rules: rules, linkFinder: linkFinder, loadTimeout: MainActorTimeLimit(loadTimeout, clock: clock),
                                 readinessTimeout: MainActorTimeLimit(readinessTimeout, clock: clock),
                                 printTimeout: MainActorTimeLimit(printTimeout, clock: clock),
                                 makeRenderer: PagePrintRenderer.init(paper:verticalMargin:))
@@ -38,14 +38,15 @@ final class IOSPrintEngine {
     private(set) static var rendersInFlight = 0
 
     let rules: WKContentRuleList
+    let linkFinder: any PrintedLinkFinding
     let loadTimeout: MainActorTimeLimit, readinessTimeout: MainActorTimeLimit, printTimeout: MainActorTimeLimit
     /// Makes the print renderer of one render, for a paper and its vertical margin.
     let makeRenderer: @MainActor (_ paper: CGRect, _ verticalMargin: Double) -> UIPrintPageRenderer
 
-    init(rules: WKContentRuleList, loadTimeout: MainActorTimeLimit, readinessTimeout: MainActorTimeLimit,
+    init(rules: WKContentRuleList, linkFinder: any PrintedLinkFinding, loadTimeout: MainActorTimeLimit, readinessTimeout: MainActorTimeLimit,
          printTimeout: MainActorTimeLimit,
          makeRenderer: @escaping @MainActor (_ paper: CGRect, _ verticalMargin: Double) -> UIPrintPageRenderer) {
-        self.rules = rules
+        self.rules = rules; self.linkFinder = linkFinder
         self.loadTimeout = loadTimeout; self.readinessTimeout = readinessTimeout; self.printTimeout = printTimeout
         self.makeRenderer = makeRenderer
     }
@@ -68,17 +69,26 @@ final class IOSPrintEngine {
         catch .cancelled { throw CancellationError() }
         do { try await DocumentReadiness.wait(in: view, timeout: readinessTimeout) }
         catch .cancelled { throw CancellationError() }
+        let links = try await linksShown(in: view)
         try Task.checkCancellation()
 
         let renderer = makeRenderer(paper, page.verticalMarginPoints)
         let formatter = view.viewPrintFormatter()
         formatter.maximumContentWidth = paper.width   // the left and right margins are the design's padding
         renderer.addPrintFormatter(formatter, startingAtPageAt: 0)
-        let print = PagePrint(renderer, maxPages: page.maxPages, keeping: [view, delegate])
+        let print = PagePrint(renderer, maxPages: page.maxPages, keeping: [view, delegate],
+                              links: links, finder: linkFinder)
         let printed = try await PageHold.keepAwake(view) { try await print.run(timeout: printTimeout) }
         try await Self.check(printed.data, holds: printed.pageCount)
         try Task.checkCancellation()
         return RenderedPDF(data: printed.data, pageCount: printed.pageCount, requiredPages: printed.requiredPages)
+    }
+
+    /// The links the page shows. A page whose links cannot be read prints without them: each destination is also text.
+    private func linksShown(in view: WKWebView) async throws -> DocumentLinks {
+        do { return try await ShownLinks.read(in: view, timeout: readinessTimeout) }
+        catch .cancelled { throw CancellationError() }
+        catch { return DocumentLinks(shown: [], text: "") }
     }
 
     /// The PDF must read back with the pages it was drawn with.

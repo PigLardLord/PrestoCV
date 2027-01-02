@@ -25,7 +25,6 @@ public enum NativeCheckFailure: Error, Equatable {
     case controlMadeNoRequest
     case annotationsDiffer(found: [String], expected: [String])
     case noHrefs
-    case annotationsAppeared(count: Int)
     case geometry([GeometryViolation])
     case pageCountDiffers(layout: Int, rendered: Int)
     case budget(steps: Int, exhausted: Bool)
@@ -193,17 +192,12 @@ public struct NativeRendererChecks<Renderer: PDFRendering> {
 
     // MARK: Link annotations
 
-    /// Where the platform keeps link annotations (`kept`), their destinations are the builder's `href`s; where it keeps
-    /// none, the PDF has no annotation at all, so a change of the platform's behaviour fails the check either way.
-    public func linkAnnotations(kept: Bool) async throws {
+    /// The destinations of the PDF's link annotations are the builder's `href`s.
+    public func linkAnnotations() async throws {
         let fixture = try ContractFixture.rendered()
         let pdf = try await renderer.render(html: fixture.html, page: .a4)
         guard let document = PDFDocument(data: pdf.data) else { throw NativeCheckFailure.unreadablePDF }
         let annotations = (0..<document.pageCount).compactMap { document.page(at: $0) }.flatMap(\.annotations)
-        guard kept else {
-            guard annotations.isEmpty else { throw NativeCheckFailure.annotationsAppeared(count: annotations.count) }
-            return
-        }
         let found = annotations.map { annotation in
             (annotation.url ?? (annotation.action as? PDFActionURL)?.url).map(Self.normalised)
                 ?? "no destination (\(annotation.type ?? "untyped"))"

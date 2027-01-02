@@ -819,6 +819,8 @@
     "CVRenderingWebKitSupport",
     "CVRenderingPDFKitInspector",
     "CVRenderingTestSupport",
+    "CVDesignCatalog",
+    "CVBundledDesigns",
     "CVRenderingNativeTestSupport"
    ],
    "rules": ["R16"],
@@ -855,6 +857,7 @@
     "Foundation",
     "Synchronization",
     "WebKit",
+    "CVRendering",
     "CVRenderingWebKitSupport",
     "CVRenderingNativeTestSupport"
    ],
