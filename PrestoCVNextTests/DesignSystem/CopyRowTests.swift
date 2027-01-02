@@ -24,7 +24,8 @@ struct CopyRowTests {
         #expect(short.width == long.width)
     }
 
-    private static let phrase = "Preparo gli ordini con il lettore di codici a barre e controllo ogni consegna."
+    private nonisolated static let phrase =
+        "Preparo gli ordini con il lettore di codici a barre e controllo ogni consegna."
 
     private func size(_ words: String, isCopied: Bool, _ textSize: DynamicTypeSize) throws -> CGSize {
         let measured = Measured()

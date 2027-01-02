@@ -44,7 +44,9 @@ struct CopyRow: View {
                 // Not a `Label`: a list gives its symbol a column of its own
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.small) {
                     if !textSize.isAccessibilitySize {
-                        Image(symbol: isCopied ? .copied : .copy)
+                        // In the space of the first symbol, which is the taller, so that the row keeps its height
+                        Image(symbol: .copy).hidden()
+                            .overlay { Image(symbol: isCopied ? .copied : .copy) }
                     }
                     WholeWordsText(isCopied ? copied : copy)
                 }
