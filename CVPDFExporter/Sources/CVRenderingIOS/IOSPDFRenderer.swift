@@ -20,7 +20,8 @@ public struct IOSPDFRenderer: PDFRendering {
                 readinessTimeout: Duration = .seconds(10), printTimeout: Duration = .seconds(60)) {
         engine = IOSPrintEngine(rules: rules, loadTimeout: MainActorTimeLimit(loadTimeout, clock: clock),
                                 readinessTimeout: MainActorTimeLimit(readinessTimeout, clock: clock),
-                                printTimeout: MainActorTimeLimit(printTimeout, clock: clock))
+                                printTimeout: MainActorTimeLimit(printTimeout, clock: clock),
+                                makeRenderer: PagePrintRenderer.init(paper:verticalMargin:))
     }
 
     /// Cancellation, before or during the work, ends in `CancellationError`.
@@ -38,11 +39,15 @@ final class IOSPrintEngine {
 
     let rules: WKContentRuleList
     let loadTimeout: MainActorTimeLimit, readinessTimeout: MainActorTimeLimit, printTimeout: MainActorTimeLimit
+    /// Makes the print renderer of one render, for a paper and its vertical margin.
+    let makeRenderer: @MainActor (_ paper: CGRect, _ verticalMargin: Double) -> UIPrintPageRenderer
 
     init(rules: WKContentRuleList, loadTimeout: MainActorTimeLimit, readinessTimeout: MainActorTimeLimit,
-         printTimeout: MainActorTimeLimit) {
+         printTimeout: MainActorTimeLimit,
+         makeRenderer: @escaping @MainActor (_ paper: CGRect, _ verticalMargin: Double) -> UIPrintPageRenderer) {
         self.rules = rules
         self.loadTimeout = loadTimeout; self.readinessTimeout = readinessTimeout; self.printTimeout = printTimeout
+        self.makeRenderer = makeRenderer
     }
 
     func render(_ html: String, _ page: PageSetup) async throws -> RenderedPDF {
@@ -65,12 +70,12 @@ final class IOSPrintEngine {
         catch .cancelled { throw CancellationError() }
         try Task.checkCancellation()
 
-        let renderer = PagePrintRenderer(paper: paper, verticalMargin: page.verticalMarginPoints)
+        let renderer = makeRenderer(paper, page.verticalMarginPoints)
         let formatter = view.viewPrintFormatter()
         formatter.maximumContentWidth = paper.width   // the left and right margins are the design's padding
         renderer.addPrintFormatter(formatter, startingAtPageAt: 0)
         let print = PagePrint(renderer, maxPages: page.maxPages, keeping: [view, delegate])
-        let printed = try await print.run(timeout: printTimeout)
+        let printed = try await PageHold.keepAwake(view) { try await print.run(timeout: printTimeout) }
         try await Self.check(printed.data, holds: printed.pageCount)
         try Task.checkCancellation()
         return RenderedPDF(data: printed.data, pageCount: printed.pageCount, requiredPages: printed.requiredPages)
