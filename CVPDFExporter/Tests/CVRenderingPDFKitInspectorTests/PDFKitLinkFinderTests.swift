@@ -47,6 +47,25 @@ struct PDFKitLinkFinderTests {
         #expect(places.map(\.destination) == [Self.blog])
     }
 
+    @Test("a link the text spells out whole is left out when other words stand in its box too", arguments: [
+        [line(" Other words", x: 57, y: 700)], [line(" Other words", x: 57, y: 703)],
+        [line("Berlin", y: 600), line("Other words", x: 60, y: 700)],
+    ])
+    func sharedBox(others: [DrawnPDF.Line]) throws {
+        let text = try #require(PDFKitInspector().text(of: DrawnPDF.pages([[Self.line(Self.site, y: 700)] + others])))
+        try #require(text.split(whereSeparator: \.isWhitespace).contains { $0 == Self.site }, "\(text.debugDescription)")
+        #expect(Self.places(of: [Self.site], in: [[Self.line(Self.site, y: 700)] + others]).isEmpty)
+    }
+
+    @Test("punctuation around a link is outside its box")
+    func punctuation() throws {
+        let links = DocumentLinks(shown: [.init(destination: Self.site, text: Self.site)], text: "(\(Self.site)).\n\(Self.site)")
+        let data = DrawnPDF.pages([[Self.line(Self.site, y: 700), Self.line("(\(Self.site)).", y: 600)]])
+        let places = PDFKitLinkFinder().places(of: links, in: data)
+        try #require(places.count == 2)
+        #expect(places[1].box.x > places[0].box.x + 3 && abs(places[1].box.width - places[0].box.width) < 0.5, "\(places)")
+    }
+
     @Test("a PDF opens the links it has, where they lie, and no others")
     func opens() {
         let place = PrintedLink(pageIndex: 0, box: PDFBox(x: 40, y: 700, width: 120, height: 12), destination: Self.site)
