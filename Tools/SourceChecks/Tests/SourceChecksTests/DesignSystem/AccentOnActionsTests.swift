@@ -28,6 +28,8 @@ struct AccentOnActionsTests {
     /// Where the accent marks a control that acts: a file, and what it marks. Each entry covers every hit of its file, so
     /// a new one in that file needs a new look at the entry.
     private static let allowed: [String: String] = [
+        "PrestoCVNext/DesignSystem/CopyRow.swift":
+            "the words under a phrase that say what a tap does, on the row that copies it",
         "PrestoCVNext/DesignSystem/LookCard.swift":
             "the ring and the check of the chosen design, colour or fonts, on the card that chooses it",
         "PrestoCVNext/DesignSystem/Motion.swift":

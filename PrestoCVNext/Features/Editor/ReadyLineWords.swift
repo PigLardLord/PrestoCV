@@ -19,15 +19,17 @@ extension ReadyLinesAnswer {
 
 extension ReadyLinesCard {
     var title: LocalizedStringResource {
-        if let offered { "readyLines.card.title \(offered)" } else { "readyLines.card.title.uncounted" }
+        switch self {
+        case .phrases: "readyLines.card.title.uncounted"
+        case .skills: "readyLines.card.title.skills"
+        }
     }
 
-    /// What to do while none is ticked, then how far the person is.
+    /// What the person does with them.
     var line: LocalizedStringResource {
-        switch progress {
-        case .noneTicked: "readyLines.card.none"
-        case .inTheCV(let taken): "readyLines.card.inTheCV \(taken)"
-        case .waiting, .both: progress.words
+        switch self {
+        case .phrases: "readyLines.card.phrases"
+        case .skills: "readyLines.card.none"
         }
     }
 }
@@ -77,17 +79,6 @@ extension ReadyLinesBarLine {
     }
 }
 
-extension ReadyLinesSection.Kind {
-    /// The section of the editor's form its lines go in, whose title and tile it shows.
-    var formSection: EditorFormSection {
-        switch self {
-        case .summary: .summary
-        case .experience: .experiences
-        case .skills: .skills
-        }
-    }
-}
-
 extension ReadyLineRow {
     var mark: StateMark {
         switch standing {
@@ -126,19 +117,17 @@ extension ReadyLineRow {
         return source.isMachineTranslated ? String(localized: "readyLines.source.translated \(name)") : name
     }
 
-    /// The lines under the line: where it comes from, then the job it is in when that is not the picked one.
-    func notes(otherJob: EntrySummary?) -> [String] {
-        [sourceWords, otherJob.map(\.alreadyIn)].compactMap(\.self)
-    }
+    /// The lines under the line: where it comes from.
+    var notes: [String] { [sourceWords].compactMap(\.self) }
 
     /// Where the line stands, after its notes: what VoiceOver reads after the line.
-    func spokenStanding(otherJob: EntrySummary?) -> String {
+    var spokenStanding: String {
         let standing = switch standing {
         case .offered: String(localized: "readyLines.standing.offered")
         case .waitsForValue: String(localized: "readyLines.standing.waiting")
         case .inTheCV: String(localized: "readyLines.standing.inTheCV")
         }
-        return (notes(otherJob: otherJob) + [standing]).joined(separator: ", ")
+        return (notes + [standing]).joined(separator: ", ")
     }
 
     private func gapWord(_ token: String) -> String {
@@ -177,23 +166,6 @@ extension ReadyLineField {
     var words: LocalizedStringResource {
         guard let question else { return "readyLines.gap.question" }
         return LocalizedStringResource(String.LocalizationValue(question))
-    }
-}
-
-extension ReadyLinesJob {
-    /// The job's name, or what a job with none is called, and its years where another one reads the same.
-    var words: String {
-        [name ?? String(localized: "editor.unnamed.experience"), years?.words]
-            .compactMap(\.self).joined(separator: " · ")
-    }
-}
-
-private extension EntrySummary {
-    /// That a line is in this job already, named as its row in the editor.
-    var alreadyIn: String {
-        let names = title.isEmpty ? [String(localized: "editor.unnamed.experience")] : title
-        let name = (names + [years?.words].compactMap(\.self)).joined(separator: " · ")
-        return String(localized: "readyLines.alreadyIn \(name)")
     }
 }
 

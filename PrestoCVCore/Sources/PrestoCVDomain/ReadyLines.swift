@@ -208,23 +208,3 @@ extension CV {
         draft = settled.isEmpty ? nil : settled
     }
 }
-
-// MARK: - The job the duties go to
-
-extension CVSections {
-    /// The latest job: one still running, else the one that ended last, by its start when its end is not known; the
-    /// first of those that tie. With no dates, the first.
-    public var latestJob: EntryID? {
-        func rank(_ period: Period?) -> (Int, Int, Int) {
-            guard let period else { return (0, 0, 0) }
-            return switch period.end {
-            case .current: (2, period.start.year, period.start.month ?? 0)
-            case .date(let end): (1, end.year, end.month ?? 0)
-            case .unknown: (1, period.start.year, period.start.month ?? 0)
-            }
-        }
-        var latest: Experience?
-        for job in experiences where latest.map({ rank($0.period) < rank(job.period) }) ?? true { latest = job }
-        return latest?.id
-    }
-}

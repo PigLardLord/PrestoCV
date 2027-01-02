@@ -2,8 +2,10 @@ import Observation
 internal import PrestoCVDomain
 import PrestoCVWorkflowPorts
 
-/// The ready lines of a trade beside the CV an editor has open (#720): the person ticks a line to put it in the CV,
-/// takes it back, writes its missing value or their own words, removes it from the list, and undoes the last of these.
+/// The ready lines of a trade beside the CV an editor has open (#720): the person ticks a skill to put it in the CV,
+/// takes it back, removes it from the list, and undoes the last of these. The phrases of the profile and of the duties
+/// are examples to copy (`examples`, ADR 0053); one that was chosen when they were ticked and still waits for a value
+/// is here until the person completes it or takes it out.
 /// Nothing enters the CV by itself, and nothing the person wrote goes without an undo. The rules are the domain's
 /// (`CV.readyLines(offered:)` and the operations on a line); the editor stores. It does not depend on where the lines
 /// are shown.
@@ -17,39 +19,37 @@ public final class ReadyLinesViewModel {
     /// Why the last change was refused, until the next one.
     public private(set) var problem: ReadyLineProblem?
 
-    /// The lines to choose from, those the person began and those in the CV, also while a qualification is asked, the
-    /// curated ones first; a line stays where it is when it is ticked.
+    /// The skills to choose from and those in the CV, also while a qualification is asked, the curated ones first, and
+    /// the lines of any place that wait for a value. A phrase of the profile or of a job that is in the CV is the
+    /// person's text, and is not here.
     public var rows: [ReadyLineRow] {
         lines.compactMap { ReadyLineRow($0, source: sources[$0.proposal.line.id], jobRow: editor.row(ofJob:)) }
+            .filter { $0.place == .skills || $0.standing == .waitsForValue }
     }
 
-    /// The numbers of the card. The export's notice has its own from the same rule
+    /// The numbers of the page's bar. The export's notice has its own count of the lines that wait, from the same rule
     /// (`ExportSheetViewModel.linesWaiting`).
-    public var count: ReadyLinesCount { ReadyLinesCount(ReadyLineCounts(lines)) }
+    public var count: ReadyLinesCount { ReadyLinesCount(rows) }
 
     /// The first line that waits for a value, where the export's notice leads.
     public var firstWaiting: ReadyLineID? { rows.first { $0.standing == .waitsForValue }?.id }
-
-    /// The job the duties go in, nil while the CV has none: the one the person picked, else the latest.
-    public var job: RowID? { editor.job(of: pickedJob).flatMap(editor.row(ofJob:)) }
-
-    /// Whether there is a job to pick for the duties: the CV has more than one.
-    public var asksForTheJob: Bool { editor.form.experiences.count > 1 }
 
     /// Whether the person closed the card in the editor, while this CV is open: the menu leads to the page then.
     public private(set) var isCardClosed = false
     /// The line the page scrolls to, then reports with `lineWasShown()`.
     public internal(set) var lineToShow: ReadyLineID?
-    /// The sections that show all their lines.
-    private(set) var whole: Set<ReadyLinesSection.Kind> = []
+    /// Whether the page shows all the skills.
+    private(set) var showsAllSkills = false
     /// What the person writes in the fields of a line, kept here until it goes in the CV.
     private var typed: [ReadyLineID: [String: String]] = [:]
+
+    /// The phrases to copy, which are read with the lines.
+    public let examples: PhraseExamplesViewModel
 
     let editor: EditorViewModel
     private let offering: any ReadyLinesOffering
     private var sources: [LineID: ReadyLineSource] = [:]
     private var undoing: Undoing?
-    private var pickedJob: RowID?
     /// The qualifications of the trade the person answered on, here or in the coach, as the last read told.
     private var answered: [QualificationAnswer] = []
     /// The lines the person is not offered, by the qualification they lack for them.
@@ -72,9 +72,10 @@ public final class ReadyLinesViewModel {
     /// Counts the reads as they are asked for, so that only the last one is shown.
     @ObservationIgnored private var reads = 0
 
-    public init(editor: EditorViewModel, offering: any ReadyLinesOffering) {
+    public init(editor: EditorViewModel, offering: any ReadyLinesOffering, examples: PhraseExamplesViewModel) {
         self.editor = editor
         self.offering = offering
+        self.examples = examples
     }
 
     private var lines: [ReadyLine] { editor.shownCV?.readyLines(offered: editor.offeredLines ?? []) ?? [] }
@@ -90,11 +91,10 @@ public final class ReadyLinesViewModel {
         await keepAnswers()
         guard let cv = editor.shownCV else { return }
         let unkept = given.filter { !$0.value.isKept }.mapValues(\.holds)
-        let offer = await offering.offer(
-            for: cv.id, in: editor.held?.language, job: editor.job(of: pickedJob), qualifications: unkept)
+        let offer = await offering.offer(for: cv.id, in: editor.held?.language, qualifications: unkept)
         guard read == reads else { return }
         given = given.filter { !$0.value.isKept }
-        var offered: [LineProposal] = []
+        var offered: [LineProposal] = [], phrases: [PhraseExample] = []
         sources = [:]
         answered = []
         reserved = [:]
@@ -102,15 +102,17 @@ public final class ReadyLinesViewModel {
         case .none: status = .none
         case .asks(let qualification, let trade): status = .asksQualification(qualification, trade: trade)
         case .lines(let bank):
-            offered = bank.lines
+            offered = bank.skills
+            phrases = bank.examples
             sources = bank.sources
             answered = bank.answered
             reserved = bank.reserved
             status = .lines(ReadyLinesHeading(trade: bank.trade, isCloseTrade: bank.isCloseTrade,
                                               isInAnotherLanguage: bank.isInAnotherLanguage,
-                                              unanswered: bank.unanswered, needsAJob: bank.dutiesWithoutAJob > 0))
+                                              unanswered: bank.unanswered))
         }
         editor.offeredLines = offered
+        examples.offer(phrases)
         if reopened == nil { closeQuestion() }
         if case .lines = offer { await letGoOfTheRefused() }
     }
@@ -256,12 +258,6 @@ public final class ReadyLinesViewModel {
                           refusal: refusal, reloads: editor.reloads)
     }
 
-    /// Offers the duties for the job of `row`. A duty already in the CV stays in its job.
-    public func pickJob(_ row: RowID) async {
-        pickedJob = row
-        await load()
-    }
-
     // MARK: - What the person does
 
     /// Puts the line in the CV. A line with a gap is chosen instead, and waits: once its value is written (`fill`), a
@@ -317,8 +313,8 @@ public final class ReadyLinesViewModel {
     /// Closes the card in the editor.
     public func closeCard() { isCardClosed = true }
 
-    /// Shows all the lines of a section.
-    public func showAll(_ section: ReadyLinesSection.Kind) { whole.insert(section) }
+    /// Shows all the skills.
+    public func showAllSkills() { showsAllSkills = true }
 
     /// The page has scrolled to the line.
     public func lineWasShown() { lineToShow = nil }

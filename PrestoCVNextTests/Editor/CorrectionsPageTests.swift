@@ -185,18 +185,13 @@ struct CorrectionsPageTests {
     @Test("The export's one card has the phrases that wait, then the corrections, whose Review opens their page")
     func exportNotice() async throws {
         let arguments = Self.arguments + ["-PrestoCVNextReadyLines", "curated"]
-        try await ShellInProcess.show([Self.cv], arguments: arguments, in: .longForm) { app in
-            let editor = try await app.openFirst()
+        var cv = Self.cv
+        cv.hasAPhraseToComplete = true
+        try await ShellInProcess.show([cv], arguments: arguments, in: .longForm) { app in
+            _ = try await app.openFirst()
             try await app.screen.wait(for: card)
             let phrases = try #require(app.shell.readyLines)
-            try await app.screen.wait("The phrases are read") { phrases.card != nil }
-            let gapped = String(localized: "readyLines.gap.number") + " anni di esperienza nei magazzini."
-            phrases.open()
-            try await app.screen.wait(for: gapped)
-            try app.screen.tap(gapped)
             try await app.screen.wait("The phrase waits") { phrases.count.waiting == 1 }
-            editor.pagesChanged(to: [])
-            try await app.screen.wait("The form is back") { app.screen.showsTheCard(of: editor) }
             app.shell.openExport()
             let waiting = String(localized: "readyLines.export.waiting \(1)")
             try await app.screen.wait("Both rows show") { app.screen.shows(waiting) && app.screen.shows(card) }

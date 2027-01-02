@@ -103,6 +103,7 @@ private final class ShellModels: ObservableObject {
             fileNamePattern: { language in ExportTitlePattern.pattern(in: language) },
             coachWords: { key, language in CoachCVWords.text(for: key, in: language) },
             languageComesBefore: { LanguageName.comesBefore($0.tag, $1.tag, in: .current) },
+            clipboard: SystemClipboard(),
             // The import's own Contact support screen, over the same file, mail and address as Settings (#680)
             support: { factory.makeSupport(subject: subject) }
         )

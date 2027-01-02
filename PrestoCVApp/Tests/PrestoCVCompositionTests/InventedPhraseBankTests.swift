@@ -38,7 +38,7 @@ struct InventedPhraseBankTests {
             list: screens.makeCVList(untitled: "", barUntitled: "", barNewCV: "", numbered: { title, _ in title }),
             firstRun: screens.makeFirstRun(), copyTitle: { $0 }, fileNamePattern: { _ in "%@" },
             coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
-            support: supportStub)
+            clipboard: NoClipboard(), support: supportStub)
         #expect(shell.showCoach() == .left)
         let chat = try #require(shell.coach)
 

@@ -40,7 +40,7 @@ struct FirstRunScanTests {
             list: factory.makeCVList(untitled: "Untitled", barUntitled: "Untitled", barNewCV: "New", numbered: { "\($0) \($1)" }),
             firstRun: firstRun, copyTitle: { $0 }, fileNamePattern: { _ in "CV %@" },
             coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
-            support: supportStub
+            clipboard: NoClipboard(), support: supportStub
         )
         #expect(shell.start(at: firstRun.start(.scan)) == .left)
         let importer = try #require(shell.importer)

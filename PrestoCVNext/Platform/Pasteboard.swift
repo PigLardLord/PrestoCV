@@ -1,3 +1,4 @@
+import PrestoCVPresentation
 import SwiftUI
 import UniformTypeIdentifiers
 #if os(iOS)
@@ -53,6 +54,11 @@ func copy(_ text: String, to pasteboard: NSPasteboard) {
     pasteboard.setData(Data(), forType: NSPasteboard.PasteboardType(OwnCopy.kind))
 }
 #endif
+
+/// The system's clipboard, where the phrases to copy go.
+struct SystemClipboard: TextCopying {
+    func copy(_ text: String) { copyToPasteboard(text) }
+}
 
 #if DEBUG
 /// Puts the text on the system's clipboard as a copy made in another app, without the mark of this app's copies: what a

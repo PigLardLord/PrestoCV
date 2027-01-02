@@ -273,7 +273,7 @@ struct Editing {
                composing: ComposingFake = ComposingFake()) -> ShellNavigationModel {
         ShellNavigationModel(makeEditor: { editor($0, alsoTelling: $1) }, makeExportSheet: { exports.sheet(for: $0) },
                              makePreview: { exports.preview(of: $0) },
-                             makeReadyLines: { ReadyLinesViewModel(editor: $0, offering: bank) },
+                             makeReadyLines: { ReadyLinesViewModel.over(bank, beside: $0) },
                              makeCorrections: {
                                  CorrectionsViewModel(editor: $0, correcting: correcting, languages: [],
                                                       languageDetector: LanguageDetectorStub())

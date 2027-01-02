@@ -15,7 +15,7 @@ Every rule here is meant to be checked by a machine: by the compiler through mod
 ## What the app does
 
 - **The coach** asks one question at a time, and code puts each answer, word for word, in its field of the CV. No model writes a line of the CV ([ADR 0047](adr/0047-let-the-person-write-the-cv-with-the-coach-and-a-bank-of-ready-lines.md)).
-- **Ready lines** of the person's trade come from the phrase bank that ships with the app. The person ticks the ones that are true, and code can compose a profile from them.
+- **Ready lines** of the person's trade come from the phrase bank that ships with the app. The person ticks the skills that are true. The phrases of the profile and of the jobs are examples: a tap copies one, and no tap puts it in the CV ([ADR 0053](adr/0053-let-the-trade-phrases-guide-the-writing-instead-of-entering-the-cv.md)).
 - **Corrections:** where Apple's on-device model is available, it proposes a correction of a text the person wrote; the person accepts, edits or keeps their own.
 - **Import:** pasted text, a PDF, a scan or LinkedIn's data archive becomes a CV by rules ([ADR 0027](adr/0027-import-a-cv-from-its-text-with-rules.md)).
 - **Export:** a CV becomes a PDF in a chosen design.

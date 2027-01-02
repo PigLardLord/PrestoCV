@@ -27,11 +27,6 @@ extension EditorViewModel {
         return .success(value)
     }
 
-    /// The job the duties go in: the one of `row` while the form has it, else the latest (`CVSections.latestJob`).
-    func job(of row: RowID?) -> EntryID? {
-        form.experiences.first { $0.id == row }?.entryID ?? shownCV?.sections.latestJob
-    }
-
     /// The row of the job with `id`.
     func row(ofJob id: EntryID) -> RowID? { form.experiences.first { $0.entryID == id }?.id }
 }

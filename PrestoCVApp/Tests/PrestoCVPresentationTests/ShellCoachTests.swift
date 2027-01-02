@@ -92,8 +92,8 @@ struct ShellCoachTests {
         await editor.load()
         await page.load()
         #expect(page.card == nil)
-        bank.offers { [coach] job, _ in
-            coach.stored.withLock { $0.contains(id) } ? CookLines.offer(CookLines.all(job: job)) : .none
+        bank.offers { [coach] _ in
+            coach.stored.withLock { $0.contains(id) } ? CookLines.offer() : .none
         }
         await editor.saveNow()
         await waitUntil("the card") { page.card != nil }

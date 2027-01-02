@@ -62,6 +62,10 @@ struct TappableRowTests {
             (name: "TintedButton",
              view: AnyView(TintedButton(NoticeAction("corrections.edit") {}, symbol: .changeText))),
             (name: "MoreRow", view: AnyView(MoreRow("readyLines.title") {})),
+            (name: "CopyRow",
+             view: AnyView(CopyRow(
+                verbatim: "a", copy: "import.review.copy", copied: "import.review.copied", isCopied: false,
+                hint: "readyLines.examples.hint", actionIdentifier: "a") {})),
             (name: "OfferRow", view: AnyView(Self.offer)),
             (name: "ChatSendButton",
              view: AnyView(ChatSendButton(

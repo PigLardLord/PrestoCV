@@ -25,6 +25,7 @@ struct OpenedFileDialogTests {
             list: list, firstRun: composition.screens.makeFirstRun(), copyTitle: { title in "\(title) copy" },
             fileNamePattern: { language in ExportTitlePattern.pattern(in: language) },
             coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
+            clipboard: SystemClipboard(),
             support: { composition.settings.makeSupport { version, build in "\(version) \(build)" } })
         #expect(shell.open(.blank) == .left)
         let editor = try #require(shell.editor)

@@ -5,6 +5,14 @@ import PrestoCVPresentation
 import SwiftUI
 import Testing
 
+/// A clipboard that keeps each text copied, in order.
+@MainActor
+final class ClipboardInProcess: TextCopying {
+    private(set) var copied: [String] = []
+
+    func copy(_ text: String) { copied.append(text) }
+}
+
 /// The whole app after its launch, as `RootView` makes it, on a store of its own that holds the CVs a test gives it:
 /// the list, the editor and the sheets a person moves between.
 @MainActor
@@ -17,6 +25,8 @@ struct ShellInProcess {
     let storage: String?
     /// The scene the app stands in: in front until a test sends it to the background.
     let scene: SceneInProcess
+    /// What the person copied in the app: the system's clipboard is every test's.
+    let clipboard: ClipboardInProcess
 
     /// `storage` names a store whose folder a test reaches with `storeFolder(of:)`; without it the store has no name.
     static func show(
@@ -41,11 +51,13 @@ struct ShellInProcess {
             untitled: untitled, barUntitled: words("shell.bar.untitled"),
             barNewCV: words("shell.bar.new"), numbered: numbered)
         let report = screens.makeLegacyImportReport(untitled: untitled, numbered: numbered)
+        let clipboard = ClipboardInProcess()
         let shell = screens.makeShell(
             list: list, firstRun: firstRun, copyTitle: { String(localized: "list.copy.title \($0)") },
             fileNamePattern: { ExportTitlePattern.pattern(in: $0) },
             coachWords: { key, language in CoachCVWords.text(for: key, in: language) },
             languageComesBefore: { LanguageName.comesBefore($0.tag, $1.tag, in: .current) },
+            clipboard: clipboard,
             support: { settings.makeSupport(subject: subject) })
         shell.legacyReport = report
         let scene = SceneInProcess()
@@ -59,7 +71,7 @@ struct ShellInProcess {
         try await ScreenInProcess.show(view, in: shape) { screen in
             try await body(ShellInProcess(
                 composition: composition, shell: shell, list: list, screen: screen, storage: storage,
-                scene: scene))
+                scene: scene, clipboard: clipboard))
         }
     }
 

@@ -3,9 +3,10 @@ import PrestoCVWorkflowPorts
 import TradeCVs
 import TradeCoach
 
-/// The ready lines of the bank for a CV made with the coach, as proposals for it (#720): what
-/// `offer(to:seed:knowing:)` chooses for the trade and the answers kept beside the CV, each line with its id, its
-/// source, its file's hash and its place. A CV with nothing beside it has none: one made by hand or imported, or of a
+/// The ready lines of the bank for a CV made with the coach (#720): what `offer(to:seed:knowing:)` chooses for the
+/// trade and the answers kept beside the CV. The skills are proposals for the CV, each with its id, its source and its
+/// file's hash; the phrases of the profile and of the duties are examples to copy (ADR 0053), only those written for
+/// the bank and with no gap. A CV with nothing beside it has none: one made by hand or imported, or of a
 /// trade the person wrote in their own words. A line is offered only with gaps the app knows how to ask for, and a
 /// qualification is asked only when the app has its question (`TokenKinds`): what needs one it does not know is not
 /// offered, and nothing says that the person lacks it. A CV in another language than its market's is offered nothing
@@ -24,7 +25,7 @@ public struct ReadyLinesWorkflow: ReadyLinesOffering {
     }
 
     @concurrent public func offer(
-        for cv: CVID, in language: DocumentLanguage?, job: EntryID?, qualifications: [String: Bool?]
+        for cv: CVID, in language: DocumentLanguage?, qualifications: [String: Bool?]
     ) async -> ReadyLinesOffer {
         guard let record = await records.record(of: cv), let market = record.market,
               let trade = record.trade else { return .none }
@@ -45,12 +46,11 @@ public struct ReadyLinesWorkflow: ReadyLinesOffering {
         // Nobody said that they lack a qualification the app has no question for, so no close trade takes its place
         let offersNone = isInAnotherLanguage || offer.missing.map { told[$0] == nil } ?? false
         let hashes = Dictionary(named.map { ($0.file.part, $0.hash) }, uniquingKeysWith: { first, _ in first })
-        var lines: [LineProposal] = [], sources: [LineID: ReadyLineSource] = [:]
-        for line in offer.lines {
-            guard let file = hashes[line.part], let place = Self.place(of: line, job: job),
-                  let proposal = Self.proposal(of: line, from: file, at: place) else { continue }
-            lines.append(proposal)
-            sources[proposal.line.id] = ReadyLineSource(line)
+        var skills: [LineProposal] = [], sources: [LineID: ReadyLineSource] = [:]
+        for line in offer.lines where line.line.section == .skill {
+            guard let file = hashes[line.part], let skill = Self.skill(line, from: file) else { continue }
+            skills.append(skill)
+            sources[skill.line.id] = ReadyLineSource(line)
         }
         let names = files.qualificationNames
         var asked: [String] = []
@@ -81,9 +81,8 @@ public struct ReadyLinesWorkflow: ReadyLinesOffering {
                 }
             },
             unanswered: offersNone ? [] : offer.trade.qualifications.filter(isToAsk),
-            lines: offersNone ? [] : lines, sources: sources,
-            dutiesWithoutAJob: job == nil && !offersNone ? offer.lines.filter { $0.line.section == .duty }.count : 0,
-            reserved: reserved))
+            skills: offersNone ? [] : skills, sources: sources,
+            examples: offersNone ? [] : offer.lines.compactMap(Self.example), reserved: reserved))
     }
 
     @concurrent public func keep(_ answer: ChangedAnswer, for cv: CVID) async throws(CoachRecordFailure) {
@@ -93,24 +92,27 @@ public struct ReadyLinesWorkflow: ReadyLinesOffering {
         }
     }
 
-    /// Where the line goes; nil for a duty when there is no job to put it in.
-    private static func place(of offered: OfferedLine, job: EntryID?) -> ProposalPlace? {
+    /// The phrase as an example; nil for a skill, a phrase of the public databases, or one that waits for a value of
+    /// the person's.
+    private static func example(_ offered: OfferedLine) -> PhraseExample? {
+        let place: PhraseExample.Place
         switch offered.line.section {
-        case .profile: .summary
-        case .duty: job.map(ProposalPlace.experience)
-        case .skill: .skills
+        case .profile: place = .profile
+        case .duty: place = .duties
+        case .skill: return nil
         }
+        let hasGap = offered.filled.pieces.contains { if case .gap = $0 { true } else { false } }
+        guard offered.part == .curated, !hasGap, let id = LineID(offered.line.id) else { return nil }
+        return PhraseExample(id: id, text: offered.filled.text, place: place)
     }
 
-    /// The line as a proposal; the bank's reader refuses every line that would give none.
-    private static func proposal(
-        of offered: OfferedLine, from file: FormHash, at place: ProposalPlace
-    ) -> LineProposal? {
+    /// The skill as a proposal; the bank's reader refuses every line that would give none.
+    private static func skill(_ offered: OfferedLine, from file: FormHash) -> LineProposal? {
         guard let id = LineID(offered.line.id), let line = TradeLine(id: id, source: offered.line.source)
         else { return nil }
         let pieces = offered.filled.pieces.compactMap(piece)
         let holdsAnswer = pieces.contains { if case .answer = $0 { true } else { false } }
-        return LineProposal(line: line, form: file, place: place, pieces: pieces,
+        return LineProposal(line: line, form: file, place: .skills, pieces: pieces,
                             label: holdsAnswer ? .fromAnswers : .typicalOfTheTrade)
     }
 

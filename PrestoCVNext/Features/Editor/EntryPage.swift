@@ -9,6 +9,8 @@ import SwiftUI
 struct EntryPage: View {
     @Bindable var editor: EditorViewModel
     let entry: EditorEntry
+    /// The example phrases of the person's trade, for a job; nil for a CV that has none.
+    let examples: PhraseExamplesViewModel?
     @FocusState private var focus: RowFocus?
     @AccessibilityFocusState private var spoken: RowFocus?
     /// The field VoiceOver goes back to once Done has put the keyboard away.
@@ -89,7 +91,7 @@ struct EntryPage: View {
         switch entry.section {
         case .experiences:
             if let row = editor.content.experiences[row: entry.row] {
-                JobFields(editor: editor, row: row, fields: rowFields, onPage: true)
+                JobFields(editor: editor, row: row, examples: examples, fields: rowFields, onPage: true)
             }
         case .education:
             if let row = editor.content.education[row: entry.row] {

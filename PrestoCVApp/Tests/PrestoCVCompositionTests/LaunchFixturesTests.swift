@@ -432,27 +432,26 @@ struct LaunchFixturesTests {
         #expect(try LaunchFixtures.parse([Self.program]).readyLinesOffering() == nil, "The phrase bank's are shown")
     }
 
-    @Test("Every invented line is offered, the duties once there is a job, and the qualification is asked first")
+    @Test("Every invented skill and phrase is offered, no phrase with the open ones, and the qualification comes first")
     func inventedReadyLines() async throws {
-        let cv = CVID(UUID()), job = EntryID(1)
-        func offered(
-            _ bank: InventedReadyLines.Bank, _ job: EntryID?, _ told: [String: Bool] = [:]
-        ) async -> OfferedLines? {
-            let offer = await InventedReadyLines(bank: bank).offer(for: cv, in: nil, job: job, qualifications: told)
+        let cv = CVID(UUID())
+        func offered(_ bank: InventedReadyLines.Bank, _ told: [String: Bool] = [:]) async -> OfferedLines? {
+            let offer = await InventedReadyLines(bank: bank).offer(for: cv, in: nil, qualifications: told)
             if case .lines(let lines) = offer { return lines }
             return nil
         }
-        #expect(await offered(.curated, job)?.lines.count == 21)
-        #expect(await offered(.open, job)?.lines.count == 11)
-        #expect(await offered(.both, job)?.lines.count == 32)
-        let without = try #require(await offered(.curated, nil))
-        #expect(without.lines.count == 13 && without.dutiesWithoutAJob == 8)
+        let curated = try #require(await offered(.curated)), open = try #require(await offered(.open))
+        #expect(curated.skills.count == 8 && open.skills.count == 6)
+        #expect(curated.examples.count { $0.place == .profile } == 4)
+        #expect(curated.examples.count { $0.place == .duties } == 8)
+        #expect(open.examples.isEmpty)
+        #expect(await offered(.both)?.skills.count == 14)
         let token = InventedReadyLines.qualification
-        #expect(await offered(.asks, job) == nil)
-        #expect(await offered(.asks, job, [token: true])?.answered.first?.holds == true)
-        #expect(await offered(.asks, job, [token: false])?.isCloseTrade == true)
-        let alone = await offered(.alone, job, [token: false])
-        #expect(alone?.lines.isEmpty == true && alone?.isCloseTrade == false && alone?.answered.count == 1)
+        #expect(await offered(.asks) == nil)
+        #expect(await offered(.asks, [token: true])?.answered.first?.holds == true)
+        #expect(await offered(.asks, [token: false])?.isCloseTrade == true)
+        let alone = try #require(await offered(.alone, [token: false]))
+        #expect(alone.skills.isEmpty && alone.examples.isEmpty && !alone.isCloseTrade && alone.answered.count == 1)
     }
 
     @Test("The proposed profile's argument composes it from invented answers; without it, from the person's")

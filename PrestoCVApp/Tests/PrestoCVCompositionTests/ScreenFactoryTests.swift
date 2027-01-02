@@ -472,7 +472,7 @@ struct ScreenFactoryTests {
             list: list, firstRun: factory.makeFirstRun(), copyTitle: { $0 },
             fileNamePattern: { _ in "CV %@" },
             coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
-            support: supportStub
+            clipboard: NoClipboard(), support: supportStub
         )
         shell.open(.blank)
         let first = try #require(shell.editor)
@@ -772,7 +772,7 @@ struct ScreenFactoryTests {
             list: list, firstRun: firstRun, copyTitle: { "Copy of \($0)" },
             fileNamePattern: { _ in "CV %@" },
             coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
-            support: supportStub
+            clipboard: NoClipboard(), support: supportStub
         )
     }
 

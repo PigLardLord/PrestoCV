@@ -411,28 +411,6 @@ struct ReadyLinesTests {
         #expect(shown(cv.readyLines(offered: [bank.skill])) == ["k1 open"])
     }
 
-    // MARK: The job of the duties
-
-    @Test("the latest job is one still running, else the one that ended last, else the first")
-    func latestJob() throws {
-        func latest(_ periods: [Period?]) -> Int? {
-            let jobs = periods.map { Experience(role: "Cuoca", company: "", period: $0) }
-            let cv = CV(id: id1, sections: CVSections(experiences: jobs))
-            return cv.sections.experiences.firstIndex { $0.id == cv.sections.latestJob }
-        }
-        func period(_ start: Int, _ end: PeriodEnd) throws -> Period {
-            let date = try #require(PartialDate(year: start))
-            return try #require(Period(start: date, end: end))
-        }
-        let old = try period(2010, .date(try #require(PartialDate(year: 2015))))
-        let recent = try period(2008, .date(try #require(PartialDate(year: 2020))))
-        #expect(latest([old, recent, nil]) == 1)
-        #expect(latest([old, try period(2009, .current), recent]) == 1)
-        #expect(latest([old, try period(2018, .unknown)]) == 1)
-        #expect(latest([nil, nil]) == 0)
-        #expect(latest([]) == nil)
-    }
-
     // MARK: The editor's copy
 
     @Test("storing the editor's copy keeps the lines as the person left them there, with the text they belong to")

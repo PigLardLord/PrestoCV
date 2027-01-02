@@ -5,8 +5,8 @@ import Testing
 import UIKit
 
 /// The phrases for the person's trade on the screen (#720), from the card of the editor: invented ones, which a launch
-/// argument puts in place of the bank's. Which phrases show and what a tick changes is tested on the view model; here,
-/// that the screen shows it and its taps reach it.
+/// argument puts in place of the bank's. Which phrases show, what a tick changes and what a tap copies is tested on the
+/// view models; here, that the screen shows it and its taps reach it.
 @MainActor
 @Suite("The page of the phrases for the person's trade", .keyboardToItself)
 struct ReadyLinesPageTests {
@@ -15,11 +15,22 @@ struct ReadyLinesPageTests {
     private static let mason = #"{"role":"Mason","company":"Oak Yard","location":"","description":"","#
         + #""start":{"year":2020},"current":true}"#
     private static let oneJob = SeededCV.foreman(holding: ["experiences": "[\(foreman)]"])
-    private static let twoJobs = SeededCV.foreman(holding: ["experiences": "[\(foreman),\(mason)]"])
+    /// The first job has a description, the second none.
+    private static let twoJobs = SeededCV.foreman(holding: [
+        "experiences": "[\(foreman.replacing(#""description":"""#, with: #""description":"Site work.""#)),\(mason)]",
+    ])
+    /// A CV of version 1.2, whose ticked phrase waits for its years.
+    private static var toComplete: SeededCV {
+        var cv = oneJob
+        cv.hasAPhraseToComplete = true
+        return cv
+    }
 
     private let gapped = String(localized: "readyLines.gap.number") + " anni di esperienza nei magazzini."
     private let duty = "Ricevo la merce e controllo i documenti di trasporto."
     private let skill = "Imballaggio"
+    private let examples = String(localized: "readyLines.examples.title")
+    private let copied = String(localized: "readyLines.examples.copied.description")
     private let offered = String(localized: "readyLines.standing.offered")
     private let waiting = String(localized: "readyLines.standing.waiting")
     private let taken = String(localized: "readyLines.standing.inTheCV")
@@ -27,46 +38,62 @@ struct ReadyLinesPageTests {
     private let putIn = String(localized: "readyLines.putIn")
     private let years = String(localized: "coach.question.years")
 
-    @Test("The card counts the phrases; a tick puts one in the CV, the bar counts it, and undo takes it back")
+    @Test("A tick puts a skill in the CV, the bar counts it, and undo takes it back")
     func tickAndUndo() async throws {
         try await open(Self.oneJob, bank: "curated") { app, editor in
             #expect(!app.screen.shows(undo), "Nothing to take back")
-            #expect(stands(duty, offered, on: app.screen))
-            try app.screen.tap(duty)
-            try await app.screen.wait("The duty is taken") {
-                stands(duty, taken, on: app.screen)
-            }
-            #expect(editor.content.experiences.first?.description == duty)
+            #expect(stands(skill, offered, on: app.screen))
             try app.screen.tap(skill)
-            try await app.screen.wait("The skill is chosen") { app.screen.isSelected(skill) }
+            try await app.screen.wait("The skill is taken") { stands(skill, taken, on: app.screen) }
             #expect(editor.content.skills.map(\.name) == [skill])
-            try await app.screen.waitToRead(String(localized: "readyLines.inTheCV \(2)"))
+            try await app.screen.waitToRead(String(localized: "readyLines.inTheCV \(1)"))
             #expect(app.shell.readyLines?.barLine.mark == nil, "No tick beside the numbers")
             try await app.screen.tap(exactly: undo)
-            try await app.screen.wait("The skill goes") { !app.screen.isSelected(skill) }
+            try await app.screen.wait("The skill goes") { stands(skill, offered, on: app.screen) }
             #expect(editor.content.skills.isEmpty)
         }
     }
 
-    @Test("A phrase with a gap opens its field, and goes in the CV once the field is filled")
-    func gap() async throws {
+    @Test("A tap on a phrase copies it and says where to paste it, until another is copied; the CV stays as it was")
+    func copy() async throws {
+        let profile = "Lavoro in magazzino con ordine e attenzione alla merce."
         try await open(Self.oneJob, bank: "curated") { app, editor in
-            #expect(!app.screen.shows(putIn))
-            try app.screen.tap(gapped)
-            try await app.screen.wait("The field opens") { app.screen.text(in: years) == "" }
+            let before = editor.content
+            #expect(app.screen.value(of: duty)?.isEmpty != false)
+            try app.screen.tap(duty)
+            try await app.screen.wait("The duty is the phrase copied") { stands(duty, copied, on: app.screen) }
+            try app.screen.tap(profile)
+            try await app.screen.wait("The phrase of the profile takes its place") {
+                stands(profile, String(localized: "readyLines.examples.copied.profile"), on: app.screen)
+            }
+            #expect(app.screen.value(of: duty)?.isEmpty != false)
+            #expect(app.clipboard.copied == [duty, profile] && editor.content == before)
+        }
+    }
+
+    @Test("A phrase ticked in version 1.2 stands first, goes in the CV once its field is filled, and its section goes")
+    func toComplete() async throws {
+        let title = String(localized: "readyLines.toComplete.title")
+        try await open(Self.toComplete, bank: "curated") { app, editor in
             #expect(stands(gapped, waiting, on: app.screen))
+            #expect(app.screen.frame(of: gapped).maxY <= app.screen.frame(of: skill).minY)
             #expect(!app.screen.isEnabled(putIn), "Nothing is written")
             let question = app.screen.frame(of: years), button = app.screen.frame(of: putIn)
             #expect(button.maxX <= app.screen.window.frame.width && question.maxX <= button.minX)
-            #expect(editor.content.summary.isEmpty)
             try app.screen.type("4", into: years)
             try await app.screen.wait("The button is ready") { app.screen.isEnabled(putIn) }
             try app.screen.tap(putIn)
-            let filled = "4 anni di esperienza nei magazzini."
-            try await app.screen.wait("The phrase is in the CV") {
-                stands(filled, taken, on: app.screen)
-            }
-            #expect(editor.content.summary == filled && !app.screen.shows(putIn))
+            try await app.screen.wait("Nothing is left to complete") { !app.screen.shows(title) }
+            #expect(editor.content.summary == "4 anni di esperienza nei magazzini." && !app.screen.shows(putIn))
+        }
+    }
+
+    @Test("A tap on the circle of a phrase to complete lets it go")
+    func letGo() async throws {
+        try await open(Self.toComplete, bank: "curated") { app, editor in
+            try app.screen.tap(gapped)
+            try await app.screen.wait("The phrase goes") { !app.screen.shows(gapped) }
+            #expect(editor.content.summary.isEmpty && app.shell.readyLines?.count.waiting == 0)
         }
     }
 
@@ -80,41 +107,71 @@ struct ReadyLinesPageTests {
         }
     }
 
-    @Test("Phrases of public databases say where they come from, and that a machine translated them")
+    @Test("Skills of public databases say where they come from and what translated them, with no phrase to copy")
     func sources() async throws {
-        try await open(Self.oneJob, bank: "open") { app, _ in
+        let card = String(localized: "readyLines.card.title.skills")
+        try await open(Self.oneJob, bank: "open", card: card) { app, _ in
             let translated = String(localized: "readyLines.source.translated \("O*NET")")
-            let line = "Cucire parti di indumenti a macchina o a mano."
-            #expect(app.screen.value(of: line)?.hasPrefix(translated) == true)
+            #expect(app.screen.value(of: "Leggere i modelli")?.hasPrefix(translated) == true)
             #expect(app.screen.shows(String(localized: "readyLines.intro.translated")))
             #expect(!app.screen.shows(String(localized: "readyLines.credits.own")))
+            #expect(!app.screen.shows(String(localized: "readyLines.examples.footer.page")))
         }
     }
 
-    @Test("Which job the duties go in is asked only among more than one, and with none the page asks to add one")
-    func jobs() async throws {
-        let menu = String(localized: "readyLines.job")
-        let add = String(localized: "readyLines.addJob")
-        try await open(Self.oneJob, bank: "curated") { app, _ in
-            #expect(!app.screen.shows(menu) && !app.screen.shows(add))
+    @Test("The page of a job has example phrases under its description, and a tap copies one and opens no field")
+    func examplesOnTheJobsPage() async throws {
+        try await ShellInProcess.show([Self.oneJob], arguments: Self.phrases("curated"), in: .longForm) { app in
+            let editor = try await app.openFirst()
+            try await app.screen.wait("The phrases are read") { app.shell.readyLines?.card != nil }
+            let job = try #require(editor.content.experiences.first)
+            editor.openEntry(in: .experiences, id: job.id)
+            try await app.screen.wait(for: duty)
+            let description = String(localized: "editor.field.description")
+            let delete = String(localized: "editor.entry.delete.experience")
+            #expect(app.screen.frame(of: description).maxY <= app.screen.frame(of: examples).minY)
+            #expect(app.screen.frame(of: duty).maxY <= app.screen.frame(of: delete).minY)
+            try app.screen.tap(duty)
+            try await app.screen.wait("The duty is the phrase copied") { stands(duty, copied, on: app.screen) }
+            #expect(app.clipboard.copied == [duty] && !app.screen.hasTheCursor(description))
+            #expect(editor.content.experiences.first?.description == "")
+            try app.screen.tap(String(localized: "readyLines.more \(5)"))
+            try await app.screen.wait(for: "Segnalo la merce rovinata.")
         }
-        try await open(Self.twoJobs, bank: "curated") { app, _ in
-            #expect(app.screen.shows(menu) && app.screen.reads("Venn Build"))
+    }
+
+    @Test("A trade with no phrase written for it shows no example on the job's page")
+    func noExamples() async throws {
+        try await ShellInProcess.show([Self.oneJob], arguments: Self.phrases("open"), in: .longForm) { app in
+            let editor = try await app.openFirst()
+            try await app.screen.wait("The skills are read") { app.shell.readyLines?.card != nil }
+            let job = try #require(editor.content.experiences.first)
+            editor.openEntry(in: .experiences, id: job.id)
+            try await app.screen.wait(for: String(localized: "editor.entry.delete.experience"))
+            #expect(!app.screen.shows(examples))
         }
-        try await open(.foreman, bank: "curated") { app, editor in
-            #expect(!app.screen.shows(menu) && !app.screen.shows(duty))
-            try app.screen.tap(add)
-            try await app.screen.wait("The page of the new job opens") {
-                app.screen.text(in: String(localized: "editor.field.role")) == ""
-            }
-            #expect(editor.content.experiences.count == 1)
+    }
+
+    @Test(
+        "In the form of an iPad each job has its examples, open at first only where the description is empty",
+        .enabled("Only an iPad shows the fields of every job in the form") { await ListDevice.current == .pad })
+    func examplesInTheForm() async throws {
+        try await ShellInProcess.show([Self.twoJobs], arguments: Self.phrases("curated"), in: .padSideways) { app in
+            let editor = try await app.openFirst()
+            try await app.screen.wait(for: duty)
+            let jobs = editor.content.experiences.map(\.id), phrases = try #require(app.shell.readyLines?.examples)
+            #expect(jobs.map(phrases.areOpen) == [false, true])
+            try app.screen.tap(duty)
+            try await app.screen.wait("The duty is the phrase copied") { stands(duty, copied, on: app.screen) }
+            #expect(app.clipboard.copied == [duty])
+            try app.screen.tap(examples)
+            try await app.screen.wait("The first job's open") { jobs.map(phrases.areOpen) == [true, true] }
         }
     }
 
     @Test("The question on the qualification the law asks for stands alone, and its answer brings the phrases")
     func qualification() async throws {
-        let card = String(localized: "readyLines.card.title.uncounted")
-        try await open(Self.oneJob, bank: "asks", card: card) { app, _ in
+        try await open(Self.oneJob, bank: "asks") { app, _ in
             #expect(app.screen.shows(String(localized: "coach.flag.oss-qualification")))
             #expect(!app.screen.shows(duty) && !app.screen.shows(String(localized: "readyLines.intro")))
             try app.screen.tap(String(localized: "coach.no"))
@@ -125,11 +182,10 @@ struct ReadyLinesPageTests {
 
     @Test("The answer given stands at the top; Change asks again with it marked, Back changes nothing, a yes swaps")
     func changeAnswer() async throws {
-        let card = String(localized: "readyLines.card.title.uncounted")
         let given = String(localized: "readyLines.answer.no"), other = String(localized: "readyLines.answer.yes")
         let change = Self.change
         let yes = String(localized: "coach.yes"), no = String(localized: "coach.no")
-        try await open(Self.oneJob, bank: "asks", card: card) { app, editor in
+        try await open(Self.oneJob, bank: "asks") { app, editor in
             try app.screen.tap(no)
             try await app.screen.wait("The answer stands over the phrases") {
                 app.screen.shows(given) && app.screen.shows(duty)
@@ -151,13 +207,12 @@ struct ReadyLinesPageTests {
 
     @Test("After a no the skill that names the qualification is said with the answer, until it goes")
     func skillToCheck() async throws {
-        let card = String(localized: "readyLines.card.title.uncounted")
         let given = String(localized: "readyLines.answer.no")
         let warning = String(localized: "readyLines.answer.skillToCheck \("Attestato OSS")")
         let cv = SeededCV.foreman(holding: [
             "experiences": "[\(Self.foreman)]", "skills": #"[{"name":"Attestato OSS"}]"#,
         ])
-        try await open(cv, bank: "asks", card: card) { app, editor in
+        try await open(cv, bank: "asks") { app, editor in
             try app.screen.tap(String(localized: "coach.no"))
             try await app.screen.wait("The answer is read with the skill") {
                 app.screen.value(of: given) == warning
@@ -172,7 +227,7 @@ struct ReadyLinesPageTests {
         let title = String(localized: "readyLines.title"), more = String(localized: "editor.menu.more")
         let given = String(localized: "readyLines.answer.no")
         let card = String(localized: "readyLines.card.title.uncounted")
-        try await open(Self.oneJob, bank: "alone", card: card) { app, editor in
+        try await open(Self.oneJob, bank: "alone") { app, editor in
             try app.screen.tap(String(localized: "coach.no"))
             try await app.screen.wait(for: given)
             editor.pagesChanged(to: [])
@@ -196,7 +251,7 @@ struct ReadyLinesPageTests {
     func closeCard() async throws {
         try await ShellInProcess.show([Self.oneJob], arguments: Self.phrases("curated"), in: .longForm) { app in
             _ = try await app.openFirst()
-            let title = String(localized: "readyLines.card.title \(21)")
+            let title = String(localized: "readyLines.card.title.uncounted")
             try await app.screen.wait(for: title)
             try await app.screen.tap(exactly: String(localized: "readyLines.card.hide.label"))
             try await app.screen.wait("The card goes") { !app.screen.shows(title) }
@@ -208,35 +263,12 @@ struct ReadyLinesPageTests {
     func moreMenu() async throws {
         try await ShellInProcess.show([Self.oneJob], arguments: Self.phrases("curated"), in: .longForm) { app in
             _ = try await app.openFirst()
-            try await app.screen.wait(for: String(localized: "readyLines.card.title \(21)"))
+            try await app.screen.wait(for: String(localized: "readyLines.card.title.uncounted"))
             try await app.screen.tap(exactly: String(localized: "readyLines.card.hide.label"))
             try await app.screen.choose(
                 String(localized: "readyLines.title"), in: String(localized: "editor.menu.more"))
             try await app.screen.wait(for: String(localized: "readyLines.intro"))
             #expect(app.screen.shows(duty))
-        }
-    }
-
-    @Test("A duty goes in the job picked; under the other job its row says where it is, and a tap takes it out")
-    func dutyOfAnotherJob() async throws {
-        let menu = String(localized: "readyLines.job")
-        try await open(Self.twoJobs, bank: "curated") { app, editor in
-            #expect(app.screen.shows("\(menu), Oak Yard"), "The latest job is picked first")
-            try await app.screen.choose("Venn Build", in: menu)
-            try await app.screen.wait("The first job is picked") {
-                app.screen.shows("\(menu), Venn Build") && stands(duty, offered, on: app.screen)
-            }
-            try app.screen.tap(duty)
-            try await app.screen.wait("The duty is taken") { stands(duty, taken, on: app.screen) }
-            #expect(editor.content.experiences.map(\.description) == [duty, ""])
-            try await app.screen.choose("Oak Yard", in: menu)
-            let elsewhere = String(localized: "readyLines.alreadyIn \("Foreman · Venn Build")") + ", " + taken
-            try await app.screen.wait("The row says which job has the duty") {
-                stands(duty, elsewhere, on: app.screen)
-            }
-            try app.screen.tap(duty)
-            try await app.screen.wait("The duty goes") { stands(duty, offered, on: app.screen) }
-            #expect(editor.content.experiences.map(\.description) == ["", ""])
         }
     }
 
@@ -251,9 +283,7 @@ struct ReadyLinesPageTests {
 
     @Test("The export says that a phrase waits for a value, stays on, and Review leads to the phrase")
     func exportNotice() async throws {
-        try await open(Self.oneJob, bank: "curated") { app, editor in
-            try app.screen.tap(gapped)
-            try await app.screen.wait("The field opens") { app.screen.text(in: years) == "" }
+        try await open(Self.toComplete, bank: "curated") { app, editor in
             editor.pagesChanged(to: [])
             try await app.screen.wait("The form is back") {
                 app.screen.text(in: years) == nil && app.screen.showsTheCard(of: editor)
@@ -274,11 +304,8 @@ struct ReadyLinesPageTests {
         "On an iPad, Review beside the page of the CV leads to the phrase that waits",
         .enabled("Only an iPad shows the page of the CV beside the form") { await ListDevice.current == .pad })
     func reviewBesideThePage() async throws {
-        try await open(Self.oneJob, bank: "curated", in: .padSideways) { app, editor in
+        try await open(Self.toComplete, bank: "curated", in: .padSideways) { app, editor in
             let review = String(localized: "readyLines.export.review.label")
-            #expect(!app.screen.shows(review), "Nothing waits")
-            try app.screen.tap(gapped)
-            try await app.screen.wait("The field opens") { app.screen.text(in: years) == "" }
             editor.pagesChanged(to: [])
             try await app.screen.wait("The form is back") {
                 app.screen.text(in: years) == nil && app.screen.showsTheCard(of: editor)
@@ -292,9 +319,7 @@ struct ReadyLinesPageTests {
 
     @Test("At the largest text the page shows its phrases, the field and its button")
     func largestText() async throws {
-        try await open(Self.oneJob, bank: "curated", in: .longFormAtTheLargestText) { app, _ in
-            try app.screen.tap(gapped)
-            try await app.screen.wait("The field opens") { app.screen.text(in: years) == "" }
+        try await open(Self.toComplete, bank: "curated", in: .longFormAtTheLargestText) { app, _ in
             let field = app.screen.frame(of: years)
             let button = app.screen.frame(of: putIn)
             #expect(button.minY >= field.minY && button.maxX <= app.screen.window.frame.width)
@@ -316,18 +341,15 @@ struct ReadyLinesPageTests {
 
     private static func phrases(_ bank: String) -> [String] { ["-PrestoCVNextReadyLines", bank] }
 
-    /// Opens `cv`, then the page from its card, whose title starts with `card`: the count of the phrases, else.
+    /// Opens `cv`, then the page from its card, whose title is `card`.
     private func open(
-        _ cv: SeededCV, bank: String, card: String? = nil, in shape: ScreenShape = .longForm,
-        _ body: (ShellInProcess, EditorViewModel) async throws -> Void
+        _ cv: SeededCV, bank: String, card: String = String(localized: "readyLines.card.title.uncounted"),
+        in shape: ScreenShape = .longForm, _ body: (ShellInProcess, EditorViewModel) async throws -> Void
     ) async throws {
         try await ShellInProcess.show([cv], arguments: Self.phrases(bank), in: shape) { app in
             let editor = try await app.openFirst()
-            try await app.screen.wait("The phrases are read") { app.shell.readyLines?.card != nil }
-            let count = app.shell.readyLines?.count.offered ?? 0
-            let title = card ?? String(localized: "readyLines.card.title \(count)")
-            try await app.screen.wait(for: title)
-            try app.screen.tap(title)
+            try await app.screen.wait(for: card)
+            try app.screen.tap(card)
             let opened = [
                 String(localized: "readyLines.intro"), String(localized: "readyLines.intro.translated"),
                 String(localized: "readyLines.qualification.why"),

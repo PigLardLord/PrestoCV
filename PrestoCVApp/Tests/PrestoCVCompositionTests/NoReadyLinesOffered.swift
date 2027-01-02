@@ -5,7 +5,7 @@ import PrestoCVWorkflowPorts
 struct NoReadyLinesOffered: ReadyLinesOffering {
     @concurrent
     func offer(
-        for cv: CVID, in language: DocumentLanguage?, job: EntryID?, qualifications: [String: Bool?]
+        for cv: CVID, in language: DocumentLanguage?, qualifications: [String: Bool?]
     ) async -> ReadyLinesOffer { .none }
 
     @concurrent

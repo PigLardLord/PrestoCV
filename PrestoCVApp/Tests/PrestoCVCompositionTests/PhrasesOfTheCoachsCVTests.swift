@@ -26,7 +26,8 @@ struct PhrasesOfTheCoachsCVTests {
         let list = screens.makeCVList(untitled: "", barUntitled: "", barNewCV: "", numbered: { title, _ in title })
         let shell = screens.makeShell(
             list: list, firstRun: screens.makeFirstRun(), copyTitle: { $0 }, fileNamePattern: { _ in "%@" },
-            coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag }, support: supportStub)
+            coachWords: { key, _ in key }, languageComesBefore: { $0.tag < $1.tag },
+            clipboard: NoClipboard(), support: supportStub)
         return (shell, list)
     }
 
@@ -104,12 +105,15 @@ struct PhrasesOfTheCoachsCVTests {
         defer { try? FileManager.default.removeItem(at: paths.temporary) }
         let shell = try await madeByTheCoach("warehouse-worker", in: .italy)
         let page = try await page(of: shell)
-        #expect(page.card?.offered == page.rows.count && page.rows.count > 20)
+        #expect(page.card == .phrases && page.rows.count > 10 && page.rows.allSatisfy { $0.place == .skills })
         #expect(page.hasCuratedLines)
+        let duties = try #require(page.examples.list(in: .duties))
+        #expect(duties.rows.count == 3 && duties.more > 1 && page.examples.list(in: .profile) != nil)
         #expect(page.answers.map(\.id) == ["forklift", "haccp"] && page.answers.allSatisfy(\.holds))
 
         let relaunched = try await afterARelaunch(in: .italy)
         #expect(relaunched.rows.map(\.id) == page.rows.map(\.id))
+        #expect(relaunched.examples.list(in: .duties) == duties)
         #expect(relaunched.answers == page.answers)
     }
 
@@ -123,11 +127,15 @@ struct PhrasesOfTheCoachsCVTests {
         #expect(heading.isCloseTrade)
         let answer = try #require(page.answers.first)
         #expect(answer.id == "oss-qualification" && !answer.holds)
-        let before = Set(page.rows.map(\.id))
+        func offered() -> [String] {
+            page.examples.showAll(in: .duties)
+            return page.examples.list(in: .duties)?.rows.map(\.text) ?? []
+        }
+        let before = offered()
 
         await page.answer(answer.id, holds: true)
 
-        #expect(page.answers.first?.holds == true && Set(page.rows.map(\.id)) != before)
+        #expect(page.answers.first?.holds == true && offered() != before)
         #expect(try await afterARelaunch(in: .italy).answers.first?.holds == true)
     }
 
@@ -158,7 +166,7 @@ struct PhrasesOfTheCoachsCVTests {
         while page.card != nil, !Task.isCancelled { await Task.yield() }
         #expect(editor.documentLanguage == "en")
         #expect(page.card == nil && page.answers.map(\.id) == ["forklift", "haccp"])
-        #expect(page.rows.isEmpty)
+        #expect(page.rows.isEmpty && page.examples.isEmpty)
         await editor.setDocumentLanguage("it")
         await page.load()
         #expect(try await self.page(of: shell).rows.map(\.id) == rows)
@@ -168,8 +176,8 @@ struct PhrasesOfTheCoachsCVTests {
     func developer() async throws {
         defer { try? FileManager.default.removeItem(at: paths.temporary) }
         let page = try await page(of: madeByTheCoach("ios-developer", in: .unitedKingdom))
-        #expect(page.rows.count > 20 && page.hasCuratedLines && page.answers.isEmpty)
-        let skill = try #require(page.rows.first { $0.place == .skills })
+        #expect(page.card == .phrases && page.rows.count > 10 && page.hasCuratedLines && page.answers.isEmpty)
+        let skill = try #require(page.rows.first)
         await page.tick(skill.id)
         #expect(try #require(page.rows.first { $0.id == skill.id }).standing == .inTheCV)
     }

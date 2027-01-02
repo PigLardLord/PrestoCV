@@ -73,15 +73,15 @@ private struct ProposalPage {
 
     init(summary: String = ComposingFake.aboutThem, composing: ComposingFake = ComposingFake()) async throws {
         self.composing = composing
-        stored = try await world.editing.store.create(
-            CV(id: world.editing.ids.next(), title: "Cucina",
-               personal: PersonalDetails(fullName: "Mara Ellison", summary: summary),
-               sections: CVSections(skills: [Skill(name: "HACCP")])))
+        var cv = CV(id: world.editing.ids.next(), title: "Cucina",
+                    personal: PersonalDetails(fullName: "Mara Ellison", summary: summary),
+                    sections: CVSections(skills: [Skill(name: "HACCP")]))
+        // Chosen when the phrases of the profile were ticked
+        try cv.keep(CookLines.years)
+        stored = try await world.editing.store.create(cv)
         editor = await world.editor(on: stored)
         proposing = ProfileProposalViewModel(editor: editor, composing: composing)
-        let bank = OfferingFake()
-        bank.offers { _, _ in CookLines.offer(CookLines.all(job: nil)) }
-        lines = ReadyLinesViewModel(editor: editor, offering: bank)
+        lines = ReadyLinesViewModel.over(OfferingFake(), beside: editor)
         await lines.load()
         await proposing.load()
     }
@@ -89,10 +89,12 @@ private struct ProposalPage {
     /// The line on the years.
     func line() throws -> ReadyLineID { ReadyLineID(line: try #require(LineID("p1"))) }
 
+    /// Whether the line on the years is in the CV as the bank's.
+    var isLineTicked: Bool { editor.shownCV?.draft?.records.contains { $0.line.id.value == "p1" } == true }
+
     /// Ticks the line on the years, with 5.
     func tickALine() async throws {
         let line = try line()
-        await lines.tick(line)
         await lines.fill("years", of: line, with: "5")
         await lines.tick(line)
     }
@@ -181,13 +183,13 @@ struct ProfileProposalViewModelTests {
         await page.proposing.use(try page.proposal())
         let used = try await page.inStore()
         #expect(used.personal.summary == "Cucina da 5 anni. Igiene. " + ComposingFake.aboutThem)
-        #expect(page.lines.rows.first?.standing == .inTheCV)
+        #expect(page.isLineTicked)
         await page.lines.untick(try page.line())
         #expect(page.editor.content.summary == "Igiene. " + ComposingFake.aboutThem)
-        #expect(page.lines.rows.first?.standing != .inTheCV && page.lines.problem == nil)
+        #expect(!page.isLineTicked && page.lines.problem == nil)
         #expect(try await page.inStore().personal.summary == "Igiene. " + ComposingFake.aboutThem)
         await page.lines.undo()
-        #expect(page.lines.problem == nil && page.lines.rows.first?.standing == .inTheCV)
+        #expect(page.lines.problem == nil && page.isLineTicked)
         let back = try await page.inStore()
         #expect(back.personal == used.personal && back.draft == used.draft)
         #expect(page.proposing.undoable == .used)
@@ -204,7 +206,7 @@ struct ProfileProposalViewModelTests {
         let used = page.editor.content.summary, line = try page.line()
         await page.lines.remove(line)
         #expect(page.lines.problem == ReadyLineProblem(line: line, code: .inTheCV))
-        #expect(page.editor.content.summary == used && page.lines.rows.first?.standing == .inTheCV)
+        #expect(page.editor.content.summary == used && page.isLineTicked)
         await page.lines.untick(line)
         await page.lines.remove(line)
         #expect(!page.lines.rows.contains { $0.id == line })
@@ -217,7 +219,7 @@ struct ProfileProposalViewModelTests {
         try await page.tickALine()
         await page.proposing.use(try page.proposal())
         page.editor.content.summary = "Cucina da 5 anni, anche di pesce. Igiene."
-        #expect(page.lines.rows.first?.standing != .inTheCV)
+        #expect(!page.isLineTicked)
         await page.lines.untick(try page.line())
         #expect(page.editor.content.summary == "Cucina da 5 anni, anche di pesce. Igiene.")
     }
@@ -613,12 +615,9 @@ struct ProfileProposalViewModelTests {
         let again = try await page.openedAgain()
         again.review()
         await again.goBack()
-        let bank = OfferingFake()
-        bank.offers { _, _ in CookLines.offer(CookLines.all(job: nil)) }
-        let lines = ReadyLinesViewModel(editor: again.editor, offering: bank)
+        let lines = ReadyLinesViewModel.over(OfferingFake(), beside: again.editor)
         await lines.load()
         let line = try page.line()
-        await lines.tick(line)
         await lines.fill("years", of: line, with: "5")
         await lines.tick(line)
         #expect(again.proposal?.sentences.first?.source == .tickedLine && again.decision == nil)

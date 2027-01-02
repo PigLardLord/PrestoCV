@@ -9,11 +9,11 @@ import Synchronization
 final class InventedReadyLines: ReadyLinesOffering {
     /// What the bank would hold for the trade
     enum Bank: String, CaseIterable, Equatable, Sendable {
-        /// Lines written for the bank, one of them with a gap
+        /// Skills and phrases written for the bank
         case curated
-        /// Lines of the public databases only, some translated by a machine
+        /// Skills of the public databases only, some translated by a machine, and so no phrase to copy
         case open
-        /// Both: the open ones come under the curated ones
+        /// Both: the open skills come under the curated ones
         case both
         /// A trade whose qualification is asked before any line is offered
         case asks
@@ -30,19 +30,18 @@ final class InventedReadyLines: ReadyLinesOffering {
     init(bank: Bank) { self.bank = bank }
 
     @concurrent func offer(
-        for cv: CVID, in language: DocumentLanguage?, job: EntryID?, qualifications: [String: Bool?]
+        for cv: CVID, in language: DocumentLanguage?, qualifications: [String: Bool?]
     ) async -> ReadyLinesOffer {
         switch bank {
-        case .curated: Self.lines(Self.curated, trade: "Magazziniera", job: job)
-        case .open: Self.lines(Self.open, trade: "Sarta", job: job)
-        case .both: Self.lines(Self.curated + Self.open, trade: "Magazziniera", job: job)
+        case .curated: Self.lines(Self.curated, Self.phrases, trade: "Magazziniera")
+        case .open: Self.lines(Self.open, [], trade: "Sarta")
+        case .both: Self.lines(Self.curated + Self.open, Self.phrases, trade: "Magazziniera")
         case .asks, .alone:
             switch qualifications[Self.qualification] ?? kept.withLock({ $0[cv]?[Self.qualification] }) {
             case nil: .asks(qualification: Self.qualification, trade: "Operatrice socio-sanitaria")
             case let holds?:
-                Self.lines(holds || bank == .asks ? Self.curated : [],
-                           trade: holds ? "Operatrice socio-sanitaria" : "Assistente familiare",
-                           holds: holds, job: job)
+                Self.lines(holds || bank == .asks ? Self.curated : [], holds || bank == .asks ? Self.phrases : [],
+                           trade: holds ? "Operatrice socio-sanitaria" : "Assistente familiare", holds: holds)
             }
         }
     }
@@ -51,93 +50,79 @@ final class InventedReadyLines: ReadyLinesOffering {
         kept.withLock { $0[cv, default: [:]][answer.qualification] = answer.holds }
     }
 
-    private struct Line {
-        enum Section { case profile, duty, skill }
-
+    private struct Skill {
         let id: String
-        let section: Section
-        let pieces: [ProposalPiece]
+        let words: String
         let source: ReadyLineSource
 
-        init(_ id: String, _ section: Section, _ words: String, _ source: ReadyLineSource) {
-            self.init(id, section, [.text(words)], source)
-        }
-
-        init(_ id: String, _ section: Section, _ pieces: [ProposalPiece], _ source: ReadyLineSource) {
+        init(_ id: String, _ words: String, _ source: ReadyLineSource) {
             self.id = id
-            self.section = section
-            self.pieces = pieces
+            self.words = words
             self.source = source
         }
 
-        func proposal(job: EntryID?) -> LineProposal? {
-            let place: ProposalPlace? = switch section {
-            case .profile: .summary
-            case .duty: job.map(ProposalPlace.experience)
-            case .skill: .skills
-            }
-            guard let place, let id = LineID(id), let line = TradeLine(id: id, source: "invented"),
+        var proposal: LineProposal? {
+            guard let id = LineID(id), let line = TradeLine(id: id, source: "invented"),
                   let hash = FormHash(String(repeating: "0", count: 64)) else { return nil }
-            return LineProposal(line: line, form: hash, place: place, pieces: pieces, label: .typicalOfTheTrade)
+            return LineProposal(
+                line: line, form: hash, place: .skills, pieces: [.text(words)], label: .typicalOfTheTrade)
         }
     }
 
     private static func lines(
-        _ lines: [Line], trade: String, holds: Bool? = nil, job: EntryID?
+        _ skills: [Skill], _ phrases: [PhraseExample], trade: String, holds: Bool? = nil
     ) -> ReadyLinesOffer {
-        let offered = lines.compactMap { line in line.proposal(job: job).map { (proposal: $0, source: line.source) } }
+        let offered = skills.compactMap { skill in skill.proposal.map { (proposal: $0, source: skill.source) } }
         return .lines(OfferedLines(
-            trade: trade, isCloseTrade: holds == false && !lines.isEmpty, isInAnotherLanguage: false,
+            trade: trade, isCloseTrade: holds == false && !skills.isEmpty, isInAnotherLanguage: false,
             answered: holds.map {
                 [QualificationAnswer(qualification: qualification, holds: $0, isRequired: true, name: "Attestato OSS")]
             } ?? [],
-            unanswered: [], lines: offered.map(\.proposal),
+            unanswered: [], skills: offered.map(\.proposal),
             sources: Dictionary(
                 offered.map { ($0.proposal.line.id, $0.source) }, uniquingKeysWith: { first, _ in first }),
-            dutiesWithoutAJob: job == nil ? lines.count { $0.section == .duty } : 0, reserved: [:]))
+            examples: phrases, reserved: [:]))
     }
 
     private static let own = ReadyLineSource(origin: .prestoCV, isCurated: true, isMachineTranslated: false)
     private static let esco = ReadyLineSource(origin: .esco, isCurated: false, isMachineTranslated: false)
     private static let onet = ReadyLineSource(origin: .onet, isCurated: false, isMachineTranslated: true)
 
-    private static let curated: [Line] = [
-        Line("c-p1", .profile, "Lavoro in magazzino con ordine e attenzione alla merce.", own),
-        Line("c-p2", .profile,
-             [.gap(.counted("years", one: "anno", other: "anni")), .text(" di esperienza nei magazzini.")], own),
-        Line("c-p3", .profile, "Abituata ai turni e ai ritmi delle spedizioni.", own),
-        Line("c-p4", .profile, "Uso ogni giorno terminali e lettori di codici.", own),
-        Line("c-p5", .profile, "Lavoro bene in squadra e rispetto le consegne.", own),
-        Line("c-d1", .duty, "Ricevo la merce e controllo i documenti di trasporto.", own),
-        Line("c-d2", .duty, "Preparo gli ordini con il lettore di codici a barre.", own),
-        Line("c-d3", .duty, "Sistemo la merce sugli scaffali.", own),
-        Line("c-d4", .duty, "Imballo i colli e preparo i bancali.", own),
-        Line("c-d5", .duty, "Carico e scarico i camion.", own),
-        Line("c-d6", .duty, "Tengo aggiornate le giacenze.", own),
-        Line("c-d7", .duty, "Faccio l’inventario a fine mese.", own),
-        Line("c-d8", .duty, "Segnalo la merce rovinata.", own),
-        Line("c-k1", .skill, "Preparazione degli ordini", own),
-        Line("c-k2", .skill, "Imballaggio", own),
-        Line("c-k3", .skill, "Inventario", own),
-        Line("c-k4", .skill, "Lettore di codici", own),
-        Line("c-k5", .skill, "Carico e scarico", own),
-        Line("c-k6", .skill, "Etichettatura", own),
-        Line("c-k7", .skill, "Uso del transpallet", own),
-        Line("c-k8", .skill, "Controllo delle consegne", own),
+    private static let phrases: [PhraseExample] = [
+        ("c-p1", .profile, "Lavoro in magazzino con ordine e attenzione alla merce."),
+        ("c-p2", .profile, "Abituata ai turni e ai ritmi delle spedizioni."),
+        ("c-p3", .profile, "Uso ogni giorno terminali e lettori di codici."),
+        ("c-p4", .profile, "Lavoro bene in squadra e rispetto le consegne."),
+        ("c-d1", .duties, "Ricevo la merce e controllo i documenti di trasporto."),
+        ("c-d2", .duties, "Preparo gli ordini con il lettore di codici a barre."),
+        ("c-d3", .duties, "Sistemo la merce sugli scaffali."),
+        ("c-d4", .duties, "Imballo i colli e preparo i bancali."),
+        ("c-d5", .duties, "Carico e scarico i camion."),
+        ("c-d6", .duties, "Tengo aggiornate le giacenze."),
+        ("c-d7", .duties, "Faccio l’inventario a fine mese."),
+        ("c-d8", .duties, "Segnalo la merce rovinata."),
+    ].compactMap { (id: String, place: PhraseExample.Place, text: String) in
+        LineID(id).map { PhraseExample(id: $0, text: text, place: place) }
+    }
+
+    private static let curated: [Skill] = [
+        Skill("c-k1", "Preparazione degli ordini", own),
+        Skill("c-k2", "Imballaggio", own),
+        Skill("c-k3", "Inventario", own),
+        Skill("c-k4", "Lettore di codici", own),
+        Skill("c-k5", "Carico e scarico", own),
+        Skill("c-k6", "Etichettatura", own),
+        Skill("c-k7", "Uso del transpallet", own),
+        Skill("c-k8", "Controllo delle consegne", own),
     ]
 
-    private static let open: [Line] = [
-        Line("o-p1", .profile, "Confeziona e ripara capi di abbigliamento.", esco),
-        Line("o-d1", .duty, "Tagliare i tessuti secondo il modello.", esco),
-        Line("o-d2", .duty, "Cucire parti di indumenti a macchina o a mano.", onet),
-        Line("o-d3", .duty, "Prendere le misure ai clienti.", esco),
-        Line("o-d4", .duty, "Stirare i capi finiti.", onet),
-        Line("o-d5", .duty, "Riparare cuciture e orli.", onet),
-        Line("o-d6", .duty, "Controllare la qualità dei tessuti.", esco),
-        Line("o-k1", .skill, "Cucire a macchina", esco),
-        Line("o-k2", .skill, "Leggere i modelli", esco),
-        Line("o-k3", .skill, "Ricamare", esco),
-        Line("o-k4", .skill, "Scegliere i tessuti", esco),
+    private static let open: [Skill] = [
+        Skill("o-k1", "Cucire a macchina", esco),
+        Skill("o-k2", "Leggere i modelli", onet),
+        Skill("o-k3", "Ricamare", esco),
+        Skill("o-k4", "Scegliere i tessuti", esco),
+        Skill("o-k5", "Stirare i capi finiti", onet),
+        Skill("o-k6", "Riparare cuciture e orli", esco),
     ]
 }
 #endif

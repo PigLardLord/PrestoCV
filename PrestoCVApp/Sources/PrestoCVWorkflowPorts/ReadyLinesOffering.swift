@@ -30,11 +30,10 @@ public protocol ReadyLinesOffering: Sendable {
     /// - Parameters:
     ///   - cv: The CV, whose id picks the wordings, so two people do not read the same list.
     ///   - language: The language of the CV; nil for a CV that keeps none, which is taken as in the bank's.
-    ///   - job: The job the duties are for; nil offers no duty.
     ///   - qualifications: The answers on the legal qualifications not kept beside the CV yet, true for one the
     ///     person holds and nil for an answer they took back: they count over what is kept there.
     func offer(
-        for cv: CVID, in language: DocumentLanguage?, job: EntryID?, qualifications: [String: Bool?]
+        for cv: CVID, in language: DocumentLanguage?, qualifications: [String: Bool?]
     ) async -> ReadyLinesOffer
     /// Keeps an answer beside the CV, in what is kept there now: the other answers stay, whoever gave them, since the
     /// coach and every window share them. A no is always kept, and is asked before the CV changes for it. Any other
@@ -89,7 +88,8 @@ public struct QualificationAnswer: Sendable, Equatable {
     }
 }
 
-/// The lines offered, as proposals no CV holds yet.
+/// What the bank offers a person: the skills to tick, as proposals no CV holds yet, and the phrases to read and copy
+/// (ADR 0053).
 public struct OfferedLines: Sendable, Equatable {
     /// The name of the trade the lines are of: the person's, or its close trade when they lack its qualification.
     public let trade: String
@@ -103,27 +103,48 @@ public struct OfferedLines: Sendable, Equatable {
     public let answered: [QualificationAnswer]
     /// The other qualifications of the trade the person has not answered on yet: a yes can offer more lines.
     public let unanswered: [String]
-    /// The curated lines, then the open ones, each once.
-    public let lines: [LineProposal]
-    /// Where each of `lines` comes from.
+    /// The skills to tick: the curated ones, then the open ones, each once.
+    public let skills: [LineProposal]
+    /// Where each of `skills` comes from.
     public let sources: [LineID: ReadyLineSource]
-    /// How many duties are left out because there is no job to put them in.
-    public let dutiesWithoutAJob: Int
-    /// The lines of the person's trade that are not offered, by the qualification they lack for them.
+    /// The phrases to read and copy, the most common first; none for a trade the bank has no curated phrase for.
+    public let examples: [PhraseExample]
+    /// The lines of the person's trade that are not offered, by the qualification they lack for them: the phrases too,
+    /// which a CV may hold from when they were ticked.
     public let reserved: [String: Set<LineID>]
 
     public init(trade: String, isCloseTrade: Bool, isInAnotherLanguage: Bool, answered: [QualificationAnswer],
-                unanswered: [String], lines: [LineProposal], sources: [LineID: ReadyLineSource], dutiesWithoutAJob: Int,
-                reserved: [String: Set<LineID>]) {
+                unanswered: [String], skills: [LineProposal], sources: [LineID: ReadyLineSource],
+                examples: [PhraseExample], reserved: [String: Set<LineID>]) {
         self.trade = trade
         self.isCloseTrade = isCloseTrade
         self.isInAnotherLanguage = isInAnotherLanguage
         self.answered = answered
         self.unanswered = unanswered
-        self.lines = lines
+        self.skills = skills
         self.sources = sources
-        self.dutiesWithoutAJob = dutiesWithoutAJob
+        self.examples = examples
         self.reserved = reserved
+    }
+}
+
+/// A phrase of the profile or of a job's duties that shows the person how others of their trade write (ADR 0053): they
+/// copy it and change it, and nothing ties a CV to it. It was written for the bank and needs nothing the app does not
+/// know: no value of the person's is missing, and no qualification they did not say they hold.
+public struct PhraseExample: Hashable, Sendable {
+    public enum Place: Hashable, Sendable {
+        case profile, duties
+    }
+
+    public let id: LineID
+    /// The phrase, as it is copied.
+    public let text: String
+    public let place: Place
+
+    public init(id: LineID, text: String, place: Place) {
+        self.id = id
+        self.text = text
+        self.place = place
     }
 }
 
