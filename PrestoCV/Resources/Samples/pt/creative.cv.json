@@ -1,0 +1,181 @@
+{
+  "certifications": [
+    {
+      "description": "Certificação avançada em princípios de usabilidade e experiência do usuário.",
+      "issued": {
+        "year": 2022
+      },
+      "issuer": "Grupo Quaresmeira de Usabilidade",
+      "link": "https://example.org/training/usability",
+      "name": "Certificação em Usabilidade"
+    },
+    {
+      "description": "Formação completa em processo e métodos de UX design.",
+      "issued": {
+        "year": 2019
+      },
+      "issuer": "Escola Sabiá Digital",
+      "link": "https://example.org/certificates/ux-design",
+      "name": "Certificado Profissional em UX Design"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Mestrado em Design Gráfico",
+      "description": "Foco em design de interação digital e motion graphics. Dissertação sobre design inclusivo e acessibilidade.",
+      "school": "Escola de Design Gravatá",
+      "start": {
+        "year": 2017
+      }
+    },
+    {
+      "current": false,
+      "degree": "Bacharelado em Comunicação Visual",
+      "description": "Ênfase em tipografia e design de experiência do usuário. Formada com distinção. Liderei a equipe de design do projeto de conclusão.",
+      "school": "Faculdade de Artes Visuais Manacá",
+      "start": {
+        "year": 2012
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Agência Dobradiça Lume",
+      "current": true,
+      "description": "Lidero o design de uma plataforma de serviços financeiros usada por mais de 2 milhões de clientes. • Criei um design system completo, adotado por mais de 15 times de produto • Aumentei o engajamento em 35% com melhorias de UX e testes A/B • Gerenciei uma equipe de 4 designers e estruturei o processo de revisão de design",
+      "location": "São Paulo, SP",
+      "role": "Designer UX/UI Sênior",
+      "start": {
+        "month": 4,
+        "year": 2021
+      }
+    },
+    {
+      "company": "Tangará Interativa",
+      "current": false,
+      "description": "Fiz o design de uma plataforma de tecnologia sustentável para monitoramento ambiental. • Conduzi todo o processo de design, da pesquisa com usuários à implementação • Criei protótipos interativos que melhoraram em 50% o alinhamento com stakeholders • Trabalhei com a engenharia para garantir viabilidade e qualidade",
+      "end": {
+        "month": 3,
+        "year": 2021
+      },
+      "location": "Florianópolis, SC",
+      "role": "Designer de Produto",
+      "start": {
+        "month": 8,
+        "year": 2018
+      }
+    },
+    {
+      "company": "Estúdio Carambola Torta",
+      "current": false,
+      "description": "Criação de peças visuais e layouts para campanhas de marketing. • Desenvolvi identidades de marca para mais de 20 clientes de vários setores • Fiz wireframes e protótipos de aplicativos móveis e web • Participei de testes com usuários e incorporei o retorno aos projetos",
+      "end": {
+        "month": 7,
+        "year": 2018
+      },
+      "location": "Curitiba, PR",
+      "role": "Designer Júnior",
+      "start": {
+        "month": 6,
+        "year": 2016
+      }
+    }
+  ],
+  "id": "3FF9508B-E69D-5852-83CB-CC619EF9E22D",
+  "interests": [
+    "Tipografia",
+    "Arte digital",
+    "Fotografia",
+    "Viagens",
+    "Design sustentável"
+  ],
+  "language": "pt",
+  "languages": [
+    {
+      "language": "Português",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglês",
+      "proficiency": "c1"
+    },
+    {
+      "language": "Japonês",
+      "proficiency": "a2"
+    }
+  ],
+  "personal": {
+    "email": "marina.okada@example.com",
+    "fullName": "Marina Sayuri Okada",
+    "location": "São Paulo, SP",
+    "professionalTitle": "Designer UX/UI Sênior",
+    "summary": "Designer com mais de 10 anos de experiência criando produtos digitais intuitivos para startups e multinacionais. Especialista em design centrado no usuário, design systems e experiências em várias plataformas. Apaixonada por acessibilidade e por interfaces bonitas e funcionais que resolvem problemas reais das pessoas.",
+    "website": "https://marina-okada.example.com"
+  },
+  "profiles": [
+    {
+      "link": "https://marina-okada.example.com",
+      "platform": "Portfólio"
+    },
+    {
+      "link": "https://example.com/shots/marina-okada",
+      "platform": "Galeria de design"
+    },
+    {
+      "link": "https://example.com/in/marina-okada",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.com/gallery/marina-okada",
+      "platform": "Galeria de projetos"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Ferramentas de design de interfaces"
+    },
+    {
+      "level": 5,
+      "name": "Softwares gráficos"
+    },
+    {
+      "level": 4,
+      "name": "Ilustração vetorial"
+    },
+    {
+      "level": 5,
+      "name": "Prototipação"
+    },
+    {
+      "level": 4,
+      "name": "Pesquisa com usuários"
+    },
+    {
+      "level": 5,
+      "name": "Design systems"
+    },
+    {
+      "level": 4,
+      "name": "Acessibilidade"
+    },
+    {
+      "level": 3,
+      "name": "Ilustração"
+    },
+    {
+      "level": 3,
+      "name": "Motion design"
+    },
+    {
+      "level": 5,
+      "name": "Identidade de marca"
+    }
+  ],
+  "title": "Designer UX/UI Sênior - produtos digitais e design systems",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

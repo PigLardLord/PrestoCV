@@ -1,0 +1,181 @@
+{
+  "certifications": [
+    {
+      "description": "Attesta la capacità di progettare, realizzare e portare in produzione modelli di machine learning.",
+      "issued": {
+        "year": 2021
+      },
+      "issuer": "Accademia Cloud Nivalta",
+      "link": "https://example.org/certification/machine-learning-engineer",
+      "name": "Certificazione Machine Learning Engineer"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Dottorato di ricerca in Informatica",
+      "description": "Tesi: «Algoritmi scalabili per l'apprendimento automatico multimodale». Tutor: prof.ssa Marta Olivieri. Premio per la migliore tesi di dottorato.",
+      "school": "Politecnico di Roccalbera",
+      "start": {
+        "year": 2010
+      }
+    },
+    {
+      "current": false,
+      "degree": "Laurea magistrale in Informatica",
+      "description": "Indirizzo in apprendimento automatico e reti neurali. Tesi sulle applicazioni dell'apprendimento per rinforzo. Voto: 110 e lode.",
+      "school": "Università di Selvamarina",
+      "start": {
+        "year": 2008
+      }
+    },
+    {
+      "current": false,
+      "degree": "Laurea triennale in Informatica",
+      "description": "Voto: 110 e lode. Esami a scelta in Matematica. Tesi sulla teoria della complessità computazionale.",
+      "school": "Università di Fontequieta",
+      "start": {
+        "year": 2005
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Dipartimento di Informatica, Università di Selvachiara",
+      "current": true,
+      "description": "Dirigo un gruppo di ricerca sul machine learning applicato alla sanità. • Ho ottenuto 1,5 milioni di euro di finanziamenti pubblici alla ricerca da due enti nazionali • Ho supervisionato 8 tesi di dottorato e 15 tesi di laurea magistrale • Ho pubblicato più di 25 articoli nelle principali conferenze internazionali di IA",
+      "location": "Padova",
+      "role": "Professoressa associata",
+      "start": {
+        "month": 8,
+        "year": 2019
+      }
+    },
+    {
+      "company": "Università di Montebrillo",
+      "current": false,
+      "description": "Ho avviato una linea di ricerca su deep learning e visione artificiale. • Premio per giovani ricercatori (400.000 euro) per un progetto innovativo • Insegnamenti di IA e machine learning nei corsi di laurea magistrale e di dottorato • Collaborazioni interdisciplinari con la Scuola di Medicina e i dipartimenti di Ingegneria",
+      "end": {
+        "month": 7,
+        "year": 2019
+      },
+      "location": "Pisa",
+      "role": "Ricercatrice universitaria a tempo determinato",
+      "start": {
+        "month": 9,
+        "year": 2015
+      }
+    },
+    {
+      "company": "Pennacuta Research",
+      "current": false,
+      "description": "Ricerca avanzata sull'elaborazione del linguaggio naturale e sui modelli linguistici statistici. • Coautrice di 12 articoli nel periodo post-dottorato • Nuovi algoritmi di sintesi automatica dei testi, poi adottati nei prodotti di Pennacuta • Collaborazione con i ricercatori dell'industria su applicazioni concrete dell'IA",
+      "end": {
+        "month": 8,
+        "year": 2015
+      },
+      "location": "Trento",
+      "role": "Ricercatrice",
+      "start": {
+        "month": 6,
+        "year": 2013
+      }
+    }
+  ],
+  "id": "20EBB27C-A58B-593B-8D69-31D541AA30D9",
+  "interests": [
+    "Etica dell'IA",
+    "Scienza aperta",
+    "Divulgazione scientifica",
+    "Musica classica",
+    "Escursionismo"
+  ],
+  "language": "it",
+  "languages": [
+    {
+      "language": "Italiano",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglese",
+      "proficiency": "b2"
+    },
+    {
+      "language": "Cinese mandarino",
+      "proficiency": "a2"
+    }
+  ],
+  "personal": {
+    "email": "e.varsalona@example.org",
+    "fullName": "Prof.ssa Elisabetta Varsalona",
+    "location": "Padova",
+    "professionalTitle": "Professoressa associata di Informatica",
+    "summary": "Professoressa associata con oltre 13 anni di esperienza nella ricerca e nella didattica dell'intelligenza artificiale. Autrice di oltre 50 pubblicazioni con revisione tra pari su riviste e atti di convegni di primo piano. Responsabile scientifica di progetti finanziati per 2,5 milioni di euro. Mi dedico alla formazione dei dottorandi e a una ricerca che apra nuove strade.",
+    "website": "https://example.org/elisabetta-varsalona"
+  },
+  "profiles": [
+    {
+      "link": "https://example.org/scholar/elisabetta-varsalona",
+      "platform": "Pubblicazioni"
+    },
+    {
+      "link": "https://example.org/elisabetta-varsalona",
+      "platform": "Sito accademico"
+    },
+    {
+      "link": "https://example.org/in/elisabetta-varsalona",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.org/researcher/0000-0000-0000-0000",
+      "platform": "ORCID"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Machine learning"
+    },
+    {
+      "level": 5,
+      "name": "Python"
+    },
+    {
+      "level": 5,
+      "name": "Metodologia della ricerca"
+    },
+    {
+      "level": 5,
+      "name": "Analisi statistica"
+    },
+    {
+      "level": 5,
+      "name": "Scrittura scientifica"
+    },
+    {
+      "level": 4,
+      "name": "Redazione di progetti di ricerca"
+    },
+    {
+      "level": 5,
+      "name": "TensorFlow/PyTorch"
+    },
+    {
+      "level": 4,
+      "name": "Data science"
+    },
+    {
+      "level": 4,
+      "name": "Comunicazione in pubblico"
+    },
+    {
+      "level": 5,
+      "name": "Didattica"
+    }
+  ],
+  "title": "Professoressa associata di Informatica - intelligenza artificiale",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

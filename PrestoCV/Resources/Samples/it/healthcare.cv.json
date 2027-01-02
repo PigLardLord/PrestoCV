@@ -1,0 +1,177 @@
+{
+  "certifications": [
+    {
+      "description": "Formazione pratica sull'ecografia al letto del paziente nelle urgenze.",
+      "issued": {
+        "year": 2018
+      },
+      "issuer": "Collegio dell'Emergenza Alveria",
+      "link": "https://example.org/boards/emergency-medicine",
+      "name": "Corso avanzato di ecografia in emergenza-urgenza"
+    },
+    {
+      "description": "Corso avanzato sui protocolli di trattamento del trauma e delle urgenze.",
+      "issued": {
+        "year": 2017
+      },
+      "issuer": "Scuola di Traumatologia Corvalta",
+      "link": "https://example.org/courses/trauma-care",
+      "name": "Advanced Trauma Care Provider"
+    },
+    {
+      "description": "Abilitazione a tenere corsi di BLS per il personale sanitario.",
+      "issued": {
+        "year": 2019
+      },
+      "issuer": "Società del Cuore Isalba",
+      "link": "https://example.org/courses/life-support",
+      "name": "Istruttore BLS (supporto vitale di base)"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Laurea magistrale a ciclo unico in Medicina e Chirurgia",
+      "description": "Voto: 110 e lode. Premio di merito della facoltà. Tesi di ricerca sui protocolli di emergenza cardiologica.",
+      "school": "Facoltà di Medicina, Università di Borgoalto",
+      "start": {
+        "year": 2009
+      }
+    },
+    {
+      "current": false,
+      "degree": "Laurea triennale in Scienze biologiche",
+      "description": "Indirizzo in biologia molecolare. Laurea con lode. Capitano della squadra universitaria di nuoto.",
+      "school": "Università di Rivalunga",
+      "start": {
+        "year": 2006
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Ospedale Universitario Valdorata",
+      "current": true,
+      "description": "Ruolo di guida in un DEA di II livello con oltre 90.000 accessi l'anno. • Responsabile della formazione di oltre 20 medici specializzandi ogni anno • Ho introdotto un protocollo per la sepsi che ha ridotto la mortalità del 25% • Guido progetti di miglioramento della qualità e comitati per la sicurezza ospedaliera",
+      "location": "Bologna",
+      "role": "Dirigente medico di Pronto Soccorso",
+      "start": {
+        "month": 7,
+        "year": 2020
+      }
+    },
+    {
+      "company": "Ospedale Santa Ilvana",
+      "current": false,
+      "description": "Formazione completa in medicina d'emergenza e terapia intensiva. • Rotazioni in cardiologia, traumatologia, pediatria e tossicologia • Primo intervento nelle maxiemergenze e nelle esercitazioni di protezione civile • Pubblicazione di una ricerca sugli indicatori di efficienza del Pronto Soccorso",
+      "end": {
+        "month": 6,
+        "year": 2020
+      },
+      "location": "Firenze",
+      "role": "Medico specializzando in Medicina d'emergenza-urgenza",
+      "start": {
+        "month": 7,
+        "year": 2015
+      }
+    },
+    {
+      "company": "Facoltà di Medicina, Università di Borgoalto",
+      "current": false,
+      "description": "Anni clinici con ottimi risultati e riconoscimenti di merito. • Tirocini in chirurgia, medicina interna e psichiatria • Studente interno nell'unità di Medicina d'urgenza • Volontariato in ambulatori per persone in difficoltà",
+      "end": {
+        "month": 5,
+        "year": 2015
+      },
+      "location": "Bologna",
+      "role": "Studente di Medicina",
+      "start": {
+        "month": 8,
+        "year": 2011
+      }
+    }
+  ],
+  "id": "834DF4C3-929D-5184-940F-ADC758E393A9",
+  "interests": [
+    "Didattica medica",
+    "Salute globale",
+    "Maratona",
+    "Cucina",
+    "Missioni mediche di volontariato"
+  ],
+  "language": "it",
+  "languages": [
+    {
+      "language": "Italiano",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglese",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "l.quagliarini@example.org",
+    "fullName": "Dott. Lorenzo Quagliarini",
+    "location": "Bologna",
+    "professionalTitle": "Dirigente medico di Medicina d'emergenza-urgenza",
+    "summary": "Specialista in Medicina d'emergenza-urgenza con oltre 11 anni di esperienza in Pronto Soccorso ad alto afflusso. Esperto di procedure d'urgenza, gestione delle crisi e formazione medica. Mi impegno per la sicurezza dei pazienti, il miglioramento della qualità e la crescita dei medici più giovani."
+  },
+  "profiles": [
+    {
+      "link": "https://example.org/in/lorenzo-quagliarini",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.org/society/lorenzo-quagliarini",
+      "platform": "Società scientifica"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Medicina d'emergenza"
+    },
+    {
+      "level": 5,
+      "name": "Gestione del trauma"
+    },
+    {
+      "level": 5,
+      "name": "Supporto cardiaco avanzato"
+    },
+    {
+      "level": 5,
+      "name": "Urgenze pediatriche"
+    },
+    {
+      "level": 4,
+      "name": "Formazione medica"
+    },
+    {
+      "level": 5,
+      "name": "Gestione delle crisi"
+    },
+    {
+      "level": 4,
+      "name": "Cartella clinica elettronica"
+    },
+    {
+      "level": 4,
+      "name": "Miglioramento della qualità"
+    },
+    {
+      "level": 4,
+      "name": "Ricerca"
+    },
+    {
+      "level": 4,
+      "name": "Leadership"
+    }
+  ],
+  "title": "Dirigente medico di Pronto Soccorso - medicina d'urgenza",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

@@ -17,7 +17,7 @@ struct CoachMultiplePick {
     }
 
     /// Of a question that is no multiple pick.
-    static let none = CoachMultiplePick(options: [], most: nil, given: [], names: nil)
+    static let empty = CoachMultiplePick(options: [], most: nil, given: [], names: nil)
 
     private(set) var items: [CoachPick]
     private let options: [Choice]
@@ -56,12 +56,14 @@ struct CoachMultiplePick {
             .filter { !given.contains($0) }
     }
 
-    /// Chooses an item, or takes it back. One over the most is not chosen.
-    mutating func toggle(_ id: Int) throws(Full) {
-        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+    /// Chooses an item, or takes it back, and says whether there is such an item. One over the most is not chosen.
+    @discardableResult
+    mutating func toggle(_ id: Int) throws(Full) -> Bool {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return false }
         let item = items[index]
         if !item.isChosen { try checkRoom() }
         items[index] = CoachPick(id: item.id, text: item.text, isChosen: !item.isChosen)
+        return true
     }
 
     /// Adds words of the person's own, chosen.

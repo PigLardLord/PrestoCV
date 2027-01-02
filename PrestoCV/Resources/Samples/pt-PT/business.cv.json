@@ -1,0 +1,164 @@
+{
+  "certifications": [
+    {
+      "description": "Certificação avançada em metodologias de melhoria de processos e análise estatística.",
+      "issued": {
+        "year": 2018
+      },
+      "issuer": "Sociedade Atlântida da Qualidade",
+      "link": "https://example.org/certification/black-belt",
+      "name": "Lean Six Sigma Black Belt"
+    },
+    {
+      "description": "Certificação que comprova conhecimentos e experiência em gestão de projetos.",
+      "issued": {
+        "year": 2015
+      },
+      "issuer": "Instituto Sobreiral de Gestão de Projetos",
+      "link": "https://example.org/certification/project-practitioner",
+      "name": "Certificação em Gestão de Projetos"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "MBA",
+      "description": "Especialização em Gestão de Operações e Estratégia. Integrei o quadro de mérito. Liderei um projeto de consultoria para uma grande multinacional.",
+      "school": "Escola de Negócios da Carvalhosa",
+      "start": {
+        "year": 2017
+      }
+    },
+    {
+      "current": false,
+      "degree": "Mestrado Integrado em Engenharia e Gestão Industrial",
+      "description": "Foco em otimização de sistemas e gestão da qualidade. Concluído com distinção. Presidente do núcleo de estudantes do curso.",
+      "school": "Universidade de Vale Tojeiro",
+      "start": {
+        "year": 2008
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Metalúrgica Zimbral S.A.",
+      "current": true,
+      "description": "Dirijo as operações de 5 unidades industriais, com um volume de negócios anual de 400 milhões de euros. • Implementei os princípios de produção lean e reduzi os custos em 18% • Liderei a transformação digital, que aumentou em 30% a eficiência da cadeia de abastecimento • Geri os resultados da direção de operações, superando de forma consistente os objetivos",
+      "location": "Maia",
+      "role": "Diretora de Operações",
+      "start": {
+        "month": 1,
+        "year": 2020
+      }
+    },
+    {
+      "company": "Rodozimbro Logística Lda.",
+      "current": false,
+      "description": "Geri uma rede logística que servia mais de 500 clientes em todo o país. • Alarguei a atividade a 3 novos mercados, com um aumento de 45% na faturação • Criei um painel de indicadores que tornou as decisões 40% mais rápidas • Negociei contratos com fornecedores, com uma poupança de 900 mil euros por ano",
+      "end": {
+        "month": 12,
+        "year": 2019
+      },
+      "location": "Lisboa",
+      "role": "Responsável de Operações",
+      "start": {
+        "month": 3,
+        "year": 2016
+      }
+    },
+    {
+      "company": "Medronheiro Consultores",
+      "current": false,
+      "description": "Consultoria de operações a médias empresas. • Mapeei processos e analisei a eficiência de mais de 25 clientes • Construí modelos de retorno do investimento para projetos de melhoria • Dinamizei workshops com quadros superiores sobre gestão da mudança e estratégia",
+      "end": {
+        "month": 2,
+        "year": 2016
+      },
+      "location": "Lisboa",
+      "role": "Analista de Negócio",
+      "start": {
+        "month": 6,
+        "year": 2013
+      }
+    }
+  ],
+  "id": "15E989DC-1CBB-5610-8E8C-BB4F7EECCE49",
+  "interests": [
+    "Desenvolvimento de lideranças",
+    "Mentoria",
+    "Golfe",
+    "Leitura (gestão e história)",
+    "Voluntariado"
+  ],
+  "language": "pt",
+  "languages": [
+    {
+      "language": "Português",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglês",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "helena.vilarinho@example.com",
+    "fullName": "Helena Marques Vilarinho",
+    "location": "Porto",
+    "professionalTitle": "Diretora de Operações",
+    "summary": "Gestora de operações com mais de 13 anos de experiência em melhoria da eficiência operacional e crescimento empresarial. Especialista em otimização de processos, planeamento estratégico e liderança de equipas multidisciplinares. Historial de melhorias de dois dígitos nos indicadores operacionais e de liderança de equipas com mais de 100 pessoas."
+  },
+  "profiles": [
+    {
+      "link": "https://example.com/in/helena-vilarinho",
+      "platform": "LinkedIn"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Planeamento estratégico"
+    },
+    {
+      "level": 5,
+      "name": "Otimização de processos"
+    },
+    {
+      "level": 5,
+      "name": "Gestão de projetos"
+    },
+    {
+      "level": 5,
+      "name": "Gestão orçamental"
+    },
+    {
+      "level": 5,
+      "name": "Liderança de equipas"
+    },
+    {
+      "level": 4,
+      "name": "Cadeia de abastecimento"
+    },
+    {
+      "level": 4,
+      "name": "Análise de dados"
+    },
+    {
+      "level": 4,
+      "name": "Gestão da mudança"
+    },
+    {
+      "level": 4,
+      "name": "Lean Six Sigma"
+    },
+    {
+      "level": 3,
+      "name": "Modelação financeira"
+    }
+  ],
+  "title": "Diretora de Operações - indústria e cadeia de abastecimento",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

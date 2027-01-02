@@ -109,8 +109,25 @@ private func language(_ tag: String) -> DocumentLanguage {
 
 private func text(of outcome: ExportOutcome) -> String { MinimalPDFInspector().text(of: outcome.pdf) ?? "" }
 
+/// Prints like the fake renderer, and cancels its task once it has: the next step is the check of the print.
+private struct PrintedThenCancelledRenderer: PDFRendering {
+    func render(html: String, page: PageSetup) async throws -> RenderedPDF {
+        let pdf = try await FakePDFRenderer().render(html: html, page: page)
+        withUnsafeCurrentTask { $0?.cancel() }
+        return pdf
+    }
+}
+
 @Suite("Export CV workflow")
 struct ExportCVWorkflowTests {
+    @Test("an export cancelled while its print is checked ends in a cancellation, not in a failure")
+    func cancelledCheck() async throws {
+        let export = try workflow(renderer: PrintedThenCancelledRenderer())
+        await #expect(throws: CancellationError.self) {
+            _ = try await Task { try await export.export(Fixtures.fullCV(), language: language("it")) }.value
+        }
+    }
+
     @Test("a full CV exports to a complete PDF that holds every field of the document")
     func exportsEveryField() async throws {
         let outcome = try await workflow().export(Fixtures.fullCV(), language: language("it"))

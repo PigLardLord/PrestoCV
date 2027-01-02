@@ -28,6 +28,15 @@ actor RecordingRenderer: PDFRendering {
     }
 }
 
+/// Prints like the fake renderer, and cancels its task once it has: the next step is the check of the print.
+private struct CancellingRenderer: PDFRendering {
+    func render(html: String, page: PageSetup) async throws -> RenderedPDF {
+        let pdf = try await FakePDFRenderer().render(html: html, page: page)
+        withUnsafeCurrentTask { $0?.cancel() }
+        return pdf
+    }
+}
+
 @Suite("the rendering gate proves a design under the palette and every font scheme it can be used with (#125)")
 struct FixtureRenderingGateTests {
     private func gate(_ renderer: RecordingRenderer) throws -> FixtureRenderingGate {
@@ -44,6 +53,14 @@ struct FixtureRenderingGateTests {
         let first = try #require(rendered.first)
         #expect(first.contains(NamedPalette.plum.palette.customProperties + defaultFonts.customProperties))
         #expect(!first.contains(palette.customProperties))
+    }
+
+    @Test("a gate cancelled while it checks a print ends in a cancellation, not in a rejection")
+    func cancelledCheck() async throws {
+        let gate = try FixtureRenderingGate(renderer: CancellingRenderer(), inspector: MinimalPDFInspector(), fixture: fixture,
+                                            headings: headingsCatalog.headings(for: "it"))
+        let design = try DesignStoreContract.design(id: "clean", defaultPalette: .plum, defaultFonts: .system)
+        await #expect(throws: CancellationError.self) { try await Task { try await gate.verify(design) }.value }
     }
 
     @Test("a design is rendered once under each font scheme, always with its own palette")

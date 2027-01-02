@@ -1,0 +1,172 @@
+{
+  "certifications": [
+    {
+      "description": "Atteste la capacité à concevoir et déployer des systèmes évolutifs, hautement disponibles et tolérants aux pannes sur un cloud public.",
+      "issued": {
+        "year": 2021
+      },
+      "issuer": "Académie cloud Tallevent",
+      "link": "https://example.org/certification/cloud-architect",
+      "name": "Certification architecte de solutions cloud"
+    },
+    {
+      "description": "Atteste la maîtrise de la configuration, du déploiement et de l’administration de clusters de conteneurs.",
+      "issued": {
+        "year": 2020
+      },
+      "issuer": "Fondation Orchestration Libre",
+      "link": "https://example.org/certification/container-admin",
+      "name": "Certification administrateur de plateforme de conteneurs"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Master en informatique",
+      "description": "Spécialisation en systèmes distribués et apprentissage automatique. Projet de fin d’études sur l’orchestration de conteneurs dans le cloud.",
+      "school": "Université de Sablérac",
+      "start": {
+        "year": 2015
+      }
+    },
+    {
+      "current": false,
+      "degree": "Licence d’informatique, parcours génie logiciel",
+      "description": "Architecture logicielle et patrons de conception. Mention bien. Responsable du développement d’un système de notifications pour le campus.",
+      "school": "Université de Combeval",
+      "start": {
+        "year": 2012
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Vantréa",
+      "current": true,
+      "description": "Pilotage du développement d’une plateforme en microservices utilisée par plus de 10 millions de personnes. • Conception et réalisation d’un système événementiel traitant plus de 100 000 événements par seconde • Latence réduite de 40 % grâce à la mise en cache et à l’optimisation des bases de données • Mentorat de 5 ingénieurs juniors et définition de règles de qualité du code communes aux équipes",
+      "location": "Toulouse",
+      "role": "Ingénieur logiciel senior",
+      "start": {
+        "month": 3,
+        "year": 2020
+      }
+    },
+    {
+      "company": "Kyvelis Analytics",
+      "current": false,
+      "description": "Développement de chaînes de traitement de données pour une plateforme d’analyse financière. • Traitement des données en temps réel et par lots avec des outils open source • Fiabilité des données portée à 99,9 % grâce à des contrôles de validation • Livraison des fonctionnalités 30 % plus rapide en méthode agile avec l’équipe produit",
+      "end": {
+        "month": 2,
+        "year": 2020
+      },
+      "location": "Nantes",
+      "role": "Ingénieur logiciel",
+      "start": {
+        "month": 6,
+        "year": 2017
+      }
+    },
+    {
+      "company": "Brumelle Numérique",
+      "current": false,
+      "description": "Développement full stack de la première version d’un produit SaaS. • API REST avec Node.js et Express • Interface web responsive avec React et Redux • Participation aux revues de code et à la documentation technique",
+      "end": {
+        "month": 5,
+        "year": 2017
+      },
+      "location": "Montpellier",
+      "role": "Développeur junior (en alternance)",
+      "start": {
+        "month": 1,
+        "year": 2016
+      }
+    }
+  ],
+  "id": "7741A187-D5AD-5028-BE8A-84DAC05E187E",
+  "interests": [
+    "Contributions open source",
+    "Blog technique",
+    "VTT",
+    "Photographie"
+  ],
+  "language": "fr",
+  "languages": [
+    {
+      "language": "Français",
+      "proficiency": "native"
+    },
+    {
+      "language": "Anglais",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "romain.delaunois@example.com",
+    "fullName": "Romain Delaunois",
+    "location": "Toulouse",
+    "professionalTitle": "Ingénieur logiciel senior",
+    "summary": "Ingénieur logiciel avec plus de 9 ans d’expérience sur les systèmes distribués et les applications cloud. Spécialiste des architectures en microservices et des pratiques DevOps, j’encadre des équipes de développement. Attaché au code propre, à la conception des systèmes et à la montée en compétences des développeurs juniors.",
+    "website": "https://example.com/romain-delaunois"
+  },
+  "profiles": [
+    {
+      "link": "https://example.com/code/romain-delaunois",
+      "platform": "GitHub"
+    },
+    {
+      "link": "https://example.com/in/romain-delaunois",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.com/romain-delaunois",
+      "platform": "Portfolio"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "JavaScript"
+    },
+    {
+      "level": 5,
+      "name": "Python"
+    },
+    {
+      "level": 4,
+      "name": "React"
+    },
+    {
+      "level": 5,
+      "name": "Node.js"
+    },
+    {
+      "level": 4,
+      "name": "Architecture cloud"
+    },
+    {
+      "level": 4,
+      "name": "Docker"
+    },
+    {
+      "level": 3,
+      "name": "Orchestration de conteneurs"
+    },
+    {
+      "level": 5,
+      "name": "SQL"
+    },
+    {
+      "level": 4,
+      "name": "MongoDB"
+    },
+    {
+      "level": 5,
+      "name": "Conception de systèmes"
+    }
+  ],
+  "title": "Ingénieur logiciel senior – microservices et cloud",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

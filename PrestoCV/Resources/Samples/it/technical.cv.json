@@ -1,0 +1,172 @@
+{
+  "certifications": [
+    {
+      "description": "Progettazione e messa in esercizio di sistemi scalabili, affidabili e fault-tolerant su cloud pubblico.",
+      "issued": {
+        "year": 2021
+      },
+      "issuer": "Accademia Cloud Ombrosa",
+      "link": "https://example.org/certification/cloud-architect",
+      "name": "Certificazione Cloud Solutions Architect"
+    },
+    {
+      "description": "Configurazione, rilascio e gestione di cluster di container.",
+      "issued": {
+        "year": 2020
+      },
+      "issuer": "Fondazione Orchestrazione Aperta",
+      "link": "https://example.org/certification/container-admin",
+      "name": "Certificazione Amministratore di piattaforme container"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Laurea magistrale in Informatica",
+      "description": "Curriculum in sistemi distribuiti e apprendimento automatico. Tesi sull'orchestrazione dei container in ambienti cloud. Voto: 110 e lode.",
+      "school": "Università di Valleverde",
+      "start": {
+        "year": 2014
+      }
+    },
+    {
+      "current": false,
+      "degree": "Laurea triennale in Ingegneria informatica",
+      "description": "Architettura del software e design pattern. Progetto finale: un sistema di notifiche per il campus, di cui ho coordinato lo sviluppo.",
+      "school": "Università di Castelmonte",
+      "start": {
+        "year": 2011
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Lunarda S.p.A.",
+      "current": true,
+      "description": "Guido lo sviluppo di una piattaforma a microservizi usata da oltre 2 milioni di persone. • Ho progettato e realizzato un sistema a eventi che elabora più di 20.000 eventi al secondo • Ho ridotto la latenza del 40% grazie al caching e all'ottimizzazione del database • Ho seguito 5 sviluppatori junior e definito gli standard di codifica",
+      "location": "Milano",
+      "role": "Senior Software Engineer",
+      "start": {
+        "month": 3,
+        "year": 2020
+      }
+    },
+    {
+      "company": "Cartesio Analytics S.r.l.",
+      "current": false,
+      "description": "Sviluppo di pipeline di dati per una piattaforma di analisi finanziaria. • Ho realizzato l'elaborazione dei dati in tempo reale con Python e strumenti open source • Ho ridotto gli errori nei dati con controlli di validazione automatici • Lavorando in Agile con il team di prodotto, ho ridotto del 30% i tempi di rilascio",
+      "end": {
+        "month": 2,
+        "year": 2020
+      },
+      "location": "Bologna",
+      "role": "Software Engineer",
+      "start": {
+        "month": 6,
+        "year": 2017
+      }
+    },
+    {
+      "company": "Germoglio Digitale S.r.l.",
+      "current": false,
+      "description": "Sviluppo full stack della prima versione di un prodotto SaaS. • API REST con Node.js ed Express • Interfaccia web responsive con React e Redux • Code review e documentazione tecnica",
+      "end": {
+        "month": 5,
+        "year": 2017
+      },
+      "location": "Torino",
+      "role": "Sviluppatore junior (part-time durante gli studi)",
+      "start": {
+        "month": 1,
+        "year": 2016
+      }
+    }
+  ],
+  "id": "7C1E4B52-9A0D-4F3E-8B21-5D6A2C9E4F10",
+  "interests": [
+    "Contributi open source",
+    "Blog tecnico",
+    "Mountain bike",
+    "Fotografia"
+  ],
+  "language": "it",
+  "languages": [
+    {
+      "language": "Italiano",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglese",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "davide.ferlenghi@example.com",
+    "fullName": "Davide Ferlenghi",
+    "location": "Milano",
+    "professionalTitle": "Senior Software Engineer",
+    "summary": "Sviluppatore software con oltre 9 anni di esperienza su sistemi distribuiti e applicazioni cloud. Mi occupo di architetture a microservizi e DevOps e coordino gruppi di sviluppo. Tengo al codice pulito, alla progettazione dei sistemi e alla crescita dei colleghi più giovani.",
+    "website": "https://example.com/davide-ferlenghi"
+  },
+  "profiles": [
+    {
+      "link": "https://example.com/code/davide-ferlenghi",
+      "platform": "GitHub"
+    },
+    {
+      "link": "https://example.com/in/davide-ferlenghi",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.com/davide-ferlenghi",
+      "platform": "Portfolio"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "JavaScript"
+    },
+    {
+      "level": 5,
+      "name": "Python"
+    },
+    {
+      "level": 4,
+      "name": "React"
+    },
+    {
+      "level": 5,
+      "name": "Node.js"
+    },
+    {
+      "level": 4,
+      "name": "Architetture cloud"
+    },
+    {
+      "level": 4,
+      "name": "Docker"
+    },
+    {
+      "level": 3,
+      "name": "Orchestrazione di container"
+    },
+    {
+      "level": 5,
+      "name": "SQL"
+    },
+    {
+      "level": 4,
+      "name": "MongoDB"
+    },
+    {
+      "level": 5,
+      "name": "Progettazione di sistemi"
+    }
+  ],
+  "title": "Senior Software Engineer - Orizzonte Software S.p.A.",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

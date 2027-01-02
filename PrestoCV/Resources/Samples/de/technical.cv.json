@@ -1,0 +1,173 @@
+{
+  "certifications": [
+    {
+      "description": "Entwurf und Betrieb skalierbarer, hochverfügbarer und fehlertoleranter Systeme in der Public Cloud.",
+      "issued": {
+        "year": 2021
+      },
+      "issuer": "Cloud-Akademie Talgrund",
+      "link": "https://example.org/certification/cloud-architect",
+      "name": "Zertifizierter Cloud Solutions Architect"
+    },
+    {
+      "description": "Konfiguration, Bereitstellung und Verwaltung von Container-Clustern.",
+      "issued": {
+        "year": 2020
+      },
+      "issuer": "Stiftung Offene Orchestrierung",
+      "link": "https://example.org/certification/container-admin",
+      "name": "Zertifizierter Administrator für Container-Plattformen"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "M.Sc. Informatik",
+      "description": "Schwerpunkte: verteilte Systeme und maschinelles Lernen. Masterarbeit zur Container-Orchestrierung in der Cloud. Abschlussnote: 1,3.",
+      "school": "Universität Erlengrund",
+      "start": {
+        "year": 2014
+      }
+    },
+    {
+      "current": false,
+      "degree": "B.Sc. Softwaretechnik",
+      "description": "Softwarearchitektur und Entwurfsmuster. Abschlussprojekt: ein Benachrichtigungssystem für den Campus, mit Leitung der Entwicklung im Projektteam.",
+      "school": "Hochschule Auenfels",
+      "start": {
+        "year": 2011
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Lindwerk GmbH",
+      "current": true,
+      "description": "Leitung der Entwicklung einer Microservices-Plattform mit über 2 Millionen Nutzern. • Ereignisgesteuertes System für mehr als 20.000 Events pro Sekunde entworfen und umgesetzt • Antwortzeiten durch Caching und Datenbankoptimierung um 40 % gesenkt • 5 Junior-Entwickler betreut und Coding-Standards eingeführt",
+      "location": "Berlin",
+      "role": "Senior Software Engineer",
+      "start": {
+        "month": 3,
+        "year": 2020
+      }
+    },
+    {
+      "company": "Zahlenfeld Analytics GmbH",
+      "current": false,
+      "description": "Datenpipelines für eine Plattform zur Finanzanalyse. • Echtzeit-Datenverarbeitung mit Python und Open-Source-Werkzeugen aufgebaut • Datenfehler durch automatische Validierung reduziert • Mit dem Produktteam agil gearbeitet und Release-Zyklen um 30 % verkürzt",
+      "end": {
+        "month": 2,
+        "year": 2020
+      },
+      "location": "Hamburg",
+      "role": "Software Engineer",
+      "start": {
+        "month": 6,
+        "year": 2017
+      }
+    },
+    {
+      "company": "Sprossenwerk Digital GmbH",
+      "current": false,
+      "description": "Full-Stack-Entwicklung der ersten Version eines SaaS-Produkts. • REST-APIs mit Node.js und Express • Responsive Weboberfläche mit React und Redux • Code-Reviews und technische Dokumentation",
+      "end": {
+        "month": 5,
+        "year": 2017
+      },
+      "location": "Leipzig",
+      "role": "Werkstudent Softwareentwicklung",
+      "start": {
+        "month": 1,
+        "year": 2016
+      }
+    }
+  ],
+  "id": "3F9B0D77-2E45-4C18-A6D3-90B1E7C4A8D2",
+  "interests": [
+    "Open-Source-Beiträge",
+    "Tech-Blog",
+    "Mountainbiken",
+    "Fotografie"
+  ],
+  "language": "de",
+  "languages": [
+    {
+      "language": "Deutsch",
+      "proficiency": "native"
+    },
+    {
+      "language": "Englisch",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "jannik.thalberg@example.com",
+    "fullName": "Jannik Thalberg",
+    "location": "Berlin",
+    "phone": "+49 30 23125 047",
+    "professionalTitle": "Senior Software Engineer",
+    "summary": "Softwareentwickler mit über 9 Jahren Erfahrung in verteilten Systemen und Cloud-Anwendungen. Schwerpunkte: Microservices, DevOps und fachliche Leitung von Entwicklungsteams. Mir liegen sauberer Code, durchdachte Architektur und die Förderung jüngerer Kolleginnen und Kollegen am Herzen.",
+    "website": "https://example.com/jannik-thalberg"
+  },
+  "profiles": [
+    {
+      "link": "https://example.com/code/jannik-thalberg",
+      "platform": "GitHub"
+    },
+    {
+      "link": "https://example.com/in/jannik-thalberg",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.com/jannik-thalberg",
+      "platform": "Portfolio"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "JavaScript"
+    },
+    {
+      "level": 5,
+      "name": "Python"
+    },
+    {
+      "level": 4,
+      "name": "React"
+    },
+    {
+      "level": 5,
+      "name": "Node.js"
+    },
+    {
+      "level": 4,
+      "name": "Cloud-Architektur"
+    },
+    {
+      "level": 4,
+      "name": "Docker"
+    },
+    {
+      "level": 3,
+      "name": "Container-Orchestrierung"
+    },
+    {
+      "level": 5,
+      "name": "SQL"
+    },
+    {
+      "level": 4,
+      "name": "MongoDB"
+    },
+    {
+      "level": 5,
+      "name": "Systemarchitektur"
+    }
+  ],
+  "title": "Senior Software Engineer - Nordbogen Software GmbH",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

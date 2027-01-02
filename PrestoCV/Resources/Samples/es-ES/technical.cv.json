@@ -1,0 +1,172 @@
+{
+  "certifications": [
+    {
+      "description": "Acredita el diseño y despliegue de sistemas escalables, de alta disponibilidad y tolerantes a fallos en la nube pública.",
+      "issued": {
+        "year": 2021
+      },
+      "issuer": "Academia Cloud Brumalba",
+      "link": "https://example.org/certification/cloud-architect",
+      "name": "Arquitecto de Soluciones en la Nube Certificado"
+    },
+    {
+      "description": "Demuestra destreza para configurar, desplegar y gestionar clústeres de contenedores.",
+      "issued": {
+        "year": 2020
+      },
+      "issuer": "Fundación Contenedores Abiertos Nimbo",
+      "link": "https://example.org/certification/container-admin",
+      "name": "Administrador Certificado de Plataformas de Contenedores"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Máster en Ingeniería Informática",
+      "description": "Especialidad en sistemas distribuidos y aprendizaje automático. Trabajo fin de máster sobre optimización de la orquestación de contenedores en la nube.",
+      "school": "Universidad de Vegaclara",
+      "start": {
+        "year": 2018
+      }
+    },
+    {
+      "current": false,
+      "degree": "Grado en Ingeniería del Software",
+      "description": "Orientado a arquitectura de software y patrones de diseño. Nota media de sobresaliente. Responsable de desarrollo del proyecto final: avisos para el campus.",
+      "school": "Universidad de Torrelinde",
+      "start": {
+        "year": 2012
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Vantelia Tecnologías S.L.",
+      "current": true,
+      "description": "Lideré el desarrollo de una plataforma de microservicios con más de 10 millones de usuarios. • Diseñé e implanté un sistema basado en eventos que procesa más de 100.000 eventos por segundo • Reduje la latencia del sistema un 40 % con estrategias de caché y optimización de la base de datos • Fui mentor de 5 ingenieros júnior y fijé los estándares de código de varios equipos",
+      "location": "Madrid",
+      "role": "Ingeniero de software sénior",
+      "start": {
+        "month": 3,
+        "year": 2020
+      }
+    },
+    {
+      "company": "Quiverna Analytics S.L.",
+      "current": false,
+      "description": "Desarrollé flujos de procesamiento de datos para una plataforma de análisis financiero. • Construí una solución de datos en tiempo real con frameworks de código abierto para flujos y procesos por lotes • Elevé la precisión de los datos al 99,9 % con frameworks de validación • Colaboré con el equipo de producto para entregar funcionalidades un 30 % más rápido con metodologías ágiles",
+      "end": {
+        "month": 2,
+        "year": 2020
+      },
+      "location": "Málaga",
+      "role": "Ingeniero de software",
+      "start": {
+        "month": 6,
+        "year": 2017
+      }
+    },
+    {
+      "company": "Nidal Ventures S.L.",
+      "current": false,
+      "description": "Desarrollo full stack del producto mínimo viable de un servicio SaaS. • Implementé API REST con Node.js y Express • Desarrollé una interfaz adaptable con React y Redux • Participé en revisiones de código y contribuí a la documentación técnica",
+      "end": {
+        "month": 5,
+        "year": 2017
+      },
+      "location": "Sevilla",
+      "role": "Programador júnior",
+      "start": {
+        "month": 1,
+        "year": 2016
+      }
+    }
+  ],
+  "id": "D1FAD992-E726-553F-892E-B383821B61B3",
+  "interests": [
+    "Contribuciones de código abierto",
+    "Blog técnico",
+    "Bicicleta de montaña",
+    "Fotografía"
+  ],
+  "language": "es",
+  "languages": [
+    {
+      "language": "Español",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglés",
+      "proficiency": "b2"
+    }
+  ],
+  "personal": {
+    "email": "sergio.navas@example.com",
+    "fullName": "Sergio Navas Corral",
+    "location": "Madrid",
+    "professionalTitle": "Ingeniero de software sénior",
+    "summary": "Ingeniero de software sénior con más de 10 años desarrollando sistemas distribuidos escalables y aplicaciones nativas en la nube. Experiencia en arquitectura de microservicios, prácticas DevOps y liderazgo de equipos de ingeniería. Me apasionan el código limpio, el diseño de sistemas y acompañar a los programadores júnior.",
+    "website": "https://example.com/sergio-navas"
+  },
+  "profiles": [
+    {
+      "link": "https://example.com/code/sergio-navas",
+      "platform": "GitHub"
+    },
+    {
+      "link": "https://example.com/in/sergio-navas",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.com/sergio-navas",
+      "platform": "Portfolio"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "JavaScript"
+    },
+    {
+      "level": 5,
+      "name": "Python"
+    },
+    {
+      "level": 4,
+      "name": "React"
+    },
+    {
+      "level": 5,
+      "name": "Node.js"
+    },
+    {
+      "level": 4,
+      "name": "Arquitectura en la nube"
+    },
+    {
+      "level": 4,
+      "name": "Docker"
+    },
+    {
+      "level": 3,
+      "name": "Orquestación de contenedores"
+    },
+    {
+      "level": 5,
+      "name": "SQL"
+    },
+    {
+      "level": 4,
+      "name": "MongoDB"
+    },
+    {
+      "level": 5,
+      "name": "Diseño de sistemas"
+    }
+  ],
+  "title": "Ingeniero de software sénior | Sistemas distribuidos y nube",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}
