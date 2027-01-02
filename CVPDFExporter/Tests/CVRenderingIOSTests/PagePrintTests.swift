@@ -114,6 +114,34 @@ struct PagePrintTests {
         #expect(read.pageCount == 2 && read.page(at: 1)?.annotations.isEmpty == true)
     }
 
+    /// The steps of a print with a link: 1 counts the pages, 2 and 3 draw them, 4 looks for the link, 5 and 6 draw again,
+    /// 7 looks again.
+    @Test("pages that are drawn are the PDF at the limit, however long their links take, and the source stays until the thread ends",
+          arguments: 4...7)
+    func linksThatTakeTooLong(stuckAt step: Int) async throws {
+        let gate = ThreadGate(), limit = HeldClock(), steps = Mutex(0)
+        var source: Source? = Source()
+        weak let kept = source
+        let reached: @Sendable () -> Void = {
+            guard steps.withLock({ $0 += 1; return $0 }) == step else { return }
+            limit.release()
+            gate.wait()
+        }
+        let print = PagePrint(TwoPages { _ in reached() }, maxPages: 2, keeping: [try #require(source)], links: none, finder: StubFinder {
+            reached()
+            return [Self.link]
+        })
+        source = nil
+        let printed = try await print.run(timeout: MainActorTimeLimit(.seconds(1), clock: limit))
+        let read = try #require(PDFDocument(data: printed.data))
+        #expect(printed.pageCount == 2 && printed.requiredPages == 2 && read.pageCount == 2)
+        #expect(read.page(at: 1)?.annotations.isEmpty == true)
+        #expect(kept != nil, "the thread still prints from it")
+        gate.open()
+        #expect(await eventually { kept == nil })
+        #expect(steps.withLock { $0 } == step, "an abandoned print goes no further")
+    }
+
     @Test("a cancellation that arrives while the links are looked for is never a PDF, and draws no page", arguments: [1, 2])
     func cancelledAtTheLinks(look: Int) async throws {
         let running = Mutex<Task<PagePrint.Printed, any Error>?>(nil), steps = Mutex<[PrintStep]>([]), looks = Mutex(0)
