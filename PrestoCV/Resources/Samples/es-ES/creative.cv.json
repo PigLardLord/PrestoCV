@@ -1,0 +1,181 @@
+{
+  "certifications": [
+    {
+      "description": "Certificación avanzada en principios de usabilidad y experiencia de usuario.",
+      "issued": {
+        "year": 2022
+      },
+      "issuer": "Asociación de Usabilidad Garbinada",
+      "link": "https://example.org/training/usability",
+      "name": "Certificación profesional en usabilidad"
+    },
+    {
+      "description": "Formación completa en el proceso y las metodologías del diseño UX.",
+      "issued": {
+        "year": 2019
+      },
+      "issuer": "Almazuela Formación Digital",
+      "link": "https://example.org/certificates/ux-design",
+      "name": "Certificado Profesional en Diseño UX"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "Máster en Diseño Gráfico",
+      "description": "Centrado en diseño de interacción digital y motion graphics. Proyecto final sobre diseño inclusivo y accesibilidad.",
+      "school": "Escuela de Diseño Calatrel",
+      "start": {
+        "year": 2019
+      }
+    },
+    {
+      "current": false,
+      "degree": "Grado en Comunicación Visual",
+      "description": "Especial atención a la tipografía y la experiencia de usuario. Premio extraordinario de fin de grado. Lideré el equipo de diseño del proyecto de fin de grado.",
+      "school": "Escuela Superior de Arte y Diseño Miralbo",
+      "start": {
+        "year": 2012
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Agencia Pliegoluz",
+      "current": true,
+      "description": "Lidero el diseño de una plataforma fintech que utilizan más de 2 millones de clientes. • Creé un sistema de diseño completo que han adoptado más de 15 equipos de producto • Aumenté un 35 % la interacción de los usuarios con mejoras de UX y test A/B • Gestiono un equipo de 4 diseñadores e implanté las revisiones de diseño",
+      "location": "Barcelona",
+      "role": "Diseñadora UX/UI sénior",
+      "start": {
+        "month": 4,
+        "year": 2021
+      }
+    },
+    {
+      "company": "Oruxa Interactive",
+      "current": false,
+      "description": "Diseñé una plataforma de tecnología sostenible para la monitorización medioambiental. • Dirigí todo el proceso, desde la investigación con usuarios hasta la implementación • Hice prototipos interactivos que redujeron un 50 % el tiempo de consenso entre las partes implicadas • Colaboré con ingeniería para garantizar la viabilidad y la calidad del diseño",
+      "end": {
+        "month": 3,
+        "year": 2021
+      },
+      "location": "Bilbao",
+      "role": "Diseñadora de producto",
+      "start": {
+        "month": 8,
+        "year": 2018
+      }
+    },
+    {
+      "company": "Estudio Tizalina",
+      "current": false,
+      "description": "Creé recursos gráficos y maquetas para campañas de marketing. • Diseñé identidades de marca para más de 20 clientes de distintos sectores • Desarrollé wireframes y prototipos para aplicaciones móviles y web • Participé en sesiones de test con usuarios e incorporé sus comentarios a los diseños",
+      "end": {
+        "month": 7,
+        "year": 2018
+      },
+      "location": "Valencia",
+      "role": "Diseñadora júnior",
+      "start": {
+        "month": 6,
+        "year": 2016
+      }
+    }
+  ],
+  "id": "DC396E25-E1C1-58EE-B041-449C50C6D591",
+  "interests": [
+    "Tipografía",
+    "Arte digital",
+    "Fotografía",
+    "Viajes",
+    "Diseño sostenible"
+  ],
+  "language": "es",
+  "languages": [
+    {
+      "language": "Español",
+      "proficiency": "native"
+    },
+    {
+      "language": "Catalán",
+      "proficiency": "c2"
+    },
+    {
+      "language": "Inglés",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "laia.ferrer@example.com",
+    "fullName": "Laia Ferrer Montornés",
+    "location": "Barcelona",
+    "professionalTitle": "Diseñadora UX/UI sénior",
+    "summary": "Diseñadora con 10 años de experiencia creando productos digitales intuitivos para startups y empresas multinacionales. Especializada en diseño centrado en las personas, sistemas de diseño y experiencias multiplataforma. Me apasiona la accesibilidad y crear interfaces bonitas y útiles que resuelvan problemas reales.",
+    "website": "https://laia-ferrer.example.com"
+  },
+  "profiles": [
+    {
+      "link": "https://laia-ferrer.example.com",
+      "platform": "Portfolio"
+    },
+    {
+      "link": "https://example.com/shots/laia-ferrer",
+      "platform": "Galería de diseño"
+    },
+    {
+      "link": "https://example.com/in/laia-ferrer",
+      "platform": "LinkedIn"
+    },
+    {
+      "link": "https://example.com/gallery/laia-ferrer",
+      "platform": "Galería de proyectos"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Herramientas de diseño de interfaces"
+    },
+    {
+      "level": 5,
+      "name": "Programas de diseño gráfico"
+    },
+    {
+      "level": 4,
+      "name": "Ilustración vectorial"
+    },
+    {
+      "level": 5,
+      "name": "Prototipado"
+    },
+    {
+      "level": 4,
+      "name": "Investigación con usuarios"
+    },
+    {
+      "level": 5,
+      "name": "Sistemas de diseño"
+    },
+    {
+      "level": 4,
+      "name": "Accesibilidad"
+    },
+    {
+      "level": 3,
+      "name": "Ilustración"
+    },
+    {
+      "level": 3,
+      "name": "Motion graphics"
+    },
+    {
+      "level": 5,
+      "name": "Identidad de marca"
+    }
+  ],
+  "title": "Diseñadora UX/UI sénior | Sistemas de diseño y accesibilidad",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

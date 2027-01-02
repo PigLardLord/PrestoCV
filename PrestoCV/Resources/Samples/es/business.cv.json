@@ -1,0 +1,164 @@
+{
+  "certifications": [
+    {
+      "description": "Certificación avanzada en metodologías de mejora de procesos y análisis estadístico.",
+      "issued": {
+        "year": 2018
+      },
+      "issuer": "Sociedad Andina de Calidad Vertiente",
+      "link": "https://example.org/certification/black-belt",
+      "name": "Cinturón Negro Six Sigma"
+    },
+    {
+      "description": "Acredita conocimientos y experiencia en la dirección de proyectos.",
+      "issued": {
+        "year": 2015
+      },
+      "issuer": "Instituto de Gerencia de Proyectos Faro Andino",
+      "link": "https://example.org/certification/project-practitioner",
+      "name": "Profesional Certificado en Dirección de Proyectos"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "MBA con énfasis en Operaciones y Estrategia",
+      "description": "Modalidad ejecutiva. Reconocimiento al mérito académico. Lideré un proyecto de consultoría para una gran empresa multinacional.",
+      "school": "Escuela de Negocios Altoquindío",
+      "start": {
+        "year": 2014
+      }
+    },
+    {
+      "current": false,
+      "degree": "Ingeniería Industrial",
+      "description": "Énfasis en optimización de sistemas y gestión de la calidad. Grado con honores. Presidente de la asociación de estudiantes de Ingeniería Industrial.",
+      "school": "Universidad Tecnológica de Sierralta",
+      "start": {
+        "year": 2008
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Manufacturas Halcorra S.A.S.",
+      "current": true,
+      "description": "Dirijo las operaciones de 5 plantas con ingresos anuales de 850.000 millones de pesos. • Implementé principios de manufactura esbelta que redujeron los costos en un 18 % • Lideré la transformación digital que mejoró en un 30 % la eficiencia de la cadena de suministro • Respondo por el estado de resultados del área y supero de forma constante las metas",
+      "location": "Bogotá",
+      "role": "Director de Operaciones",
+      "start": {
+        "month": 1,
+        "year": 2020
+      }
+    },
+    {
+      "company": "Logística Brisandes S.A.S.",
+      "current": false,
+      "description": "Gestioné una red logística que atendía a más de 500 clientes en todo el país. • Abrí la operación en 3 mercados nuevos y aumenté los ingresos en un 45 % • Creé un tablero de indicadores clave que agilizó en un 40 % la toma de decisiones • Negocié contratos con proveedores que generaron ahorros anuales de 4.000 millones de pesos",
+      "end": {
+        "month": 12,
+        "year": 2019
+      },
+      "location": "Medellín",
+      "role": "Gerente de Operaciones",
+      "start": {
+        "month": 3,
+        "year": 2016
+      }
+    },
+    {
+      "company": "Pedraluna Consultores S.A.S.",
+      "current": false,
+      "description": "Consultoría de operaciones para empresas medianas. • Levanté procesos y analicé la eficiencia de más de 25 clientes • Construí modelos de retorno de la inversión para proyectos de mejora operativa • Facilité talleres con la alta dirección sobre gestión del cambio y estrategia",
+      "end": {
+        "month": 2,
+        "year": 2016
+      },
+      "location": "Cali",
+      "role": "Analista de Negocios",
+      "start": {
+        "month": 6,
+        "year": 2013
+      }
+    }
+  ],
+  "id": "F629B5DA-1479-5459-A2EA-B57FC27F43FD",
+  "interests": [
+    "Desarrollo de líderes",
+    "Mentoría",
+    "Golf",
+    "Lectura de negocios e historia",
+    "Voluntariado"
+  ],
+  "language": "es",
+  "languages": [
+    {
+      "language": "Español",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglés",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "mauricio.restrepo@example.com",
+    "fullName": "Mauricio Restrepo Vallejo",
+    "location": "Bogotá, Colombia",
+    "professionalTitle": "Director de Operaciones",
+    "summary": "Directivo de operaciones con más de 13 años impulsando eficiencia y crecimiento en industria, logística y consultoría. Experto en optimización de procesos, planeación estratégica y liderazgo de equipos interdisciplinarios. He logrado mejoras de dos dígitos en indicadores operativos y he liderado equipos de más de 100 personas."
+  },
+  "profiles": [
+    {
+      "link": "https://example.com/in/mauricio-restrepo",
+      "platform": "LinkedIn"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Planeación estratégica"
+    },
+    {
+      "level": 5,
+      "name": "Optimización de procesos"
+    },
+    {
+      "level": 5,
+      "name": "Dirección de proyectos"
+    },
+    {
+      "level": 5,
+      "name": "Manejo de presupuestos"
+    },
+    {
+      "level": 5,
+      "name": "Liderazgo de equipos"
+    },
+    {
+      "level": 4,
+      "name": "Cadena de suministro"
+    },
+    {
+      "level": 4,
+      "name": "Análisis de datos"
+    },
+    {
+      "level": 4,
+      "name": "Gestión del cambio"
+    },
+    {
+      "level": 4,
+      "name": "Lean Six Sigma"
+    },
+    {
+      "level": 3,
+      "name": "Modelación financiera"
+    }
+  ],
+  "title": "Director de Operaciones | Manufactura y cadena de suministro",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

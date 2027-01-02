@@ -18,6 +18,7 @@ struct CVRowView: View {
     /// Opens the CV, then its export: Export PDF of the card and of the one CV.
     let export: () -> Void
     @Environment(\.locale) private var locale
+    @Environment(\.calendar) private var calendar
     @State private var renaming = false
     @State private var newTitle = ""
     @State private var deleting = false
@@ -101,7 +102,7 @@ struct CVRowView: View {
     /// first save
     private var savedNote: LocalizedStringResource? {
         guard let lastSaved = row.lastSaved else { return nil }
-        let saved = sinceSaved(lastSaved)
+        let saved = SavedTime(saved: lastSaved, now: list.now, calendar: calendar).words(in: locale)
         guard let code = row.look?.designName else { return "list.row.saved \(saved)" }
         var name = LocalizedStringResource(String.LocalizationValue(code))
         name.locale = locale
@@ -162,14 +163,5 @@ struct CVRowView: View {
 
     private func delete() {
         Task { await list.delete(row.reference) }
-    }
-
-    /// "2 days ago", from the moment the list last read the time.
-    private func sinceSaved(_ lastSaved: Date) -> String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.locale = locale
-        formatter.dateTimeStyle = .named
-        formatter.formattingContext = .middleOfSentence
-        return formatter.localizedString(for: lastSaved, relativeTo: list.now)
     }
 }

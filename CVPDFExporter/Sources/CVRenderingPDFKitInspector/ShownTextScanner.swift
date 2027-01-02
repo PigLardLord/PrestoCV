@@ -28,6 +28,8 @@ struct ShownText: Equatable {
 /// attributes, which resolve every embedded font by name (slow and verbose for the system font; #562).
 struct ShownTextReading {
     var runs: [ShownText] = []
+    /// Where the content draws each image XObject, in page space: the system draws an emoji as one (#1041).
+    var pictures: [CGRect] = []
     /// The form XObjects the content drew and the scan read.
     var formsRead = 0
     /// Whether the scan read the whole content: false when it met a form it could not read, an operand it could not
@@ -132,7 +134,7 @@ enum ShownTextScanner {
         }
         CGPDFOperatorTableSetCallback(table, "Do") { scanner, info in
             guard let collector = collecting(info), let name = collector.name(from: scanner) else { return }
-            collector.drawForm(named: name, from: CGPDFScannerGetContentStream(scanner))
+            collector.drawObject(named: name, from: CGPDFScannerGetContentStream(scanner))
         }
         return table
     }
@@ -528,10 +530,11 @@ private final class ShownTextCollector {
         textMatrix = CGAffineTransform(translationX: shift, y: 0).concatenating(textMatrix)
     }
 
-    /// Reads the form XObject `name` of `parent`'s resources as the content draws it: in its own graphics state, its
-    /// matrix concatenated to the current transform. Images and every other kind of XObject show no text. An XObject
-    /// the scan cannot resolve, or a form it cannot read, makes the reading incomplete.
-    func drawForm(named name: UnsafePointer<CChar>, from parent: CGPDFContentStreamRef) {
+    /// Reads the XObject `name` of `parent`'s resources as the content draws it: an image as a picture, which fills the
+    /// unit square of the current transform; a form in its own graphics state, its matrix concatenated to the current
+    /// transform. Any other kind shows nothing. An XObject the scan cannot resolve, or a form it cannot read, makes the
+    /// reading incomplete.
+    func drawObject(named name: UnsafePointer<CChar>, from parent: CGPDFContentStreamRef) {
         var stream: CGPDFStreamRef?
         var subtype: UnsafePointer<CChar>?
         guard let object = CGPDFContentStreamGetResource(parent, "XObject", name),
@@ -540,7 +543,9 @@ private final class ShownTextCollector {
             reading.isComplete = false
             return
         }
-        guard String(cString: subtype) == "Form" else { return }
+        let kind = String(cString: subtype)
+        if kind == "Image" { reading.pictures.append(CGRect(x: 0, y: 0, width: 1, height: 1).applying(state.ctm)) }
+        guard kind == "Form" else { return }
         var resources: CGPDFDictionaryRef?
         guard depth < ShownTextScanner.formDepthLimit, CGPDFDictionaryGetDictionary(dictionary, "Resources", &resources),
               let resources, let matrix = Self.matrix(of: dictionary) else {

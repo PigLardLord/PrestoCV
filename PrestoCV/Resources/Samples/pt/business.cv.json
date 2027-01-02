@@ -1,0 +1,164 @@
+{
+  "certifications": [
+    {
+      "description": "Certificação avançada em metodologias de melhoria de processos e análise estatística.",
+      "issued": {
+        "year": 2018
+      },
+      "issuer": "Sociedade Cerrado da Qualidade",
+      "link": "https://example.org/certification/black-belt",
+      "name": "Black Belt em Lean Six Sigma"
+    },
+    {
+      "description": "Certificação que comprova conhecimento e experiência em gestão de projetos.",
+      "issued": {
+        "year": 2015
+      },
+      "issuer": "Instituto Aroeira de Gerenciamento de Projetos",
+      "link": "https://example.org/certification/project-practitioner",
+      "name": "Certificação em Gerenciamento de Projetos"
+    }
+  ],
+  "createdAt": "2026-09-29T00:00:00Z",
+  "education": [
+    {
+      "current": false,
+      "degree": "MBA em Gestão de Operações e Estratégia",
+      "description": "Destaque acadêmico da turma. Liderei um projeto de consultoria para uma grande multinacional.",
+      "school": "Escola de Negócios Cumaru",
+      "start": {
+        "year": 2017
+      }
+    },
+    {
+      "current": false,
+      "degree": "Bacharelado em Engenharia de Produção",
+      "description": "Ênfase em otimização de sistemas e gestão da qualidade. Recebi o prêmio de mérito acadêmico do curso. Presidente do centro acadêmico de Engenharia de Produção.",
+      "school": "Instituto Tecnológico Peroba",
+      "start": {
+        "year": 2008
+      }
+    }
+  ],
+  "experiences": [
+    {
+      "company": "Metalúrgica Andiroba S.A.",
+      "current": true,
+      "description": "Respondo pelas operações de 5 fábricas, com receita anual de R$ 2 bilhões. • Implantei os princípios de produção enxuta e reduzi os custos em 18% • Liderei a transformação digital, que aumentou em 30% a eficiência da cadeia de suprimentos • Gerenciei o P&L da diretoria de operações, superando as metas de forma consistente",
+      "location": "São Paulo, SP",
+      "role": "Diretor de Operações",
+      "start": {
+        "month": 1,
+        "year": 2020
+      }
+    },
+    {
+      "company": "Rota Sucupira Logística Ltda.",
+      "current": false,
+      "description": "Gerenciei uma rede logística que atendia mais de 500 clientes em todo o país. • Expandi a operação para 3 novos mercados, com aumento de 45% na receita • Criei um painel de indicadores que acelerou em 40% a tomada de decisão • Negociei contratos com fornecedores, com economia de R$ 3 milhões por ano",
+      "end": {
+        "month": 12,
+        "year": 2019
+      },
+      "location": "Campinas, SP",
+      "role": "Gerente de Operações",
+      "start": {
+        "month": 3,
+        "year": 2016
+      }
+    },
+    {
+      "company": "Imbuia Estratégia Consultoria",
+      "current": false,
+      "description": "Consultoria em operações para empresas de médio porte. • Mapeei processos e analisei a eficiência de mais de 25 clientes • Elaborei modelos de retorno sobre investimento para projetos de melhoria • Conduzi workshops com executivos sobre gestão de mudanças e estratégia",
+      "end": {
+        "month": 2,
+        "year": 2016
+      },
+      "location": "Curitiba, PR",
+      "role": "Analista de Negócios",
+      "start": {
+        "month": 6,
+        "year": 2013
+      }
+    }
+  ],
+  "id": "C401EFEE-FA13-51BE-B84C-DF82795221AE",
+  "interests": [
+    "Desenvolvimento de lideranças",
+    "Mentoria",
+    "Tênis",
+    "Leitura (negócios e história)",
+    "Trabalho voluntário"
+  ],
+  "language": "pt",
+  "languages": [
+    {
+      "language": "Português",
+      "proficiency": "native"
+    },
+    {
+      "language": "Inglês",
+      "proficiency": "c1"
+    }
+  ],
+  "personal": {
+    "email": "rogerio.tavares@example.com",
+    "fullName": "Rogério Vasconcellos Tavares",
+    "location": "São Paulo, SP",
+    "professionalTitle": "Diretor de Operações",
+    "summary": "Executivo de operações com mais de 13 anos de experiência em eficiência e crescimento nos setores industrial, logístico e de consultoria. Especialista em melhoria de processos, planejamento estratégico e liderança de áreas multidisciplinares. Histórico de ganhos de dois dígitos nos indicadores operacionais e de liderança de equipes com mais de 100 pessoas."
+  },
+  "profiles": [
+    {
+      "link": "https://example.com/in/rogerio-tavares",
+      "platform": "LinkedIn"
+    }
+  ],
+  "revision": 1,
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "level": 5,
+      "name": "Planejamento estratégico"
+    },
+    {
+      "level": 5,
+      "name": "Melhoria de processos"
+    },
+    {
+      "level": 5,
+      "name": "Gestão de projetos"
+    },
+    {
+      "level": 5,
+      "name": "Gestão orçamentária"
+    },
+    {
+      "level": 5,
+      "name": "Liderança de equipes"
+    },
+    {
+      "level": 4,
+      "name": "Cadeia de suprimentos"
+    },
+    {
+      "level": 4,
+      "name": "Análise de dados"
+    },
+    {
+      "level": 4,
+      "name": "Gestão de mudanças"
+    },
+    {
+      "level": 4,
+      "name": "Lean Six Sigma"
+    },
+    {
+      "level": 3,
+      "name": "Modelagem financeira"
+    }
+  ],
+  "title": "Diretor de Operações - indústria e cadeia de suprimentos",
+  "updatedAt": "2026-09-29T00:00:00Z"
+}

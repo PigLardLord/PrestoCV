@@ -157,6 +157,26 @@ struct ShownTextTests {
         #expect(PDFKitFonts.lines(of: data)?.map(\.height) == [6, 3])
     }
 
+    @Test("each picture inside the page is one object replacement character after the page's text, through a form too",
+          arguments: [
+              ("", ""), ("q 12 0 0 12 100 700 cm /Im0 Do Q", "\n\u{FFFC}"),
+              ("q 12 0 0 12 100 700 cm /Im0 Do Q q 12 0 0 12 120 700 cm /Im0 Do Q", "\n\u{FFFC}\u{FFFC}"),
+              ("q 1 0 0 1 50 50 cm /Fm0 Do Q", "\n\u{FFFC}"), ("q 12 0 0 12 590 700 cm /Im0 Do Q", ""),
+              ("q 12 0 0 12 100 -20 cm /Im0 Do Q", ""), ("q 1 0 0 1 590 0 cm /Fm0 Do Q", ""),
+          ])
+    func pictures(drawn: String, marks: String) {
+        let data = Self.handWritten([
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> "
+                + "/XObject << /Im0 6 0 R /Fm0 7 0 R >> >> /Contents 4 0 R >>",
+            Self.stream("BT /F1 12 Tf 100 600 Td (Words) Tj ET " + drawn),
+            Self.helvetica,
+            Self.stream("7", "/Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 "),
+            Self.stream("q 12 0 0 12 10 10 cm /Im0 Do Q",
+                        "/Type /XObject /Subtype /Form /BBox [0 0 595 842] /Resources << /XObject << /Im0 6 0 R >> >> "),
+        ])
+        #expect(PDFKitInspector().text(of: data) == "Words" + marks)
+    }
+
     /// A one-page A4 PDF whose page content `content` shows Helvetica (`/F1`) and may name the graphics state parameters
     /// `/Small` (Helvetica at 3 pt), `/Clear` (no font), `/Broken` (a font entry that is not [font size]), and `/BadSize`
     /// (Helvetica at a size that is not a number).

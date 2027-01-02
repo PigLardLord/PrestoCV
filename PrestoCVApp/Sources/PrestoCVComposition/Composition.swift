@@ -556,7 +556,10 @@ public final class Composition {
         let corrector: any TextCorrecting
         let dictionary: any KnownWords
         let resources = Bundle.main.resourceURL ?? Bundle.main.bundleURL
-        let bundled = resources.appendingPathComponent("Samples", isDirectory: true)
+        let bundled = DirectorySampleCVSource.folder(
+            in: resources.appendingPathComponent("Samples", isDirectory: true),
+            localization: Bundle.main.preferredLocalizations.first
+        )
         let samples: URL
         let legacy: URL
         let leftovers: LegacyLeftoverPaths

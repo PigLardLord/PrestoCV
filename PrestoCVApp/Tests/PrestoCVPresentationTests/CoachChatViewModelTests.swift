@@ -219,6 +219,16 @@ struct CoachChatViewModelTests {
         #expect(chat.question?.key == "coach.question.qualities", "Nothing is sent while words are left out")
     }
 
+    @Test("an item that is not among those shown is not chosen, and what was said stays")
+    func unknownPick() async {
+        let chat = await Self.open()
+        chat.skip(to: "coach.question.qualities")
+        for pick in chat.picks.prefix(4) { chat.toggle(pick) }
+        let shown = chat.picks
+        chat.toggle(CoachPick(id: shown.count, text: .words("Kind"), isChosen: false))
+        #expect(chat.picks == shown && chat.problem == .tooManyPicks(max: 3))
+    }
+
     @Test("every answer taken is kept at once, in order, and a new chat goes on from there")
     func keeps() async {
         let coach = CoachFake()
