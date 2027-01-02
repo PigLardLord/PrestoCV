@@ -15,7 +15,7 @@ import CVRenderingNativeTestSupport
 @Suite("#76 · the iOS renderer, checked with PDFKit", .serialized, .timeLimit(.minutes(3)))
 struct IOSPDFRendererTests {
     func renderer() async throws -> IOSPDFRenderer {
-        IOSPDFRenderer(rules: try await SecureWebViewConfiguration.compileRules(), clock: ContinuousClock())
+        IOSPDFRenderer(rules: try await SecureWebViewConfiguration.compileRules(), linkFinder: PDFKitLinkFinder(), clock: ContinuousClock())
     }
 
     @Test("passes the renderer contract: every field, the real page count, truncation and cancellation")
@@ -95,7 +95,7 @@ struct IOSPDFRendererTests {
     @Test("a print that does not end within its limit is a typed failure")
     func printTimesOut() async throws {
         let rules = try await SecureWebViewConfiguration.compileRules()
-        let renderer = IOSPDFRenderer(rules: rules, clock: ContinuousClock(), printTimeout: .zero)
+        let renderer = IOSPDFRenderer(rules: rules, linkFinder: PDFKitLinkFinder(), clock: ContinuousClock(), printTimeout: .zero)
         let html = try ContractFixture.rendered().html
         await #expect(throws: IOSPDFRenderer.Failure.printTimedOut) { _ = try await renderer.render(html: html, page: .a4) }
     }
@@ -117,7 +117,7 @@ extension IOSPDFRendererTests {
     /// instead of 281 s on iOS 26.5); in a probe, 6 at once gained little over 4.
     @MainActor static func checks() async throws -> NativeRendererChecks<IOSPDFRenderer> {
         let rules = try await SecureWebViewConfiguration.compileRules()
-        return NativeRendererChecks(renderer: IOSPDFRenderer(rules: rules, clock: ContinuousClock()), concurrentRenders: 4)
+        return NativeRendererChecks(renderer: IOSPDFRenderer(rules: rules, linkFinder: PDFKitLinkFinder(), clock: ContinuousClock()), concurrentRenders: 4)
     }
 
     @MainActor
@@ -156,12 +156,11 @@ extension IOSPDFRendererTests {
         func keepsItsText() async throws { try await IOSPDFRendererTests.checks().documentKeepsItsText() }
     }
 
-    /// Recorded: iOS keeps no link annotation.
     @MainActor
     @Suite("#78 · link annotations")
     struct LinkAnnotations {
-        @Test("the annotations match the builder's hrefs, or the platform keeps none, as recorded")
-        func annotations() async throws { try await IOSPDFRendererTests.checks().linkAnnotations(kept: false) }
+        @Test("the annotations match the builder's hrefs")
+        func annotations() async throws { try await IOSPDFRendererTests.checks().linkAnnotations() }
     }
 
     @MainActor
@@ -212,6 +211,31 @@ extension IOSPDFRendererTests {
         func imported(design: PageBreakDocument.LimitDesign, body: PageBreakDocument.Body) async throws {
             try await IOSPDFRendererTests.checks().pageBreaks(imported: design, body: body)
         }
+    }
+
+    @MainActor
+    @Suite("#469 · a CV in two columns")
+    struct SideColumn {
+        @Test("each column prints whole and in order, and no job's head is left alone at a page's foot, wherever the pages break")
+        func wholeColumns() async throws { try await IOSPDFRendererTests.checks().sideColumns() }
+
+        @Test("under a header taller than a page nothing stands beside, and the PDF holds every text")
+        func tallHeader() async throws { try await IOSPDFRendererTests.checks().sideColumnUnderATallHeader() }
+
+        @Test("contacts that wrap beside others in the header are whole")
+        func headerForms() async throws { try await IOSPDFRendererTests.checks().sideColumnHeaderForms() }
+
+        @Test("a design with every other form of markup, its contacts beside the name, prints both columns whole, signs included (#1052)")
+        func everyOtherForm() async throws { try await IOSPDFRendererTests.checks().sideColumnWithEveryOtherForm() }
+
+        @Test("each line is seen to its ends or the PDF is refused, whatever the borders, paddings and widths")
+        func edges() async throws { try await IOSPDFRendererTests.checks().sideColumnsShowTheirLines() }
+
+        @Test("the accents of a column's first line are printed, and a low line that opens the page is not taken for a cut one")
+        func firstLines() async throws { try await IOSPDFRendererTests.checks().sideColumnsShowTheirFirstLine() }
+
+        @Test("a box wider than its column paints nothing over the other column, and a text cut there is reported")
+        func paint() async throws { try await IOSPDFRendererTests.checks().sideColumnsKeepTheirPaint() }
     }
 
     @MainActor

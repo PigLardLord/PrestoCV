@@ -57,9 +57,10 @@ targets += [
     .testTarget(name: "CVRenderingPDFKitInspectorTests", dependencies: [
         "CVRenderingPDFKitInspector", "CVRendering", "CVRenderingNativeTestSupport",
     ]),
-    .testTarget(name: "CVRenderingWebKitSupportTests", dependencies: ["CVRenderingWebKitSupport", "CVRenderingNativeTestSupport"]),
+    .testTarget(name: "CVRenderingWebKitSupportTests", dependencies: ["CVRenderingWebKitSupport", "CVRendering", "CVRenderingNativeTestSupport"]),
     .testTarget(name: "CVRenderingIOSTests", dependencies: [
         "CVRenderingIOS", "CVRenderingWebKitSupport", "CVRenderingPDFKitInspector", "CVRendering", "CVRenderingTestSupport",
+        "CVDesignCatalog", "CVBundledDesigns",
         "CVRenderingNativeTestSupport",
     ], resources: [.copy("../LayoutReferences")]),
     .testTarget(name: "CVRenderingMacOSTests", dependencies: [

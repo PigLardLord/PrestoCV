@@ -37,7 +37,7 @@ public enum InlineListForm: String, Sendable, Equatable, CaseIterable, Codable {
     case commas
 }
 
-/// The forms of markup a design's manifest names, one key each, all optional: a manifest that names none has the first
+/// The forms of markup a design's manifest names, all optional keys: a manifest that names none has the first
 /// form of each, the only one before its key existed. The builder emits them and the design's CSS is written for them.
 public struct MarkupForms: Sendable, Equatable, Codable {
     public var entryHead = EntryHead.stacked
@@ -45,10 +45,14 @@ public struct MarkupForms: Sendable, Equatable, Codable {
     public var sectionTitle = SectionTitleForm.plain
     public var descriptions = DescriptionForm.paragraphs
     public var inlineLists = InlineListForm.spaced
+    /// The one form of two keys: a side column comes with the kinds of section it holds.
+    public var layout = PageLayout.single
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey, CaseIterable { case entryHead, header, sectionTitle, descriptions, inlineLists }
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case entryHead, header, sectionTitle, descriptions, inlineLists, layout, sideSections
+    }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -57,6 +61,17 @@ public struct MarkupForms: Sendable, Equatable, Codable {
         sectionTitle = try c.decodeIfPresent(SectionTitleForm.self, forKey: .sectionTitle) ?? sectionTitle
         descriptions = try c.decodeIfPresent(DescriptionForm.self, forKey: .descriptions) ?? descriptions
         inlineLists = try c.decodeIfPresent(InlineListForm.self, forKey: .inlineLists) ?? inlineLists
+        layout = try Self.layout(in: c)
+    }
+
+    private static func layout(in c: KeyedDecodingContainer<CodingKeys>) throws -> PageLayout {
+        let (layout, violations) = PageLayout.read(try c.decodeIfPresent(String.self, forKey: .layout),
+                                                   sideSections: try c.decodeIfPresent([String].self, forKey: .sideSections))
+        guard let layout else {
+            let reason = violations.map(\.description).joined(separator: "; ")
+            throw DecodingError.dataCorruptedError(forKey: .layout, in: c, debugDescription: reason)
+        }
+        return layout
     }
 
     /// The first form of each is written as no key, so a design stored before a key existed is written as it was.
@@ -68,22 +83,33 @@ public struct MarkupForms: Sendable, Equatable, Codable {
         if sectionTitle != first.sectionTitle { try c.encode(sectionTitle, forKey: .sectionTitle) }
         if descriptions != first.descriptions { try c.encode(descriptions, forKey: .descriptions) }
         if inlineLists != first.inlineLists { try c.encode(inlineLists, forKey: .inlineLists) }
+        if let sideSections = layout.sideSections {
+            try c.encode(layout.name, forKey: .layout); try c.encode(sideSections, forKey: .sideSections)
+        }
     }
 
-    /// The forms `manifest` names, and the violations of the keys that name a form the catalog does not know. Nil when a
-    /// key is not a string: an explicit null names no form, so it is as malformed as a number.
-    static func read(from manifest: [String: Any]) -> (forms: MarkupForms, unknown: [DesignPackageViolation])? {
-        var forms = MarkupForms(), unknown: [DesignPackageViolation] = []
-        guard CodingKeys.allCases.allSatisfy({ manifest[$0.rawValue] == nil || manifest[$0.rawValue] is String }) else { return nil }
+    /// The forms `manifest` names, and the violations of the keys that name a form the catalog does not know or that do
+    /// not go together. Nil when a key is not a string, or `sideSections` no list of strings: an explicit null names no
+    /// form, so it is as malformed as a number.
+    static func read(from manifest: [String: Any]) -> (forms: MarkupForms, violations: [DesignPackageViolation])? {
+        var forms = MarkupForms(), violations: [DesignPackageViolation] = []
+        let isWellFormed = CodingKeys.allCases.allSatisfy { key in
+            guard let value = manifest[key.rawValue] else { return true }
+            return key == .sideSections ? value is [String] : value is String
+        }
+        guard isWellFormed else { return nil }
         func set<Form: RawRepresentable<String>>(_ key: CodingKeys, _ path: WritableKeyPath<MarkupForms, Form>) {
             guard let name = manifest[key.rawValue] as? String else { return }
-            if let form = Form(rawValue: name) { forms[keyPath: path] = form } else { unknown.append(.unknownForm(key.rawValue, name)) }
+            if let form = Form(rawValue: name) { forms[keyPath: path] = form } else { violations.append(.unknownForm(key.rawValue, name)) }
         }
         set(.entryHead, \.entryHead)
         set(.header, \.header)
         set(.sectionTitle, \.sectionTitle)
         set(.descriptions, \.descriptions)
         set(.inlineLists, \.inlineLists)
-        return (forms, unknown)
+        let (layout, layoutViolations) = PageLayout.read(manifest[CodingKeys.layout.rawValue] as? String,
+                                                         sideSections: manifest[CodingKeys.sideSections.rawValue] as? [String])
+        forms.layout = layout ?? forms.layout
+        return (forms, violations + layoutViolations)
     }
 }

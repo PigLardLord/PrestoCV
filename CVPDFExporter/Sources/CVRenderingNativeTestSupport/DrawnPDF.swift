@@ -3,6 +3,7 @@ import CoreGraphics
 import CoreText
 import Foundation
 import PDFKit
+import CVRendering
 
 /// PDFs drawn with CoreGraphics and CoreText at known positions and sizes: text a renderer would never place, such as
 /// text past an edge or too small to read, so the geometry check can be shown to find it on a real PDFKit reading.
@@ -55,6 +56,19 @@ public enum DrawnPDF {
         guard var box = cropBox else { return nil }
         let value = Data(bytes: &box, count: MemoryLayout<CGRect>.size)
         return [kCGPDFContextCropBox as String: value] as CFDictionary
+    }
+
+    /// A blank A4 page with one link.
+    public static func linked(_ link: PrintedLink) -> Data {
+        let data = NSMutableData()
+        var media = CGRect(x: 0, y: 0, width: 595, height: 842)
+        guard let consumer = CGDataConsumer(data: data as CFMutableData), let url = URL(string: link.destination),
+              let context = CGContext(consumer: consumer, mediaBox: &media, nil) else { return Data() }
+        context.beginPDFPage(nil)
+        context.setURL(url as CFURL, for: CGRect(x: link.box.x, y: link.box.y, width: link.box.width, height: link.box.height))
+        context.endPDFPage()
+        context.closePDF()
+        return data as Data
     }
 
     /// `data` with its first page rotated by `degrees` (a multiple of 90), as a reader would show it turned.
