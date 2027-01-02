@@ -15,7 +15,7 @@ import CVRenderingNativeTestSupport
 @Suite("#76 · the iOS renderer, checked with PDFKit", .serialized, .timeLimit(.minutes(3)))
 struct IOSPDFRendererTests {
     func renderer() async throws -> IOSPDFRenderer {
-        IOSPDFRenderer(rules: try await SecureWebViewConfiguration.compileRules(), clock: ContinuousClock())
+        IOSPDFRenderer(rules: try await SecureWebViewConfiguration.compileRules(), linkFinder: PDFKitLinkFinder(), clock: ContinuousClock())
     }
 
     @Test("passes the renderer contract: every field, the real page count, truncation and cancellation")
@@ -95,7 +95,7 @@ struct IOSPDFRendererTests {
     @Test("a print that does not end within its limit is a typed failure")
     func printTimesOut() async throws {
         let rules = try await SecureWebViewConfiguration.compileRules()
-        let renderer = IOSPDFRenderer(rules: rules, clock: ContinuousClock(), printTimeout: .zero)
+        let renderer = IOSPDFRenderer(rules: rules, linkFinder: PDFKitLinkFinder(), clock: ContinuousClock(), printTimeout: .zero)
         let html = try ContractFixture.rendered().html
         await #expect(throws: IOSPDFRenderer.Failure.printTimedOut) { _ = try await renderer.render(html: html, page: .a4) }
     }
@@ -117,7 +117,7 @@ extension IOSPDFRendererTests {
     /// instead of 281 s on iOS 26.5); in a probe, 6 at once gained little over 4.
     @MainActor static func checks() async throws -> NativeRendererChecks<IOSPDFRenderer> {
         let rules = try await SecureWebViewConfiguration.compileRules()
-        return NativeRendererChecks(renderer: IOSPDFRenderer(rules: rules, clock: ContinuousClock()), concurrentRenders: 4)
+        return NativeRendererChecks(renderer: IOSPDFRenderer(rules: rules, linkFinder: PDFKitLinkFinder(), clock: ContinuousClock()), concurrentRenders: 4)
     }
 
     @MainActor
@@ -156,12 +156,11 @@ extension IOSPDFRendererTests {
         func keepsItsText() async throws { try await IOSPDFRendererTests.checks().documentKeepsItsText() }
     }
 
-    /// Recorded: iOS keeps no link annotation.
     @MainActor
     @Suite("#78 · link annotations")
     struct LinkAnnotations {
-        @Test("the annotations match the builder's hrefs, or the platform keeps none, as recorded")
-        func annotations() async throws { try await IOSPDFRendererTests.checks().linkAnnotations(kept: false) }
+        @Test("the annotations match the builder's hrefs")
+        func annotations() async throws { try await IOSPDFRendererTests.checks().linkAnnotations() }
     }
 
     @MainActor

@@ -288,6 +288,9 @@ The store also records each design's origin, `bundled` (installed by the catalog
 - **`PDFRendering`**, the outbound port: `render(html:page:) async throws -> RenderedPDF`, with `data`, `pageCount` and `requiredPages`. `truncated` is derived from those.
 - **`PDFInspecting`**, the outbound port that reads the page count and text of a PDF, with one U+FFFC for each picture a page shows.
 - **`PDFLayoutInspecting`** refines it with `layout(of:)`: each page's box, and each text line with its page, its box (points, origin at the lower left, as in PDF) and its glyph height.
+- **`PrintedLinkFinding`**, the outbound port that finds where a PDF prints the links of its document (#390): one box for each line a link stands on, and none for a link whose place is not certain.
+  - `DocumentLinks` holds what may open: a destination `WebLink` lets through, which the link's text says in full, for at most 200 links.
+  - `LinkTextSearch` finds the characters that spell a destination out as whole words. A destination is left out when the document has it inside a longer word that is not a link found everywhere, or when the PDF has it more often than the document.
 - **`RenderedDocument`:** the builder's output, meaning the HTML plus the exact text nodes it contains.
 - **`DocumentCompleteness`:** every text node needs its own span of the PDF text, which no other node uses, ignoring case and spacing.
   - Both sides are compared in one form, `ReadBackText` ([ADR 0051](adr/0051-compare-a-pdf-with-what-can-be-read-back-from-it.md)): PDFKit reads other characters than those printed, though the page shows them all. The compatibility and composed forms of a character are one, and so are the characters a system font draws with one glyph (工 comes back as the radical ⼯, ▸ as ‣, к as ĸ); invisible characters are left out.
@@ -309,6 +312,7 @@ The store also records each design's origin, `bundled` (installed by the catalog
 - `SingleLoadNavigationDelegate` loads the HTML string with no base URL, reports when that load has finished, and cancels every later navigation.
 - `DocumentReadiness` waits until the document is complete and its fonts are ready. Its script runs in a content world of its own, with a timeout.
 - `PageHold` keeps the page's process awake while a print waits for it, on both platforms. WebKit gives the process of a page that is shown nowhere the lowest priority about a second after its last load or script, and on a busy device a print then got nothing from it until its limit (#942). One script call stays pending in the readiness world for as long as the print lasts, and ends with it, whether the print succeeds, fails, passes its limit or is cancelled.
+- `ShownLinks` reads the links and the text of the loaded page, in the readiness world, for the iOS renderer.
 - `MainActorTimeLimit` is the limit of the load and of the readiness wait, on an injected clock. It counts only time in which the main actor could run: a standstill of any length uses up one short step, so a device that was only slow ends with its PDF, and a load that never finishes still fails (#942).
 - Content blockers do not see `data:` URLs on Apple platforms: a test records this. None can enter the document, because the builder emits only http(s) links and the CSS policy has no `url()` (R8).
 - A clicked link, which only happens in the preview, may open a connection to its host before the navigation is cancelled (a WebKit preconnect). Nothing is sent over it. A document's links and a refresh make no connection at all; tests record both.
@@ -320,9 +324,11 @@ The store also records each design's origin, `bundled` (installed by the catalog
 **`CVRenderingIOS`, `CVRenderingMacOS`**
 - One `PDFRendering` implementation per platform ([ADR 0003](adr/0003-one-pdf-renderer-per-platform.md)). Every file is wrapped in its platform condition.
 - On iOS the web view is never put in a window. A `UIPrintPageRenderer` with a fixed paper and printable area paginates it, and each page is drawn in turn into a `UIGraphicsPDFRenderer` context, and no page is drawn after a cancellation. Counting and drawing wait for WebKit's page process with no limit of their own, so `PagePrint` does both on a thread of its own, as the web view's print formatter says it allows: the main actor stays free to give WebKit what it asks for, such as a new network process, and a print that passes its limit, or is cancelled, is abandoned (#942). The load and the readiness wait have time limits too.
+- Drawing a web view's pages drops its links, so the iOS renderer puts them back (#390). It draws the pages, finds each link in that PDF through a `PrintedLinkFinding` the composition root gives it, and draws the same pages once more with the links; unless they stand and open at the same places in the new PDF, it keeps the first. All of it runs on the print's thread, within the print's limit. AppKit's print keeps the links itself, as WebKit laid them out, so the macOS renderer needs none of this.
 
 **`CVRenderingPDFKitInspector`**
 - `PDFLayoutInspecting` on PDFKit, used by the export workflow and by the native contract tests. Its text ends each page with a U+FFFC for each image the page's content draws inside the page (`ShownTextScanner`): WebKit prints an emoji as an image. Every file is wrapped in `#if canImport(PDFKit)`; it imports AppKit on macOS and UIKit on iOS, for the font type.
+- `PDFKitLinkFinder` implements `PrintedLinkFinding`: a link's box counts only when PDFKit, asked what stands inside it, answers with that line of the link and nothing else.
 - A line is one of PDFKit's `selectionsByLine()` over the whole page, and its box is the selection's bounds in page space, whatever the page's rotation.
 - A line's glyph height is the smallest size of the text the page's content shows in the line's box, read from the content's own text operators (`ShownTextScanner`): the font size through the text and graphics transforms, forms included. A line with no such text, or with text in a font the content does not size (a Type 3 font, or one missing from the page's resources), takes the smallest `.font` point size of its attributed string instead; a line with a character that has no font then gets none, so the geometry check rejects it. PDFKit resolves the system font slowly and with a log line per glyph run, so the content is read first (#562).
 - Text drawn wholly outside the page is not in the page's text at all, so `DocumentCompleteness` reports it; text that crosses an edge is a line whose box crosses it.
@@ -354,7 +360,7 @@ The store also records each design's origin, `bundled` (installed by the catalog
   - each bundled design prints a rated skill's level after its name (#619), and reads each entry's head in the order of its form, a two-line head's title with its dates and its organisation with its place (#644);
   - flex and grid at the minimum column gap keep skills, profiles and interests apart;
   - R8: a script does not run; a remote image, stylesheet and font, a link and a meta refresh make no connection; the PDF keeps the document's text;
-  - link annotations: macOS keeps one per link, whose destinations are the builder's `href`s, and iOS keeps none. Each platform's test fails if that changes;
+  - link annotations: their destinations are the builder's `href`s. On iOS, `PrintedLinks` also checks in every design that each opens from its own words and that the PDF is otherwise the one without links (#390), and imports `CVDesignCatalog` and `CVBundledDesigns` for it;
   - the fixture's PDF has no geometry violation;
   - page breaks (#467): each bundled design prints a CV whose experience section falls at every height of a page's foot with no section title alone at the foot and no blank page;
   - the step budget above;

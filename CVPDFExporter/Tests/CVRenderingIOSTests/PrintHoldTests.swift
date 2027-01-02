@@ -7,6 +7,7 @@ import Synchronization
 import CVRendering
 @testable import CVRenderingIOS
 @testable import CVRenderingWebKitSupport
+import CVRenderingPDFKitInspector
 import CVRenderingTestSupport
 import CVRenderingNativeTestSupport
 
@@ -101,7 +102,7 @@ extension IOSPDFRendererTests {
               arguments: PrintExit.allCases)
         func held(until exit: PrintExit) async throws {
             let watch = PrintWatch(exit)
-            let engine = IOSPrintEngine(rules: try await SecureWebViewConfiguration.compileRules(),
+            let engine = IOSPrintEngine(rules: try await SecureWebViewConfiguration.compileRules(), linkFinder: PDFKitLinkFinder(),
                                         loadTimeout: Self.patient, readinessTimeout: Self.patient,
                                         printTimeout: MainActorTimeLimit(.seconds(1), clock: watch.limit),
                                         makeRenderer: { paper, _ in

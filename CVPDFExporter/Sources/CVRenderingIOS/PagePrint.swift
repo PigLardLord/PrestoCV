@@ -2,6 +2,7 @@
 import Foundation
 import UIKit
 import Synchronization
+import CVRendering
 import CVRenderingWebKitSupport
 
 /// One print: the pages of a print renderer, counted and drawn on a thread of their own.
@@ -22,9 +23,11 @@ final class PagePrint {
     private var source: [AnyObject]
     private var waiter: CheckedContinuation<Result<Printed, any Error>, Never>?
 
-    /// The print takes `renderer` over: nothing else may use it from here on.
-    init(_ renderer: UIPrintPageRenderer, maxPages: Int, keeping source: [AnyObject]) {
-        work = PrintWork(renderer: renderer, maxPages: maxPages, isAbandoned: isAbandoned)
+    /// The print takes `renderer` over: nothing else may use it from here on. The PDF opens `links` where
+    /// `finder` finds them, on the print's thread.
+    init(_ renderer: UIPrintPageRenderer, maxPages: Int, keeping source: [AnyObject], links: DocumentLinks,
+         finder: any PrintedLinkFinding) {
+        work = PrintWork(renderer: renderer, maxPages: maxPages, isAbandoned: isAbandoned, links: links, finder: finder)
         self.source = source
     }
 
@@ -75,10 +78,12 @@ private final class PrintWork: NSObject {
     private var renderer: UIPrintPageRenderer?
     private let maxPages: Int
     private let isAbandoned: Flag
+    private let links: DocumentLinks, finder: any PrintedLinkFinding
     private var ended: (@MainActor (Result<PagePrint.Printed, any Error>) -> Void)?
 
-    init(renderer: UIPrintPageRenderer, maxPages: Int, isAbandoned: Flag) {
+    init(renderer: UIPrintPageRenderer, maxPages: Int, isAbandoned: Flag, links: DocumentLinks, finder: any PrintedLinkFinding) {
         self.renderer = renderer; self.maxPages = maxPages; self.isAbandoned = isAbandoned
+        self.links = links; self.finder = finder
     }
 
     /// Starts the thread, which alone uses this object from then on, and tells `ended` on the main actor how it went.
@@ -102,13 +107,35 @@ private final class PrintWork: NSObject {
         guard let renderer, required > 0 else { throw IOSPDFRenderer.Failure.nothingToPrint }
         let kept = min(required, maxPages)
         renderer.prepare(forDrawingPages: NSRange(location: 0, length: kept))
-        let data = UIGraphicsPDFRenderer(bounds: renderer.paperRect).pdfData { context in
-            for index in 0..<kept where !isAbandoned.isRaised {
+        let data = draw(kept, of: renderer, opening: [])
+        return PagePrint.Printed(data: linked(data, kept, of: renderer), pageCount: kept, requiredPages: required)
+    }
+
+    /// The same pages with their links, which a web view's pages lose when they are drawn (#390). Where a link lies is known
+    /// only once the pages are drawn, so they are drawn once more, and nothing else changes: writing links into a finished
+    /// PDF would rewrite it. In the new PDF the links must still stand, and open, where they were found, or the first one stays.
+    private func linked(_ data: Data, _ pages: Int, of renderer: UIPrintPageRenderer) -> Data {
+        guard !isAbandoned.isRaised else { return data }
+        let places = finder.places(of: links, in: data)
+        guard !places.isEmpty else { return data }
+        let linked = draw(pages, of: renderer, opening: places)
+        guard !isAbandoned.isRaised, finder.places(of: links, in: linked) == places, finder.opens(places, in: linked) else { return data }
+        return linked
+    }
+
+    private func draw(_ pages: Int, of renderer: UIPrintPageRenderer, opening places: [PrintedLink]) -> Data {
+        let paper = renderer.paperRect
+        return UIGraphicsPDFRenderer(bounds: paper).pdfData { context in
+            for index in 0..<pages where !isAbandoned.isRaised {
                 context.beginPage()
-                renderer.drawPage(at: index, in: renderer.paperRect)
+                renderer.drawPage(at: index, in: paper)
+                for place in places where place.pageIndex == index {
+                    guard let url = URL(string: place.destination) else { continue }
+                    // The box is in the PDF's own space, whose origin is at the foot of the page: `setURL` does not turn it over.
+                    context.setURL(url, for: CGRect(x: place.box.x, y: place.box.y, width: place.box.width, height: place.box.height))
+                }
             }
         }
-        return PagePrint.Printed(data: data, pageCount: kept, requiredPages: required)
     }
 }
 #endif

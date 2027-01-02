@@ -141,12 +141,11 @@ extension MacPDFRendererTests {
         func keepsItsText() async throws { try await MacPDFRendererTests.checks().documentKeepsItsText() }
     }
 
-    /// Recorded: macOS keeps one link annotation per href.
     @MainActor
     @Suite("#78 · link annotations")
     struct LinkAnnotations {
-        @Test("the annotations match the builder's hrefs, or the platform keeps none, as recorded")
-        func annotations() async throws { try await MacPDFRendererTests.checks().linkAnnotations(kept: true) }
+        @Test("the annotations match the builder's hrefs")
+        func annotations() async throws { try await MacPDFRendererTests.checks().linkAnnotations() }
     }
 
     @MainActor
