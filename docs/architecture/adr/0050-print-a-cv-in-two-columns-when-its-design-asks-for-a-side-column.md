@@ -1,6 +1,6 @@
 # 0050. Print a CV in two columns when its design asks for a side column
 
-- **Status:** Proposed
+- **Status:** Accepted (by the owner, 2027-01-02)
 - **Date:** 2027-01-01
 - **Related:** [ADR 0003](0003-one-pdf-renderer-per-platform.md), [ADR 0011](0011-typed-html-builder.md); [R8](../rules.md#r8-untrusted-input-enters-through-one-validating-boundary), [R10](../rules.md#r10-tests-are-fast-hermetic-and-at-the-right-level); issues #469 (this decision), #1045, #1053, #1054, #644, #467, #55
 
