@@ -117,11 +117,14 @@ struct ColumnCompletenessTests {
         #expect(violations(changed("Skills", to: line("Skills", 24, 724))) == [])          // close lines share a little
     }
 
-    @Test("a line of the side column that reaches past the column's edge is reported, and one of the header or the main column is not")
+    @Test("a line that ends more than a point past its column is reported, in the side column and in the main one")
     func pastColumn() {
-        // The column ends at 196.35.
-        #expect(violations(changed("Swift Git", to: line("Swift Git", 24, 717, width: 174))) == [])
-        #expect(violations(changed("Swift Git", to: line("Swift Git", 24, 717, width: 175))) == [.pastColumn(page: 0, text: "Swift Git")])
+        // The side column ends at 196.35, the main one with the page at 595.
+        #expect(violations(changed("Swift Git", to: line("Swift Git", 24, 717, width: 173))) == [])
+        #expect(violations(changed("Swift Git", to: line("Swift Git", 24, 717, width: 174))) == [.pastColumn(page: 0, text: "Swift Git")])
+        #expect(violations(changed("Experience", to: line("Experience", 220, 50, width: 375.5))) == [])
+        #expect(violations(changed("Experience", to: line("Experience", 220, 50, width: 377)))
+            == [.pastColumn(page: 0, text: "Experience")])
     }
 
     @Test("a text lost, in the other column or out of the document's order is reported")

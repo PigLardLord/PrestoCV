@@ -1,7 +1,5 @@
 #if canImport(WebKit) && canImport(PDFKit)   // Apple platforms only (R11)
-import CoreGraphics
 import Foundation
-import PDFKit
 import CVDocumentModel
 import CVDesignCatalog
 import CVRendering
@@ -85,7 +83,7 @@ extension NativeRendererChecks {
             let (document, layout, pdf) = try await printedFile(SideColumnDocument.document, css: css, head: .twoLines)
             let faults = ColumnCompleteness.violations(in: layout, of: document, page: PageBreakDocument.page).map { "\($0)" }
             guard let title = document.columns?.side.first, let top = layout.lines.first(where: { $0.pageIndex == 0 && $0.text == title })?.box.maxY,
-                  let marks = Self.marks(in: strip, below: top, on: pdf) else { throw NativeCheckFailure.unreadablePDF }
+                  let marks = PageInk(firstPageOf: pdf)?.marks(x: strip, y: 0...top) else { throw NativeCheckFailure.unreadablePDF }
             guard faults.isEmpty, marks == 0 else {
                 throw NativeCheckFailure.sideColumnCase(css, faults: faults + ["\(marks) marks between the columns"])
             }
@@ -104,22 +102,6 @@ extension NativeRendererChecks {
         }
     }
 
-    /// How many points of the first page of `pdf` are not white in `strip` under `top`, or nil when it cannot be drawn.
-    private static func marks(in strip: ClosedRange<Double>, below top: Double, on pdf: Data) -> Int? {
-        let width = 595, height = 842
-        guard let page = PDFDocument(data: pdf)?.page(at: 0),
-              let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
-                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return nil }
-        context.setFillColor(gray: 1, alpha: 1)
-        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
-        page.draw(with: .mediaBox, to: context)
-        guard let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
-        // The first row of the bitmap is the top of the page.
-        return (height - Int(top)..<height).reduce(0) { sum, row in
-            sum + (Int(strip.lowerBound)..<Int(strip.upperBound)).filter { pixels[row * width + $0] < 250 }.count
-        }
-    }
-
     /// The PDF of `document` in the plain design with the rules of `css`, which holds every text of it.
     private func printed(_ document: CVDocument, css: String,
                          head: EntryHead = .stacked) async throws -> (document: RenderedDocument, layout: PDFLayout) {
@@ -128,13 +110,13 @@ extension NativeRendererChecks {
     }
 
     /// The same, with the file.
-    private func printedFile(_ document: CVDocument, css: String,
+    func printedFile(_ document: CVDocument, css: String,
                              head: EntryHead) async throws -> (document: RenderedDocument, layout: PDFLayout, pdf: Data) {
         let design = try SideColumnDocument.design(adding: css, head: head)
         return try await printedFile(document, design: design, fonts: design.manifest.defaultFonts)
     }
 
-    private func printedFile(_ document: CVDocument, design: ValidatedDesign,
+    func printedFile(_ document: CVDocument, design: ValidatedDesign,
                              fonts: FontScheme) async throws -> (document: RenderedDocument, layout: PDFLayout, pdf: Data) {
         let headings = try HeadingsCatalog(source: BundleHeadingTableSource()).headings(for: document.language)
         let rendered = DocumentHTMLBuilder().render(document, stylesheet: design.stylesheet, palette: design.manifest.defaultPalette.palette,

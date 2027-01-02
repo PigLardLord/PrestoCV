@@ -4,7 +4,7 @@ public enum ColumnViolation: Sendable, Equatable {
     case cut(page: Int, text: String)
     /// Two lines lie one over the other.
     case overlap(page: Int, text: String, other: String)
-    /// A line of the side column reaches past the column's edge, where the base style cuts it.
+    /// A line reaches past the edge of its column, where the base style cuts it.
     case pastColumn(page: Int, text: String)
     /// Texts that the header or a column does not hold where the document has them: read from top to bottom, page after
     /// page.
@@ -12,9 +12,11 @@ public enum ColumnViolation: Sendable, Equatable {
 }
 
 /// Checks the header of a PDF and each column under it on their own, by where their lines lie: every text in its own part,
-/// in the document's order, no line cut, none over another and none past its column. A document with no side column has nothing to check here.
+/// in the document's order, no line cut, none over another and none past its column. Where nothing stands beside, the one
+/// column is as wide as the page (`ColumnStyle`), whose edges `GeometricCompleteness` checks.
 public enum ColumnCompleteness {
-    /// How far a whole line's box may reach into a margin, or past its column, in points: glyph boxes overhang their line slightly.
+    /// How far a whole line's box may reach into a margin, in points: glyph boxes overhang their line slightly. Past the side
+    /// of a column it may reach no further than past the side of a page.
     static let marginTolerance = 2.0
 
     public static func violations(in layout: PDFLayout, of document: RenderedDocument, page: PageSetup) -> [ColumnViolation] {
@@ -38,9 +40,7 @@ public enum ColumnCompleteness {
         let misplaced = lost + PlacedTexts.misplaced([expected(columns.side)], in: side, &budget)
             + PlacedTexts.misplaced([expected(columns.main)], in: main, &budget)
         // Without the whole header, its own lines are among these.
-        let past = !lost.isEmpty ? [] : side.map(\.line)
-            .filter { $0.box.maxX > sideEdge(of: layout.pages[$0.pageIndex]) + marginTolerance }
-            .map { ColumnViolation.pastColumn(page: $0.pageIndex, text: $0.text) }
+        let past = !lost.isEmpty ? [] : linesPast(sideEdge, of: side, on: layout.pages) + linesPast(\.maxX, of: main, on: layout.pages)
         return cut + past + overlaps + (misplaced.isEmpty ? [] : [.misplaced(misplaced)])
     }
 
@@ -73,7 +73,15 @@ public enum ColumnCompleteness {
         line.box.x < sideEdge(of: box)
     }
 
-    /// Where the side column ends and the main one starts. The main one ends with the page (`GeometricCompleteness`).
+    /// The lines of a column that end past its right edge. One that starts before the left edge is in the other column, or
+    /// off the page.
+    private static func linesPast(_ edge: (PDFBox) -> Double, of column: [PlacedTexts.Line],
+                                  on pages: [PDFBox]) -> [ColumnViolation] {
+        column.map(\.line).filter { $0.box.maxX > edge(pages[$0.pageIndex]) + GeometricCompleteness.pageTolerance }
+            .map { .pastColumn(page: $0.pageIndex, text: $0.text) }
+    }
+
+    /// Where the side column ends and the main one starts. The main one ends with the page.
     private static func sideEdge(of box: PDFBox) -> Double { box.x + box.width * Double(ColumnStyle.sidePercent) / 100 }
 
     private static func overlaps(in lines: [PDFTextLine], _ budget: inout WorkBudget) -> [ColumnViolation] {

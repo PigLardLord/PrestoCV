@@ -12,7 +12,7 @@ import CVDesignCatalog
 struct SectionPlacement: Equatable {
     let side: [Section], main: [Section]
 
-    /// The lines of 18 pt that a page of 770 pt between its margins holds.
+    /// The lines of 18 pt that a page of 770 pt between its margins holds under the room at its top (`ColumnStyle`).
     static let pageLines = 42
     /// The characters of 10 pt that fit on a line of the side column, a third of an A4 page less its padding.
     static let lineCharacters = 24

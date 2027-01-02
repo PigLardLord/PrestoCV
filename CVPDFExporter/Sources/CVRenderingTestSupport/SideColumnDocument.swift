@@ -50,14 +50,39 @@ public enum SideColumnDocument {
             """ + css, forms: MarkupForms(entryHead: head, layout: .sideColumn(Set(SideSection.allCases))))
     }
 
+    /// Rules the policy accepts, each of which moves the edges of what a column shows or a line past them: borders as wide as
+    /// they may be on each container, paddings and margins on them, sections wider than their column, spaced letters.
+    public static let stylesThatMoveTheEdges: [String] = {
+        let big = "font-size:48pt;", line = ":0.3em solid var(--color-line)"
+        let small = ".cv-header,.cv-section{font-size:10pt}", wide = ".cv-section{width:100%;padding-left:40pt}"
+        let right = ".cv-section{text-align:right}.cv-entry-title-line{justify-content:flex-end}"
+        let all = ".cv,.cv-columns,.cv-side,.cv-main{"
+        return [
+            all + big + "border-right" + line + "}.cv-main{padding:0}" + small + wide,
+            // The last letter of a line alone went under the border: the text of the PDF still held it.
+            ".cv-main{" + big + "border-right" + line + ";padding:0}" + small + ".cv-main .cv-section{width:100%;padding-left:14pt}",
+            ".cv-main{" + big + "border-right" + line + ";padding:0}" + small + ".cv-main .cv-section{width:100%;padding-left:16pt}",
+            ".cv-main{" + big + "border-right" + line + ";padding:0}" + small + wide + right,
+            ".cv{" + big + "border" + line + "}.cv-side,.cv-main{padding:0}" + small + right,
+            ".cv-columns{" + big + "border" + line + ";padding:0 20pt;margin:0 20pt}.cv-side,.cv-main{padding:0}" + small + right,
+            ".cv-side{" + big + "border" + line + ";padding:0}" + small + ".cv-side .cv-section{width:100%;padding-left:12pt;text-align:right}",
+            ".cv-side{padding:0;font-size:48pt}" + small + ".cv-side .cv-section{width:197.5pt;text-align:right}",
+            ".cv-main{" + big + "border-left" + line + ";padding:0}" + small
+                + ".cv-entry-title-line{display:grid;grid-template-columns:390pt;column-gap:3pt;justify-content:end}",
+            ".cv-main{padding:0}" + wide,
+            ".cv-header{" + big + "border" + line + ";width:100%;padding:0 0 0 40pt;text-align:right}"
+                + ".cv-contact,.cv-phone,.cv-location,.cv-title{font-size:10pt}",
+            all + "letter-spacing:3pt;padding:0}" + right,
+        ]
+    }()
+
     /// A design that names every other form of markup beside its side column, with the header of the bundled design Line: the
-    /// contacts beside the name, and its space above them (#1052). Without that space `ColumnCompleteness` calls a name in
-    /// Avenir cut: its glyph box stands 3 pt over a line this low, and the check allows 2.
+    /// contacts beside the name (#1052).
     public static func designInEveryOtherForm() throws -> ValidatedDesign {
         var forms = DesignStoreContract.everyOtherForm
         forms.layout = .sideColumn(Set(SideSection.allCases))
         return try DesignStoreContract.design(id: "fixture-aside-forms", css: """
-            .cv{font-family:var(--font-body);font-size:10pt;line-height:1.5;padding:6pt 0 0}
+            .cv{font-family:var(--font-body);font-size:10pt;line-height:1.5}
             .cv-side{padding:0 15pt 0 24pt}
             .cv-main{padding:0 34pt 0 20pt}
             .cv-header{display:flex;justify-content:space-between;align-items:flex-start;column-gap:20pt;padding:0 34pt 0 24pt;margin-bottom:18pt}
