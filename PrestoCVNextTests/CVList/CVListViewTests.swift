@@ -46,7 +46,7 @@ struct CVListViewTests {
                 rows().count == cvs.count && rows().allSatisfy { $0.contains(design) }
             }
             let ago = RelativeDateTimeFormatter()
-            ago.dateTimeStyle = .named
+            ago.dateTimeStyle = .numeric
             ago.formattingContext = .middleOfSentence
             let expected = try [
                 ("Site Manager", "Supervisor", 5), ("Project Planner", "Scheduler", 3),
