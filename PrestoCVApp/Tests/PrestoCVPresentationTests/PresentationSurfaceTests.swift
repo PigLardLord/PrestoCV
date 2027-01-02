@@ -1,4 +1,5 @@
 // This file imports nothing of the domain or the application layer, and not `@testable`: what it uses is what a view sees.
+import Foundation
 import Testing
 import PrestoCVPresentation
 
@@ -46,7 +47,11 @@ func useEveryPublicMember(of list: CVListViewModel, reference: CVReference, edit
         let _: String = row.title
         let _: String = row.subtitle
         let _: String? = row.language
-        _ = row.lastSaved
+        if let saved = row.lastSaved {
+            let time = SavedTime(saved: saved, now: list.now, calendar: Calendar(identifier: .gregorian))
+            let wordings: [SavedTime.Wording] = [time.wording, .named, .numbered]
+            _ = (wordings, time.saved, time.now, time.calendar)
+        }
         if let look: CVRowLook = row.look {
             let _: String = look.design
             let _: String? = look.designName
